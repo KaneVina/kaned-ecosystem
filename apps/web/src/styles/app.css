@@ -1373,6 +1373,14 @@ a.ghv-name:hover span { color: var(--brand-600); text-decoration: underline; tex
 .tr-x:hover { background: var(--sunk); color: var(--ink); }
 .tr-x:focus-visible { outline: 2px solid var(--brand); }
 .tr-src { margin: 0; padding: 12px 14px 0; font-size: 13px; line-height: 1.5; color: var(--ink-3); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.tr-voice { display: flex; align-items: center; gap: 8px; padding: 6px 14px 0; min-height: 30px; }
+.tr-say { display: inline-grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 50%; border: 1px solid var(--line-2); background: var(--paper); color: var(--brand-600); cursor: pointer; transition: background .15s, color .15s, border-color .15s; }
+.tr-say:hover { background: var(--brand-50); border-color: var(--brand-200); }
+.tr-say:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.tr-say.is-on { background: var(--brand); border-color: var(--brand); color: #fff; animation: trSay 1.2s ease-in-out infinite; }
+.tr-ipa { font-size: 13.5px; color: var(--ink-2); font-family: 'Charis SIL', 'Doulos SIL', 'Noto Sans', 'Segoe UI', system-ui, sans-serif; letter-spacing: .01em; overflow-wrap: anywhere; }
+@keyframes trSay { 50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--brand) 18%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .tr-say.is-on { animation: none; } }
 .tr-out { padding: 10px 14px 12px; max-height: 40vh; overflow: auto; }
 .tr-text { margin: 0; font-size: 15.5px; line-height: 1.6; font-weight: 500; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
 .tr-skel { display: grid; gap: 8px; padding: 4px 0; }

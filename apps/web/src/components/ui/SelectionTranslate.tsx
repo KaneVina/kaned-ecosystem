@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowRight, Check, Copy, GripHorizontal, Languages, RefreshCw, X } from 'lucide-react';
+import { ArrowRight, Check, Copy, GripHorizontal, Languages, RefreshCw, Square, Volume2, X } from 'lucide-react';
 import { http, toApiError } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { setTranslateEnabled, useTranslateEnabled } from '@/lib/translatePref';
 import { useToast } from '@/providers/ToastProvider';
+import { canSpeak, loadVoices, speak, stopSpeaking } from '@/lib/speak';
 
 type Lang = 'vi' | 'en';
 const NAME: Record<string, string> = { vi: 'Tiếng Việt', en: 'Tiếng Anh', ja: 'Tiếng Nhật', ko: 'Tiếng Hàn', zh: 'Tiếng Trung', 'zh-CN': 'Tiếng Trung', fr: 'Tiếng Pháp', de: 'Tiếng Đức', es: 'Tiếng Tây Ban Nha', ru: 'Tiếng Nga' };
@@ -48,6 +49,93 @@ async function request(text: string, to: Lang, signal: AbortSignal): Promise<Res
   cache.set(key, res);
   if (cache.size > 100) cache.delete(cache.keys().next().value as string);
   return res;
+}
+
+const ipaCache = new Map<string, string | null>();
+const IPA_OK = /^[A-Za-z][A-Za-z'-]{0,39}(\s+[A-Za-z][A-Za-z'-]{0,39}){0,2}$/;
+
+/** IPA for up to three English words; null when unknown or the server is busy (the card still works). */
+function useIpa(text: string, lang: string) {
+  const t = text.trim().replace(/[.,!?;:"“”()]+$/g, '');
+  const ok = lang === 'en' && IPA_OK.test(t);
+  const [ipa, setIpa] = useState<string | null>(() => (ok ? ipaCache.get(t.toLowerCase()) ?? null : null));
+  useEffect(() => {
+    if (!ok) return setIpa(null);
+    const k = t.toLowerCase();
+    if (ipaCache.has(k)) return setIpa(ipaCache.get(k)!);
+    const ac = new AbortController();
+    http
+      .post<{ ipa: string | null }>('/translate/phonetic', { text: t }, { signal: ac.signal })
+      .then((r) => {
+        ipaCache.set(k, r.data.ipa);
+        setIpa(r.data.ipa);
+      })
+      .catch(() => setIpa(null));
+    return () => ac.abort();
+  }, [t, ok]);
+  return ipa;
+}
+
+let speakingId = 0;
+/** 🔊 for one block of text, plus its IPA when it is a short English phrase. */
+function Voice({ text, lang }: { text: string; lang: string }) {
+  const ipa = useIpa(text, lang);
+  const toast = useToast();
+  const [on, setOn] = useState(false);
+  const [has, setHas] = useState(() => canSpeak(lang));
+  const me = useRef(0);
+  useEffect(() => {
+    let live = true;
+    loadVoices().then(() => live && setHas(canSpeak(lang)));
+    return () => {
+      live = false;
+    };
+  }, [lang]);
+  // Stop when this block goes away (card closed, other text, other direction).
+  useEffect(
+    () => () => {
+      if (me.current && me.current === speakingId) stopSpeaking();
+    },
+    [text, lang],
+  );
+  const name = langName(lang).toLowerCase();
+  const toggle = async () => {
+    if (on) {
+      stopSpeaking();
+      setOn(false);
+      return;
+    }
+    const id = ++speakingId;
+    me.current = id;
+    setOn(true);
+    const ok = await speak(text, lang, () => speakingId === id && setOn(false));
+    if (!ok) {
+      setOn(false);
+      toast.info(`Thiết bị chưa có giọng đọc ${name}.`);
+    }
+  };
+  useEffect(() => {
+    if (!on) return;
+    const t = window.setInterval(() => {
+      if (me.current !== speakingId || !window.speechSynthesis?.speaking) setOn(false);
+    }, 400);
+    return () => window.clearInterval(t);
+  }, [on]);
+  if (!has && !ipa) return null;
+  return (
+    <div className="tr-voice">
+      {has && (
+        <button type="button" className={cn('tr-say', on && 'is-on')} aria-label={on ? 'Dừng đọc' : `Nghe ${name}`} aria-pressed={on} onClick={toggle}>
+          {on ? <Square className="ic ic-xs" /> : <Volume2 className="ic ic-sm" />}
+        </button>
+      )}
+      {ipa && (
+        <span className="tr-ipa" lang="en-fonipa">
+          {ipa}
+        </span>
+      )}
+    </div>
+  );
 }
 
 function skip(node: Node | null) {
@@ -351,6 +439,7 @@ function Card({ sel, onClose, onDisable }: { sel: Sel; onClose: () => void; onDi
           </button>
         </div>
         <p className="tr-src">{sel.text}</p>
+        <Voice key={`s${from}${sel.text}`} text={sel.text} lang={from === 'auto' ? (VI.test(sel.text) ? 'vi' : 'en') : from} />
         <div className="tr-out" aria-live="polite">
           {err ? (
             <div className="tr-err">
@@ -361,9 +450,12 @@ function Card({ sel, onClose, onDisable }: { sel: Sel; onClose: () => void; onDi
               </button>
             </div>
           ) : res ? (
-            <p key={`${res.to}${res.text}`} className={cn('tr-text', copied && 'is-flash')} lang={res.to}>
-              <Words text={res.text} />
-            </p>
+            <>
+              <p key={`${res.to}${res.text}`} className={cn('tr-text', copied && 'is-flash')} lang={res.to}>
+                <Words text={res.text} />
+              </p>
+              <Voice key={`t${res.to}${res.text}`} text={res.text} lang={res.to} />
+            </>
           ) : (
             <div className="tr-skel" aria-label="Đang dịch">
               <i />

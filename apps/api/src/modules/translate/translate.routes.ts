@@ -5,6 +5,7 @@ import { requireAuth } from '../../middleware/auth.js';
 import { validateBody } from '../../middleware/validate.js';
 import { ApiError } from '../../lib/errors.js';
 import { translate } from './translate.service.js';
+import { phonetic } from './phonetic.js';
 
 export const translateRouter = Router();
 
@@ -31,4 +32,23 @@ translateRouter.post('/', requireAuth, limiter, validateBody(body), async (req, 
   } catch {
     throw new ApiError(502, 'TRANSLATE_UNAVAILABLE', 'Chưa dịch được lúc này, thử lại sau nhé.');
   }
+});
+
+const phoneticBody = z.object({
+  text: z
+    .string()
+    .trim()
+    .min(1)
+    .max(130)
+    .refine((t) => {
+      const w = t.split(/\s+/);
+      return w.length <= 3 && w.every((x) => x.length <= 40 && /^[A-Za-z][A-Za-z'-]*$/.test(x));
+    }, 'Chỉ phiên âm tối đa 3 từ tiếng Anh.'),
+});
+
+/** IPA for up to three English words. */
+translateRouter.post('/phonetic', requireAuth, limiter, validateBody(phoneticBody), async (req, res) => {
+  const { text } = req.body as z.infer<typeof phoneticBody>;
+  res.set('Cache-Control', 'private, max-age=86400');
+  res.json(await phonetic(text));
 });
