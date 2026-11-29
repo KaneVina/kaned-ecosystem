@@ -74,7 +74,7 @@ export function DeckDocCard({ d }: { d: DeckSummaryDto }) {
               <CircleCheckBig className="ic" />
               <Layers className="ic" />
               <Timer className="ic" />
-              Luyện tập, lật thẻ, thi thử
+              <span>Luyện tập, lật thẻ, thi thử</span>
             </span>
           )}
           <span className="spacer" />
