@@ -156,6 +156,13 @@ export function LibraryPage() {
   const decks = split.wantDecks && (filters.page ?? 1) === 1 ? deckPool : [];
   const data = split.onlyDecks ? { items: [], total: 0, totalPages: 1 } : docs.data;
   const isLoading = split.onlyDecks ? decksLoading : docs.isLoading;
+  // A new page starts at the top of the results, not wherever the pager left the scroll.
+  const goPage = (p: number) => {
+    setFilters({ ...filters, page: p });
+    const top = document.querySelector('section.results')?.getBoundingClientRect().top ?? 0;
+    const navH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')) || 64;
+    window.scrollTo({ top: Math.max(0, window.scrollY + top - navH - 12), behavior: 'smooth' });
+  };
   const { isError, refetch, isFetching } = docs;
   const { data: universities = [] } = useUniversities();
   const { data: subjectPage } = useSubjects({ pageSize: 200 });
@@ -471,18 +478,18 @@ export function LibraryPage() {
 
           {totalPages > 1 && (
             <nav className="pager" aria-label="Phân trang">
-              <button type="button" disabled={page <= 1} onClick={() => setFilters({ ...filters, page: page - 1 })} aria-label="Trang trước">
+              <button type="button" disabled={page <= 1} onClick={() => goPage(page - 1)} aria-label="Trang trước">
                 <ChevronLeft className="ic ic-sm" />
               </button>
               {pageNumbers.map((p, i) => (
                 <span key={p} style={{ display: 'contents' }}>
                   {i > 0 && pageNumbers[i - 1] !== p - 1 && <span className="gap">…</span>}
-                  <button type="button" aria-current={p === page ? 'page' : undefined} onClick={() => setFilters({ ...filters, page: p })}>
+                  <button type="button" aria-current={p === page ? 'page' : undefined} onClick={() => goPage(p)}>
                     {p}
                   </button>
                 </span>
               ))}
-              <button type="button" disabled={page >= totalPages} onClick={() => setFilters({ ...filters, page: page + 1 })} aria-label="Trang sau">
+              <button type="button" disabled={page >= totalPages} onClick={() => goPage(page + 1)} aria-label="Trang sau">
                 <ChevronRight className="ic ic-sm" />
               </button>
             </nav>
