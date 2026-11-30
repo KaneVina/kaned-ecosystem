@@ -1732,3 +1732,9 @@ html.hide-scores .req-detail { filter: blur(6px); }
   .sd .sd-score-box input { text-align: left; }
 }
 html.hide-scores :is(.sd-scale, .sd-pill, .sd-letter, .sd-gpa4) { filter: blur(7px); }
+/* Score box: fixed size, no longer stretched to the height of the result card */
+.sd-grade-body { align-items: start; }
+.sd .sd-score-box { width: 116px; min-height: 0; height: 64px; padding: 0 12px; justify-content: center; gap: 3px; }
+.sd .sd-score-box input { width: 3.2ch; flex: 0 1 auto; font-size: 28px; text-align: center; }
+.sd .sd-of { font-size: 13px; }
+@media (max-width: 520px) { .sd .sd-score-box { width: 100%; height: 56px; } }
