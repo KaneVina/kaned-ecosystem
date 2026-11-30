@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { safeNextPath, STUDY_YEARS } from '@kaned/shared';
-import { AuthLayout, FloatSelect } from './AuthLayout';
+import { safeNextPath, studentIdError, STUDY_YEARS } from '@kaned/shared';
+import { AuthLayout, FloatField, FloatSelect } from './AuthLayout';
+import { StudentIdHint } from '@/components/profile/StudentId';
 import { useAuth } from '@/providers/AuthProvider';
 import { useToast } from '@/providers/ToastProvider';
 import { useMajors, useUniversities } from '@/features/catalog/queries';
@@ -23,22 +24,26 @@ export function WelcomePage() {
   const [universityId, setUniversityId] = useState(user?.university?.id ?? '');
   const [majorId, setMajorId] = useState(user?.majorId ?? '');
   const [year, setYear] = useState<number>(user?.year ?? 1);
+  const [studentCode, setStudentCode] = useState(user?.studentCode ?? '');
   const [saving, setSaving] = useState(false);
   const [missing, setMissing] = useState(false);
 
   const { data: universities = [] } = useUniversities();
   const { data: majors = [] } = useMajors(universityId || undefined);
 
+  const uniCode = universities.find((u) => u.id === universityId)?.code;
+  const sidErr = studentIdError(studentCode, uniCode);
+
   const firstName = user?.name.trim().split(/\s+/).slice(-1)[0] ?? 'bạn';
 
   const save = async () => {
-    if (!universityId || !majorId) {
+    if (!universityId || !majorId || sidErr) {
       setMissing(true);
       return;
     }
     setSaving(true);
     try {
-      await updateProfile({ universityId, majorId, year });
+      await updateProfile({ universityId, majorId, year, studentCode });
       toast.success(`Chào ${firstName}!`, 'Kaned đã sẵn sàng với chương trình học của bạn.');
       navigate(next, { replace: true });
     } catch (error) {
@@ -97,6 +102,19 @@ export function WelcomePage() {
                 </option>
               ))}
             </FloatSelect>
+            <div>
+              <FloatField
+                id="studentCode"
+                label="Mã số sinh viên"
+                required
+                autoComplete="off"
+                value={studentCode}
+                valid={!sidErr}
+                error={missing && sidErr ? sidErr : undefined}
+                onChange={(e) => setStudentCode(e.target.value.replace(/\s+/g, '').toUpperCase())}
+              />
+              <StudentIdHint code={studentCode} universityCode={uniCode} />
+            </div>
             <div className="year-pills" role="radiogroup" aria-label="Năm học">
               {STUDY_YEARS.map((y) => (
                 <label key={y}>

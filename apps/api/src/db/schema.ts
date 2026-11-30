@@ -313,6 +313,10 @@ export const users = pgTable(
     /** Student number and class, optional; they fill the exam admit card. */
     studentCode: varchar('student_code', { length: 20 }),
     className: varchar('class_name', { length: 40 }),
+    secondaryEmail: varchar('secondary_email', { length: 190 }),
+    birthDate: varchar('birth_date', { length: 10 }),
+    gender: varchar('gender', { length: 8 }),
+    phone: varchar('phone', { length: 24 }),
     universityId: text('university_id').references(() => universities.id, { onDelete: 'set null' }),
     majorId: text('major_id').references(() => majors.id, { onDelete: 'set null' }),
     /** Last heartbeat from an open app tab; "online" means within the last two minutes. */

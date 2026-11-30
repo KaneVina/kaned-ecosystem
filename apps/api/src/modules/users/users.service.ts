@@ -1,5 +1,6 @@
 import { and, count, eq, sql } from 'drizzle-orm';
 import type { CurrentUserDto, UpdateProfileInput } from '@kaned/shared';
+import { checkStudentCode, contactFields } from '../../lib/studentCode.js';
 import { db } from '../../db/index.js';
 import { documents, majors, users } from '../../db/schema.js';
 import { ApiError } from '../../lib/errors.js';
@@ -24,9 +25,17 @@ export async function updateProfile(
     universityId = major.faculty.universityId;
   }
 
+  const [current] = await db.select({ universityId: users.universityId, majorId: users.majorId, studentCode: users.studentCode }).from(users).where(eq(users.id, userId)).limit(1);
+  const uni = universityId !== undefined ? universityId : current?.universityId;
+  const code = input.studentCode !== undefined ? input.studentCode : current?.studentCode;
+  const touched = input.studentCode !== undefined || input.universityId !== undefined || input.majorId !== undefined;
+  const studentCode = touched ? await checkStudentCode(code, uni, Boolean(input.majorId ?? current?.majorId) || Boolean(uni)) : undefined;
+
   await db
     .update(users)
     .set({
+      ...contactFields(input),
+      studentCode,
       name: input.name,
       bio: input.bio ?? undefined,
       universityId,

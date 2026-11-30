@@ -30,6 +30,11 @@ export const registerSchema = z.object({
   universityId: z.string().uuid().optional().nullable(),
   majorId: z.string().uuid().optional().nullable(),
   year: z.coerce.number().int().min(1).max(8).optional().nullable(),
+  studentCode: z.string().trim().max(20).optional().nullable(),
+  secondaryEmail: z.union([z.literal(''), z.string().trim().email('Email phụ không hợp lệ.').max(190)]).optional().nullable(),
+  birthDate: z.union([z.literal(''), z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày sinh không hợp lệ.')]).optional().nullable(),
+  gender: z.enum(['MALE', 'FEMALE', 'OTHER', '']).optional().nullable(),
+  phone: z.union([z.literal(''), z.string().trim().regex(/^[+\d][\d\s.()-]{7,20}$/, 'Số điện thoại không hợp lệ.')]).optional().nullable(),
 });
 export type RegisterInput = z.infer<typeof registerSchema>;
 
@@ -46,6 +51,11 @@ export const updateProfileSchema = z.object({
   majorId: z.string().uuid().optional().nullable(),
   year: z.coerce.number().int().min(1).max(8).optional().nullable(),
   avatarUrl: z.string().url('Dán một liên kết ảnh hợp lệ.').max(500).optional().nullable(),
+  studentCode: z.string().trim().max(20).optional().nullable(),
+  secondaryEmail: z.union([z.literal(''), z.string().trim().email('Email phụ không hợp lệ.').max(190)]).optional().nullable(),
+  birthDate: z.union([z.literal(''), z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày sinh không hợp lệ.')]).optional().nullable(),
+  gender: z.enum(['MALE', 'FEMALE', 'OTHER', '']).optional().nullable(),
+  phone: z.union([z.literal(''), z.string().trim().regex(/^[+\d][\d\s.()-]{7,20}$/, 'Số điện thoại không hợp lệ.')]).optional().nullable(),
 });
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
 

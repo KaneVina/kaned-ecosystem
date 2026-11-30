@@ -149,6 +149,11 @@ export function toCurrentUser(
     bio: string | null;
     majorId: string | null;
     passwordHash: string | null;
+    studentCode?: string | null;
+    secondaryEmail?: string | null;
+    birthDate?: string | null;
+    gender?: string | null;
+    phone?: string | null;
     identities?: Array<{ provider: string }>;
     createdAt: Date;
   },
@@ -160,6 +165,11 @@ export function toCurrentUser(
     role: row.role,
     bio: row.bio,
     majorId: row.majorId,
+    studentCode: row.studentCode ?? null,
+    secondaryEmail: row.secondaryEmail ?? null,
+    birthDate: row.birthDate ?? null,
+    gender: (row.gender as CurrentUserDto['gender']) ?? null,
+    phone: row.phone ?? null,
     hasPassword: Boolean(row.passwordHash),
     providers: (row.identities ?? [])
       .map((i) => i.provider)

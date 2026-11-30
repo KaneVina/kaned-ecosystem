@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ArrowLeft, ArrowRight, Eye, EyeOff } from 'lucide-react';
-import { registerSchema, STUDY_YEARS, type RegisterInput } from '@kaned/shared';
+import { registerSchema, STUDY_YEARS, studentIdError, type RegisterInput } from '@kaned/shared';
 import { AuthLayout, FloatField, FloatSelect } from './AuthLayout';
 import { ProviderButtons } from './ProviderButtons';
 import { useAuth } from '@/providers/AuthProvider';
@@ -11,6 +11,7 @@ import { useToast } from '@/providers/ToastProvider';
 import { useMajors, useUniversities } from '@/features/catalog/queries';
 import { toApiError } from '@/lib/api';
 import { cn } from '@/lib/cn';
+import { StudentIdHint } from '@/components/profile/StudentId';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -36,14 +37,15 @@ export function RegisterPage() {
 
   const form = useForm<RegisterInput>({
     resolver: zodResolver(registerSchema),
-    defaultValues: { name: '', email: '', password: '', universityId: null, majorId: null, year: 3 },
+    defaultValues: { name: '', email: '', password: '', universityId: null, majorId: null, year: 3, studentCode: '', secondaryEmail: '', birthDate: '', gender: '', phone: '' },
   });
   const { errors, isSubmitting } = form.formState;
-  const [name, email, password, universityId] = form.watch(['name', 'email', 'password', 'universityId']);
+  const [name, email, password, universityId, studentCode] = form.watch(['name', 'email', 'password', 'universityId', 'studentCode']);
   const level = strength(password ?? '');
 
   const { data: universities = [] } = useUniversities();
   const { data: majors = [] } = useMajors(universityId ?? undefined);
+  const uniCode = universities.find((u) => u.id === universityId)?.code;
 
   const fail = () => {
     setShake(true);
@@ -59,6 +61,12 @@ export function RegisterPage() {
 
   const onSubmit = form.handleSubmit(
     async (values) => {
+      const sidErr = values.universityId || values.majorId ? studentIdError(values.studentCode, uniCode) : null;
+      if (sidErr) {
+        form.setError('studentCode', { message: sidErr });
+        fail();
+        return;
+      }
       try {
         await signUp(values);
         toast.success(`Chào ${values.name.trim().split(/\s+/).slice(-1)[0]}!`, 'Tài khoản đã sẵn sàng cho mọi module.');
@@ -148,6 +156,18 @@ export function RegisterPage() {
                   </option>
                 ))}
               </FloatSelect>
+              <div>
+                <FloatField
+                  id="studentCode"
+                  label="Mã số sinh viên"
+                  autoComplete="off"
+                  required
+                  error={errors.studentCode?.message}
+                  valid={Boolean(studentCode) && !studentIdError(studentCode, uniCode)}
+                  {...form.register('studentCode', { setValueAs: (v: string) => (v ?? '').replace(/\s+/g, '').toUpperCase() })}
+                />
+                <StudentIdHint code={studentCode} universityCode={uniCode} />
+              </div>
               <div className="year-pills" role="radiogroup" aria-label="Năm học">
                 {STUDY_YEARS.map((y) => (
                   <label key={y}>
@@ -156,6 +176,20 @@ export function RegisterPage() {
                   </label>
                 ))}
               </div>
+              <details className="sid-more">
+                <summary>Thông tin thêm (không bắt buộc)</summary>
+                <div className="auth-fields">
+                  <FloatField id="secondaryEmail" type="email" label="Email phụ" autoComplete="email" error={errors.secondaryEmail?.message} {...form.register('secondaryEmail')} />
+                  <FloatField id="birthDate" type="date" label="Ngày sinh" error={errors.birthDate?.message} {...form.register('birthDate')} />
+                  <FloatSelect id="gender" label="Giới tính" error={errors.gender?.message} {...form.register('gender')}>
+                    <option value="" />
+                    <option value="MALE">Nam</option>
+                    <option value="FEMALE">Nữ</option>
+                    <option value="OTHER">Khác</option>
+                  </FloatSelect>
+                  <FloatField id="phone" type="tel" label="Số điện thoại" autoComplete="tel" error={errors.phone?.message} {...form.register('phone')} />
+                </div>
+              </details>
             </div>
             <div className="auth-actions">
               <button

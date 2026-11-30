@@ -134,6 +134,12 @@ export interface CurrentUserDto extends UserSummaryDto {
   role: Role;
   bio: string | null;
   majorId: string | null;
+  /** Mã số sinh viên; cohort and on-campus term are read from it (parseStudentId). */
+  studentCode: string | null;
+  secondaryEmail: string | null;
+  birthDate: string | null;
+  gender: 'MALE' | 'FEMALE' | 'OTHER' | null;
+  phone: string | null;
   /** False for accounts created with an outside provider that never set one. */
   hasPassword: boolean;
   /** Outside accounts this account can sign in with. */

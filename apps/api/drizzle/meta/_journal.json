@@ -141,6 +141,13 @@
       "when": 1796256000000,
       "tag": "0019_lecturer_birth",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796342400000,
+      "tag": "0020_user_profile",
+      "breakpoints": true
     }
   ]
 }

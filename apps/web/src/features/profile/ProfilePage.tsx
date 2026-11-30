@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Bookmark, Building2, CalendarDays, Clock, CloudUpload, Compass, FileText, GraduationCap, Pencil, X } from 'lucide-react';
+import { StudentIdHint } from '@/components/profile/StudentId';
 import { STUDY_YEARS, updateProfileSchema, type DocumentSummaryDto, type UpdateProfileInput } from '@kaned/shared';
 import { Avatar } from '@/components/ui/Avatar';
 import { Modal } from '@/components/ui/Modal';
@@ -38,6 +39,8 @@ function EditProfile({ open, onClose }: { open: boolean; onClose: () => void }) 
   const universityId = form.watch('universityId');
   const { data: universities = [] } = useUniversities();
   const { data: majors = [] } = useMajors(universityId ?? undefined);
+  const uniCode = universities.find((u) => u.id === universityId)?.code;
+  const studentCode = form.watch('studentCode');
 
   useEffect(() => {
     if (open && user) {
@@ -48,6 +51,11 @@ function EditProfile({ open, onClose }: { open: boolean; onClose: () => void }) 
         universityId: user.universityId,
         majorId: user.majorId,
         year: user.year,
+        studentCode: user.studentCode ?? '',
+        secondaryEmail: user.secondaryEmail ?? '',
+        birthDate: user.birthDate ?? '',
+        gender: user.gender ?? '',
+        phone: user.phone ?? '',
       });
     }
   }, [open, user, form]);
@@ -125,6 +133,29 @@ function EditProfile({ open, onClose }: { open: boolean; onClose: () => void }) 
                   Năm {y}
                 </option>
               ))}
+            </Select>
+          </Field>
+        </div>
+        <Field label="Mã số sinh viên" htmlFor="pf-sid" optional={!universityId} error={form.formState.errors.studentCode?.message}>
+          <Input id="pf-sid" autoComplete="off" placeholder="CE181515" {...form.register('studentCode', { setValueAs: (v: string) => (v ?? '').replace(/\s+/g, '').toUpperCase() })} />
+          <StudentIdHint code={studentCode} universityCode={uniCode} />
+        </Field>
+        <div className="form-grid">
+          <Field label="Email phụ" htmlFor="pf-mail2" optional error={form.formState.errors.secondaryEmail?.message}>
+            <Input id="pf-mail2" type="email" {...form.register('secondaryEmail')} />
+          </Field>
+          <Field label="Số điện thoại" htmlFor="pf-phone" optional error={form.formState.errors.phone?.message}>
+            <Input id="pf-phone" type="tel" {...form.register('phone')} />
+          </Field>
+          <Field label="Ngày sinh" htmlFor="pf-birth" optional error={form.formState.errors.birthDate?.message}>
+            <Input id="pf-birth" type="date" max={new Date().toISOString().slice(0, 10)} {...form.register('birthDate')} />
+          </Field>
+          <Field label="Giới tính" htmlFor="pf-gender" optional>
+            <Select id="pf-gender" {...form.register('gender')}>
+              <option value="">Không nói</option>
+              <option value="MALE">Nam</option>
+              <option value="FEMALE">Nữ</option>
+              <option value="OTHER">Khác</option>
             </Select>
           </Field>
         </div>

@@ -2,7 +2,8 @@ import bcrypt from 'bcryptjs';
 import { and, count, eq, isNull, sql } from 'drizzle-orm';
 import type { CurrentUserDto, RegisterInput, SetPasswordInput } from '@kaned/shared';
 import { db } from '../../db/index.js';
-import { bookmarks, documents, refreshTokens, reviews, users } from '../../db/schema.js';
+import { bookmarks, documents, majors, refreshTokens, reviews, users } from '../../db/schema.js';
+import { checkStudentCode, contactFields } from '../../lib/studentCode.js';
 import { ApiError } from '../../lib/errors.js';
 import { createRefreshToken, hashRefreshToken, signAccessToken } from '../../lib/jwt.js';
 import { toCurrentUser, userWith } from '../../lib/dto.js';
@@ -67,13 +68,22 @@ export async function register(input: RegisterInput, userAgent?: string) {
     });
   }
 
+  let universityId = input.universityId ?? null;
+  if (input.majorId && !universityId) {
+    const major = await db.query.majors.findFirst({ where: eq(majors.id, input.majorId), with: { faculty: true } });
+    universityId = major?.faculty.universityId ?? null;
+  }
+  const studentCode = await checkStudentCode(input.studentCode, universityId, Boolean(universityId || input.majorId));
+
   const [created] = await db
     .insert(users)
     .values({
+      ...contactFields(input),
+      studentCode,
       email: input.email,
       name: input.name,
       passwordHash: await bcrypt.hash(input.password, 12),
-      universityId: input.universityId ?? null,
+      universityId,
       majorId: input.majorId ?? null,
       year: input.year ?? null,
     })
