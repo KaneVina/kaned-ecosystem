@@ -246,10 +246,6 @@ export function SubjectsWorkspace() {
         }
         actions={
           <div className="sw-actions">
-            <button type="button" className={cn('btn btn-sm', hideScores ? 'btn-primary' : 'btn-secondary')} aria-pressed={hideScores} onClick={() => setHideScores(!hideScores)} title="Che toàn bộ điểm khi có người nhìn màn hình">
-              {hideScores ? <EyeOff className="ic ic-sm" /> : <Eye className="ic ic-sm" />}
-              {hideScores ? 'Đang ẩn điểm' : 'Ẩn điểm'}
-            </button>
             {majors.length > 1 && (
               <select className="select select-sm" value={majorId} onChange={(e) => setMajorId(e.target.value)} aria-label="Ngành">
                 {majors.map((m) => (
@@ -300,7 +296,13 @@ export function SubjectsWorkspace() {
       {view === 'kanban' ? (
         <div className="container kb-wrap">
           <div className="kb-toolbar">
+            <div className="sw-toolrow">
             <ViewSwitch view={view} onChange={setView} />
+            <button type="button" className={cn('sw-hide', hideScores && 'is-on')} aria-pressed={hideScores} onClick={() => setHideScores(!hideScores)} title={hideScores ? 'Hiện lại điểm' : 'Che toàn bộ điểm khi có người nhìn màn hình'}>
+              {hideScores ? <EyeOff className="ic ic-sm" /> : <Eye className="ic ic-sm" />}
+              <span>{hideScores ? 'Hiện điểm' : 'Ẩn điểm'}</span>
+            </button>
+            </div>
             <div className="input-group">
               <Search className="ic ic-sm" />
               <input className="input input-sm" type="search" placeholder="Tìm mã môn hoặc tên môn" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Tìm môn" />
@@ -387,7 +389,13 @@ export function SubjectsWorkspace() {
         {/* ───────────── curriculum ───────────── */}
         <section className="panel sw-list" aria-label="Lộ trình">
           <div className="sw-toolbar">
+            <div className="sw-toolrow">
             <ViewSwitch view={view} onChange={setView} />
+            <button type="button" className={cn('sw-hide', hideScores && 'is-on')} aria-pressed={hideScores} onClick={() => setHideScores(!hideScores)} title={hideScores ? 'Hiện lại điểm' : 'Che toàn bộ điểm khi có người nhìn màn hình'}>
+              {hideScores ? <EyeOff className="ic ic-sm" /> : <Eye className="ic ic-sm" />}
+              <span>{hideScores ? 'Hiện điểm' : 'Ẩn điểm'}</span>
+            </button>
+            </div>
             <div className="input-group">
               <Search className="ic ic-sm" />
               <input

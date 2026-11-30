@@ -1657,3 +1657,78 @@ html.hide-scores .sd-grade::after { content: "Điểm đang được ẩn"; disp
 .sd-head .sd-en { margin-bottom: 0; }
 .sw-year { margin-left: 8px; font-size: 11.5px; font-weight: 600; color: var(--ink-3); padding: 1px 7px; border-radius: 99px; background: var(--paper-2); border: 1px solid var(--line); vertical-align: 2px; }
 .sd-detail-tab { padding-bottom: 6px; }
+
+/* Requirement rows: the condition on the left, the result as a pill on the right, one line */
+.req-line { display: flex; align-items: center; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; min-height: 22px; }
+.req-line .req-text { flex: 1 1 auto; min-width: 0; }
+.req-line .req-detail { flex: none; margin: 0; padding: 2px 9px; border-radius: 99px; font-size: 12px; font-weight: 700; line-height: 1.5; background: var(--paper); border: 1px solid var(--line); white-space: nowrap; }
+.cond-ok > .req-main > .req-line > .req-detail { color: var(--green); background: var(--green-50); border-color: transparent; }
+.cond-no > .req-main > .req-line > .req-detail { color: var(--red); background: var(--red-50); border-color: transparent; }
+.cond-pending > .req-main > .req-line > .req-detail { color: var(--amber-700); background: var(--amber-50); border-color: transparent; }
+.cond { align-items: center; }
+.cond:has(.req-children) { align-items: flex-start; }
+html.hide-scores .req-detail { filter: blur(6px); }
+
+/* Subject facts: one tidy sheet, three columns, no orphans */
+.sd-spec { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0 0 14px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--paper); }
+.sd-spec > div { padding: 10px 14px; min-width: 0; border-bottom: 1px solid var(--line); }
+.sd-spec > div:not(:nth-child(3n + 1)) { border-left: 1px solid var(--line); }
+.sd-spec > div:nth-last-child(-n + 3):nth-child(3n + 1), .sd-spec > div:nth-last-child(-n + 3):nth-child(3n + 1) ~ div { border-bottom: 0; }
+.sd-spec dt { font-size: 11.5px; color: var(--ink-3); }
+.sd-spec dd { margin: 2px 0 0; font-size: 14px; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+.sd-spec dd small { font-size: 12.5px; font-weight: 500; color: var(--ink-3); }
+@media (max-width: 640px) {
+  .sd-spec { grid-template-columns: 1fr 1fr; }
+  .sd-spec > div { border-left: 0 !important; border-bottom: 1px solid var(--line) !important; }
+  .sd-spec > div:nth-child(2n) { border-left: 1px solid var(--line) !important; }
+  .sd-spec > div:nth-last-child(-n + 2) { border-bottom: 0 !important; }
+}
+.sw-toolrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.sw-hide { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line-2); background: var(--paper); font: inherit; font-size: 13px; font-weight: 600; color: var(--ink-2); cursor: pointer; transition: background .15s, color .15s, border-color .15s; }
+.sw-hide:hover { border-color: var(--ink-3); color: var(--ink); }
+.sw-hide.is-on { background: #13213F; border-color: #13213F; color: #fff; }
+.sw-hide:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+/* Grade card: label + switch, score box, result with letter, GPA, verdict pill and a 0–10 scale */
+.sd .sd-grade { display: block; padding: 18px 22px 20px; background: var(--paper); }
+.sd-grade-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.sd-grade-top .sd-label { font-size: 13px; font-weight: 700; color: var(--ink); }
+.sd-switch { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--ink-2); cursor: pointer; user-select: none; }
+.sd-switch input { position: absolute; opacity: 0; pointer-events: none; }
+.sd-switch i { position: relative; width: 32px; height: 18px; border-radius: 99px; background: var(--line-2); transition: background .18s; flex: none; }
+.sd-switch i::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(19, 33, 63, .3); transition: transform .18s var(--ease-out); }
+.sd-switch input:checked + i { background: var(--amber); }
+.sd-switch input:checked + i::after { transform: translateX(14px); }
+.sd-switch input:focus-visible + i { outline: 2px solid var(--brand); outline-offset: 2px; }
+.sd-grade-body { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; align-items: stretch; }
+.sd .sd-score-box { width: 128px; height: auto; min-height: 76px; align-items: center; justify-content: center; }
+.sd .sd-score-box input { font-size: 32px; text-align: right; line-height: 1; }
+.sd-grade-out { display: flex; flex-direction: column; justify-content: center; gap: 10px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--paper-2); }
+.sd-grade.is-pass .sd-grade-out { background: color-mix(in srgb, var(--green-50) 70%, white); border-color: color-mix(in srgb, var(--green) 22%, var(--line)); }
+.sd-grade.is-fail .sd-grade-out { background: color-mix(in srgb, var(--red-50) 70%, white); border-color: color-mix(in srgb, var(--red) 20%, var(--line)); }
+.sd-grade.is-wait .sd-grade-out, .sd-grade.is-progress .sd-grade-out { background: color-mix(in srgb, var(--amber-50) 70%, white); border-color: color-mix(in srgb, var(--amber) 25%, var(--line)); }
+.sd .sd-band { gap: 12px; }
+.sd .sd-letter { min-width: 44px; height: 44px; font-size: 19px; background: var(--paper) !important; border: 1px solid var(--line); }
+.sd .sd-gpa4 { display: flex; flex-direction: column; line-height: 1.1; }
+.sd .sd-gpa4 b { font-size: 20px; margin: 0; }
+.sd .sd-gpa4 small { font-size: 11.5px; color: var(--ink-3); }
+.sd-result { margin-left: auto; }
+.sd-pill { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 11px; border-radius: 99px; font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+.sd-pill.is-ok { background: var(--green); color: #fff; }
+.sd-pill.is-bad { background: var(--red); color: #fff; }
+.sd-pill.is-wait { background: var(--amber-50); color: var(--amber-700); border: 1px solid color-mix(in srgb, var(--amber) 35%, transparent); }
+.sd-scale { position: relative; height: 6px; border-radius: 99px; background: color-mix(in srgb, var(--ink) 8%, transparent); margin: 4px 0 14px; }
+.sd-scale-fill { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--brand); transition: width .35s var(--ease-out); }
+.sd-grade.is-pass .sd-scale-fill { background: var(--green); }
+.sd-grade.is-fail .sd-scale-fill { background: var(--red); }
+.sd-scale-mark { position: absolute; top: -4px; width: 2px; height: 14px; background: var(--ink-2); border-radius: 2px; transform: translateX(-1px); }
+.sd-scale-mark small { position: absolute; top: 15px; left: 50%; transform: translateX(-50%); font-size: 10.5px; font-weight: 700; color: var(--ink-3); white-space: nowrap; }
+.sd .sd-grade-out .sd-verdict { margin: 0; display: flex; align-items: flex-start; gap: 6px; }
+.sd-empty-score p { margin: 0; font-size: 13.5px; color: var(--ink-3); line-height: 1.55; }
+.sd-empty-score .sd-to-detail { margin: 6px 0 0; }
+@media (max-width: 520px) {
+  .sd-grade-body { grid-template-columns: minmax(0, 1fr); }
+  .sd .sd-score-box { width: 100%; justify-content: flex-start; }
+  .sd .sd-score-box input { text-align: left; }
+}
+html.hide-scores :is(.sd-scale, .sd-pill, .sd-letter, .sd-gpa4) { filter: blur(7px); }

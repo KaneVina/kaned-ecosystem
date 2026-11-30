@@ -28,11 +28,15 @@ function Row({ check, known, onPick, nested }: { check: RequirementCheck; known:
         <Icon className="ic ic-xs" />
       </span>
       <div className="req-main">
-        <p className="req-text">{linkCodes(check.text, check.codes, known, onPick)}</p>
-        <p className="req-detail">
-          <span className="sr-only">{check.ok ? 'Đã đạt: ' : check.pending ? 'Đang chờ: ' : 'Chưa đạt: '}</span>
-          {linkCodes(check.detail, check.codes, known, onPick)}
-        </p>
+        <div className="req-line">
+          <p className="req-text">{linkCodes(check.text, check.codes, known, onPick)}</p>
+          {check.detail && (
+            <p className="req-detail">
+              <span className="sr-only">{check.ok ? 'Đã đạt: ' : check.pending ? 'Đang chờ: ' : 'Chưa đạt: '}</span>
+              {linkCodes(check.detail, check.codes, known, onPick)}
+            </p>
+          )}
+        </div>
         {check.children && check.children.length > 0 && (
           <ul className="req-children">
             {check.children.map((c, i) => (

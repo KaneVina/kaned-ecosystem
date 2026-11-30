@@ -275,6 +275,7 @@ export function ProfilePage({ defaultTab = 'uploads' }: { defaultTab?: Tab }) {
       <div className="container pf">
         <section className="pf-hero" style={{ ['--uc' as string]: user.university?.color ?? avatarColor(user.name) }}>
           <div className="pf-me">
+            <div className="pf-me-top">
             <Avatar name={user.name} src={user.avatarUrl} size="xl" />
             <div className="pf-me-text">
               <h1>{user.name}</h1>
@@ -299,6 +300,29 @@ export function ProfilePage({ defaultTab = 'uploads' }: { defaultTab?: Tab }) {
                 </Link>
               </div>
             </div>
+            </div>
+              <dl className="pf-stats">
+                <div>
+                  <dt>Tài liệu đã đăng</dt>
+                  <dd>{user.stats?.uploads ?? uploads?.total ?? 0}</dd>
+                </div>
+                <div>
+                  <dt>Lượt tải nhận được</dt>
+                  <dd>{fmtInt(user.stats?.downloadsReceived ?? 0)}</dd>
+                </div>
+                <div>
+                  <dt>Điểm đánh giá TB</dt>
+                  <dd>{avgRating ? avgRating.toFixed(1) : '–'}</dd>
+                </div>
+                <div>
+                  <dt>Đã lưu</dt>
+                  <dd>{saved?.length ?? 0}</dd>
+                </div>
+                <div>
+                  <dt>Đánh giá đã viết</dt>
+                  <dd>{user.stats?.reviews ?? 0}</dd>
+                </div>
+              </dl>
           </div>
           <StudentCard onEdit={() => setEditing(true)} />
         </section>
@@ -307,28 +331,6 @@ export function ProfilePage({ defaultTab = 'uploads' }: { defaultTab?: Tab }) {
       </div>
 
       <div className="container">
-        <dl className="profile-stats">
-          <div>
-            <dt>Tài liệu đã đăng</dt>
-            <dd>{user.stats?.uploads ?? uploads?.total ?? 0}</dd>
-          </div>
-          <div>
-            <dt>Lượt tải nhận được</dt>
-            <dd>{fmtInt(user.stats?.downloadsReceived ?? 0)}</dd>
-          </div>
-          <div>
-            <dt>Điểm đánh giá TB</dt>
-            <dd>{avgRating ? avgRating.toFixed(1) : '–'}</dd>
-          </div>
-          <div>
-            <dt>Đã lưu</dt>
-            <dd>{saved?.length ?? 0}</dd>
-          </div>
-          <div>
-            <dt>Đánh giá đã viết</dt>
-            <dd>{user.stats?.reviews ?? 0}</dd>
-          </div>
-        </dl>
 
         <div className="tabs profile-tabs" role="tablist">
           <button type="button" role="tab" aria-selected={tab === 'saved'} onClick={() => setParams({ tab: 'saved' })}>
