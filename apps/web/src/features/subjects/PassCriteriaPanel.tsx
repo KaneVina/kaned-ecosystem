@@ -174,7 +174,8 @@ function AttendanceItem({ check, set }: { check: CriterionCheck; set: (key: stri
       <div className="pc-main">
         <span className="pc-text">{check.text}</span>
         <span className="pc-attend">
-          <NumBox value={a.absent} label="Số buổi đã vắng" caption="Đã vắng" integer max={300} width={48} onChange={(v) => set(id, v)} />
+          <span className="pc-unit">Đã vắng</span>
+          <NumBox value={a.absent} label="Số buổi đã vắng" integer max={300} width={48} onChange={(v) => set(id, v)} />
           <span className="pc-slash">/</span>
           {a.askSessions ? (
             <NumBox value={a.sessions} label="Tổng số buổi" caption="Tổng" integer max={300} width={48} onChange={(v) => set(criterionKey.sessions(id), v)} />
@@ -185,9 +186,14 @@ function AttendanceItem({ check, set }: { check: CriterionCheck; set: (key: stri
         </span>
       </div>
       {a.limit !== null && (
+        <div className="pc-meter-row">
         <div className="pc-meter" role="img" aria-label={`Đã vắng ${a.absent ?? 0} trên tối đa ${a.limit} buổi`}>
           <span className={cn('pc-meter-fill', `is-${tone}`)} style={{ width: `${ratio * 100}%` }} />
           {a.limit > 0 && a.limit <= 30 && Array.from({ length: a.limit - 1 }, (_, i) => <i key={i} style={{ left: `${((i + 1) / a.limit!) * 100}%` }} />)}
+        </div>
+          <span className="pc-meter-l">
+            <b>{a.absent ?? 0}</b>/{a.limit} buổi được vắng
+          </span>
         </div>
       )}
       {note && <p className={cn('pc-note', `is-${tone}`)}>{note}</p>}

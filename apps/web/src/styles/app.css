@@ -780,7 +780,7 @@ a.dash-tool:hover .dash-tool-go { transform: translateX(4px); }
 .pc-part { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 8px; align-items: center; min-height: 34px; }
 .pc-part-l { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 13.5px; color: var(--ink-2); }
 .pc-part-l i { font-style: normal; font-size: 11.5px; color: var(--ink-4); padding: 1px 6px; border-radius: 6px; background: var(--paper); border: 1px solid var(--line); }
-.pc-attend { display: inline-flex; align-items: flex-end; gap: 5px; }
+.pc-attend { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .pc-slash, .pc-unit { font-size: 13px; color: var(--ink-4); padding-bottom: 7px; }
 .pc-total { font-weight: 700; font-size: 14px; color: var(--ink-2); padding-bottom: 6px; }
 .pc-meter { position: relative; height: 6px; border-radius: 999px; background: var(--sunk, #EDEFF3); overflow: hidden; }
@@ -1770,3 +1770,8 @@ html.hide-scores :is(.sd-scale, .sd-pill, .sd-letter, .sd-gpa4) { filter: blur(7
 .ase-group .select { width: auto; min-width: 150px; }
 .ase-group-note { font-size: 12.5px; color: var(--ink-3); }
 .asm-weight small { font-size: 11px; font-weight: 500; color: var(--ink-4); white-space: nowrap; }
+.pc-meter-row { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+.pc-meter-row .pc-meter { flex: 1; }
+.pc-meter-l { font-size: 11.5px; color: var(--ink-4); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pc-meter-l b { color: var(--ink-2); font-weight: 700; }
+.pc-item:has(.pc-attend) .pc-mark { margin-top: 7px; }
