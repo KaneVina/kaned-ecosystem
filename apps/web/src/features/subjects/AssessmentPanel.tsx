@@ -74,10 +74,9 @@ export function AssessmentPanel({
         <span className="asm-swatch" aria-hidden />
         <span className="asm-name">
           <b>{it.name}</b>
-          <span className="asm-meta">
+          {!kids && <span className="asm-meta">
             {!part && ASSESSMENT_TYPE_LABELS[it.type]}
-            {!kids && it.parts > 1 && `${part ? '' : ' · '}${it.parts} phần`}
-            {kids && ` · gộp ${kids.length} bài thi`}
+            {it.parts > 1 && `${part ? '' : ' · '}${it.parts} phần`}
             {rule && (
               <span className={cn('asm-rule', l.state === 'bad' && 'bad', l.state === 'ok' && 'ok')} title="Điều kiện hoàn thành">
                 {l.state === 'ok' ? <Check className="ic ic-xs" /> : l.state === 'bad' ? <X className="ic ic-xs" /> : null}
@@ -90,7 +89,7 @@ export function AssessmentPanel({
                 Được thi 2 lần
               </span>
             )}
-          </span>
+          </span>}
           {it.extras && it.extras.length > 0 && (
             <span className="asm-extras" title="Làm cùng bài thi, không tính điểm riêng">
               Kèm theo
@@ -183,22 +182,30 @@ export function AssessmentPanel({
                     ))}
                   </ol>
                   <div className="asm-formula">
-                    <span>
+                    <span className="asm-formula-x">
                       {it.name} ={' '}
-                      {kids.every((k) => k.weight > 0)
-                        ? `(${kids.map((k) => `${k.name} × ${fmt(k.weight)}`).join(' + ')}) / ${fmt(groupPartWeights(kids).reduce((a, b) => a + b, 0))}`
-                        : `(${kids.map((k) => k.name).join(' + ')}) / ${kids.length}`}
+                      {(() => {
+                        const w = kids.every((k) => k.weight > 0);
+                        const term = (k: Line) => {
+                          const v = k.avg !== null ? fmt(k.avg) : k.item.name;
+                          return w ? `${v} × ${fmt(k.item.weight)}` : v;
+                        };
+                        const body = `(${kidLines.map(term).join(' + ')})`;
+                        return w ? `${body} / ${fmt(groupPartWeights(kids).reduce((a, b) => a + b, 0))}` : `${body} / ${kids.length}`;
+                      })()}
+                      {l.avg !== null && (
+                        <>
+                          {' = '}
+                          <b className={cn('asm-formula-v', l.state === 'ok' ? 'is-ok' : 'is-bad')}>{fmt(l.avg)}</b>
+                        </>
+                      )}
+                      {describeCompletion(it) && <span className="asm-formula-rule">cần {describeCompletion(it)}</span>}
                     </span>
                     <span className="asm-out">
                       {l.avg !== null ? (
-                        <>
-                          <b className="asm-formula-v">{fmt(l.avg)}</b>
-                          <span className="asm-contrib">+{fmt(Math.round((l.contribution ?? 0) * 100) / 100)} điểm</span>
-                        </>
-                      ) : needFor(l) ? (
-                        needFor(l)
+                        <span className="asm-contrib">+{fmt(Math.round((l.contribution ?? 0) * 100) / 100)} điểm</span>
                       ) : (
-                        <span className="asm-wait">chờ đủ {kidLines.length} điểm</span>
+                        needFor(l) ?? <span className="asm-wait">chờ đủ {kidLines.length} điểm</span>
                       )}
                     </span>
                   </div>

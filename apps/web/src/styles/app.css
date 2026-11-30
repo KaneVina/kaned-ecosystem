@@ -1790,3 +1790,9 @@ html.hide-scores :is(.sd-scale, .sd-pill, .sd-letter, .sd-gpa4) { filter: blur(7
 .asm-formula-v { font-size: 16px; font-weight: 700; color: var(--ink); margin-right: 8px; }
 @media (max-width: 600px) { .asm-sub { margin-left: 4px; padding-left: 10px; } .asm-subitem::before { left: -12px; width: 10px; } .asm-formula { margin-left: 0; } }
 .asm-weight.is-part { font-size: 14px; color: var(--ink-3); } .ase-warn { color: var(--amber-700, #b45309); font-weight: 600; }
+.asm-formula-x { font-variant-numeric: tabular-nums; display: inline-flex; align-items: baseline; flex-wrap: wrap; gap: 0 4px; }
+.asm-formula-v { margin-right: 0; padding: 1px 8px; border-radius: 6px; }
+.asm-formula-v.is-ok { color: var(--green, #16a34a); background: color-mix(in srgb, var(--green, #16a34a) 12%, transparent); }
+.asm-formula-v.is-bad { color: var(--red); background: color-mix(in srgb, var(--red) 10%, transparent); }
+.asm-formula-rule { margin-left: 6px; font-size: 11.5px; color: var(--ink-4); }
+.asm-item.is-group > .asm-head .asm-name { align-self: center; }
