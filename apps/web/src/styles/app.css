@@ -1986,3 +1986,4 @@ html.hide-scores :is(.sd-scale, .sd-pill, .sd-letter, .sd-gpa4) { filter: blur(7
 .pwk-opts li small { display: block; color: var(--ink-4); font-size: 11px; }
 .pwk-add { all: unset; cursor: pointer; flex: none; display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px; border-radius: 99px; background: var(--brand-50, #EBF0FE); color: var(--brand, #2547d0); font-size: 11.5px; font-weight: 700; }
 .pwk-add:hover { background: var(--brand, #2547d0); color: #fff; }
+.sd-close { z-index: 6; pointer-events: auto; touch-action: manipulation; }
