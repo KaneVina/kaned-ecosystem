@@ -56,6 +56,101 @@ export function AssessmentPanel({
   const needValue = r.need ? Math.max(r.need.average, r.need.floor) : null;
   let ongoing = 0;
 
+  type Line = (typeof r.lines)[number];
+  const needFor = (l: Line) =>
+    l.avg === null && needValue !== null && r.need?.names.includes(l.item.name) ? (
+      <span className={cn('asm-need', !r.need!.possible && 'bad')}>
+        <Target className="ic ic-xs" />
+        {r.need!.possible ? `cần ≥ ${fmt(needValue!)}` : 'không đủ để qua'}
+      </span>
+    ) : null;
+  const lineHead = (l: Line, showRetake: boolean, part = false) => {
+    const it = l.item;
+    const rule = describeCompletion(it);
+    const kids = groups.get(it.id);
+    return (
+      <div className="asm-head">
+        <span className="asm-swatch" aria-hidden />
+        <span className="asm-name">
+          <b>{it.name}</b>
+          <span className="asm-meta">
+            {!part && ASSESSMENT_TYPE_LABELS[it.type]}
+            {!kids && it.parts > 1 && `${part ? '' : ' · '}${it.parts} phần`}
+            {kids && ` · gộp ${kids.length} bài thi`}
+            {rule && (
+              <span className={cn('asm-rule', l.state === 'bad' && 'bad', l.state === 'ok' && 'ok')} title="Điều kiện hoàn thành">
+                {l.state === 'ok' ? <Check className="ic ic-xs" /> : l.state === 'bad' ? <X className="ic ic-xs" /> : null}
+                {kids ? 'TB' : 'Đạt'} {rule}
+              </span>
+            )}
+            {showRetake && it.retake && (
+              <span className="pc-badge" title="Được thi lại lần 2 — điểm lần 2 thay cho lần 1">
+                <RotateCcw className="ic ic-xs" />
+                Được thi 2 lần
+              </span>
+            )}
+          </span>
+          {it.extras && it.extras.length > 0 && (
+            <span className="asm-extras" title="Làm cùng bài thi, không tính điểm riêng">
+              Kèm theo
+              {it.extras.map((x) => (
+                <b key={x}>{x}</b>
+              ))}
+            </span>
+          )}
+        </span>
+        {!part && <span className="asm-weight">{fmt(it.weight)}%</span>}
+      </div>
+    );
+  };
+  const lineScores = (l: Line, part: boolean) => {
+    const it = l.item;
+    return (
+      <div className="asm-scores">
+        <span className="asm-boxes">
+          {Array.from({ length: it.parts }, (_, p) => {
+            const key = assessmentKey(it.id, p);
+            return (
+              <span key={p} className="asm-part">
+                <NumBox value={l.firsts[p]} label={`${it.name}${it.parts > 1 ? ` phần ${p + 1}` : ''}`} caption={it.parts > 1 ? `${p + 1}` : l.openRetake[p] || l.seconds[p] !== null ? 'Lần 1' : undefined} width={50} onChange={(v) => set(key, v)} />
+                {(l.openRetake[p] || l.seconds[p] !== null) && (
+                  <NumBox value={l.seconds[p]} label={`${it.name} lần 2`} caption="Lần 2" tone="retake" width={50} onChange={(v) => set(`${key}#2`, v)} />
+                )}
+              </span>
+            );
+          })}
+        </span>
+        <span className="asm-out">
+          {l.avg !== null ? (
+            <>
+              {it.parts > 1 && (
+                <span className="asm-avg">
+                  TB <b>{fmt(l.avg)}</b>
+                </span>
+              )}
+              {!part && <span className="asm-contrib">+{fmt(Math.round((l.contribution ?? 0) * 100) / 100)} điểm</span>}
+            </>
+          ) : (
+            needFor(l) ?? <span className="asm-wait">chưa có điểm</span>
+          )}
+        </span>
+      </div>
+    );
+  };
+  const lineNotes = (l: Line) => {
+    const it = l.item;
+    const rule = describeCompletion(it);
+    const kids = groups.get(it.id);
+    if (l.state === 'bad') return <p className="pc-note is-bad">{it.name} được {fmt(l.avg!)} — chưa đạt {rule}, trượt môn dù điểm tổng đủ.</p>;
+    const firstOk = l.firsts.length > 0 && l.firsts.every((x) => x !== null) && (it.completion !== 'min' || l.firsts.reduce<number>((a, x) => a + (x ?? 0), 0) / it.parts >= (it.min ?? 0)) && (it.completion !== 'positive' || l.firsts.some((x) => (x ?? 0) > 0));
+    const parentName = it.group ? scheme?.find((x) => x.id === it.group)?.name : undefined;
+    if (l.state === 'retake' && firstOk && !kids)
+      return <p className="pc-note is-retake">{it.name} lần 1 đã đạt {rule}, nhưng {parentName ? `TB ${parentName}` : 'điểm tổng'} chưa đủ — được thi lại lần 2 để kéo điểm lên.</p>;
+    if (l.state === 'retake')
+      return <p className="pc-note is-retake">{kids ? `${it.name} lần 1 chưa đạt ${rule} — được thi lại các bài trên, nhập điểm lần 2 khi có kết quả.` : `${it.name} lần 1 chưa đạt ${rule} — nhập điểm thi lại lần 2 khi có kết quả.`}</p>;
+    return null;
+  };
+
   return (
     <div className="asm">
       <div className="asm-bar">
@@ -68,81 +163,49 @@ export function AssessmentPanel({
       <ol className="asm-list">
         {r.lines.map((l) => {
           const it = l.item;
+          if (isAssessmentPart(it, groups)) return null;
           const color = categoryColor(it, it.type === 'final' ? 0 : ongoing++);
-          const rule = describeCompletion(it);
           const kids = groups.get(it.id);
-          const parent = isAssessmentPart(it, groups) ? scheme?.find((x) => x.id === it.group) : undefined;
-          const showNeed = l.avg === null && needValue !== null && r.need?.names.includes(it.name);
+          const kidLines = kids ? kids.map((k) => r.lines.find((x) => x.item.id === k.id)!) : [];
           return (
-            <li key={it.id} className={cn('asm-item', `is-${l.state}`, it.type === 'final' && 'is-final')} style={{ ['--c' as string]: color }}>
-              <div className="asm-head">
-                <span className="asm-swatch" aria-hidden />
-                <span className="asm-name">
-                  <b>{it.name}</b>
-                  <span className="asm-meta">
-                    {ASSESSMENT_TYPE_LABELS[it.type]}
-                    {it.parts > 1 && ` · ${it.parts} phần`}
-                    {rule && (
-                      <span className={cn('asm-rule', l.state === 'bad' && 'bad', l.state === 'ok' && 'ok')} title="Điều kiện hoàn thành">
-                        {l.state === 'ok' ? <Check className="ic ic-xs" /> : l.state === 'bad' ? <X className="ic ic-xs" /> : null}
-                        Đạt {rule}
-                      </span>
-                    )}
-                    {it.retake && (
-                      <span className="pc-badge" title="Được thi lại lần 2 — điểm lần 2 thay cho lần 1">
-<RotateCcw className="ic ic-xs" />
-Được thi 2 lần
-</span>
-                    )}
-                  </span>
-                  {it.extras && it.extras.length > 0 && (
-                    <span className="asm-extras" title="Làm cùng bài thi, không tính điểm riêng">
-                      Kèm theo
-                      {it.extras.map((x) => (
-                        <b key={x}>{x}</b>
-                      ))}
+            <li key={it.id} className={cn('asm-item', `is-${l.state}`, it.type === 'final' && 'is-final', kids && 'is-group')} style={{ ['--c' as string]: color }}>
+              {lineHead(l, !kids)}
+              {kids ? (
+                <>
+                  <ol className="asm-sub" aria-label={`Các phần của ${it.name}`}>
+                    {kidLines.map((k) => (
+                      <li key={k.item.id} className={cn('asm-subitem', `is-${k.state}`)}>
+                        {lineHead(k, true, true)}
+                        {lineScores(k, true)}
+                        {lineNotes(k)}
+                      </li>
+                    ))}
+                  </ol>
+                  <div className="asm-formula">
+                    <span>
+                      {it.name} = ({kidLines.map((k) => k.item.name).join(' + ')}) / {kidLines.length}
                     </span>
-                  )}
-                </span>
-                <span className="asm-weight">{parent ? <small>trong {parent.name}</small> : `${fmt(it.weight)}%`}</span>
-              </div>
-              <div className="asm-scores">
-                <span className="asm-boxes">
-                  {kids && <span className="asm-wait">TB cộng của {kids.map((k) => k.name).join(' và ')}</span>}
-                  {!kids && Array.from({ length: it.parts }, (_, p) => {
-                    const key = assessmentKey(it.id, p);
-                    return (
-                      <span key={p} className="asm-part">
-                        <NumBox value={l.firsts[p]} label={`${it.name}${it.parts > 1 ? ` phần ${p + 1}` : ''}`} caption={it.parts > 1 ? `${p + 1}` : l.openRetake[p] || l.seconds[p] !== null ? 'Lần 1' : undefined} width={50} onChange={(v) => set(key, v)} />
-                        {(l.openRetake[p] || l.seconds[p] !== null) && (
-                          <NumBox value={l.seconds[p]} label={`${it.name} lần 2`} caption="Lần 2" tone="retake" width={50} onChange={(v) => set(`${key}#2`, v)} />
-                        )}
-                      </span>
-                    );
-                  })}
-                </span>
-                <span className="asm-out">
-                  {l.avg !== null ? (
-                    <>
-                      {(it.parts > 1 || kids || parent) && (
-                        <span className="asm-avg">
-                          TB <b>{fmt(l.avg)}</b>
-                        </span>
+                    <span className="asm-out">
+                      {l.avg !== null ? (
+                        <>
+                          <b className="asm-formula-v">{fmt(l.avg)}</b>
+                          <span className="asm-contrib">+{fmt(Math.round((l.contribution ?? 0) * 100) / 100)} điểm</span>
+                        </>
+                      ) : needFor(l) ? (
+                        needFor(l)
+                      ) : (
+                        <span className="asm-wait">chờ đủ {kidLines.length} điểm</span>
                       )}
-                      {!parent && <span className="asm-contrib">+{fmt(Math.round((l.contribution ?? 0) * 100) / 100)} điểm</span>}
-                    </>
-                  ) : showNeed ? (
-                    <span className={cn('asm-need', !r.need!.possible && 'bad')}>
-                      <Target className="ic ic-xs" />
-                      {r.need!.possible ? `cần ≥ ${fmt(needValue!)}` : 'không đủ để qua'}
                     </span>
-                  ) : (
-                    <span className="asm-wait">chưa có điểm</span>
-                  )}
-                </span>
-              </div>
-              {l.state === 'bad' && <p className="pc-note is-bad">{it.name} được {fmt(l.avg!)} — chưa đạt điều kiện {rule}, trượt môn dù điểm tổng đủ.</p>}
-              {l.state === 'retake' && <p className="pc-note is-retake">{it.name} lần 1 chưa đạt {rule} — nhập điểm thi lại lần 2 khi có kết quả.</p>}
+                  </div>
+                  {lineNotes(l)}
+                </>
+              ) : (
+                <>
+                  {lineScores(l, false)}
+                  {lineNotes(l)}
+                </>
+              )}
             </li>
           );
         })}
