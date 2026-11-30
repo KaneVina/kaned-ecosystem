@@ -1,7 +1,7 @@
 import { Fragment, useState, type ReactNode } from 'react';
 import { Search } from 'lucide-react';
 import { Typewriter } from '@/components/ui/Typewriter';
-import { ArrowDownUp, BookOpenCheck, LayoutTemplate, ChevronDown, ChevronUp, Copy, FileCode2, Flame, Lightbulb, ListChecks, Maximize2, Minimize2, Shuffle, TriangleAlert } from 'lucide-react';
+import { ArrowDownUp, BookOpenCheck, LayoutTemplate, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Copy, FileCode2, Flame, Lightbulb, ListChecks, Maximize2, Minimize2, Shuffle, TriangleAlert } from 'lucide-react';
 import type { DeckQuestion } from '@kaned/shared';
 import { cn } from '@/lib/cn';
 import { fmtInt } from '@/lib/format';
@@ -589,6 +589,14 @@ export function PaperCard({
     folded.set(paper.n, !closed);
     setClosed(!closed);
   };
+  // Move between papers without finishing this one.
+  const all = [...m.papers.values()].filter((p) => (m.paperQuestions.get(p.n) ?? []).length > 0).sort((a, b) => a.n - b.n);
+  const at = all.findIndex((p) => p.n === paper.n);
+  const goPaper = (n: number) => {
+    const first = (m.paperQuestions.get(n) ?? [])[0];
+    if (first) onGo?.(first);
+  };
+  const doneIn = (n: number) => (m.paperQuestions.get(n) ?? []).filter((id) => status(id) !== 'new').length;
   const bi = lang ? splitLang(paper.body) : null;
   const shown = bi ? (lang === 'en' ? bi.en : lang === 'vi' ? bi.vi : bi.en.length > bi.vi.length ? bi.en : bi.vi) : paper.body;
   const long = shown.length > (bi && lang === 'both' ? 1400 : 900) || shown.split('\n').length > 24;
@@ -607,6 +615,27 @@ export function PaperCard({
             <span key={t.code} className="dk-tag dk-term">{t.label}</span>
           ))}
         </div>
+        {onGo && all.length > 1 && (
+          <nav className="dk-paper-nav" aria-label="Chuyển đề">
+            <button type="button" className="icon-btn" disabled={at <= 0} onClick={() => goPaper(all[at - 1]!.n)} aria-label="Đề trước" data-tip="Đề trước">
+              <ChevronLeft className="ic ic-sm" />
+            </button>
+            <select className="select select-sm" value={paper.n} onChange={(e) => goPaper(Number(e.target.value))} aria-label="Chọn đề">
+              {all.map((p) => {
+                const n = (m.paperQuestions.get(p.n) ?? []).length;
+                const d = doneIn(p.n);
+                return (
+                  <option key={p.n} value={p.n}>
+                    Đề {p.n}/{all[all.length - 1]!.n}{d ? ` · đã làm ${d}/${n}` : ''} — {p.title.length > 48 ? `${p.title.slice(0, 46)}…` : p.title}
+                  </option>
+                );
+              })}
+            </select>
+            <button type="button" className="icon-btn" disabled={at >= all.length - 1} onClick={() => goPaper(all[at + 1]!.n)} aria-label="Đề sau" data-tip="Đề sau">
+              <ChevronRight className="ic ic-sm" />
+            </button>
+          </nav>
+        )}
         <button type="button" className="icon-btn" onClick={toggle} aria-expanded={!closed} aria-label={closed ? 'Mở đề' : 'Thu gọn đề'} data-tip={closed ? 'Mở đề' : 'Thu gọn đề'}>
           {closed ? <ChevronDown className="ic ic-sm" /> : <ChevronUp className="ic ic-sm" />}
         </button>

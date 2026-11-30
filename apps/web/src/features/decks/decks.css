@@ -1016,3 +1016,10 @@ html.exam-live .dk-body { padding-top: 26px; }
   .dk-drow-main b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: normal; font-size: 14.5px; line-height: 1.35; }
   .dk-drow-main small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
+.dk-paper-nav { display: inline-flex; align-items: center; gap: 4px; flex: none; }
+.dk-paper-nav .select { width: auto; max-width: 260px; height: 34px; font-size: 13px; font-weight: 600; }
+@media (max-width: 700px) {
+  .dk-paper-head { flex-wrap: wrap; }
+  .dk-paper-nav { order: 9; width: 100%; }
+  .dk-paper-nav .select { flex: 1; max-width: none; }
+}
