@@ -222,6 +222,23 @@ export function PathwayPage() {
             ) : (
               <MapView columns={columns} deadline={deadline} subjects={subjects} />
             )}
+            <details className="pw-rules">
+              <summary>Lộ trình được xếp theo quy tắc nào?</summary>
+              <ul>
+                <li>Mỗi năm 3 kỳ SP → SU → FA; hạn chót là kỳ học tại trường của khoá (K18 → SU29, mỗi khoá sau +1 năm), được học trong kỳ đó. Nhịp cân bằng chừa 1 kỳ dự phòng.</li>
+                <li>Môn học lại trước, rồi đúng thứ tự kỳ của chương trình; trong cùng kỳ, môn mở đường cho nhiều môn sau đi trước.</li>
+                <li>Block 10 (1–7 môn) nhận các môn của kỳ; Block 3 (tối đa 3 môn) nhận môn học lại, môn học sớm của kỳ sau khi đã qua tiên quyết, và phần Block 10 không còn chỗ.</li>
+                <li>Không xếp vào Block 3: môn ít/không có lớp Block 3, môn Coursera (mã kết thúc bằng “c”), đồ án, OJT. Môn khó (mức 4–5) học Block 10 và được chừa 1 chỗ Block 3 để học lại.</li>
+                <li>Coursera: tối đa 2 môn mới mỗi kỳ vì cùng thi cuối Block 10; trượt chỉ thi lại cuối Block 10 (được thêm làm môn thứ 8).</li>
+                <li>Môn tiên quyết theo điểm sàn: ví dụ PRJ301 cần PRO192 ≥ 4, nên PRO192 trượt nhưng được 4,5 vẫn học được PRJ301.</li>
+                <li>Môn cùng kỳ, cùng nhóm mã (MLN111 + MLN122) học cùng kỳ, cùng block; nếu đã trượt một môn thì học lại môn đó riêng.</li>
+                <li>OJT khi các môn kỳ 1–5 nợ không quá 2 môn (trượt hay chưa học đều được), học bù sau OJT. Kỳ OJT chiếm Block 10; Block 3 vẫn học môn không cần OJT.</li>
+                <li>Đồ án tốt nghiệp chọn 1 trong các đồ án của chương trình, chỉ học Block 10, tính như 2 môn khi cân tải.</li>
+                {plan.assumptions.map((a) => (
+                  <li key={a}>{a}</li>
+                ))}
+              </ul>
+            </details>
           </>
         )}
       </div>
