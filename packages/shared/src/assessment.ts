@@ -31,6 +31,8 @@ export const assessmentItemSchema = z.object({
   min: z.coerce.number().min(0).max(10).nullish(),
   /** A second attempt is allowed; its score replaces the first. */
   retake: z.boolean().optional(),
+  /** What comes with this exam besides its score: Speaking, Interview, code review. A notice only. */
+  extras: z.array(z.string().trim().min(1).max(40)).max(6).optional(),
 });
 export type AssessmentItem = z.infer<typeof assessmentItemSchema>;
 export const assessmentSchemeSchema = z.array(assessmentItemSchema).max(15);

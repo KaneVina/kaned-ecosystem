@@ -89,6 +89,14 @@ export function AssessmentPanel({
                       </span>
                     )}
                   </span>
+                  {it.extras && it.extras.length > 0 && (
+                    <span className="asm-extras" title="Làm cùng bài thi, không tính điểm riêng">
+                      Kèm theo
+                      {it.extras.map((x) => (
+                        <b key={x}>{x}</b>
+                      ))}
+                    </span>
+                  )}
                 </span>
                 <span className="asm-weight">{fmt(it.weight)}%</span>
               </div>

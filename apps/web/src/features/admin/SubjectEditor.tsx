@@ -159,7 +159,7 @@ export function SubjectEditor({
     .filter((i) => i.completion && i.completion !== 'none')
     .map((i) => `${i.name} ${i.completion === 'min' ? `≥ ${i.min ?? 0}` : '> 0'}${i.retake ? ' (thi lại được)' : ''}`);
   const dupes = crit
-    .filter((c): c is Extract<PassCriterion, { kind: 'component' }> => c.kind === 'component' && !c.parts?.length && !c.extras?.length)
+    .filter((c): c is Extract<PassCriterion, { kind: 'component' }> => c.kind === 'component' && !c.parts?.length)
     .map((c) => ({ c, item: linkedSchemeItem(c.label, scheme) }))
     .filter((x): x is { c: Extract<PassCriterion, { kind: 'component' }>; item: AssessmentItem } => Boolean(x.item));
   /** Moves "PE ≥ 4"-style pass columns into the matching table column's completion rule. */
@@ -169,8 +169,12 @@ export function SubjectEditor({
       list.map((i) => {
         const c = byItem.get(i.id);
         if (!c) return i;
+        const extras = [...new Set([...(i.extras ?? []), ...(c.extras ?? [])])].slice(0, 6);
+        const base = { ...i, retake: Boolean(i.retake || c.retake), extras: extras.length ? extras : undefined };
+        // "PE ≥ 0" adds no floor: keep the column's own rule.
+        if (c.min <= 0) return base;
         const min = i.completion === 'min' ? Math.max(i.min ?? 0, c.min) : c.min;
-        return { ...i, completion: 'min', min, retake: Boolean(i.retake || c.retake) };
+        return { ...base, completion: 'min' as const, min };
       }),
     );
     const drop = new Set(dupes.map((x) => x.c.id));
@@ -556,7 +560,7 @@ export function SubjectEditor({
                     </button>
                   </div>
                 )}
-                <p className="se-hint">Thêm ở đây những điều kiện ngoài cột điểm: điểm tổng, số buổi vắng, không điểm liệt, chứng chỉ… Chỉ thêm “Cột điểm” khi cột có phần thi riêng (Speaking, Interview) hoặc việc kèm theo.</p>
+                <p className="se-hint">Thêm ở đây những điều kiện ngoài cột điểm: điểm tổng, số buổi vắng, không điểm liệt, chứng chỉ… Việc kèm theo bài thi (Speaking, Interview, hỏi code) đặt ngay ở cột điểm bằng nút “Kèm”. Chỉ thêm “Cột điểm” ở đây khi cột có phần thi tính điểm riêng.</p>
                 <PassCriteriaEditor value={crit} onChange={setCrit} />
               </div>
             </Section>

@@ -1,5 +1,5 @@
-import { useId, useState, type Dispatch, type SetStateAction } from 'react';
-import { ClipboardPaste, Plus, RotateCcw, Trash2, Wand2 } from 'lucide-react';
+import { Fragment, useId, useState, type Dispatch, type SetStateAction } from 'react';
+import { ClipboardPaste, MessageSquarePlus, Plus, RotateCcw, Trash2, Wand2, X } from 'lucide-react';
 import {
   ASSESSMENT_TYPE_LABELS,
   parseAssessmentTable,
@@ -41,6 +41,16 @@ export function AssessmentEditor({ value, onChange }: { value: AssessmentItem[];
   const list = useId();
   const [pasting, setPasting] = useState(false);
   const [pasted, setPasted] = useState('');
+  const [openExtras, setOpenExtras] = useState<Set<string>>(new Set());
+  const [extraText, setExtraText] = useState<Record<string, string>>({});
+  const addExtra = (id: string, raw: string) => {
+    const t = raw.trim();
+    const it = value.find((x) => x.id === id);
+    if (!t || !it) return;
+    const ex = it.extras ?? [];
+    if (!ex.some((x) => x.toLowerCase() === t.toLowerCase()) && ex.length < 6) patch(id, { extras: [...ex, t] });
+    setExtraText((m) => ({ ...m, [id]: '' }));
+  };
   const parsed = pasted.trim() ? parseAssessmentTable(pasted, newId) : [];
   const total = value.reduce((s, i) => s + i.weight, 0);
   const patch = (id: string, next: Partial<AssessmentItem>) => onChange((l) => l.map((i) => (i.id === id ? { ...i, ...next } : i)));
@@ -66,12 +76,16 @@ export function AssessmentEditor({ value, onChange }: { value: AssessmentItem[];
               <span role="columnheader">Tỉ trọng</span>
               <span role="columnheader">Điều kiện hoàn thành</span>
               <span role="columnheader">Thi lại</span>
+              <span role="columnheader" title="Kèm theo">Kèm</span>
               <span />
             </div>
             {value.map((it, i) => {
               const color = categoryColor(it, it.type === 'final' ? 0 : ongoing++);
+              const ex = it.extras ?? [];
+              const showEx = ex.length > 0 || openExtras.has(it.id);
               return (
-                <div key={it.id} className="ase-row" role="row">
+                <Fragment key={it.id}>
+                <div className="ase-row" role="row">
                   <span className="ase-n" style={{ ['--c' as string]: color }}>
                     {i + 1}
                   </span>
@@ -109,10 +123,59 @@ export function AssessmentEditor({ value, onChange }: { value: AssessmentItem[];
                   <button type="button" className={cn('ase-retake', it.retake && 'on')} aria-pressed={Boolean(it.retake)} title="Được thi lại lần 2 — điểm lần 2 thay cho lần 1" onClick={() => patch(it.id, { retake: !it.retake })}>
                     <RotateCcw className="ic ic-xs" />
                   </button>
+                  <button
+                    type="button"
+                    className={cn('ase-retake', showEx && 'on')}
+                    aria-pressed={showEx}
+                    title="Kèm theo bài thi: Speaking, Interview, hỏi code… (chỉ thông báo, không tính điểm)"
+                    onClick={() => setOpenExtras((s) => { const n = new Set(s); if (n.has(it.id)) n.delete(it.id); else n.add(it.id); return n; })}
+                  >
+                    <MessageSquarePlus className="ic ic-xs" />
+                  </button>
                   <button type="button" className="icon-btn is-danger" aria-label={`Xoá ${it.name}`} onClick={() => onChange((l) => l.filter((x) => x.id !== it.id))}>
                     <Trash2 className="ic ic-sm" />
                   </button>
                 </div>
+                {showEx && (
+                  <div className="ase-extras">
+                    <span className="pce-extras-l">{it.name || 'Cột này'} kèm theo (chỉ thông báo, không tính điểm):</span>
+                    {ex.map((x) => (
+                      <span key={x} className="code-chip">
+                        {x}
+                        <button type="button" onClick={() => patch(it.id, { extras: ex.filter((y) => y !== x) })} aria-label={`Bỏ ${x}`}>
+                          <X className="ic ic-xs" />
+                        </button>
+                      </span>
+                    ))}
+                    {ex.length < 6 && (
+                      <>
+                        <input
+                          className="input input-sm pce-extra-in"
+                          value={extraText[it.id] ?? ''}
+                          maxLength={40}
+                          placeholder="vd. Hỏi code"
+                          aria-label="Thêm yêu cầu kèm theo"
+                          onChange={(e) => setExtraText((m) => ({ ...m, [it.id]: e.target.value }))}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ',') {
+                              e.preventDefault();
+                              addExtra(it.id, extraText[it.id] ?? '');
+                            }
+                          }}
+                          onBlur={() => addExtra(it.id, extraText[it.id] ?? '')}
+                        />
+                        {['Speaking', 'Interview', 'Presentation', 'Hỏi code']
+                          .filter((n) => !ex.includes(n))
+                          .map((n) => (
+                            <button key={n} type="button" className="pce-preset" onClick={() => addExtra(it.id, n)}>
+                              + {n}
+                            </button>
+                          ))}
+                      </>
+                    )}
+                  </div>
+                )}
+                </Fragment>
               );
             })}
           </div>

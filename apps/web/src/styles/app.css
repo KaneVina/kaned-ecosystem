@@ -943,7 +943,7 @@ a.dash-tool:hover .dash-tool-go { transform: translateX(4px); }
 .wbar-seg.is-empty { opacity: .28; }
 .ase { display: grid; gap: 10px; }
 .ase-table { display: grid; gap: 6px; }
-.ase-row { display: grid; grid-template-columns: 26px minmax(110px, 1.6fr) 128px 60px 80px minmax(130px, 1.2fr) 34px 32px; gap: 8px; align-items: center; }
+.ase-row { display: grid; grid-template-columns: 26px minmax(110px, 1.6fr) 128px 60px 80px minmax(130px, 1.2fr) 34px 34px 32px; gap: 8px; align-items: center; }
 .ase-head { font-size: 11.5px; font-weight: 600; color: var(--ink-4, #89909F); padding: 0 2px; }
 .ase-n { width: 24px; height: 24px; border-radius: 7px; display: grid; place-items: center; font-size: 12px; font-weight: 700; color: #fff; background: var(--c); }
 .ase-num { width: 100%; text-align: center; }
@@ -1747,3 +1747,22 @@ html.hide-scores :is(.sd-scale, .sd-pill, .sd-letter, .sd-gpa4) { filter: blur(7
 .sd-w-bar i { display: block; height: 100%; border-radius: inherit; background: var(--tc, var(--brand)); }
 .sd-weights b { text-align: right; font-variant-numeric: tabular-nums; color: var(--ink); }
 @media (max-width: 520px) { .sd-weights li { grid-template-columns: minmax(0, 1fr) 44px; } .sd-w-bar { display: none; } }
+
+.ase-extras { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: -2px 0 6px 34px; padding: 8px 10px; border-radius: 10px; border: 1px dashed var(--line-2); background: var(--paper-2); font-size: 12.5px; }
+.asm-extras { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 6px; font-size: 12px; color: var(--ink-3); }
+.asm-extras b { padding: 1px 8px; border-radius: 99px; background: var(--brand-50); color: var(--brand-700); font-weight: 700; }
+
+/* Subjects list on phones: nothing wraps or slides under the score box */
+.sw-row-text { flex: 1 1 auto; overflow: hidden; }
+.sw-row-top { flex-wrap: wrap; row-gap: 4px; min-width: 0; }
+.sw-row-top > * { white-space: nowrap; flex: none; }
+.sw-row-top .sw-fc, .sw-row-top .st-chip, .sw-row-top .sw-tag { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.sw-row > .sw-score, .sw-row > input { flex: none; }
+.sw-toolrow .view-switch button, .sw-toolrow [role=tab], .sw-hide { white-space: nowrap; }
+@media (max-width: 600px) {
+  .sw-hide span { display: none; }
+  .sw-hide { width: 40px; justify-content: center; padding: 0; }
+  .sw-row-top .sw-fc { display: none; }
+}
+.sw-score.is-progress { font-size: 12px !important; }
+.view-switch button { white-space: nowrap; }
