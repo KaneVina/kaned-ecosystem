@@ -1959,3 +1959,17 @@ html.hide-scores :is(.sd-scale, .sd-pill, .sd-letter, .sd-gpa4) { filter: blur(7
 .pwm-hard { position: absolute; top: 6px; right: 7px; width: 7px; height: 7px; border-radius: 50%; background: var(--red); }
 .pwp-body > * { min-width: 0; }
 .pwm, .pwk { max-width: 100%; }
+.pwm-top { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 6px; }
+.pwm-top .pwm-hint { margin: 0; flex: 1 1 360px; }
+.pwm-top .select { width: auto; min-width: 240px; }
+.pwm-legend { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0 0 10px; padding: 0; font-size: 12px; color: var(--ink-3); }
+.pwm-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.pwm-legend i { display: inline-block; }
+.pwm-legend .l-line { width: 22px; height: 2px; background: var(--brand, #2547d0); }
+.pwm-legend .l-bad { width: 22px; border-top: 2px dashed var(--red); }
+.pwm-legend .l-ojt { width: 26px; height: 12px; border-radius: 4px; background: #EEF2FF; box-shadow: inset 0 0 0 1px #c7d2fe; }
+.pwm-legend .l-hard { width: 7px; height: 7px; border-radius: 50%; background: var(--red); }
+.pwm-edge { stroke: color-mix(in srgb, var(--brand, #2547d0) 22%, transparent); }
+.pwm-arrow { fill: color-mix(in srgb, var(--brand, #2547d0) 45%, transparent); }
+.pwm-ojt { position: absolute; right: 6px; bottom: 4px; font-style: normal; font-size: 10px; font-weight: 700; padding: 0 5px; border-radius: 4px; background: #EEF2FF; color: #4338ca; }
+.pwm-edge.is-bad { stroke: var(--red) !important; stroke-dasharray: 4 3; }

@@ -489,22 +489,43 @@ function MapView({ columns, deadline, subjects }: { columns: PathTerm[]; deadlin
   const dl = termIndex(deadline)!;
 
   const layout = useMemo(() => {
-    const nodes = new Map<string, { x: number; y: number; col: number; item: PathItem; block: BlockName }>();
+    const req = new Map(subjects.map((s) => [s.code, [...new Set((s.requirements ?? []).flatMap(reqCodes))]]));
+    const ojtCodes = new Set(columns.flatMap((c) => c.block10.filter((x) => x.kind === 'ojt').map((x) => x.code)));
+    // Order each column by where its prerequisites sit (fewer crossings), two passes.
+    const rowOf = new Map<string, number>();
+    const ordered = columns.map((c) => ({ b10: [...c.block10], b3: [...c.block3] }));
+    for (let pass = 0; pass < 2; pass++) {
+      ordered.forEach((c, ci) => {
+        const score = (x: PathItem) => {
+          const ps = (req.get(x.code) ?? []).filter((p) => !ojtCodes.has(p)).map((p) => rowOf.get(p)).filter((v): v is number => v !== undefined);
+          return ps.length ? ps.reduce((a, b) => a + b, 0) / ps.length : 1e3 + (rowOf.get(x.code) ?? 0);
+        };
+        if (ci > 0 || pass > 0) {
+          c.b10.sort((a, b) => score(a) - score(b));
+          c.b3.sort((a, b) => score(a) - score(b));
+        }
+        c.b10.forEach((x, i) => rowOf.set(x.code, i));
+        c.b3.forEach((x, i) => rowOf.set(x.code, 100 + i));
+      });
+    }
+    const nodes = new Map<string, { x: number; y: number; col: number; item: PathItem; block: BlockName; afterOjt: boolean }>();
     let maxY = 0;
     const b10Rows = Math.max(1, ...columns.map((c) => c.block10.length));
     const b3Top = HEAD + b10Rows * (NODE_H + GAP_Y) + B3_GAP;
-    columns.forEach((c, ci) => {
+    ordered.forEach((c, ci) => {
       const x = ci * (COL_W + GAP_X);
-      c.block10.forEach((it, i) => nodes.set(it.code, { x, y: HEAD + i * (NODE_H + GAP_Y), col: ci, item: it, block: 'b10' }));
-      c.block3.forEach((it, i) => nodes.set(it.code, { x, y: b3Top + i * (NODE_H + GAP_Y), col: ci, item: it, block: 'b3' }));
-      maxY = Math.max(maxY, b3Top + c.block3.length * (NODE_H + GAP_Y));
+      const after = (it: PathItem) => (req.get(it.code) ?? []).some((p) => ojtCodes.has(p));
+      c.b10.forEach((it, i) => nodes.set(it.code, { x, y: HEAD + i * (NODE_H + GAP_Y), col: ci, item: it, block: 'b10', afterOjt: after(it) }));
+      c.b3.forEach((it, i) => nodes.set(it.code, { x, y: b3Top + i * (NODE_H + GAP_Y), col: ci, item: it, block: 'b3', afterOjt: after(it) }));
+      maxY = Math.max(maxY, b3Top + c.b3.length * (NODE_H + GAP_Y));
     });
-    const req = new Map(subjects.map((s) => [s.code, [...new Set((s.requirements ?? []).flatMap(reqCodes))]]));
+    // Lines for direct prerequisites; OJT's many followers get a tag instead.
     const edges: Array<{ from: string; to: string; bad: boolean }> = [];
     for (const [code, n] of nodes)
       for (const p of req.get(code) ?? []) {
         const src = nodes.get(p);
-        if (src) edges.push({ from: p, to: code, bad: src.col > n.col || (src.col === n.col && !(src.block === 'b10' && n.block === 'b3')) });
+        if (!src || ojtCodes.has(p)) continue;
+        edges.push({ from: p, to: code, bad: src.col > n.col || (src.col === n.col && !(src.block === 'b10' && n.block === 'b3')) });
       }
     return { nodes, edges, width: columns.length * (COL_W + GAP_X) - GAP_X, height: Math.max(maxY, b3Top + NODE_H) + 10, b3Top };
   }, [columns, subjects]);
@@ -529,7 +550,27 @@ function MapView({ columns, deadline, subjects }: { columns: PathTerm[]; deadlin
 
   return (
     <div className="pwm" ref={wrap}>
-      <p className="pwm-hint">Mỗi đường nối một môn tiên quyết với môn cần nó. Rê chuột (hoặc chạm) vào một môn để xem cả chuỗi; đường đỏ là môn tiên quyết bị xếp sau môn cần nó.</p>
+      <div className="pwm-top">
+        <p className="pwm-hint">
+          Mũi tên đi từ <b>môn tiên quyết</b> tới <b>môn cần nó</b>. Chọn một môn (rê chuột, chạm, hoặc chọn bên phải) để chỉ hiện chuỗi của môn đó.
+        </p>
+        <select className="select select-sm" value={hover ?? ''} onChange={(e) => setHover(e.target.value || null)} aria-label="Xem chuỗi của môn">
+          <option value="">Xem chuỗi của môn…</option>
+          {[...layout.nodes.values()]
+            .sort((a, b) => a.item.code.localeCompare(b.item.code))
+            .map((n) => (
+              <option key={n.item.code} value={n.item.code}>
+                {n.item.code} — {n.item.name}
+              </option>
+            ))}
+        </select>
+      </div>
+      <ul className="pwm-legend">
+        <li><i className="l-line" /> Môn tiên quyết → môn cần nó</li>
+        <li><i className="l-bad" /> Xếp sai thứ tự</li>
+        <li><i className="l-ojt" /> Sau OJT: cần qua OJT</li>
+        <li><i className="l-hard" /> Môn khó</li>
+      </ul>
       <div className="pwm-scroll">
         <div className="pwm-canvas" style={{ width: layout.width, height: layout.height }}>
           {columns.map((c, ci) => (
@@ -542,6 +583,11 @@ function MapView({ columns, deadline, subjects }: { columns: PathTerm[]; deadlin
             Block 3
           </span>
           <svg className="pwm-svg" width={layout.width} height={layout.height} aria-hidden>
+            <defs>
+              <marker id="pwm-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M0,0 L8,4 L0,8 z" className="pwm-arrow" />
+              </marker>
+            </defs>
             {layout.edges.map((e) => {
               const a = layout.nodes.get(e.from)!;
               const b = layout.nodes.get(e.to)!;
@@ -556,6 +602,7 @@ function MapView({ columns, deadline, subjects }: { columns: PathTerm[]; deadlin
                   key={`${e.from}>${e.to}`}
                   d={`M${x1},${y1} C${x1 + dx},${y1} ${x2 - dx},${y2} ${x2},${y2}`}
                   className={cn('pwm-edge', e.bad && 'is-bad', chain && on && 'is-on', !on && 'is-dim')}
+                  markerEnd="url(#pwm-arrow)"
                 />
               );
             })}
@@ -566,16 +613,13 @@ function MapView({ columns, deadline, subjects }: { columns: PathTerm[]; deadlin
               type="button"
               className={cn('pwm-node', `is-${n.item.kind}`, n.item.issues.length && 'is-bad', chain && !chain.has(n.item.code) && 'is-dim', hover === n.item.code && 'is-hover')}
               style={{ left: n.x, top: n.y, width: COL_W, height: NODE_H }}
-              onMouseEnter={() => setHover(n.item.code)}
-              onMouseLeave={() => setHover(null)}
-              onFocus={() => setHover(n.item.code)}
-              onBlur={() => setHover(null)}
               onClick={() => setHover((h) => (h === n.item.code ? null : n.item.code))}
               title={[n.item.name, ...n.item.why, ...n.item.issues].join('\n')}
             >
               <b>{n.item.code}</b>
               <span>{n.item.name}</span>
               {(n.item.difficulty ?? 0) >= 4 && <i className="pwm-hard" aria-label="Khó" />}
+              {n.afterOjt && <em className="pwm-ojt">Sau OJT</em>}
             </button>
           ))}
         </div>

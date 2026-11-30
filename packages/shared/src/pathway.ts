@@ -290,26 +290,36 @@ export function planPathway(input: PathwayInput): PathwayResult {
       // Still under way in Block 3: nothing that needs it opens before the term ends.
       todo.delete(ojt.code);
     } else {
-      // Keep a few easy subjects that have Block 3 classes for Block 3.
-      const for3 = el10.filter((s) => block3Ok(s) && !hard(s) && !failedNow(s)).sort((a, b) => priority(a) - priority(b));
-      const expected3 = Math.min(B3, Math.max(1, target - B10), for3.length);
+      // Keep subjects that have Block 3 classes for Block 3 rather than piling them into Block 10:
+      // roughly a third of the term's load, up to 3.
+      const for3 = el10
+        .filter((s) => block3Ok(s) && !hard(s))
+        .sort((a, b) => (a.difficulty ?? 3) - (b.difficulty ?? 3) || priority(a) - priority(b));
+      const share3 = Math.max(1, Math.round(target * 0.35));
+      const expected3 = Math.min(B3, share3, for3.length);
       const saved = new Set(for3.slice(0, expected3).map((s) => s.code));
-      const cap10 = Math.max(1, Math.min(B10 - term.block10.length, target - expected3));
-      let normal = 0;
-      normalStart: for (const s of el10) {
-        if (normal === 0 && term.block10.length) normal = term.block10.filter((x) => x.kind !== 'coursera_exam' && x.kind !== 'in_progress').length;
-        if (saved.has(s.code) && el10.length - saved.size > 0) continue normalStart;
-        const courseraExam = failedNow(s) && Boolean(s.coursera);
-        if (courseraExam) {
-          // Only the exam again, at the end of Block 10: may be the 8th item.
-          if (term.block10.filter((x) => x.kind === 'coursera_exam').length >= 1 && normal >= B10) continue;
+      const cap10 = Math.max(1, Math.min(B10, target - expected3));
+      // Coursera is assessed together at the end of Block 10: at most two new ones a term,
+      // and one re-exam may come on top of the seven subjects.
+      const courseraNewMax = behind ? 3 : 2;
+      let normal = term.block10.filter((x) => x.kind !== 'in_progress' && x.kind !== 'coursera_exam').length;
+      let extraExam = false;
+      let courseraNew = 0;
+      for (const s of el10) {
+        if (saved.has(s.code) && el10.length > saved.size) continue;
+        if (failedNow(s) && s.coursera) {
+          // Only the exam again, at the end of Block 10.
+          if (normal < cap10) normal++;
+          else if (!extraExam && normal < B10 + 1) extraExam = true;
+          else continue;
           term.block10.push(itemOf(s, 'coursera_exam', ['Coursera đã học: chỉ thi lại cuối Block 10']));
           take(s);
           continue;
         }
         if (normal >= cap10) continue;
-        // Balanced: at most two hard subjects at once unless they are urgent.
-        if (pace === 'balanced' && hard(s) && hardCount >= 2 && depth(s.code) < left) continue;
+        if (s.coursera && courseraNew >= courseraNewMax) continue;
+        // At most two hard subjects at once unless they are urgent.
+        if (hard(s) && hardCount >= 2 && (pace === 'balanced' || depth(s.code) < left - 1)) continue;
         const why: string[] = [];
         if (failedNow(s)) why.push('Học lại môn chưa qua');
         if (s.coursera) why.push('Coursera học lần đầu phải ở Block 10');
@@ -319,9 +329,12 @@ export function planPathway(input: PathwayInput): PathwayResult {
         if (!why.length && s.termNo) why.push(`Kỳ ${s.termNo} theo chương trình`);
         term.block10.push(itemOf(s, failedNow(s) ? 'retake' : 'new', why));
         if (hard(s)) hardCount++;
+        if (s.coursera) courseraNew++;
         normal++;
         take(s);
       }
+      const nC = term.block10.filter((x) => x.coursera).length;
+      if (nC >= 2) term.notes.push(`${nC} môn Coursera cùng thi cuối Block 10: làm khoá Coursera sớm, đừng dồn tới tuần thi.`);
     }
 
     // Block 3: after Block 10 results, so subjects just passed open others (even from later terms).
@@ -331,12 +344,13 @@ export function planPathway(input: PathwayInput): PathwayResult {
     }
     const el3 = [...eligible()]
       .map((c) => byCode.get(c)!)
-      .filter((s) => block3Ok(s) && !pinnedLater(s.code, t))
+      .filter((s) => block3Ok(s) && !pinnedLater(s.code, t) && ((s.difficulty ?? 0) < 5 || behind))
       .sort((a, b) => (failedNow(b) ? 1 : 0) - (failedNow(a) ? 1 : 0) || depth(b.code) - depth(a.code) || (a.difficulty ?? 3) - (b.difficulty ?? 3) || (a.termNo ?? 9) - (b.termNo ?? 9));
     // Leave room to retake a hard Block 10 subject that has Block 3 classes.
     const retakeable = term.block10.filter((x) => x.kind !== 'in_progress' && (x.difficulty ?? 0) >= 4 && !x.block3Rare && !x.coursera);
     const reserve = pace === 'balanced' ? Math.min(1, retakeable.length) : 0;
-    const cap3 = Math.max(el3.length && !term.block3.length ? 1 : 0, Math.min(B3 - reserve, Math.max(1, target - term.block10.length)) - term.block3.length);
+    const want3 = Math.max(1, Math.round(target * 0.35), target - term.block10.filter((x) => x.kind !== 'coursera_exam').length);
+    const cap3 = Math.max(el3.length && !term.block3.length ? 1 : 0, Math.min(B3 - reserve, want3) - term.block3.length);
     for (const s of el3.slice(0, Math.max(0, cap3))) {
       const why: string[] = [];
       if (failedNow(s)) why.push('Học lại môn chưa qua');
@@ -453,9 +467,9 @@ function validate(
     check(t.block3, 'b3');
     for (const x of t.block3) pass(x.code);
     if (ojt) pass(ojt.code);
-    const normal10 = t.block10.filter((x) => x.kind !== 'coursera_exam').length;
-    if (normal10 > o.B10) t.issues.push(`Block 10 quá ${o.B10} môn`);
-    if (t.block10.filter((x) => x.kind === 'coursera_exam').length > 1) t.issues.push('Chỉ thêm được 1 môn thi lại Coursera ở Block 10');
+    const exams = t.block10.filter((x) => x.kind === 'coursera_exam').length;
+    const all10 = t.block10.length;
+    if (all10 > o.B10 + (exams ? 1 : 0)) t.issues.push(exams ? `Block 10 quá ${o.B10} môn (thêm tối đa 1 môn thi lại Coursera)` : `Block 10 quá ${o.B10} môn`);
     if (t.block3.length > o.B3) t.issues.push(`Block 3 quá ${o.B3} môn`);
     if (ojt && t.block10.some((x) => x.kind !== 'ojt' && x.kind !== 'in_progress')) t.issues.push('Kỳ OJT: Block 10 chỉ có OJT');
   }
