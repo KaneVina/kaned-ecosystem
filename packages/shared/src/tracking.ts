@@ -174,6 +174,9 @@ export interface UserActivityStatsDto {
 export interface AdminUserDetailDto {
   user: {
     id: string;
+    /** Blocked by an admin (ISO), with the reason shown to them. */
+    bannedAt: string | null;
+    bannedReason: string | null;
     name: string;
     email: string;
     avatarUrl: string | null;

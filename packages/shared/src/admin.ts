@@ -401,7 +401,20 @@ export interface AdminUserDto {
   lastSeenAt: string | null;
   online: boolean;
   createdAt: string;
+  bannedAt?: string | null;
 }
+
+/** Parts of a person's history an admin can wipe. */
+export const USER_HISTORY_KINDS = ['views', 'events', 'decks', 'grades'] as const;
+export type UserHistoryKind = (typeof USER_HISTORY_KINDS)[number];
+export const USER_HISTORY_LABELS: Record<UserHistoryKind, { label: string; hint: string }> = {
+  views: { label: 'Lịch sử truy cập', hint: 'Phiên dùng, trang đã xem, thời gian dùng' },
+  events: { label: 'Nhật ký hoạt động', hint: 'Đăng nhập, tải xuống, lưu, tìm kiếm…' },
+  decks: { label: 'Tiến độ thẻ ôn tập', hint: 'Câu đã làm, đánh dấu, lịch ôn, thi thử' },
+  grades: { label: 'Điểm đã nhập', hint: 'Điểm tổng và điểm thành phần các môn' },
+};
+export const userHistoryClearSchema = z.object({ kinds: z.array(z.enum(USER_HISTORY_KINDS)).min(1) });
+export const userBanSchema = z.object({ reason: z.string().trim().max(300).nullish() });
 
 export interface ActivityDto {
   id: string;

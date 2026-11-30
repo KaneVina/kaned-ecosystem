@@ -2,6 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import type {
   AdminUserLibraryDto,
   AdminUserDeckDto,
+  UserHistoryKind,
   AdminDeckDetailDto,
   DeckLearnerDto,
   AdminDeckDto,
@@ -290,6 +291,15 @@ export const useBulkDocuments = () =>
 
 export const useSignOutEverywhere = () =>
   useWrite((id: string, key) => send<{ revoked: number }>('post', `/users/${id}/sign-out`, key));
+export const useBanUser = () =>
+  useWrite(({ id, banned, reason }: { id: string; banned: boolean; reason?: string }, key) =>
+    banned ? send<{ banned: boolean }>('post', `/users/${id}/ban`, key, { reason: reason || null }) : send<{ banned: boolean }>('post', `/users/${id}/unban`, key),
+  );
+export const useDeleteUser = () => useWrite((id: string, key) => send<{ deleted: boolean }>('delete', `/users/${id}`, key));
+export const useClearUserHistory = () =>
+  useWrite(({ id, kinds }: { id: string; kinds: UserHistoryKind[] }, key) =>
+    send<{ removed: Partial<Record<UserHistoryKind, number>> }>('post', `/users/${id}/clear-history`, key, { kinds }),
+  );
 export const useSetRole = () =>
   useWrite(({ id, role }: { id: string; role: Role }, key) => send<{ id: string; role: Role }>('patch', `/users/${id}/role`, key, { role }));
 

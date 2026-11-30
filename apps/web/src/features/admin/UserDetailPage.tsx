@@ -1,6 +1,6 @@
-import { Fragment, useMemo, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { Activity, CalendarClock, ChevronRight, Clock, Download, Eye, FileText, History, KeyRound, Link2, LogIn, LogOut, MonitorSmartphone, Search, ShieldOff, Star, Bookmark, Upload, UserPlus, type LucideIcon, GraduationCap, FolderOpen } from 'lucide-react';
+import { Fragment, useMemo, useRef, useState } from 'react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Activity, CalendarClock, ChevronRight, Clock, Download, Eye, FileText, History, KeyRound, Link2, LogIn, LogOut, Ban, Eraser, Trash2, UnlockKeyhole, MonitorSmartphone, Search, ShieldOff, Star, Bookmark, Upload, UserPlus, type LucideIcon, GraduationCap, FolderOpen } from 'lucide-react';
 import {
   OAUTH_PROVIDER_LABELS,
   ROLE_LABELS,
@@ -20,12 +20,13 @@ import { useToast } from '@/providers/ToastProvider';
 import { toApiError } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { fmtClock, fmtDate, fmtDateTime, fmtDuration, fmtInt, fmtRelative } from '@/lib/format';
-import { useSessionViews, useSignOutEverywhere, useUserActivity, useUserEvents, useUserSessions, useUserTopDocuments, useUserViews } from './api';
+import { useBanUser, useClearUserHistory, useDeleteUser, useSessionViews, useSignOutEverywhere, useUserActivity, useUserEvents, useUserSessions, useUserTopDocuments, useUserViews } from './api';
 import { useAdminCrumbs } from './AdminShell';
 import { ActionMenu, ConfirmDialog, EmptyBlock, EmptyRow, Pager, RoleBadge, TableSkeleton, type ConfirmState } from './ui';
 import { DeviceLine, KIND_LABEL, KindIcon, methodLabel, Presence } from './presence';
 import { UserGradesTab } from './UserGradesTab';
 import { UserLibraryTab } from './UserLibraryTab';
+import { USER_HISTORY_KINDS, USER_HISTORY_LABELS, type UserHistoryKind } from '@kaned/shared';
 
 type Tab = 'library' | 'grades' | 'sessions' | 'views' | 'documents' | 'events';
 const TABS: Array<{ id: Tab; label: string; icon: LucideIcon }> = [
@@ -494,7 +495,17 @@ export function UserDetailPage() {
   const tab = (TABS.find((t) => t.id === params.get('tab'))?.id ?? 'library') as Tab;
   const { data, isLoading, error } = useUserActivity(id);
   const signOut = useSignOutEverywhere();
+  const ban = useBanUser();
+  const del = useDeleteUser();
+  const clear = useClearUserHistory();
+  const navigate = useNavigate();
+  const reasonRef = useRef<HTMLTextAreaElement>(null);
+  const kindsRef = useRef<UserHistoryKind[]>(['views', 'events']);
   const [confirm, setConfirm] = useState<ConfirmState | null>(null);
+  const fail = (title: string) => (e: unknown) => {
+    toast.error(title, toApiError(e).message);
+    throw e;
+  };
   useAdminCrumbs([{ label: 'Người dùng', to: '/admin/users' }, { label: data?.user.name ?? '…' }], [data?.user.name]);
 
   const s = data?.stats;
@@ -521,6 +532,13 @@ export function UserDetailPage() {
               {u.major && ` · ${u.major.name}`}
               {u.year && ` · năm ${u.year}`}
             </p>
+            {u.bannedAt && (
+              <p className="ud-banned">
+                <Ban className="ic ic-xs" />
+                Đã khoá {fmtRelative(u.bannedAt)}
+                {u.bannedReason && <span>· {u.bannedReason}</span>}
+              </p>
+            )}
             <p className="ud-meta">
               <Presence online={s.online} lastSeenAt={s.lastSeenAt} />
               <span>Tham gia {fmtDate(u.createdAt)}</span>
@@ -532,6 +550,84 @@ export function UserDetailPage() {
             <ActionMenu
               label="Thao tác"
               items={[
+                {
+                  label: 'Xoá lịch sử…',
+                  icon: Eraser,
+                  onSelect: () => {
+                    kindsRef.current = ['views', 'events'];
+                    setConfirm({
+                      title: `Xoá lịch sử của ${u.name}?`,
+                      body: (
+                        <>
+                          Chọn phần muốn xoá. Dữ liệu đã xoá không lấy lại được; tài khoản và tài liệu đã đăng vẫn giữ nguyên.
+                          <HistoryPicker onChange={(k) => (kindsRef.current = k)} />
+                        </>
+                      ),
+                      confirmLabel: 'Xoá lịch sử',
+                      run: () => {
+                        if (!kindsRef.current.length) {
+                          toast.error('Chưa chọn phần nào', 'Đánh dấu ít nhất một mục để xoá.');
+                          return Promise.reject(new Error('none'));
+                        }
+                        return clear.mutateAsync({ id: u.id, kinds: kindsRef.current }).then((r) => {
+                          const n = Object.values(r.removed).reduce((a, b) => a + (b ?? 0), 0);
+                          toast.success('Đã xoá lịch sử', `${fmtInt(n)} mục của ${u.name} đã bị xoá.`);
+                        }, fail('Không xoá được lịch sử'));
+                      },
+                    });
+                  },
+                },
+                u.bannedAt
+                  ? {
+                      label: 'Mở khoá tài khoản',
+                      icon: UnlockKeyhole,
+                      onSelect: () =>
+                        setConfirm({
+                          title: `Mở khoá ${u.name}?`,
+                          body: 'Người này đăng nhập và dùng Kaned lại được như bình thường.',
+                          confirmLabel: 'Mở khoá',
+                          safe: true,
+                          run: () => ban.mutateAsync({ id: u.id, banned: false }).then(() => toast.success('Đã mở khoá', `${u.name} dùng lại được Kaned.`), fail('Không mở khoá được')),
+                        }),
+                    }
+                  : {
+                      label: 'Khoá tài khoản…',
+                      icon: Ban,
+                      danger: true,
+                      onSelect: () =>
+                        setConfirm({
+                          title: `Khoá ${u.name}?`,
+                          body: (
+                            <>
+                              Người này bị đăng xuất khỏi mọi thiết bị trong vòng 1 phút và không đăng nhập lại được cho tới khi bạn mở khoá. Dữ liệu vẫn giữ nguyên.
+                              <label className="ud-reason">
+                                <span>Lý do (người dùng sẽ thấy khi đăng nhập)</span>
+                                <textarea ref={reasonRef} className="input" rows={2} maxLength={300} placeholder="Ví dụ: Đăng tài liệu vi phạm bản quyền nhiều lần" />
+                              </label>
+                            </>
+                          ),
+                          confirmLabel: 'Khoá tài khoản',
+                          run: () =>
+                            ban.mutateAsync({ id: u.id, banned: true, reason: reasonRef.current?.value.trim() }).then(() => toast.success('Đã khoá tài khoản', `${u.name} không dùng được Kaned nữa.`), fail('Không khoá được')),
+                        }),
+                    },
+                {
+                  label: 'Xoá tài khoản…',
+                  icon: Trash2,
+                  danger: true,
+                  onSelect: () =>
+                    setConfirm({
+                      title: `Xoá vĩnh viễn ${u.name}?`,
+                      body: `Xoá tài khoản ${u.email} cùng mọi thứ của người này: tài liệu đã đăng (${fmtInt(s?.uploads ?? 0)}), đánh giá, đã lưu, điểm, tiến độ thẻ và lịch sử. Không hoàn tác được. Muốn tạm ngưng thì dùng Khoá tài khoản.`,
+                      confirmLabel: 'Xoá vĩnh viễn',
+                      typeToConfirm: 'XOA',
+                      run: () =>
+                        del.mutateAsync(u.id).then(() => {
+                          toast.success('Đã xoá tài khoản', `${u.name} (${u.email}) đã bị xoá.`);
+                          navigate('/admin/users', { replace: true });
+                        }, fail('Không xoá được tài khoản')),
+                    }),
+                },
                 {
                   label: 'Đăng xuất mọi thiết bị',
                   icon: LogOut,
@@ -657,5 +753,27 @@ export function UserDetailPage() {
 
       <ConfirmDialog state={confirm} onClose={() => setConfirm(null)} />
     </>
+  );
+}
+
+function HistoryPicker({ onChange }: { onChange: (kinds: UserHistoryKind[]) => void }) {
+  const [on, setOn] = useState<UserHistoryKind[]>(['views', 'events']);
+  const toggle = (k: UserHistoryKind) => {
+    const next = on.includes(k) ? on.filter((x) => x !== k) : [...on, k];
+    setOn(next);
+    onChange(next);
+  };
+  return (
+    <div className="ud-kinds">
+      {USER_HISTORY_KINDS.map((k) => (
+        <label key={k} className={cn('ud-kind', on.includes(k) && 'is-on')}>
+          <input type="checkbox" checked={on.includes(k)} onChange={() => toggle(k)} />
+          <span>
+            <b>{USER_HISTORY_LABELS[k].label}</b>
+            <small>{USER_HISTORY_LABELS[k].hint}</small>
+          </span>
+        </label>
+      ))}
+    </div>
   );
 }

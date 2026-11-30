@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowDown, ArrowUp, BookOpenText, Copy, Cpu, FileSearch, GraduationCap, Layers, Maximize2, Mic, Minimize2, MonitorCheck, SquarePen, Sparkles, Square, ThumbsDown, ThumbsUp, Upload, Volume2, X,
 } from 'lucide-react';
-import type { AssistantSearchQuery, AssistantSearchResult } from '@kaned/shared';
+import type { AssistantSearchQuery, AssistantSearchResult, SubjectDetailDto } from '@kaned/shared';
 import { http } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { useAuth } from '@/providers/AuthProvider';
@@ -381,10 +381,11 @@ export default function Assistant() {
     try {
       const deps = {
         search,
+        subject: async (code: string) => (await http.get<SubjectDetailDto>(`/catalog/subjects/${encodeURIComponent(code)}`)).data,
         history: historyFor(before),
         ...(llm.s === 'ready' ? { llm: { model: llm.label, generate } } : {}),
       };
-      const { reply, ctx } = await respond(text, { ...ctxRef.current, path: loc.pathname, userName: user?.name }, deps, emit);
+      const { reply, ctx } = await respond(text, { ...ctxRef.current, path: loc.pathname, userName: user?.name, majorId: user?.majorId }, deps, emit);
       ctxRef.current = ctx;
       // A short beat so the answer feels considered rather than flashed.
       const wait = Math.max(0, 380 - (performance.now() - started));

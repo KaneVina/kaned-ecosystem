@@ -1,5 +1,7 @@
 import { and, count, desc, eq, gt, inArray, isNull, sql } from 'drizzle-orm';
 import {
+  USER_HISTORY_LABELS,
+  type UserHistoryKind,
   OAUTH_PROVIDERS,
   ONLINE_WINDOW_SECONDS,
   type ActivitySessionDto,
@@ -17,7 +19,9 @@ import {
   type UserViewsQuery,
 } from '@kaned/shared';
 import { db } from '../../db/index.js';
-import { activitySessions, documents, pageViews, refreshTokens, userEvents, users } from '../../db/schema.js';
+import { activitySessions, deckProgress, documents, grades, pageViews, refreshTokens, userEvents, users } from '../../db/schema.js';
+import { ApiError } from '../../lib/errors.js';
+import { forgetBans } from '../../lib/banned.js';
 import { logActivity } from '../../lib/activity.js';
 import { trackEvent } from '../../lib/track.js';
 import { isOnline, startOfToday, TZ } from './people.service.js';
@@ -124,6 +128,8 @@ export async function userDetail(userId: string): Promise<AdminUserDetailDto> {
   return {
     user: {
       id: user.id,
+      bannedAt: user.bannedAt ? user.bannedAt.toISOString() : null,
+      bannedReason: user.bannedReason ?? null,
       name: user.name,
       email: user.email,
       avatarUrl: user.avatarUrl,
@@ -329,4 +335,49 @@ export async function signOutEverywhere(actorId: string | undefined, userId: str
   await trackEvent(userId, 'signed_out_by_admin', { sessions: revoked.length });
   await logActivity(actorId, 'update', 'user', userId, `Đăng xuất ${user.name} (${user.email}) khỏi mọi thiết bị`);
   return { revoked: revoked.length };
+}
+
+/** Blocks or unblocks an account. Blocking ends every session. */
+export async function setBanned(actorId: string | undefined, userId: string, banned: boolean, reason?: string | null) {
+  if (actorId === userId) throw ApiError.badRequest('Không thể tự khoá tài khoản của mình.');
+  const user = await db.query.users.findFirst({ where: eq(users.id, userId), columns: { id: true, name: true, email: true, role: true } });
+  if (!user) notFound('Người dùng');
+  if (banned && user.role === 'ADMIN') throw ApiError.badRequest('Không thể khoá tài khoản quản trị. Hạ quyền trước.');
+  await db.update(users).set({ bannedAt: banned ? new Date() : null, bannedReason: banned ? reason?.trim() || null : null }).where(eq(users.id, userId));
+  forgetBans();
+  if (banned) {
+    await db.update(refreshTokens).set({ revokedAt: new Date() }).where(and(eq(refreshTokens.userId, userId), isNull(refreshTokens.revokedAt)));
+  }
+  await logActivity(actorId, 'update', 'user', userId, banned ? `Khoá tài khoản ${user.name} (${user.email})${reason ? `: ${reason}` : ''}` : `Mở khoá tài khoản ${user.name} (${user.email})`);
+  return { banned };
+}
+
+/** Deletes an account and everything it owns (uploads, progress, grades…). */
+export async function deleteUser(actorId: string | undefined, userId: string) {
+  if (actorId === userId) throw ApiError.badRequest('Không thể tự xoá tài khoản của mình.');
+  const user = await db.query.users.findFirst({ where: eq(users.id, userId), columns: { id: true, name: true, email: true, role: true } });
+  if (!user) notFound('Người dùng');
+  if (user.role === 'ADMIN') throw ApiError.badRequest('Không thể xoá tài khoản quản trị. Hạ quyền trước.');
+  await db.delete(users).where(eq(users.id, userId));
+  forgetBans();
+  await logActivity(actorId, 'delete', 'user', null, `Xoá tài khoản ${user.name} (${user.email})`);
+  return { deleted: true };
+}
+
+/** Wipes the chosen parts of a person's history. */
+export async function clearHistory(actorId: string | undefined, userId: string, kinds: UserHistoryKind[]) {
+  const user = await db.query.users.findFirst({ where: eq(users.id, userId), columns: { id: true, name: true, email: true } });
+  if (!user) notFound('Người dùng');
+  const removed: Partial<Record<UserHistoryKind, number>> = {};
+  const n = async (q: Promise<unknown[]>) => (await q).length;
+  if (kinds.includes('views')) {
+    removed.views = await n(db.delete(pageViews).where(eq(pageViews.userId, userId)).returning({ id: pageViews.id }));
+    await db.delete(activitySessions).where(eq(activitySessions.userId, userId));
+  }
+  if (kinds.includes('events')) removed.events = await n(db.delete(userEvents).where(eq(userEvents.userId, userId)).returning({ id: userEvents.id }));
+  if (kinds.includes('decks')) removed.decks = await n(db.delete(deckProgress).where(eq(deckProgress.userId, userId)).returning({ id: deckProgress.deckId }));
+  if (kinds.includes('grades')) removed.grades = await n(db.delete(grades).where(eq(grades.userId, userId)).returning({ id: grades.userId }));
+  const what = kinds.map((k) => USER_HISTORY_LABELS[k].label.toLowerCase()).join(', ');
+  await logActivity(actorId, 'delete', 'user', userId, `Xoá ${what} của ${user.name} (${user.email})`);
+  return { removed };
 }

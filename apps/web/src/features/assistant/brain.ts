@@ -13,8 +13,10 @@ import {
   type AssistantSearchResult,
   type AssistantSubjectHit,
   type DocumentType,
+  type SubjectDetailDto,
 } from '@kaned/shared';
 import { KB, KB_BY_ID, type KbAction, type KbArticle } from './kb';
+import { adviceMarkdown, subjectByName, wantsAdvice } from './advice';
 import { Bm25, fold, parse, type Parsed } from './nlp';
 
 /* ───────────────────────────── replies ───────────────────────────── */
@@ -51,11 +53,15 @@ export interface Ctx {
   lastQuery?: AssistantSearchQuery;
   lastKeywords?: string[];
   userName?: string;
+  /** The person's major, to say which term the subject sits in for them. */
+  majorId?: string | null;
   path: string;
 }
 
 export interface Deps {
   search: (q: AssistantSearchQuery) => Promise<AssistantSearchResult>;
+  /** The subject's full record, for advice built from real data. */
+  subject?: (code: string) => Promise<SubjectDetailDto>;
   /** Present when the on-device model is ready. Streams tokens through onToken. */
   llm?: {
     model: string;
@@ -258,7 +264,7 @@ export async function respond(text: string, ctx: Ctx, deps: Deps, emit: (r: Repl
   if (p.howto && kbOk && topArt && (!strongEntity || kbStrong)) {
     const r = articleReply(topArt);
     if (p.subject && (p.types.length || p.wants.has('decks'))) {
-      const s = await searchReply(buildQuery(p, subject), p, deps, false);
+      const s = await searchReply(buildQuery(p, subject), p, deps, false, ctx);
       r.blocks.push(...s.blocks.filter((b) => b.k !== 'text' && b.k !== 'understood'));
       next.lastSubject = p.subject;
     }
@@ -275,7 +281,7 @@ export async function respond(text: string, ctx: Ctx, deps: Deps, emit: (r: Repl
   // 6. The question names what to find: search.
   if (strongEntity) {
     const q = buildQuery(p, subject);
-    const r = await searchReply(q, p, deps, false);
+    const r = await searchReply(q, p, deps, false, ctx);
     remember(q);
     if (r.kind === 'fallback' && deps.llm && p.explain) return { reply: await llmReply(p, ctx, deps, emit, r), ctx: next };
     return { reply: r, ctx: next };
@@ -287,7 +293,7 @@ export async function respond(text: string, ctx: Ctx, deps: Deps, emit: (r: Repl
   // 7b. "flashcard SQL", "giảng viên Hùng": the soft wish still searches.
   if (p.wants.size && !p.howto) {
     const q = buildQuery(p, subject);
-    const r = await searchReply(q, p, deps, false);
+    const r = await searchReply(q, p, deps, false, ctx);
     remember(q);
     return { reply: r, ctx: next };
   }
@@ -295,7 +301,7 @@ export async function respond(text: string, ctx: Ctx, deps: Deps, emit: (r: Repl
   // 8. Words left: the library first, then the closest article, then the model.
   if (p.keywords.length) {
     const q = buildQuery(p, subject);
-    const r = await searchReply(q, p, deps, false);
+    const r = await searchReply(q, p, deps, false, ctx);
     if (r.kind === 'search') {
       remember(q);
       if (kbOk && topArt && top!.coverage >= 0.5) r.chips = [...new Set([topArt.title, ...(r.chips ?? [])])].slice(0, 4);
@@ -353,12 +359,21 @@ function buildQuery(p: Parsed, subject?: string): AssistantSearchQuery {
   };
 }
 
-async function searchReply(q: AssistantSearchQuery, p: Parsed, deps: Deps, more: boolean): Promise<Reply> {
+async function searchReply(q: AssistantSearchQuery, p: Parsed, deps: Deps, more: boolean, ctx?: Ctx): Promise<Reply> {
   let res: AssistantSearchResult;
   try {
     res = await deps.search(q);
   } catch {
     return { kind: 'fallback', mood: 'sorry', blocks: [{ k: 'text', md: 'Mình chưa kết nối được tới Thư viện. Kiểm tra mạng rồi hỏi lại nhé.' }] };
+  }
+  // A subject named on its own (by code or by name): advise from its data, then its materials.
+  const asked = Array.isArray(q.types) ? q.types.length : Boolean(q.types);
+  if (!asked && !more && !p.wants.has('decks') && !p.wants.has('lecturers') && deps.subject) {
+    const code = res.subject ? (!q.q || wantsAdvice(p.fold) ? res.subject.code : undefined) : subjectByName(q.q, res.subjects)?.code;
+    if (code) {
+      const r = await adviceReply(code, deps, ctx).catch(() => null);
+      if (r) return r;
+    }
   }
   const types = (Array.isArray(q.types) ? q.types : q.types ? String(q.types).split(',') : []) as DocumentType[];
   const understood: string[] = [];
@@ -439,6 +454,22 @@ async function searchReply(q: AssistantSearchQuery, p: Parsed, deps: Deps, more:
   if (total > res.docs.items.length && !more) chips.unshift('Xem thêm');
   if (!any) return { kind: 'fallback', mood: 'sorry', blocks, chips: chips.length ? chips.slice(0, 4) : ['Cách tìm tài liệu trong Thư viện', 'Cách đăng tài liệu'] };
   return { kind: 'search', mood: 'happy', blocks, chips: chips.slice(0, 4) };
+}
+
+async function adviceReply(code: string, deps: Deps, ctx?: Ctx): Promise<Reply | null> {
+  const [d, mats] = await Promise.all([deps.subject!(code), deps.search({ subject: code, kinds: 'docs,decks', limit: 3 }).catch(() => null)]);
+  if (!d) return null;
+  const { md, tips } = adviceMarkdown(d, { decks: mats?.decks.length ?? 0, majorId: ctx?.majorId });
+  const blocks: Block[] = [{ k: 'understood', items: [`Môn ${d.code}`, 'Tư vấn'] }, { k: 'text', md }];
+  if (tips.length) blocks.push({ k: 'text', md: `**Lời khuyên** (rút từ thông tin môn ở trên):\n${tips.map((t) => `- ${t}`).join('\n')}` });
+  else blocks.push({ k: 'note', md: 'Môn này chưa có đủ thông tin (độ khó, cơ cấu điểm…) để mình đưa lời khuyên cụ thể.' });
+  if (mats?.docs.items.length) {
+    blocks.push({ k: 'text', md: `Tài liệu nổi bật (${mats.docs.total}):` });
+    blocks.push({ k: 'docs', items: mats.docs.items, total: mats.docs.total, more: mats.docs.total > mats.docs.items.length ? libraryLink({ subject: code, kinds: 'docs', limit: 3 }, mats) : undefined });
+  }
+  if (mats?.decks.length) blocks.push({ k: 'decks', items: mats.decks });
+  blocks.push({ k: 'actions', items: [{ label: `Xem môn ${d.code}`, to: `/app/subjects/${d.code}` }] });
+  return { kind: 'search', mood: 'happy', blocks, chips: [`Đề thi ${d.code}`, `Slide ${d.code}`, ...(mats?.decks.length ? [] : [`Flashcard ${d.code}`]), 'Tính GPA'].slice(0, 4) };
 }
 
 const kindsOf = (q: AssistantSearchQuery) => (Array.isArray(q.kinds) ? q.kinds.join(',') : String(q.kinds ?? 'docs,decks,subjects'));

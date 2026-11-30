@@ -94,6 +94,13 @@ http.interceptors.response.use(
       return http(original);
     }
 
+    // Blocked by an admin: drop the session; the sign-in page then shows why.
+    if (status === 403 && error.response?.data?.error?.code === 'ACCOUNT_BANNED' && !isAuthCall) {
+      accessToken = null;
+      onSessionLost?.();
+      return Promise.reject(toApiError(error));
+    }
+
     if (status === 401 && original && !original._retried && !isAuthCall) {
       original._retried = true;
       const token = await refreshAccessToken();

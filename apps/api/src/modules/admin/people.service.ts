@@ -111,6 +111,7 @@ export async function listUsers(query: AdminUserQuery): Promise<Paginated<AdminU
       lastSeenAt: u.lastSeenAt?.toISOString() ?? null,
       online: isOnline(u.lastSeenAt),
       createdAt: u.createdAt.toISOString(),
+      bannedAt: u.bannedAt?.toISOString() ?? null,
     })),
     page: query.page,
     pageSize: query.pageSize,

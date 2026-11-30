@@ -1,6 +1,8 @@
 import { Router, type Request } from 'express';
 import { z } from 'zod';
 import {
+  userBanSchema,
+  userHistoryClearSchema,
   academicTermInputSchema,
   academicTermUpdateSchema,
   activityQuerySchema,
@@ -274,6 +276,14 @@ adminRouter.get('/users/:id/views', adminOnly, validateQuery(userViewsQuerySchem
 );
 adminRouter.get('/users/:id/top-documents', adminOnly, async (req, res) =>
   res.json(await monitoring.userTopDocuments(req.params.id)),
+);
+adminRouter.post('/users/:id/ban', adminOnly, validateBody(userBanSchema), async (req, res) =>
+  res.json(await monitoring.setBanned(req.user?.id, req.params.id, true, req.body.reason)),
+);
+adminRouter.post('/users/:id/unban', adminOnly, async (req, res) => res.json(await monitoring.setBanned(req.user?.id, req.params.id, false)));
+adminRouter.delete('/users/:id', adminOnly, async (req, res) => res.json(await monitoring.deleteUser(req.user?.id, req.params.id)));
+adminRouter.post('/users/:id/clear-history', adminOnly, validateBody(userHistoryClearSchema), async (req, res) =>
+  res.json(await monitoring.clearHistory(req.user?.id, req.params.id, req.body.kinds)),
 );
 adminRouter.get('/users/:id/library', adminOnly, async (req, res) => res.json(await library.userLibrary(req.params.id)));
 adminRouter.get('/users/:id/decks/:deckId', adminOnly, async (req, res) => res.json(await library.userDeck(req.params.id, req.params.deckId)));

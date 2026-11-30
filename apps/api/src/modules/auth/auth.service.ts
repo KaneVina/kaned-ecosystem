@@ -45,6 +45,7 @@ export async function presentUser(userId: string): Promise<CurrentUserDto> {
 export async function issueSession(userId: string, userAgent?: string) {
   const user = await findUser(userId);
   if (!user) throw ApiError.notFound('That account no longer exists.');
+  if (user.bannedAt) throw new ApiError(403, 'ACCOUNT_BANNED', `Tài khoản này đã bị khoá${user.bannedReason ? `: ${user.bannedReason}` : ''}. Liên hệ quản trị viên nếu bạn nghĩ đây là nhầm lẫn.`);
 
   const refresh = createRefreshToken();
   await db.insert(refreshTokens).values({

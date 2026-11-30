@@ -334,6 +334,9 @@ export const users = pgTable(
     lastSignInAt: timestamp('last_sign_in_at', { withTimezone: true }),
     /** Set once the address is proven: a sign-up code, or an outside provider that vouches for it. */
     emailVerifiedAt: timestamp('email_verified_at', { withTimezone: true }),
+    /** Blocked by an admin: no sign-in, and live tokens stop working within a minute. */
+    bannedAt: timestamp('banned_at', { withTimezone: true }),
+    bannedReason: text('banned_reason'),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

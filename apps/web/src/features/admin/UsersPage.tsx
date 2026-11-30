@@ -126,6 +126,7 @@ export function UsersPage() {
                         <div>
                           <span className="cell-title">
                             {u.name} {u.id === me?.id && <span className="chip-x" style={{ marginLeft: 6 }}>Bạn</span>}
+                            {u.bannedAt && <span className="adm-banned">Đã khoá</span>}
                           </span>
                           <span className="cell-sub u-mail">
                             {u.email}
