@@ -1,3 +1,4 @@
+import { PathwayAdvisor, PathwayButton } from './PathwayAdvisor';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useScrollLock } from '@/lib/scrollLock';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -90,6 +91,8 @@ export function SubjectsWorkspace() {
   const grades = useGradeDraft(criteriaFor);
 
   const passMark = curriculum?.major.passMark ?? 5;
+  const [advisor, setAdvisor] = useState(false);
+  const takenAsOf = useCallback((id: string) => grades.draft[id]?.takenAs, [grades.draft]);
   const subjects = curriculum?.subjects ?? [];
 
   // The planner runs on every keystroke, entirely in the browser.
@@ -287,7 +290,11 @@ export function SubjectsWorkspace() {
           </div>
         }
       >
-        {user?.university?.code === 'FPTU' && <TermRules studentCode={user.studentCode} />}
+        <div className="pw-row">
+          {user?.university?.code === 'FPTU' && <TermRules studentCode={user.studentCode} />}
+          {subjects.length > 0 && <PathwayButton onClick={() => setAdvisor(true)} />}
+        </div>
+        <PathwayAdvisor open={advisor} onClose={() => setAdvisor(false)} subjects={subjects} grades={grades.plannerGrades} takenAs={takenAsOf} passMark={passMark} />
         <div className="sw-stats">
           <div className="sw-stat sw-progress">
             <span className="sw-stat-l">Tiến độ chương trình</span>
