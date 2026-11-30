@@ -1779,7 +1779,7 @@ html.hide-scores :is(.sd-scale, .sd-pill, .sd-letter, .sd-gpa4) { filter: blur(7
 .asm-sub { list-style: none; margin: 2px 0 0 20px; padding: 0 0 0 14px; display: grid; gap: 6px; border-left: 2px dashed color-mix(in srgb, var(--c) 35%, transparent); }
 .asm-subitem { position: relative; display: grid; gap: 6px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
 .asm-subitem::before { content: ""; position: absolute; left: -16px; top: 18px; width: 14px; border-top: 2px dashed color-mix(in srgb, var(--c) 35%, transparent); }
-.asm-subitem .asm-head { grid-template-columns: minmax(0, 1fr); }
+.asm-subitem .asm-head { grid-template-columns: minmax(0, 1fr) auto; }
 .asm-subitem .asm-swatch { display: none; }
 .asm-subitem .asm-name b { font-size: 13.5px; }
 .asm-subitem .asm-scores { padding-left: 0; }
@@ -1789,3 +1789,4 @@ html.hide-scores :is(.sd-scale, .sd-pill, .sd-letter, .sd-gpa4) { filter: blur(7
 .asm-formula > span:first-child { font-variant-numeric: tabular-nums; }
 .asm-formula-v { font-size: 16px; font-weight: 700; color: var(--ink); margin-right: 8px; }
 @media (max-width: 600px) { .asm-sub { margin-left: 4px; padding-left: 10px; } .asm-subitem::before { left: -12px; width: 10px; } .asm-formula { margin-left: 0; } }
+.asm-weight.is-part { font-size: 14px; color: var(--ink-3); } .ase-warn { color: var(--amber-700, #b45309); font-weight: 600; }

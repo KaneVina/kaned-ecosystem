@@ -34,9 +34,10 @@ export const assessmentItemSchema = z.object({
   /** What comes with this exam besides its score: Speaking, Interview, code review. A notice only. */
   extras: z.array(z.string().trim().min(1).max(40)).max(6).optional(),
   /**
-   * Id of the column this one is part of. The parent's score is the plain
-   * average of its parts (Final exam = (Practical + Theory) / 2); only the
-   * parent's weight counts in the total, and each part keeps its own rule.
+   * Id of the column this one is part of. The parent's score is the average
+   * of its parts, weighted by their own weights when every part has one
+   * (Final exam 60% = PE 20% + TE 40%), equal otherwise; only the parent's
+   * weight counts in the total, and each part keeps its own rule.
    */
   group: z.string().max(40).nullish(),
 });
@@ -104,6 +105,11 @@ export function assessmentGroups(items: AssessmentItem[]): Map<string, Assessmen
 export const isAssessmentPart = (item: AssessmentItem, groups: Map<string, AssessmentItem[]>) =>
   Boolean(item.group && groups.get(item.group)?.some((c) => c.id === item.id));
 
+/** Weights a group uses for its parts: their own weights when all have one, otherwise equal. */
+export function groupPartWeights(kids: AssessmentItem[]): number[] {
+  return kids.every((k) => k.weight > 0) ? kids.map((k) => k.weight) : kids.map(() => 1);
+}
+
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
@@ -159,15 +165,18 @@ export function evaluateAssessment(
   const byId = new Map(own.map((l) => [l.item.id, l]));
   const firstAvgOf = (l: AssessmentLine): number | null => {
     if (groups.has(l.item.id)) {
-      const kids = groups.get(l.item.id)!.map((c) => firstAvgOf(byId.get(c.id)!));
-      return kids.every((k) => k !== null) ? kids.reduce<number>((s, x) => s + (x ?? 0), 0) / kids.length : null;
+      const g = groups.get(l.item.id)!;
+      const w = groupPartWeights(g);
+      const kids = g.map((c) => firstAvgOf(byId.get(c.id)!));
+      return kids.every((k) => k !== null) ? kids.reduce<number>((s, x, i) => s + (x ?? 0) * w[i], 0) / w.reduce((a, b) => a + b, 0) : null;
     }
     return l.firsts.every((f) => f !== null) ? l.firsts.reduce<number>((s, x) => s + (x ?? 0), 0) / l.item.parts : null;
   };
   for (const [pid, kids] of groups) {
     const l = byId.get(pid)!;
     const ks = kids.map((c) => byId.get(c.id)!);
-    l.avg = ks.every((k) => k.avg !== null) ? round2(ks.reduce((s, k) => s + (k.avg ?? 0), 0) / ks.length) : null;
+    const w = groupPartWeights(kids);
+    l.avg = ks.every((k) => k.avg !== null) ? round2(ks.reduce((s, k, i) => s + (k.avg ?? 0) * w[i], 0) / w.reduce((a, b) => a + b, 0)) : null;
     l.contribution = l.avg !== null && weightTotal > 0 ? (l.avg * l.item.weight) / weightTotal : null;
     const fa = firstAvgOf(l);
     if (l.avg === null) l.state = 'wait';

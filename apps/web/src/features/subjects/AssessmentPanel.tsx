@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ArrowDownToLine, Check, Flag, RotateCcw, Target, X } from 'lucide-react';
 import {
   assessmentGroups,
+  groupPartWeights,
   isAssessmentPart,
   ASSESSMENT_TYPE_LABELS,
   assessmentKey,
@@ -99,7 +100,7 @@ export function AssessmentPanel({
             </span>
           )}
         </span>
-        {!part && <span className="asm-weight">{fmt(it.weight)}%</span>}
+        {(!part || it.weight > 0) && <span className={cn('asm-weight', part && 'is-part')} title={part ? 'Tỉ trọng trong điểm tổng' : undefined}>{fmt(it.weight)}%</span>}
       </div>
     );
   };
@@ -183,7 +184,10 @@ export function AssessmentPanel({
                   </ol>
                   <div className="asm-formula">
                     <span>
-                      {it.name} = ({kidLines.map((k) => k.item.name).join(' + ')}) / {kidLines.length}
+                      {it.name} ={' '}
+                      {kids.every((k) => k.weight > 0)
+                        ? `(${kids.map((k) => `${k.name} × ${fmt(k.weight)}`).join(' + ')}) / ${fmt(groupPartWeights(kids).reduce((a, b) => a + b, 0))}`
+                        : `(${kids.map((k) => k.name).join(' + ')}) / ${kids.length}`}
                     </span>
                     <span className="asm-out">
                       {l.avg !== null ? (

@@ -104,7 +104,7 @@ export function AssessmentEditor({ value, onChange }: { value: AssessmentItem[];
                   </select>
                   <input className="input input-sm ase-num" type="number" min={1} max={20} value={it.parts} aria-label="Số phần" onChange={(e) => patch(it.id, { parts: Math.max(1, Math.min(20, Math.round(Number(e.target.value) || 1))) })} />
                   <span className="ase-suffix">
-                    <input className="input input-sm ase-num" type="number" min={0} max={100} step={5} disabled={isPart} title={isPart ? 'Phần của cột khác: chỉ tỉ trọng của cột gộp được tính' : undefined} value={it.weight} aria-label="Tỉ trọng (%)" onChange={(e) => patch(it.id, { weight: Math.max(0, Math.min(100, Number(e.target.value) || 0)) })} />
+                    <input className="input input-sm ase-num" type="number" min={0} max={100} step={5} title={isPart ? 'Tỉ trọng của bài này trong điểm tổng (nằm trong cột gộp)' : undefined} value={it.weight} aria-label="Tỉ trọng (%)" onChange={(e) => patch(it.id, { weight: Math.max(0, Math.min(100, Number(e.target.value) || 0)) })} />
                     <i>%</i>
                   </span>
                   <span className="ase-comp">
@@ -143,7 +143,12 @@ export function AssessmentEditor({ value, onChange }: { value: AssessmentItem[];
                 </div>
                 {kids && (
                   <div className="ase-extras ase-group-note">
-                    Điểm cột này = trung bình cộng của {kids.map((k) => k.name || '…').join(' và ')}. Chỉ tỉ trọng {it.weight}% của cột này tính vào điểm tổng.
+                    {kids.every((k) => k.weight > 0)
+                      ? `Điểm cột này = (${kids.map((k) => `${k.name || '…'} × ${k.weight}`).join(' + ')}) / ${kids.reduce((a, k) => a + k.weight, 0)}.`
+                      : `Điểm cột này = trung bình cộng của ${kids.map((k) => k.name || '…').join(' và ')} (nhập tỉ trọng cho từng bài để tính theo tỉ trọng).`}
+                    {kids.every((k) => k.weight > 0) && kids.reduce((a, k) => a + k.weight, 0) !== it.weight && (
+                      <b className="ase-warn"> Tổng các bài ({kids.reduce((a, k) => a + k.weight, 0)}%) khác tỉ trọng của cột ({it.weight}%).</b>
+                    )}
                   </div>
                 )}
                 {showEx && (
