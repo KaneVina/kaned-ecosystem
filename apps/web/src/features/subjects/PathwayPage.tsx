@@ -318,13 +318,21 @@ function Board({ columns, deadline, onMove, onUnpin }: { columns: PathTerm[]; de
         <h4>
           {block === 'b10' ? 'Block 10' : 'Block 3'}
           <span>
-            {items.length}/{block === 'b10' ? 7 : 3}
+            {items.length + (block === 'b3' && c.reserved3?.length ? 1 : 0)}/{block === 'b10' ? 7 : 3}
           </span>
         </h4>
         {items.map((x) => (
           <Card key={x.code} x={x} targets={targets} onMove={onMove} onUnpin={onUnpin} onDrag={setDragging} />
         ))}
-        {!items.length && <p className="pwk-empty">{dragging ? 'Thả vào đây' : '—'}</p>}
+        {block === 'b3' && c.reserved3?.length ? (
+          <div className="pwk-reserved" title="Để trống: nếu trượt môn khó ở Block 10, học lại ngay tại đây">
+            <RotateCcw className="ic ic-xs" />
+            <span>
+              Chừa chỗ học lại <b>{c.reserved3.join(', ')}</b> nếu trượt
+            </span>
+          </div>
+        ) : null}
+        {!items.length && !(block === 'b3' && c.reserved3?.length) && <p className="pwk-empty">{dragging ? 'Thả vào đây' : '—'}</p>}
       </div>
     );
   };
@@ -348,7 +356,7 @@ function Board({ columns, deadline, onMove, onUnpin }: { columns: PathTerm[]; de
             ))}
             {lane(c, 'b10')}
             {lane(c, 'b3')}
-            {c.notes.map((n) => (
+            {c.notes.filter((n) => !(c.reserved3?.length && n.startsWith('Nếu trượt'))).map((n) => (
               <p key={n} className="pwk-note">
                 <Info className="ic ic-xs" />
                 {n}
@@ -466,7 +474,15 @@ function Badges({ x }: { x: PathItem }) {
           Ít/không B3
         </span>
       )}
-      {x.alternatives.length > 0 && <span className="pw-b">hoặc {x.alternatives.join(', ')}</span>}
+      {x.project && <span className="pw-b is-amber">Đồ án · chỉ Block 10</span>}
+      {x.alternatives.length > 0 &&
+        (x.chooseOne ? (
+          <span className="pw-b pw-choose" title={`Chọn 1 trong: ${[x.code, ...x.alternatives].join(', ')}`}>
+            Chọn 1: {x.alternatives.join(', ')}
+          </span>
+        ) : (
+          <span className="pw-b">hoặc {x.alternatives.join(', ')}</span>
+        ))}
     </div>
   );
 }

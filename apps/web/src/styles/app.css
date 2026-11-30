@@ -1973,3 +1973,6 @@ html.hide-scores :is(.sd-scale, .sd-pill, .sd-letter, .sd-gpa4) { filter: blur(7
 .pwm-arrow { fill: color-mix(in srgb, var(--brand, #2547d0) 45%, transparent); }
 .pwm-ojt { position: absolute; right: 6px; bottom: 4px; font-style: normal; font-size: 10px; font-weight: 700; padding: 0 5px; border-radius: 4px; background: #EEF2FF; color: #4338ca; }
 .pwm-edge.is-bad { stroke: var(--red) !important; stroke-dasharray: 4 3; }
+.pw-choose { white-space: normal; line-height: 1.4; padding-top: 2px; padding-bottom: 2px; }
+.pwk-reserved { display: flex; gap: 6px; align-items: flex-start; padding: 8px 9px; border-radius: 10px; border: 1.5px dashed #EED39C; background: #FFFAF0; color: #92400e; font-size: 12px; line-height: 1.4; }
+.pwk-reserved .ic { flex: none; margin-top: 2px; }

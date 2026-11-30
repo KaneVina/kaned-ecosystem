@@ -169,6 +169,13 @@
       "when": 1796601600000,
       "tag": "0023_user_ban",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796688000000,
+      "tag": "0024_graduation_options",
+      "breakpoints": true
     }
   ]
 }
