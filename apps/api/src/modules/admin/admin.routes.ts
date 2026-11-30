@@ -276,6 +276,7 @@ adminRouter.get('/users/:id/top-documents', adminOnly, async (req, res) =>
   res.json(await monitoring.userTopDocuments(req.params.id)),
 );
 adminRouter.get('/users/:id/library', adminOnly, async (req, res) => res.json(await library.userLibrary(req.params.id)));
+adminRouter.get('/users/:id/decks/:deckId', adminOnly, async (req, res) => res.json(await library.userDeck(req.params.id, req.params.deckId)));
 adminRouter.get('/users/:id/events', adminOnly, validateQuery(userEventsQuerySchema), async (req, res) =>
   res.json(await monitoring.userEventList(req.params.id, parsedQuery<UserEventsQuery>(res))),
 );

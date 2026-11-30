@@ -1,12 +1,14 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  ChevronRight,
   Bookmark, CalendarClock, Download, FileArchive, FolderHeart, Layers, Search, Star, Upload, type LucideIcon, ClipboardCheck,
 } from 'lucide-react';
 import type { AdminUserLibraryDto, LibraryDocDto } from '@kaned/shared';
 import { cn } from '@/lib/cn';
 import { fmtBytes, fmtDateTime, fmtInt, fmtRelative } from '@/lib/format';
 import { useUserLibrary } from './api';
+import { UserDeckSheet } from './UserDeckSheet';
 import { EmptyBlock } from './ui';
 
 /*
@@ -67,6 +69,7 @@ function When({ at }: { at: string | null }) {
 export function UserLibraryTab({ userId }: { userId: string }) {
   const { data, isLoading } = useUserLibrary(userId);
   const [view, setView] = useState<View>('saved');
+  const [deck, setDeck] = useState<string | null>(null);
   const [q, setQ] = useState('');
   const k = fold(q.trim());
   const has = (...t: Array<string | null | undefined>) => !k || t.some((x) => x && fold(x).includes(k));
@@ -104,8 +107,9 @@ export function UserLibraryTab({ userId }: { userId: string }) {
         </label>
       </div>
       <div className="adm-table-wrap">
-        <LibView view={view} data={data} has={has} />
+        <LibView view={view} data={data} has={has} onDeck={setDeck} />
       </div>
+      <UserDeckSheet userId={userId} deckId={deck} onClose={() => setDeck(null)} />
     </>
   );
 }
@@ -120,7 +124,7 @@ function Empty({ cols, text }: { cols: number; text: string }) {
   );
 }
 
-function LibView({ view, data, has }: { view: View; data: AdminUserLibraryDto; has: (...t: Array<string | null | undefined>) => boolean }) {
+function LibView({ view, data, has, onDeck }: { view: View; data: AdminUserLibraryDto; has: (...t: Array<string | null | undefined>) => boolean; onDeck: (id: string) => void }) {
   switch (view) {
     case 'saved': {
       const rows = data.saved.filter((d) => has(d.title, d.subjectCode, ...d.collections));
@@ -236,15 +240,15 @@ function LibView({ view, data, has }: { view: View; data: AdminUserLibraryDto; h
       const rows = data.decks.filter((d) => has(d.title, d.subjectCode));
       return (
         <table className="adm-table">
-          <thead><tr><th>Bộ thẻ</th><th style={{ width: '26%' }}>Đã làm</th><th className="num">Đúng / sai</th><th className="num">Đánh dấu</th><th className="num">Buổi học</th><th>Gần nhất</th></tr></thead>
-          {!rows.length ? <Empty cols={6} text="Chưa ôn bộ thẻ nào." /> : (
+          <thead><tr><th>Bộ thẻ</th><th style={{ width: '26%' }}>Đã làm</th><th className="num">Đúng / sai</th><th className="num">Đánh dấu</th><th className="num">Buổi học</th><th>Gần nhất</th><th aria-label="Chi tiết" /></tr></thead>
+          {!rows.length ? <Empty cols={7} text="Chưa ôn bộ thẻ nào." /> : (
             <tbody>
               {rows.map((d) => {
                 const pct = d.questions ? Math.min(1, d.seen / d.questions) : 0;
                 return (
-                  <tr key={d.deckId}>
+                  <tr key={d.deckId} className="is-click" onClick={() => onDeck(d.deckId)}>
                     <td>
-                      <Link to={`/app/flashcards/${d.deckId}`} className="cell-title">{d.title}</Link>
+                      <button type="button" className="cell-title lib-open" onClick={(e) => { e.stopPropagation(); onDeck(d.deckId); }}>{d.title}</button>
                       <span className="cell-sub lib-sub">{d.subjectCode && <b>{d.subjectCode}</b>}<span>{fmtInt(d.answers)} lượt trả lời</span></span>
                     </td>
                     <td>
@@ -257,6 +261,7 @@ function LibView({ view, data, has }: { view: View; data: AdminUserLibraryDto; h
                     <td className="num">{fmtInt(d.marked)}</td>
                     <td className="num">{fmtInt(d.sessions)}</td>
                     <td><When at={d.updatedAt} /></td>
+                    <td className="lib-more"><ChevronRight className="ic" /></td>
                   </tr>
                 );
               })}

@@ -1797,3 +1797,6 @@ html.hide-scores :is(.sd-scale, .sd-pill, .sd-letter, .sd-gpa4) { filter: blur(7
 .asm-formula-rule { margin-left: 6px; font-size: 11.5px; color: var(--ink-4); }
 .asm-item.is-group > .asm-head .asm-name { align-self: center; }
 .asm-formula-v.is-warn { color: var(--amber-700, #b45309); background: #FDF0D5; }
+/* Long detail (a list of owed subjects) wraps under the condition instead of running off the card */
+.req-line .req-detail { max-width: 100%; white-space: normal; }
+.req-line .req-detail.is-long, .req-line .req-detail:has(a + a + a) { flex: 1 1 100%; border-radius: 10px; }

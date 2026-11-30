@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
   AdminUserLibraryDto,
+  AdminUserDeckDto,
   AdminDeckDetailDto,
   DeckLearnerDto,
   AdminDeckDto,
@@ -86,6 +87,7 @@ export const adminKeys = {
   userViews: (id: string, p: object) => ['admin', 'user-views', id, p] as const,
   userTopDocuments: (id: string) => ['admin', 'user-top-docs', id] as const,
   userLibrary: (id: string) => ['admin', 'user-library', id] as const,
+  userDeck: (id: string, deckId: string) => ['admin', 'user-deck', id, deckId] as const,
   userEvents: (id: string, p: object) => ['admin', 'user-events', id, p] as const,
   grades: (p: object) => ['admin', 'grades', p] as const,
   userGrades: (id: string) => ['admin', 'user-grades', id] as const,
@@ -123,6 +125,8 @@ export const useUserTopDocuments = (id: string) =>
   useQuery({ queryKey: adminKeys.userTopDocuments(id), queryFn: () => get<TopDocumentDto[]>(`/users/${id}/top-documents`) });
 export const useUserLibrary = (id: string) =>
   useQuery({ queryKey: adminKeys.userLibrary(id), queryFn: () => get<AdminUserLibraryDto>(`/users/${id}/library`) });
+export const useUserDeck = (id: string, deckId: string | null) =>
+  useQuery({ queryKey: adminKeys.userDeck(id, deckId ?? ''), queryFn: () => get<AdminUserDeckDto>(`/users/${id}/decks/${deckId}`), enabled: Boolean(deckId) });
 export const useUserEvents = (id: string, p: { type?: UserEventType; page: number }) =>
   useQuery({
     queryKey: adminKeys.userEvents(id, p),

@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import type { AdminUserLibraryDto, LibraryDocDto } from '@kaned/shared';
+import { isWritten, type AdminUserDeckDto, type AdminUserLibraryDto, type DeckContent, type DeckProgress, type LibraryDocDto } from '@kaned/shared';
 import { db } from '../../db/index.js';
 import { notFound } from './util.js';
 
@@ -124,4 +124,49 @@ export async function userLibrary(userId: string): Promise<AdminUserLibraryDto> 
     meets: out.meets.length,
   };
   return out;
+}
+
+export async function userDeck(userId: string, deckId: string): Promise<AdminUserDeckDto> {
+  const rows = await db.execute<{ title: string; code: string | null; content: unknown; state: unknown; sessions: number; answers: number; created_at: Date; updated_at: Date }>(sql`
+    select dk.title, s.code, dk.content, p.state, p.sessions, p.answers, p.created_at, p.updated_at
+    from deck_progress p join decks dk on dk.id = p.deck_id left join subjects s on s.id = dk.subject_id
+    where p.user_id = ${userId} and p.deck_id = ${deckId}`);
+  const r = [...rows][0];
+  if (!r) notFound('tiến độ bộ thẻ');
+  const parse = <T>(v: unknown): T => (typeof v === 'string' ? JSON.parse(v) : v) as T;
+  const content = parse<DeckContent>(r.content) ?? { chapters: [], questions: [], tips: [] };
+  const state = parse<Partial<DeckProgress>>(r.state) ?? {};
+  const st = state.st ?? {};
+  const mk = state.mk ?? {};
+  const plain = (t: string) => t.replace(/```[\s\S]*?```/g, ' [code] ').replace(/[*`_>#]/g, '').replace(/\s+/g, ' ').trim();
+  return {
+    deckId,
+    title: r.title,
+    subjectCode: r.code,
+    chapters: (content.chapters ?? []).map((c) => ({ n: c.n, name: c.name, ...(c.pe ? { pe: true } : {}) })),
+    questions: (content.questions ?? []).map((q) => {
+      const s = st[q.id];
+      return {
+        id: q.id,
+        chapter: q.chapter,
+        text: plain(q.text).slice(0, 220),
+        written: isWritten(q),
+        right: s?.c ?? 0,
+        wrong: s?.w ?? 0,
+        last: s ? s.l === 1 : null,
+        lastAt: s?.t ? new Date(s.t).toISOString() : null,
+        due: s?.n ? new Date(s.n).toISOString() : null,
+        grade: s?.g ?? null,
+        marked: mk[q.id] === 1,
+      };
+    }),
+    streak: n(state.streak),
+    best: n(state.best),
+    sessions: n(r.sessions),
+    answers: n(r.answers),
+    exams: (state.exams ?? []).map((e) => ({ at: new Date(e.d).toISOString(), total: e.n, right: e.ok, score: e.score, ms: e.dur, chapter: e.ch })),
+    resume: state.pr ? { chapter: state.pr.ch, questionId: state.pr.id } : null,
+    startedAt: iso(r.created_at)!,
+    updatedAt: iso(r.updated_at)!,
+  };
 }

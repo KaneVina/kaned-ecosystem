@@ -119,6 +119,35 @@ export function SubjectsWorkspace() {
     subjects.find((s) => resultById.get(s.id)?.status === 'available') ||
     subjects[0];
 
+  // Bring the selected subject into view in the list: on opening the page it
+  // may sit far down (a later term), and the list keeps its own scroll.
+  const scrolledFor = useRef<string | null>(null);
+  useEffect(() => {
+    const id = selected?.id;
+    if (!id || scrolledFor.current === id) return;
+    const t = window.setTimeout(() => {
+      const row = document.querySelector<HTMLElement>('.sw-list .sw-row.on');
+      if (!row) return;
+      scrolledFor.current = id;
+      let box: HTMLElement | null = row.parentElement;
+      while (box && !(box.scrollHeight > box.clientHeight + 4 && /(auto|scroll)/.test(getComputedStyle(box).overflowY))) box = box.parentElement;
+      const r = row.getBoundingClientRect();
+      const top = box ? box.getBoundingClientRect().top : 0;
+      const h = box ? box.clientHeight : window.innerHeight;
+      const navH = box ? 0 : parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')) || 64;
+      if (r.top >= top + navH + 40 && r.bottom <= top + h - 8) return;
+      // The page itself scrolls the list: only follow a subject named in the address.
+      if (!box && !codeParam) return;
+      const delta = r.top - top - navH - (h - navH - r.height) / 2;
+      const behavior = first.current ? 'auto' : 'smooth';
+      if (box) box.scrollTo({ top: box.scrollTop + delta, behavior });
+      else window.scrollTo({ top: window.scrollY + delta, behavior });
+      first.current = false;
+    }, 60);
+    return () => window.clearTimeout(t);
+  });
+  const first = useRef(true);
+
   const pick = (code: string) => {
     if (!byCode.has(code.toUpperCase())) return;
     navigate(`/app/subjects/${code}`, { replace: Boolean(codeParam) });

@@ -528,3 +528,37 @@ export interface AdminUserLibraryDto {
   files: Array<{ id: string; name: string; format: string; bytes: number; role: string; sessionTitle: string | null; createdAt: string }>;
   meets: Array<{ slug: string; title: string; owner: boolean; status: string; free: number; savedAt: string | null; updatedAt: string }>;
 }
+
+/** One person's progress in one deck, question by question, for admins. */
+export interface AdminUserDeckDto {
+  deckId: string;
+  title: string;
+  subjectCode: string | null;
+  chapters: Array<{ n: number; name: string; pe?: boolean }>;
+  questions: Array<{
+    id: string;
+    chapter: number;
+    text: string;
+    written: boolean;
+    /** Times right / wrong; null when never answered. */
+    right: number;
+    wrong: number;
+    /** Last answer right? null when never answered. */
+    last: boolean | null;
+    lastAt: string | null;
+    /** Next review date from the spaced-repetition schedule. */
+    due: string | null;
+    /** Last self-grade: 1 again, 2 hard, 3 good, 4 easy. */
+    grade: number | null;
+    marked: boolean;
+  }>;
+  streak: number;
+  best: number;
+  sessions: number;
+  answers: number;
+  exams: Array<{ at: string; total: number; right: number; score: number; ms: number; chapter: number }>;
+  /** Where practice stopped. */
+  resume: { chapter: number; questionId: string } | null;
+  startedAt: string;
+  updatedAt: string;
+}

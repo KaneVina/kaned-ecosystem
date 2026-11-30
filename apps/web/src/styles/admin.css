@@ -948,3 +948,48 @@ p.pce-sub { margin: 0; }
 .se-merge p { flex: 1 1 260px; margin: 0; font-size: 13px; color: #8A5300; line-height: 1.5; }
 .pc-linked { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.1; }
 .pc-linked small { font-size: 10px; font-weight: 600; color: var(--ink-3); white-space: nowrap; }
+
+/* Admin: one learner's deck progress */
+.adm-table tr.is-click { cursor: pointer; }
+.lib-open { all: unset; cursor: pointer; }
+.lib-open:hover { text-decoration: underline; }
+.lib-more { width: 28px; color: var(--ink-4); }
+.ud { display: grid; gap: 18px; }
+.ud-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+.ud-stat { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
+.ud-stat-l { font-size: 12px; color: var(--ink-3); }
+.ud-stat-v { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); }
+.ud-stat.is-ok .ud-stat-v { color: var(--green, #16a34a); }
+.ud-stat.is-warn .ud-stat-v { color: #b45309; }
+.ud-stat.is-bad .ud-stat-v { color: var(--red); }
+.ud-stat-s { font-size: 11.5px; color: var(--ink-4); display: inline-flex; align-items: center; gap: 3px; flex-wrap: wrap; }
+.ud-stat-bar { height: 4px; border-radius: 99px; background: var(--line); overflow: hidden; margin: 2px 0; }
+.ud-stat-bar i { display: block; height: 100%; background: var(--brand, #2547d0); border-radius: inherit; }
+.ud-resume { margin: -8px 0 0; font-size: 12.5px; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ud-sec h4 { margin: 0 0 8px; font-size: 13.5px; font-weight: 700; }
+.ud-chs { display: grid; gap: 4px; }
+.ud-ch { all: unset; display: grid; grid-template-columns: minmax(0, 1fr) 40% 52px; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 8px; cursor: pointer; font-size: 13px; }
+.ud-ch:hover, .ud-ch.is-on { background: var(--bg-2, #f3f5fa); }
+.ud-ch.is-on { box-shadow: inset 0 0 0 1px var(--brand-200, #C3D0FC); }
+.ud-ch-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ud-ch-bar { display: flex; height: 6px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.ud-ch-bar .ok { background: var(--green, #16a34a); }
+.ud-ch-bar .bad { background: var(--red); opacity: .75; }
+.ud-ch-n { text-align: right; font-variant-numeric: tabular-nums; color: var(--ink-3); font-size: 12px; }
+.ud-tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.ud-filters { display: flex; gap: 4px; flex-wrap: wrap; }
+.ud-filters button { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 99px; border: 1px solid var(--line); font-size: 12.5px; color: var(--ink-2); }
+.ud-filters button.is-on { background: var(--ink); border-color: var(--ink); color: #fff; }
+.ud-filters .n { font-size: 11px; opacity: .65; font-variant-numeric: tabular-nums; }
+.ud-clear { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; margin-bottom: 8px; padding: 2px 8px; border-radius: 99px; background: var(--brand-50, #EBF0FE); color: var(--brand, #2547d0); font-size: 12px; font-weight: 600; }
+.ud-qs td { vertical-align: top; }
+.ud-qs tr.is-bad td:first-child { box-shadow: inset 3px 0 0 var(--red); }
+.ud-id { font-variant-numeric: tabular-nums; }
+.ud-star { color: #d97706; fill: #fbbf24; margin-left: 4px; vertical-align: -2px; }
+.ud-text { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 13px; line-height: 1.45; }
+.ud-tag { display: inline-flex; align-items: center; gap: 3px; margin-right: 6px; padding: 0 6px; border-radius: 6px; background: #EEF2FF; color: #4338ca; font-size: 11px; font-weight: 700; vertical-align: 1px; }
+.ud-last { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; font-size: 12.5px; }
+.ud-last.ok { color: var(--green, #16a34a); }
+.ud-last.bad { color: var(--red); }
+.ud-last em { font-style: normal; color: var(--ink-4); }
+.ud-due { color: #b45309; font-weight: 600; }
