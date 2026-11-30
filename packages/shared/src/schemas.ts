@@ -23,10 +23,21 @@ export const passwordSchema = z
   .min(8, 'Use at least 8 characters.')
   .max(128, 'That password is too long.');
 
+export const otpStartSchema = z.object({
+  name: z.string().trim().min(2, 'Nhập họ và tên.').max(80).optional(),
+  email: emailSchema,
+});
+export const otpVerifySchema = z.object({
+  email: emailSchema,
+  code: z.string().trim().regex(/^\d{6}$/, 'Mã gồm 6 chữ số.'),
+});
+
 export const registerSchema = z.object({
   name: z.string().trim().min(2, 'Enter your full name.').max(80),
   email: emailSchema,
   password: passwordSchema,
+  /** Proof the email was verified with a code (POST /auth/register/verify). */
+  signupToken: z.string().max(1000).optional(),
   universityId: z.string().uuid().optional().nullable(),
   majorId: z.string().uuid().optional().nullable(),
   year: z.coerce.number().int().min(1).max(8).optional().nullable(),

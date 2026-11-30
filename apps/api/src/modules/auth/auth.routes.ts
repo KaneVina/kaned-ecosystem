@@ -1,5 +1,5 @@
 import { Router, type Response } from 'express';
-import { loginSchema, registerSchema, setPasswordSchema, updateProfileSchema } from '@kaned/shared';
+import { loginSchema, otpStartSchema, otpVerifySchema, registerSchema, setPasswordSchema, updateProfileSchema } from '@kaned/shared';
 import { validateBody } from '../../middleware/validate.js';
 import { idempotent } from '../../middleware/idempotency.js';
 import { requireAuth } from '../../middleware/auth.js';
@@ -7,6 +7,8 @@ import { authLimiter, oauthLimiter } from '../../middleware/rateLimit.js';
 import { clearRefreshCookie, REFRESH_COOKIE, setRefreshCookie } from '../../lib/cookies.js';
 import { env } from '../../env.js';
 import * as service from './auth.service.js';
+import * as otp from './otp.service.js';
+import { ApiError } from '../../lib/errors.js';
 import * as oauth from './oauth/oauth.service.js';
 import { updateProfile } from '../users/users.service.js';
 import { trackEvent } from '../../lib/track.js';
@@ -16,6 +18,35 @@ export const authRouter = Router();
 /** What the client needs to know before it renders the sign-in screen. */
 authRouter.get('/config', (_req, res) => {
   res.json(oauth.authConfig());
+});
+
+/** Sign-up step 1: send a six-digit code to the address. */
+authRouter.post('/register/start', authLimiter, validateBody(otpStartSchema), async (req, res) => {
+  const email = String(req.body.email).toLowerCase();
+  const taken = Boolean(await service.findByEmail(email));
+  if (taken) throw ApiError.conflict('Email này đã có tài khoản.', { email: 'Email này đã đăng ký, hãy đăng nhập.' });
+  res.json(await otp.sendOtp(email, 'signup', req.body.name));
+});
+
+/** Sign-up step 2: the code, traded for a pass to the last step. */
+authRouter.post('/register/verify', authLimiter, validateBody(otpVerifySchema), async (req, res) => {
+  const email = await otp.checkOtp(req.body.email, 'signup', req.body.code);
+  res.json({ signupToken: otp.signupToken(email) });
+});
+
+/** For a signed-in account whose address is not proven yet. */
+authRouter.post('/verify-email/start', requireAuth, authLimiter, async (req, res) => {
+  const me = await service.currentUser(req.user!.id);
+  if (me.emailVerified) return void res.json({ verified: true });
+  res.json(await otp.sendOtp(me.email, 'verify', me.name));
+});
+authRouter.post('/verify-email/confirm', requireAuth, authLimiter, async (req, res) => {
+  const me = await service.currentUser(req.user!.id);
+  const code = String(req.body?.code ?? '');
+  if (!/^\d{6}$/.test(code)) throw ApiError.badRequest('Mã gồm 6 chữ số.', { code: 'Mã gồm 6 chữ số.' });
+  await otp.checkOtp(me.email, 'verify', code);
+  await otp.markVerified(me.id);
+  res.json({ user: await service.currentUser(me.id) });
 });
 
 authRouter.post('/register', authLimiter, validateBody(registerSchema), async (req, res) => {

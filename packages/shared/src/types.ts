@@ -149,6 +149,8 @@ export interface CurrentUserDto extends UserSummaryDto {
   birthDate: string | null;
   gender: 'MALE' | 'FEMALE' | 'OTHER' | null;
   phone: string | null;
+  /** The address is proven (sign-up code or a provider). Tools need it. */
+  emailVerified: boolean;
   /** False for accounts created with an outside provider that never set one. */
   hasPassword: boolean;
   /** Outside accounts this account can sign in with. */

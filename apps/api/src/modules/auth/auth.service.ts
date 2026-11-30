@@ -4,6 +4,8 @@ import type { CurrentUserDto, RegisterInput, SetPasswordInput } from '@kaned/sha
 import { db } from '../../db/index.js';
 import { bookmarks, documents, majors, refreshTokens, reviews, users } from '../../db/schema.js';
 import { checkStudentCode, contactFields } from '../../lib/studentCode.js';
+import { readSignupToken } from './otp.service.js';
+import { emailOtpOn } from './oauth/oauth.service.js';
 import { ApiError } from '../../lib/errors.js';
 import { createRefreshToken, hashRefreshToken, signAccessToken } from '../../lib/jwt.js';
 import { toCurrentUser, userWith } from '../../lib/dto.js';
@@ -60,7 +62,11 @@ export async function issueSession(userId: string, userAgent?: string) {
   };
 }
 
+export const findByEmail = (email: string) => db.query.users.findFirst({ where: eq(users.email, email), columns: { id: true } });
+
 export async function register(input: RegisterInput, userAgent?: string) {
+  const otpOn = emailOtpOn();
+  if (otpOn) readSignupToken(input.signupToken, input.email);
   const existing = await db.query.users.findFirst({ where: eq(users.email, input.email) });
   if (existing) {
     throw ApiError.conflict('An account with that email already exists.', {
@@ -80,6 +86,8 @@ export async function register(input: RegisterInput, userAgent?: string) {
     .values({
       ...contactFields(input),
       studentCode,
+      // Without codes there is nothing to verify with; the address is taken as given.
+      emailVerifiedAt: new Date(),
       email: input.email,
       name: input.name,
       passwordHash: await bcrypt.hash(input.password, 12),

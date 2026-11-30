@@ -158,6 +158,7 @@ export function toCurrentUser(
     birthDate?: string | null;
     gender?: string | null;
     phone?: string | null;
+    emailVerifiedAt?: Date | null;
     identities?: Array<{ provider: string }>;
     createdAt: Date;
   },
@@ -174,6 +175,7 @@ export function toCurrentUser(
     birthDate: row.birthDate ?? null,
     gender: (row.gender as CurrentUserDto['gender']) ?? null,
     phone: row.phone ?? null,
+    emailVerified: Boolean(row.emailVerifiedAt),
     hasPassword: Boolean(row.passwordHash),
     providers: (row.identities ?? [])
       .map((i) => i.provider)

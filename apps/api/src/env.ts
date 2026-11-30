@@ -14,6 +14,13 @@ const schema = z.object({
   REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().min(1).default(30),
   /** Where the web app lives; sign-in with a provider ends there. Defaults to the first CORS origin. */
   WEB_URL: z.string().url().optional(),
+  /** Resend (https://resend.com) for sign-up codes. Without a key the code is printed to the server log. */
+  RESEND_API_KEY: z.string().optional().default(''),
+  /** Sender, e.g. "Kaned <no-reply@kaned.vn>"; needs a domain verified on Resend to reach everyone. */
+  EMAIL_FROM: z.string().optional().default('Kaned <onboarding@resend.dev>'),
+  /** The signature under every email. */
+  EMAIL_SIGNER_NAME: z.string().optional().default('Đội ngũ Kaned'),
+  EMAIL_SIGNER_TITLE: z.string().optional().default('Hỗ trợ sinh viên · Kaned Ecosystem'),
   /**
    * The API's address as the browser sees it, used to build provider callback
    * URLs. Defaults to WEB_URL, because in development the API is reached

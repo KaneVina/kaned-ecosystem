@@ -90,11 +90,15 @@ function maskEmail(email: string) {
   return `${shown}@${domain}`;
 }
 
+/** Codes need a mail service in production; until RESEND_API_KEY is set, sign-up skips them. */
+export const emailOtpOn = () => Boolean(env.RESEND_API_KEY) || !env.isProd;
+
 export function authConfig(): AuthConfigDto {
   return {
     providers: configuredProviders().map((p) => ({ ...p, startUrl: startUrl(p.id) })),
     showSetupHint: !env.isProd,
     activityRetentionDays: env.ACTIVITY_RETENTION_DAYS,
+    emailOtp: emailOtpOn(),
   };
 }
 
@@ -286,7 +290,7 @@ async function signIn(provider: OAuthProviderId, profile: OAuthProfile): Promise
   const userId = await db.transaction(async (tx) => {
     const [created] = await tx
       .insert(users)
-      .values({ email, name: profile.name?.slice(0, 80) || email.split('@')[0], avatarUrl: profile.avatarUrl })
+      .values({ email, name: profile.name?.slice(0, 80) || email.split('@')[0], avatarUrl: profile.avatarUrl, emailVerifiedAt: new Date() })
       .returning({ id: users.id });
     await tx.insert(userIdentities).values({
       userId: created.id,

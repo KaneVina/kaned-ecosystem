@@ -51,6 +51,8 @@ export interface AuthConfigDto {
   showSetupHint: boolean;
   /** How long activity history is kept, shown to people in their settings. */
   activityRetentionDays: number;
+  /** Sign-up asks for an emailed code (on once email sending is set up). */
+  emailOtp: boolean;
 }
 
 export interface LinkedIdentityDto {

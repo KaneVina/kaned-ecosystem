@@ -9,9 +9,11 @@ import { ProviderButtons } from './ProviderButtons';
 import { useAuth } from '@/providers/AuthProvider';
 import { useToast } from '@/providers/ToastProvider';
 import { useMajors, useUniversities } from '@/features/catalog/queries';
-import { toApiError } from '@/lib/api';
+import { http, toApiError } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { StudentIdHint } from '@/components/profile/StudentId';
+import { useAuthConfig } from './oauth';
+import { OtpInput, ResendButton, useCountdown } from '@/components/auth/OtpInput';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -30,14 +32,20 @@ export function RegisterPage() {
   const { register: signUp } = useAuth();
   const navigate = useNavigate();
   const toast = useToast();
-  const [step, setStep] = useState<1 | 2>(1);
+  const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
+  const [code, setCode] = useState('');
+  const [codeErr, setCodeErr] = useState('');
+  const [sending, setSending] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const cd = useCountdown();
+  const { data: config } = useAuthConfig();
   const [back, setBack] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [shake, setShake] = useState(false);
 
   const form = useForm<RegisterInput>({
     resolver: zodResolver(registerSchema),
-    defaultValues: { name: '', email: '', password: '', universityId: null, majorId: null, year: 3, studentCode: '', secondaryEmail: '', birthDate: '', gender: '', phone: '' },
+    defaultValues: { signupToken: '', name: '', email: '', password: '', universityId: null, majorId: null, year: 3, studentCode: '', secondaryEmail: '', birthDate: '', gender: '', phone: '' },
   });
   const { errors, isSubmitting } = form.formState;
   const [name, email, password, universityId, studentCode] = form.watch(['name', 'email', 'password', 'universityId', 'studentCode']);
@@ -52,11 +60,51 @@ export function RegisterPage() {
     setTimeout(() => setShake(false), 450);
   };
 
+  const go = (n: 1 | 2 | 3 | 4) => {
+    setBack(n < step);
+    setStep(n);
+  };
+  /** Step 1 → 2: mail a code to the address. */
+  const sendCode = async () => {
+    if (!(await form.trigger(['name', 'email']))) return fail();
+    if (config && !config.emailOtp) return go(3);
+    setSending(true);
+    try {
+      const { data } = await http.post<{ resendAfter: number }>('/auth/register/start', { name: form.getValues('name'), email: form.getValues('email') });
+      cd.start(data.resendAfter ?? 60);
+      setCode('');
+      setCodeErr('');
+      go(2);
+    } catch (error) {
+      const err = toApiError(error);
+      if (err.fields?.email) form.setError('email', { message: err.fields.email });
+      toast.error('Chưa gửi được mã', err.message);
+      fail();
+    } finally {
+      setSending(false);
+    }
+  };
+  /** Step 2 → 3: the code buys a sign-up pass. */
+  const checkCode = async (v = code) => {
+    if (v.length !== 6) return;
+    setChecking(true);
+    setCodeErr('');
+    try {
+      const { data } = await http.post<{ signupToken: string }>('/auth/register/verify', { email: form.getValues('email'), code: v });
+      form.setValue('signupToken', data.signupToken);
+      go(3);
+    } catch (error) {
+      setCodeErr(toApiError(error).message);
+      setCode('');
+      fail();
+    } finally {
+      setChecking(false);
+    }
+  };
+  /** Step 3 → 4: password. */
   const next = async () => {
-    if (await form.trigger(['name', 'email', 'password'])) {
-      setBack(false);
-      setStep(2);
-    } else fail();
+    if (await form.trigger(['password'])) go(4);
+    else fail();
   };
 
   const onSubmit = form.handleSubmit(
@@ -75,7 +123,8 @@ export function RegisterPage() {
         const err = toApiError(error);
         if (err.fields) {
           for (const [f, m] of Object.entries(err.fields)) form.setError(f as keyof RegisterInput, { message: m });
-          if (err.fields.email || err.fields.password || err.fields.name) setStep(1);
+          if (err.fields.email || err.fields.name) setStep(1);
+          else if (err.fields.password) setStep(3);
         }
         toast.error('Chưa tạo được tài khoản', err.message);
         fail();
@@ -89,7 +138,7 @@ export function RegisterPage() {
       eyebrow="Tạo tài khoản"
       title="Tham gia Kaned"
       subtitle="Một tài khoản cho thư viện và mọi công cụ đi kèm. Miễn phí cho sinh viên."
-      steps={{ current: step, total: 2 }}
+      steps={{ current: step, total: 4 }}
     >
       <form onSubmit={onSubmit} noValidate className={cn(shake && 'shake')}>
         {step === 1 ? (
@@ -97,6 +146,36 @@ export function RegisterPage() {
             <div className="auth-fields">
               <FloatField id="name" label="Họ và tên" autoComplete="name" error={errors.name?.message} valid={(name ?? '').trim().length >= 2} {...form.register('name')} />
               <FloatField id="email" type="email" label="Email sinh viên" autoComplete="email" error={errors.email?.message} valid={EMAIL_RE.test(email ?? '')} {...form.register('email')} />
+
+            </div>
+            <div className="auth-actions">
+              <button type="button" className={cn('btn btn-primary btn-auth btn-block', sending && 'is-loading')} onClick={sendCode}>
+                {config && !config.emailOtp ? 'Tiếp tục' : 'Gửi mã xác minh'}
+                <ArrowRight className="ic ic-sm" />
+              </button>
+            </div>
+          </div>
+        ) : step === 2 ? (
+          <div className={cn('step-pane', back && 'back')} key="s2">
+            <p className="otp-lead">
+              Nhập mã 6 chữ số Kaned vừa gửi tới <b>{email}</b>. Không thấy thư thì xem thư mục <b>Spam</b> hoặc <b>Junk</b>.
+            </p>
+            <OtpInput value={code} onChange={setCode} onComplete={(v) => void checkCode(v)} invalid={Boolean(codeErr)} disabled={checking} />
+            {codeErr && <p className="verify-err otp-err" role="alert">{codeErr}</p>}
+            <div className="otp-resend-row">
+              <ResendButton wait={cd.left} onResend={sendCode} busy={sending} />
+              <button type="button" className="otp-resend" onClick={() => go(1)}>Đổi email</button>
+            </div>
+            <div className="auth-actions">
+              <button type="button" className={cn('btn btn-primary btn-auth btn-block', checking && 'is-loading')} disabled={code.length !== 6} onClick={() => void checkCode()}>
+                Xác minh
+              </button>
+            </div>
+          </div>
+        ) : step === 3 ? (
+          <div className={cn('step-pane', back && 'back')} key="s3">
+            <p className="otp-lead is-ok">Email đã được xác minh. Giờ tạo mật khẩu để đăng nhập.</p>
+            <div className="auth-fields">
               <FloatField
                 id="password"
                 type={showPassword ? 'text' : 'password'}
@@ -132,7 +211,7 @@ export function RegisterPage() {
             </div>
           </div>
         ) : (
-          <div className="step-pane" key="s2">
+          <div className="step-pane" key="s4">
             <div className="auth-fields">
               <FloatSelect
                 id="universityId"
@@ -195,10 +274,7 @@ export function RegisterPage() {
               <button
                 type="button"
                 className="btn btn-secondary btn-auth"
-                onClick={() => {
-                  setBack(true);
-                  setStep(1);
-                }}
+                onClick={() => go(3)}
               >
                 <ArrowLeft className="ic ic-sm" />
                 Quay lại

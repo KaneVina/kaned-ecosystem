@@ -332,6 +332,8 @@ export const users = pgTable(
     /** Last heartbeat from an open app tab; "online" means within the last two minutes. */
     lastSeenAt: timestamp('last_seen_at', { withTimezone: true }),
     lastSignInAt: timestamp('last_sign_in_at', { withTimezone: true }),
+    /** Set once the address is proven: a sign-up code, or an outside provider that vouches for it. */
+    emailVerifiedAt: timestamp('email_verified_at', { withTimezone: true }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -647,6 +649,22 @@ export const grades = pgTable(
   (t) => ({
     pk: primaryKey({ columns: [t.userId, t.subjectId] }),
   }),
+);
+
+/** Six-digit codes sent by email (sign-up, verifying an address). Only a hash is kept. */
+export const emailOtps = pgTable(
+  'email_otps',
+  {
+    id: id(),
+    email: varchar('email', { length: 190 }).notNull(),
+    purpose: varchar('purpose', { length: 16 }).notNull(),
+    codeHash: text('code_hash').notNull(),
+    attempts: integer('attempts').notNull().default(0),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    usedAt: timestamp('used_at', { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => ({ emailIdx: index('email_otps_email_idx').on(t.email, t.purpose) }),
 );
 
 /* ─────────────────────────────── decks ──────────────────────────────── */

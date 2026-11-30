@@ -1,3 +1,4 @@
+import { RequireVerified } from '@/components/auth/RequireVerified';
 import { lazy, Suspense, type ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AppShell } from '@/components/layout/AppShell';
@@ -113,31 +114,35 @@ export default function App() {
         <Route path="library" element={<LibraryPage />} />
         <Route path="library/:id" element={<DocumentDetailPage />} />
         <Route path="upload" element={<UploadPage />} />
-        <Route path="subjects" element={<SubjectsWorkspace />} />
-        <Route path="subjects/:code" element={<SubjectsWorkspace />} />
-        <Route path="tools/gpa" element={<GpaPage />} />
-        <Route path="tools/meet" element={<Suspense fallback={null}><MeetListPage /></Suspense>} />
-        <Route path="tools/meet/new" element={<Suspense fallback={null}><MeetCreatePage /></Suspense>} />
-        <Route path="tools/meet/:id/edit" element={<Suspense fallback={null}><MeetCreatePage /></Suspense>} />
-        <Route path="flashcards" element={<DecksPage />} />
-        <Route path="lecturers" element={<LecturersPage />} />
-        <Route path="lecturers/:id" element={<LecturerPage />} />
-        <Route path="flashcards/:id" element={<DeckPage />} />
-        <Route path="flashcards/:id/:mode" element={<DeckPage />} />
+        <Route element={<RequireVerified />}>
+          <Route path="subjects" element={<SubjectsWorkspace />} />
+          <Route path="subjects/:code" element={<SubjectsWorkspace />} />
+          <Route path="tools/gpa" element={<GpaPage />} />
+          <Route path="tools/meet" element={<Suspense fallback={null}><MeetListPage /></Suspense>} />
+          <Route path="tools/meet/new" element={<Suspense fallback={null}><MeetCreatePage /></Suspense>} />
+          <Route path="tools/meet/:id/edit" element={<Suspense fallback={null}><MeetCreatePage /></Suspense>} />
+          <Route path="flashcards" element={<DecksPage />} />
+          <Route path="lecturers" element={<LecturersPage />} />
+          <Route path="lecturers/:id" element={<LecturerPage />} />
+          <Route path="flashcards/:id" element={<DeckPage />} />
+          <Route path="flashcards/:id/:mode" element={<DeckPage />} />
+          <Route path="vec" element={<Suspense fallback={null}><VecHub /></Suspense>} />
+          <Route path="vec/student" element={<Suspense fallback={null}><VecStudent /></Suspense>} />
+          <Route path="vec/join" element={<Suspense fallback={null}><VecStudent /></Suspense>} />
+          <Route path="vec/lecturer" element={<Suspense fallback={null}><VecLecturer /></Suspense>} />
+          <Route path="vec/lecturer/new" element={<Suspense fallback={null}><VecCreate /></Suspense>} />
+          <Route path="vec/lecturer/new/pe" element={<Suspense fallback={null}><VecCreatePe /></Suspense>} />
+          <Route path="vec/lecturer/:sessionId" element={<Suspense fallback={null}><VecMonitor /></Suspense>} />
+          <Route path="vec/lecturer/:sessionId/monitor" element={<Suspense fallback={null}><VecMonitor /></Suspense>} />
+          <Route path="vec/lecturer/:sessionId/results" element={<Suspense fallback={null}><VecResults /></Suspense>} />
+          <Route path="vec/result/:attemptId" element={<Suspense fallback={null}><VecResult /></Suspense>} />
+          <Route path="vec/history" element={<Suspense fallback={null}><VecHistory /></Suspense>} />
+          <Route path="subjects" element={<RequireStaff adminOnly><AdminSubjectsPage /></RequireStaff>} />
+          <Route path="lecturers" element={<AdminLecturersPage />} />
+        </Route>
         <Route path="saved" element={<ProfilePage defaultTab="saved" />} />
         <Route path="profile" element={<ProfilePage defaultTab="uploads" />} />
         <Route path="settings" element={<SettingsPage />} />
-        <Route path="vec" element={<Suspense fallback={null}><VecHub /></Suspense>} />
-        <Route path="vec/student" element={<Suspense fallback={null}><VecStudent /></Suspense>} />
-        <Route path="vec/join" element={<Suspense fallback={null}><VecStudent /></Suspense>} />
-        <Route path="vec/lecturer" element={<Suspense fallback={null}><VecLecturer /></Suspense>} />
-        <Route path="vec/lecturer/new" element={<Suspense fallback={null}><VecCreate /></Suspense>} />
-        <Route path="vec/lecturer/new/pe" element={<Suspense fallback={null}><VecCreatePe /></Suspense>} />
-        <Route path="vec/lecturer/:sessionId" element={<Suspense fallback={null}><VecMonitor /></Suspense>} />
-        <Route path="vec/lecturer/:sessionId/monitor" element={<Suspense fallback={null}><VecMonitor /></Suspense>} />
-        <Route path="vec/lecturer/:sessionId/results" element={<Suspense fallback={null}><VecResults /></Suspense>} />
-        <Route path="vec/result/:attemptId" element={<Suspense fallback={null}><VecResult /></Suspense>} />
-        <Route path="vec/history" element={<Suspense fallback={null}><VecHistory /></Suspense>} />
 
         {/* Older addresses, kept so saved links keep working. */}
         <Route path="planner" element={<Navigate to="/app/subjects" replace />} />
@@ -163,7 +168,6 @@ export default function App() {
         <Route path="documents" element={<AdminDocumentsPage />} />
         <Route path="universities" element={<RequireStaff adminOnly><UniversitiesPage /></RequireStaff>} />
         <Route path="universities/:id" element={<RequireStaff adminOnly><UniversityDetailPage /></RequireStaff>} />
-        <Route path="subjects" element={<RequireStaff adminOnly><AdminSubjectsPage /></RequireStaff>} />
         <Route path="subjects/:id" element={<RequireStaff adminOnly><AdminSubjectDetailPage /></RequireStaff>} />
         <Route path="curriculum" element={<RequireStaff adminOnly><CurriculumPage /></RequireStaff>} />
         <Route path="curriculum/:majorId" element={<RequireStaff adminOnly><CurriculumPage /></RequireStaff>} />
@@ -172,7 +176,6 @@ export default function App() {
         <Route path="grades" element={<RequireStaff adminOnly><GradesPage /></RequireStaff>} />
         <Route path="activity" element={<ActivityPage />} />
         <Route path="decks" element={<AdminDecksPage />} />
-        <Route path="lecturers" element={<AdminLecturersPage />} />
         <Route path="*" element={<NotFoundPage inShell />} />
       </Route>
 
