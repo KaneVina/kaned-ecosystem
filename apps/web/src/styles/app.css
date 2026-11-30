@@ -1601,3 +1601,17 @@ a.ghv-name:hover span { color: var(--brand-600); text-decoration: underline; tex
 .st-alt-opts label.is-on { border-color: var(--brand); background: var(--brand-50); color: var(--brand-700); }
 .st-alt-opts input { accent-color: var(--brand); }
 .sw-row-top .st-chip { height: 18px; font-size: 10.5px; padding: 0 6px; }
+.sd-tabs { display: flex; gap: 4px; margin: 14px 20px 4px; padding: 4px; border-radius: 12px; background: var(--paper-2); border: 1px solid var(--line); }
+.sd-tabs button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 36px; border: 0; border-radius: 9px; background: transparent; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--ink-3); cursor: pointer; }
+.sd-tabs button.is-on { background: var(--paper); color: var(--ink); box-shadow: 0 1px 2px rgba(19, 33, 63, .12); }
+.sd-tabs .sd-count { margin-left: 2px; }
+.sd-empty { margin: 16px 22px; color: var(--ink-3); font-size: 14px; }
+.sd-to-detail { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; padding: 0; border: 0; background: none; font: inherit; font-weight: 600; color: var(--brand-600); cursor: pointer; }
+.sd-to-detail:hover { text-decoration: underline; }
+.asm-target { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; margin: 12px 0; padding: 10px 12px; border-radius: 12px; border: 1px dashed var(--line-2); font-size: 13px; color: var(--ink-3); }
+.asm-target label { display: inline-flex; align-items: center; gap: 5px; font-weight: 700; color: var(--ink); }
+.asm-target > span { flex: 1 1 220px; }
+.st-terms { margin: 0 0 14px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--paper); font-size: 13.5px; color: var(--ink-2); }
+.st-terms > summary { cursor: pointer; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-weight: 700; color: var(--ink); list-style: none; }
+.st-terms > summary::-webkit-details-marker { display: none; }
+.st-terms ul { margin: 8px 0 0; padding-left: 18px; line-height: 1.65; }

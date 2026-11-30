@@ -18,7 +18,7 @@ import { useAuth } from '@/providers/AuthProvider';
 import { useToast } from '@/providers/ToastProvider';
 import { toApiError } from '@/lib/api';
 import { cn } from '@/lib/cn';
-import { Difficulty } from './Traits';
+import { Difficulty, TermRules } from './Traits';
 import { SubjectDetail } from './SubjectDetail';
 import { KanbanBoard } from './KanbanBoard';
 import { STATUS, STATUS_ORDER } from './status';
@@ -255,6 +255,7 @@ export function SubjectsWorkspace() {
           ) : undefined
         }
       >
+        {user?.university?.code === 'FPTU' && <TermRules studentCode={user.studentCode} />}
         <div className="sw-stats">
           <div className="sw-stat sw-progress">
             <span className="sw-stat-l">Tiến độ chương trình</span>

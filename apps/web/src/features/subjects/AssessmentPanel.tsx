@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { ArrowDownToLine, Check, Flag, RotateCcw, Target, X } from 'lucide-react';
 import {
   ASSESSMENT_TYPE_LABELS,
@@ -25,7 +26,10 @@ export function AssessmentPanel({
   passMark,
   score,
   onUseTotal,
+  bonus = 0,
 }: {
+  /** Points added to the total, e.g. +1 for a Coursera certificate. */
+  bonus?: number;
   scheme: AssessmentItem[];
   values: PassCriteriaValues;
   onChange: (next: PassCriteriaValues) => void;
@@ -34,7 +38,9 @@ export function AssessmentPanel({
   score: number | null;
   onUseTotal: (total: number) => void;
 }) {
-  const r = evaluateAssessment(scheme, values, passMark);
+  const [target, setTarget] = useState<number>(score ?? passMark);
+  const r = evaluateAssessment(scheme, values, passMark, { target, bonus });
+  const total = r.total !== null ? Math.min(10, Math.round((r.total + bonus) * 100) / 100) : null;
   const set = (key: string, v: number | undefined) => {
     const next = { ...values };
     if (v === undefined) delete next[key];
@@ -61,7 +67,7 @@ export function AssessmentPanel({
           const it = l.item;
           const color = categoryColor(it, it.type === 'final' ? 0 : ongoing++);
           const rule = describeCompletion(it);
-          const showNeed = it.type === 'final' && l.avg === null && needValue !== null && r.need?.names.includes(it.name);
+          const showNeed = l.avg === null && needValue !== null && r.need?.names.includes(it.name);
           return (
             <li key={it.id} className={cn('asm-item', `is-${l.state}`, it.type === 'final' && 'is-final')} style={{ ['--c' as string]: color }}>
               <div className="asm-head">
@@ -127,14 +133,23 @@ export function AssessmentPanel({
         })}
       </ol>
 
-      <div className={cn('asm-sum', r.total === null ? 'is-open' : retake.length && !failed.length ? 'is-wait' : r.total >= passMark && r.completionOk ? 'is-pass' : 'is-fail')}>
+      <div className="asm-target">
+        <label htmlFor="asm-target">
+          <Target className="ic ic-xs" />
+          Muốn đạt điểm tổng
+        </label>
+        <NumBox value={target} label="Điểm tổng mục tiêu" width={58} onChange={(v) => setTarget(v ?? passMark)} />
+        <span>Để trống cột nào, Kaned tính cột đó cần bao nhiêu để đạt mục tiêu.{bonus ? ` Đã tính +${bonus} điểm Coursera.` : ''}</span>
+      </div>
+
+      <div className={cn('asm-sum', total === null ? 'is-open' : retake.length && !failed.length ? 'is-wait' : total >= passMark && r.completionOk ? 'is-pass' : 'is-fail')}>
         <div className="asm-sum-score">
-          <span>{r.total !== null ? 'Điểm tổng' : 'Tạm tính'}</span>
-          <b>{fmt(r.total ?? r.partial)}</b>
-          <small>/ 10</small>
+          <span>{total !== null ? 'Điểm tổng' : 'Tạm tính'}</span>
+          <b>{fmt(total ?? r.partial)}</b>
+          <small>/ 10{bonus && total !== null ? ` (gồm +${bonus})` : ''}</small>
         </div>
         <div className="asm-sum-text">
-          {r.total !== null ? (
+          {total !== null ? (
             failed.length ? (
               <p>
                 <X className="ic ic-xs" /> <span>Chưa qua: {failed.map((f) => f.item.name).join(', ')} không đạt điều kiện hoàn thành.</span>
@@ -143,7 +158,7 @@ export function AssessmentPanel({
               <p>
                 <RotateCcw className="ic ic-xs" /> <span>Chờ thi lại lần 2: {retake.map((f) => f.item.name).join(', ')}.</span>
               </p>
-            ) : r.total >= passMark ? (
+            ) : total >= passMark ? (
               <p>
                 <Check className="ic ic-xs" /> <span>Đủ điểm qua môn (≥ {fmt(passMark)}).</span>
               </p>
@@ -155,22 +170,22 @@ export function AssessmentPanel({
           ) : r.need ? (
             r.need.possible ? (
               <p>
-                <Flag className="ic ic-xs" /> <span>Để qua môn, {r.need.names.join(', ')} cần trung bình <b>≥ {fmt(needValue!)}</b>
+                <Flag className="ic ic-xs" /> <span>Để đạt {fmt(target)}, {r.need.names.join(', ')} cần trung bình <b>≥ {fmt(needValue!)}</b>
                 {r.need.floor > r.need.average ? ` (điều kiện hoàn thành ≥ ${fmt(r.need.floor)})` : ''}.</span>
               </p>
             ) : (
               <p>
-                <X className="ic ic-xs" /> <span>Dù {r.need.names.join(', ')} được 10 cũng không đủ {fmt(passMark)} — cần cải thiện các cột còn lại.</span>
+                <X className="ic ic-xs" /> <span>Dù {r.need.names.join(', ')} được 10 cũng không đủ {fmt(target)}.</span>
               </p>
             )
           ) : (
             <p>Nhập điểm từng cột để Kaned tính điểm tổng.</p>
           )}
         </div>
-        {r.total !== null && score !== r.total && !retake.length && (
-          <button type="button" className="btn btn-primary btn-sm asm-use" onClick={() => onUseTotal(r.total!)}>
+        {total !== null && score !== total && !retake.length && (
+          <button type="button" className="btn btn-primary btn-sm asm-use" onClick={() => onUseTotal(total)}>
             <ArrowDownToLine className="ic ic-sm" />
-            Dùng {fmt(r.total)} làm điểm môn
+            Dùng {fmt(total)} làm điểm môn
           </button>
         )}
       </div>

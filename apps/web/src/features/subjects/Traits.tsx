@@ -1,5 +1,5 @@
-import { Award, BadgeCheck, CalendarX2, Flame, Info, Shuffle, TriangleAlert } from 'lucide-react';
-import type { CurriculumSubjectDto, PassCriteriaValues, SubjectSummaryDto } from '@kaned/shared';
+import { CalendarRange, Award, BadgeCheck, CalendarX2, Flame, Info, Shuffle, TriangleAlert } from 'lucide-react';
+import { parseStudentId, type CurriculumSubjectDto, PassCriteriaValues, SubjectSummaryDto } from '@kaned/shared';
 import { cn } from '@/lib/cn';
 
 export const DIFFICULTY_LABEL = ['', 'Dễ', 'Vừa', 'Khá khó', 'Khó', 'Rất khó'];
@@ -49,6 +49,12 @@ export function TraitChips({ s, compact }: { s: SubjectSummaryDto; compact?: boo
 export const CERT_KEY = 'coursera_cert';
 export const CERT_ONTIME_KEY = 'coursera_ontime';
 export const FIRST_TRY_KEY = 'coursera_first';
+
+/** +1 when the subject gives a Coursera bonus and the student earned it (certificate, first try, on time). */
+export function courseraBonus(s: SubjectSummaryDto, values: PassCriteriaValues | undefined) {
+  const v = values ?? {};
+  return s.coursera === 'bonus' && v[CERT_KEY] === true && v[CERT_ONTIME_KEY] === true && v[FIRST_TRY_KEY] !== false ? 1 : 0;
+}
 
 /** The Coursera rules for this subject, and the student's own certificate state. */
 export function CourseraPanel({ s, values, onChange }: { s: CurriculumSubjectDto; values: PassCriteriaValues; onChange: (v: PassCriteriaValues) => void }) {
@@ -138,5 +144,30 @@ export function AlternativesPanel({ s, takenAs, onChange }: { s: CurriculumSubje
         ))}
       </div>
     </section>
+  );
+}
+
+/** FPT term rules: three terms a year, two blocks per term, and the student's on-campus term. */
+export function TermRules({ studentCode }: { studentCode: string | null }) {
+  const info = parseStudentId(studentCode, 'FPTU');
+  return (
+    <details className="st-terms">
+      <summary>
+        <CalendarRange className="ic ic-sm" />
+        Quy định học kỳ
+        {info?.cohort != null && (
+          <span className="st-chip is-bonus">
+            K{info.cohort} · học tại trường {info.onCampusTerm}
+          </span>
+        )}
+      </summary>
+      <ul>
+        <li>Mỗi năm 3 kỳ theo thứ tự <b>SP → SU → FA</b>.</li>
+        <li>Mỗi kỳ có 2 block: <b>Block 10</b> (ít nhất 1 môn) và <b>Block 3</b> (từ 1 đến tối đa 3 môn). Môn gắn nhãn “Ít lớp block 3” thường không mở lớp ở block 3.</li>
+        <li>Môn có môn thay thế: chỉ học một, môn chính hoặc môn thay thế, không học cả hai.</li>
+        <li>Kỳ học tại trường theo khoá: K18 học kỳ SU29, K19 học kỳ SU30, mỗi khoá sau tăng thêm một năm.</li>
+        {!studentCode && <li>Thêm mã số sinh viên trong hồ sơ để Kaned tự biết khoá và kỳ học tại trường của bạn.</li>}
+      </ul>
+    </details>
   );
 }

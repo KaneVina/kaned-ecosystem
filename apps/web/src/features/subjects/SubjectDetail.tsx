@@ -1,5 +1,6 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BookOpen, ChevronRight, ClipboardList, FileText, KeyRound, Layers, ListChecks, PieChart, Target, X } from 'lucide-react';
+import { Calculator, BookOpen, ChevronRight, ClipboardList, FileText, KeyRound, Layers, ListChecks, PieChart, Target, X } from 'lucide-react';
 import { evaluatePassCriteria, gradeBandFor, type CurriculumSubjectDto, type PassCriteriaValues, type PlannerResult, type SubjectStatus } from '@kaned/shared';
 import { Skeleton } from '@/components/ui/Feedback';
 import { subjectTone } from '@/components/paper/profiles';
@@ -15,7 +16,7 @@ import { AssessmentPanel } from './AssessmentPanel';
 import { RichText } from '@/components/ui/RichText';
 import { STATUS } from './status';
 import { SubjectDocuments } from './SubjectDocuments';
-import { AlternativesPanel, CourseraPanel, Difficulty, TraitChips } from './Traits';
+import { AlternativesPanel, CourseraPanel, courseraBonus, Difficulty, TraitChips } from './Traits';
 
 /** Where the subject sits in the programme; three terms make an academic year. */
 const termLabel = (termNo: number | null) =>
@@ -61,6 +62,7 @@ export function SubjectDetail({
   const criteria = subject.passCriteria ?? [];
   const scheme = subject.assessmentScheme ?? [];
   const crit = evaluatePassCriteria(criteria, entry?.inProgress ? null : score, entry?.criteria, scheme, passMark);
+  const [tab, setTab] = useState<'main' | 'detail'>('main');
   const unmet = crit.checks.filter((c) => c.state !== 'ok').map((c) => (c.state === 'retake' ? `${c.text} (còn thi lại lần 2)` : c.text));
 
   return (
@@ -89,6 +91,60 @@ export function SubjectDetail({
           <b>{subject.credits}</b> tín chỉ <i>·</i> {termLabel(subject.termNo)}
         </p>
       </header>
+
+      <nav className="sd-tabs" role="tablist" aria-label="Phần của môn">
+        <button type="button" role="tab" aria-selected={tab === 'main'} className={cn(tab === 'main' && 'is-on')} onClick={() => setTab('main')}>
+          Điểm tổng &amp; điều kiện
+        </button>
+        <button type="button" role="tab" aria-selected={tab === 'detail'} className={cn(tab === 'detail' && 'is-on')} onClick={() => setTab('detail')}>
+          <Calculator className="ic ic-xs" />
+          Điểm thành phần
+          {scheme.length + criteria.length > 0 && <span className="sd-count">{scheme.length || criteria.length}</span>}
+        </button>
+      </nav>
+
+      {tab === 'detail' ? (
+        <div className="sd-detail-tab">
+          {scheme.length === 0 && criteria.length === 0 && (
+            <p className="sd-empty">Môn này chưa có cơ cấu điểm. Nhập thẳng điểm tổng ở tab đầu.</p>
+          )}
+      {scheme.length > 0 && (
+        <section className="sd-sec">
+          <h3 className="sd-h">
+            <PieChart className="ic ic-sm" />
+            Cơ cấu điểm
+          </h3>
+          <AssessmentPanel
+            scheme={scheme}
+            values={entry?.criteria ?? {}}
+            onChange={onCriteria}
+            passMark={passMark}
+            score={entry?.inProgress ? null : score}
+            onUseTotal={(t) => {
+              onScore(String(t));
+              setTab('main');
+            }}
+            bonus={courseraBonus(subject, entry?.criteria)}
+          />
+        </section>
+      )}
+
+      {criteria.length > 0 && (
+        <section className="sd-sec">
+          <h3 className="sd-h">
+            <ListChecks className="ic ic-sm" />
+            Điều kiện qua môn
+            <span className={cn('sd-count', crit.met && 'is-ok')}>
+              {crit.checks.filter((c) => c.state === 'ok').length}/{crit.checks.length}
+            </span>
+          </h3>
+          <PassCriteriaPanel result={crit} criteria={criteria} values={entry?.criteria ?? {}} onChange={onCriteria} />
+        </section>
+      )}
+
+        </div>
+      ) : (
+        <>
 
       {decks.length > 0 && (
         <section className="sd-decks" aria-label="Thẻ ghi nhớ của môn">
@@ -196,40 +252,18 @@ export function SubjectDetail({
               )}
             </>
           ) : (
-            <p className="sd-verdict">Nhập điểm hệ 10 để xem điểm chữ, hệ 4 và môn nào được mở.</p>
+            <p className="sd-verdict">
+              Nhập điểm hệ 10 để xem điểm chữ, hệ 4 và môn nào được mở.
+              {(scheme.length > 0 || criteria.length > 0) && (
+                <button type="button" className="sd-to-detail" onClick={() => setTab('detail')}>
+                  <Calculator className="ic ic-xs" />
+                  Tính từ điểm thành phần
+                </button>
+              )}
+            </p>
           )}
         </div>
       </section>
-
-      {scheme.length > 0 && (
-        <section className="sd-sec">
-          <h3 className="sd-h">
-            <PieChart className="ic ic-sm" />
-            Cơ cấu điểm
-          </h3>
-          <AssessmentPanel
-            scheme={scheme}
-            values={entry?.criteria ?? {}}
-            onChange={onCriteria}
-            passMark={passMark}
-            score={entry?.inProgress ? null : score}
-            onUseTotal={(t) => onScore(String(t))}
-          />
-        </section>
-      )}
-
-      {criteria.length > 0 && (
-        <section className="sd-sec">
-          <h3 className="sd-h">
-            <ListChecks className="ic ic-sm" />
-            Điều kiện qua môn
-            <span className={cn('sd-count', crit.met && 'is-ok')}>
-              {crit.checks.filter((c) => c.state === 'ok').length}/{crit.checks.length}
-            </span>
-          </h3>
-          <PassCriteriaPanel result={crit} criteria={criteria} values={entry?.criteria ?? {}} onChange={onCriteria} />
-        </section>
-      )}
 
       {/* Requirements */}
       <section className="sd-sec">
@@ -362,6 +396,8 @@ export function SubjectDetail({
           </Link>
         </div>
       </section>
+        </>
+      )}
     </article>
   );
 }

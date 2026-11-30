@@ -93,7 +93,11 @@ export function evaluateAssessment(
   scheme: AssessmentItem[] | null | undefined,
   values: PassCriteriaValues | null | undefined,
   passMark = 5,
+  /** The total the student is aiming for (defaults to the pass mark), and points added on top (a Coursera bonus). */
+  opts: { target?: number; bonus?: number } = {},
 ): AssessmentResult {
+  const target = opts.target ?? passMark;
+  const bonus = opts.bonus ?? 0;
   const items = scheme ?? [];
   const v = values ?? {};
   const weightTotal = items.reduce((s, i) => s + i.weight, 0);
@@ -146,7 +150,7 @@ export function evaluateAssessment(
   if (missing.length && weightTotal > 0) {
     const missingWeight = missing.reduce((s, l) => s + l.item.weight, 0);
     const floor = Math.max(0, ...missing.map((l) => (l.item.completion === 'min' ? (l.item.min ?? 0) : l.item.completion === 'positive' ? 0.01 : 0)));
-    const average = missingWeight > 0 ? Math.max(0, round2(((passMark - partial) * weightTotal) / missingWeight)) : 0;
+    const average = missingWeight > 0 ? Math.max(0, round2(((target - bonus - partial) * weightTotal) / missingWeight)) : 0;
     need = { names: missing.map((l) => l.item.name), average, floor: round2(floor), possible: Math.max(average, floor) <= 10 };
   }
 
