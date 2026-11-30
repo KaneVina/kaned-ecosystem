@@ -347,7 +347,13 @@ export function PeWorkspace({
   const md = () =>
     gradeMarkdown({ subject: deck.subject.code, deckTitle: deck.title, paper, q, tips, draft, scale });
   const fileName = `kaned-cham-${slug(deck.subject.code)}-${paper ? `de${paper.n}-` : ''}cau${slug(q.id)}.md`;
-  const share = typeof navigator !== 'undefined' && typeof navigator.canShare === 'function';
+  // The system share sheet only helps on phones and tablets; on a computer it often opens nothing.
+  const share =
+    typeof navigator !== 'undefined' &&
+    typeof navigator.canShare === 'function' &&
+    typeof window !== 'undefined' &&
+    window.matchMedia('(pointer: coarse)').matches &&
+    navigator.canShare({ files: [new File(['x'], 'x.md', { type: 'text/markdown' })] });
 
   const setDraft = (v: string) => {
     setDraftState(v);
@@ -370,9 +376,16 @@ export function PeWorkspace({
     const file = new File([md()], fileName, { type: 'text/markdown' });
     try {
       if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], title: fileName });
-      else download(fileName, md());
-    } catch {
-      /* the learner closed the share sheet */
+      else {
+        download(fileName, md());
+        await copy();
+      }
+    } catch (e) {
+      // Closing the sheet is fine; anything else falls back to a file and the clipboard.
+      if ((e as Error)?.name !== 'AbortError') {
+        download(fileName, md());
+        await copy();
+      }
     }
   };
 
