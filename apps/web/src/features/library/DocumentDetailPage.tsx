@@ -28,6 +28,7 @@ import { LinkViewer } from '@/components/library/LinkViewer';
 import { ProtectedViewer } from '@/components/library/ProtectedViewer';
 import { InternalBadge } from '@/components/library/InternalBadge';
 import { LecturerDialog } from '@/features/lecturers/LecturerDialog';
+import { SubjectDialog } from './SubjectDialog';
 import { initials } from '@/features/lecturers/LecturerProfile';
 import { GithubGetPanel, GithubViewer } from '@/components/library/GithubViewer';
 import { useGithubDocument } from '@/components/library/useGithubDocument';
@@ -63,6 +64,7 @@ export function DocumentDetailPage() {
 
   const [rating, setRating] = useState(0);
   const [lecturerOpen, setLecturerOpen] = useState<string | null>(null);
+  const [subjectOpen, setSubjectOpen] = useState<string | null>(null);
   const [hover, setHover] = useState(0);
   const [comment, setComment] = useState('');
   const [reviewError, setReviewError] = useState('');
@@ -261,7 +263,10 @@ export function DocumentDetailPage() {
                 <div>
                   <dt>Môn học</dt>
                   <dd>
-                    <Link to={`/app/subjects/${data.subject.code}`}>{data.subject.nameVi}</Link>
+                    <button type="button" className="lec-name-btn subj-name-btn" onClick={() => setSubjectOpen(data.subject.code)}>
+                      {data.subject.nameVi}
+                      <ChevronRight className="ic ic-xs" />
+                    </button>
                     <span>
                       {data.subject.code}, {data.subject.credits} tín chỉ
                     </span>
@@ -655,6 +660,7 @@ export function DocumentDetailPage() {
         downloading={download.isPending}
       />
       <LecturerDialog id={lecturerOpen} onClose={() => setLecturerOpen(null)} />
+      <SubjectDialog code={subjectOpen} onClose={() => setSubjectOpen(null)} />
     </>
   );
 }
