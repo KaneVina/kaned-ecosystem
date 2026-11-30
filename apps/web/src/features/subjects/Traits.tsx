@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { CalendarRange, Award, BadgeCheck, CalendarX2, Flame, Info, Shuffle, TriangleAlert } from 'lucide-react';
 import { parseStudentId, type CurriculumSubjectDto, PassCriteriaValues, SubjectSummaryDto } from '@kaned/shared';
 import { cn } from '@/lib/cn';
@@ -170,4 +171,39 @@ export function TermRules({ studentCode }: { studentCode: string | null }) {
       </ul>
     </details>
   );
+}
+
+const HIDE_KEY = 'kaned:hide-scores';
+/**
+ * Privacy switch: blurs every score on the subjects page (list, board, detail,
+ * components) and blocks editing until it is turned off. Remembered per device.
+ */
+export function useHideScores() {
+  const [on, setOn] = useState(() => {
+    try {
+      return localStorage.getItem(HIDE_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+  useEffect(() => {
+    document.documentElement.classList.toggle('hide-scores', on);
+    return () => document.documentElement.classList.remove('hide-scores');
+  }, [on]);
+  const set = (v: boolean) => {
+    setOn(v);
+    try {
+      localStorage.setItem(HIDE_KEY, v ? '1' : '0');
+    } catch {
+      /* ignore */
+    }
+  };
+  return [on, set] as const;
+}
+
+/** The year of study for a programme term. FPT's year 1 is the English preparatory year, so term 1 is year 2. */
+export function studyYear(termNo: number | null | undefined, universityCode?: string | null) {
+  if (!termNo) return null;
+  const y = Math.ceil(termNo / 3);
+  return universityCode === 'FPTU' ? y + 1 : y;
 }

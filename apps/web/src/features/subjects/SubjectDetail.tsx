@@ -16,11 +16,7 @@ import { AssessmentPanel } from './AssessmentPanel';
 import { RichText } from '@/components/ui/RichText';
 import { STATUS } from './status';
 import { SubjectDocuments } from './SubjectDocuments';
-import { AlternativesPanel, CourseraPanel, courseraBonus, Difficulty, TraitChips } from './Traits';
-
-/** Where the subject sits in the programme; three terms make an academic year. */
-const termLabel = (termNo: number | null) =>
-  termNo ? `Kỳ ${termNo} trong chương trình · năm thứ ${Math.ceil(termNo / 3)}` : 'Môn tự chọn';
+import { AlternativesPanel, CourseraPanel, courseraBonus, Difficulty, studyYear, TraitChips } from './Traits';
 
 export function SubjectDetail({
   subject,
@@ -81,15 +77,12 @@ export function SubjectDetail({
           </span>
           {subject.choiceGroup && <span className="badge badge-blue">Chọn 1 trong nhóm</span>}
         </div>
+        <h2 className="sd-title">{subject.nameVi}</h2>
+        <p className="sd-en">{subject.name}</p>
         <div className="st-row">
           <Difficulty level={subject.difficulty} />
           <TraitChips s={subject} />
         </div>
-        <h2 className="sd-title">{subject.nameVi}</h2>
-        <p className="sd-en">{subject.name}</p>
-        <p className="sd-meta">
-          <b>{subject.credits}</b> tín chỉ <i>·</i> {termLabel(subject.termNo)}
-        </p>
       </header>
 
       <nav className="sd-tabs" role="tablist" aria-label="Phần của môn">
@@ -146,40 +139,7 @@ export function SubjectDetail({
       ) : (
         <>
 
-      {decks.length > 0 && (
-        <section className="sd-decks" aria-label="Thẻ ghi nhớ của môn">
-          <h3 className="sd-decks-h">
-            <Layers className="ic ic-sm" />
-            Ôn bằng thẻ ghi nhớ
-          </h3>
-          {decks.map((d) => {
-            const ok = d.progress?.seen ? Math.round((summaryCounts(d.progress, srsOn()).ok / Math.max(1, d.questionCount)) * 100) : null;
-            return (
-              <div key={d.id} className="sd-deck">
-                <Link to={`/app/flashcards/${d.id}`} className="sd-deck-main">
-                  <b>{d.title}</b>
-                  <small>
-                    {d.questionCount} câu{d.tipCount ? ` · ${d.tipCount} mẹo` : ''} · cập nhật {fmtRelative(d.updatedAt)}
-                  </small>
-                  {ok !== null && (
-                    <span className="sd-deck-bar" title={`Đã thuộc ${ok}%`}>
-                      <i style={{ width: `${ok}%` }} />
-                    </span>
-                  )}
-                </Link>
-                <nav className="sd-deck-modes" aria-label={`Mở nhanh ${d.title}`}>
-                  <Link to={`/app/flashcards/${d.id}/practice`}>{ok !== null ? 'Ôn tiếp' : 'Luyện tập'}</Link>
-                  <Link to={`/app/flashcards/${d.id}/flip`}>Lật thẻ</Link>
-                  <Link to={`/app/flashcards/${d.id}/exam`}>Thi thử</Link>
-                </nav>
-              </div>
-            );
-          })}
-        </section>
-      )}
 
-      <CourseraPanel s={subject} values={entry?.criteria ?? {}} onChange={onCriteria} />
-      {onTakenAs && <AlternativesPanel s={subject} takenAs={entry?.takenAs} onChange={onTakenAs} />}
 
       {/* Grade entry */}
       <section className="sd-grade" aria-label="Điểm của bạn">
@@ -265,6 +225,12 @@ export function SubjectDetail({
         </div>
       </section>
 
+      <div className="sd-cond">
+        <CourseraPanel s={subject} values={entry?.criteria ?? {}} onChange={onCriteria} />
+        {onTakenAs && <AlternativesPanel s={subject} takenAs={entry?.takenAs} onChange={onTakenAs} />}
+      </div>
+
+      <div className="sd-pair">
       {/* Requirements */}
       <section className="sd-sec">
         <h3 className="sd-h">
@@ -298,6 +264,8 @@ export function SubjectDetail({
         </section>
       )}
 
+      </div>
+
       {/* About */}
       <section className="sd-sec">
         <h3 className="sd-h">
@@ -324,6 +292,12 @@ export function SubjectDetail({
                 <dt>Kỳ</dt>
                 <dd>{subject.termNo ? `Kỳ ${subject.termNo}` : 'Tự chọn'}</dd>
               </div>
+              {studyYear(subject.termNo, subject.university?.code) && (
+                <div>
+                  <dt>Năm học</dt>
+                  <dd>Năm {studyYear(subject.termNo, subject.university?.code)}</dd>
+                </div>
+              )}
               <div>
                 <dt>Loại</dt>
                 <dd>{subject.choiceGroup ? 'Chọn 1 trong nhóm' : subject.isRequired ? 'Bắt buộc' : 'Tự chọn'}</dd>
@@ -337,7 +311,7 @@ export function SubjectDetail({
               {detail?.majors && detail.majors.length > 0 && (
                 <div className="wide">
                   <dt>Thuộc ngành</dt>
-                  <dd>{detail.majors.map((m) => `${m.major.code ?? m.major.name}${m.termNo ? ` (kỳ ${m.termNo})` : ''}`).join(', ')}</dd>
+                  <dd>{detail.majors.map((m) => m.major.nameVi ?? m.major.name).join(', ')}</dd>
                 </div>
               )}
             </dl>
@@ -396,6 +370,39 @@ export function SubjectDetail({
           </Link>
         </div>
       </section>
+
+      {/* Flashcards are learning material too: they sit with the documents. */}
+      {decks.length > 0 && (
+        <section className="sd-decks sd-decks-after" aria-label="Thẻ ghi nhớ của môn">
+          <h3 className="sd-decks-h">
+            <Layers className="ic ic-sm" />
+            Ôn bằng thẻ ghi nhớ
+          </h3>
+          {decks.map((d) => {
+            const ok = d.progress?.seen ? Math.round((summaryCounts(d.progress, srsOn()).ok / Math.max(1, d.questionCount)) * 100) : null;
+            return (
+              <div key={d.id} className="sd-deck">
+                <Link to={`/app/flashcards/${d.id}`} className="sd-deck-main">
+                  <b>{d.title}</b>
+                  <small>
+                    {d.questionCount} câu{d.tipCount ? ` · ${d.tipCount} mẹo` : ''} · cập nhật {fmtRelative(d.updatedAt)}
+                  </small>
+                  {ok !== null && (
+                    <span className="sd-deck-bar" title={`Đã thuộc ${ok}%`}>
+                      <i style={{ width: `${ok}%` }} />
+                    </span>
+                  )}
+                </Link>
+                <nav className="sd-deck-modes" aria-label={`Mở nhanh ${d.title}`}>
+                  <Link to={`/app/flashcards/${d.id}/practice`}>{ok !== null ? 'Ôn tiếp' : 'Luyện tập'}</Link>
+                  <Link to={`/app/flashcards/${d.id}/flip`}>Lật thẻ</Link>
+                  <Link to={`/app/flashcards/${d.id}/exam`}>Thi thử</Link>
+                </nav>
+              </div>
+            );
+          })}
+        </section>
+      )}
         </>
       )}
     </article>

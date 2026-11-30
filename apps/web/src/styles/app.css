@@ -1634,3 +1634,26 @@ a.ghv-name:hover span { color: var(--brand-600); text-decoration: underline; tex
 .otp-lead.is-ok { color: #13794B; font-weight: 600; text-align: left; }
 .otp-err { text-align: center; margin: 10px 0 0; }
 .otp-resend-row { display: flex; justify-content: center; gap: 18px; margin: 14px 0 4px; }
+.sd-decks-after { margin: 0 20px 20px; }
+
+/* Privacy: blur every score while "Ẩn điểm" is on */
+.sw-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+html.hide-scores :is(.sw-score, .kb-score, .sd-score-box, .sd-band, .sd-verdict, .sd-grade-out, .asm, .pc-num, .pc-attempts, .sw-stat b, .sw-progress, .gpa-sum) {
+  filter: blur(7px); pointer-events: none; user-select: none; transition: filter .2s;
+}
+html.hide-scores .sd-grade::after { content: "Điểm đang được ẩn"; display: block; margin-top: 8px; font-size: 12.5px; font-weight: 600; color: var(--ink-3); }
+
+/* Subject detail: calmer rhythm */
+.sd-cond { padding: 4px 22px 0; }
+.sd-cond:empty { display: none; }
+.sd-cond .st-cert, .sd-cond .st-alt { margin: 14px 0 0; }
+.sd-cond + .sd-pair { margin-top: 14px; border-top: 1px solid var(--line); }
+.sd-pair { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); border-bottom: 1px solid var(--line); }
+.sd-pair > .sd-sec { border-bottom: 0; }
+.sd-pair > .sd-sec + .sd-sec { border-left: 1px solid var(--line); }
+.sd-pair > .sd-sec:only-child { grid-column: 1 / -1; }
+@media (max-width: 1200px) { .sd-pair { grid-template-columns: minmax(0, 1fr); } .sd-pair > .sd-sec + .sd-sec { border-left: 0; border-top: 1px solid var(--line); } }
+.sd-head .st-row { margin: 10px 0 0; }
+.sd-head .sd-en { margin-bottom: 0; }
+.sw-year { margin-left: 8px; font-size: 11.5px; font-weight: 600; color: var(--ink-3); padding: 1px 7px; border-radius: 99px; background: var(--paper-2); border: 1px solid var(--line); vertical-align: 2px; }
+.sd-detail-tab { padding-bottom: 6px; }

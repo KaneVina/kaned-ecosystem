@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useScrollLock } from '@/lib/scrollLock';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Columns3, GraduationCap, Info, Layers, Lightbulb, ListTree, RotateCcw, Save, Search } from 'lucide-react';
+import { Eye, EyeOff, Columns3, GraduationCap, Info, Layers, Lightbulb, ListTree, RotateCcw, Save, Search } from 'lucide-react';
 import { useDecks } from '@/features/decks/api';
 import type { DeckSummaryDto } from '@kaned/shared';
 import {
@@ -18,7 +18,7 @@ import { useAuth } from '@/providers/AuthProvider';
 import { useToast } from '@/providers/ToastProvider';
 import { toApiError } from '@/lib/api';
 import { cn } from '@/lib/cn';
-import { Difficulty, TermRules } from './Traits';
+import { Difficulty, studyYear, TermRules, useHideScores } from './Traits';
 import { SubjectDetail } from './SubjectDetail';
 import { KanbanBoard } from './KanbanBoard';
 import { STATUS, STATUS_ORDER } from './status';
@@ -57,6 +57,7 @@ export function SubjectsWorkspace() {
   const { code: codeParam } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
+  const [hideScores, setHideScores] = useHideScores();
   const toast = useToast();
   const [majorId, setMajorId] = useState(user?.majorId ?? '');
   const [filter, setFilter] = useState<Filter>('all');
@@ -244,15 +245,21 @@ export function SubjectsWorkspace() {
             : 'Đang tải chương trình học…'
         }
         actions={
-          majors.length > 1 ? (
-            <select className="select select-sm" value={majorId} onChange={(e) => setMajorId(e.target.value)} aria-label="Ngành">
-              {majors.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.nameVi}
-                </option>
-              ))}
-            </select>
-          ) : undefined
+          <div className="sw-actions">
+            <button type="button" className={cn('btn btn-sm', hideScores ? 'btn-primary' : 'btn-secondary')} aria-pressed={hideScores} onClick={() => setHideScores(!hideScores)} title="Che toàn bộ điểm khi có người nhìn màn hình">
+              {hideScores ? <EyeOff className="ic ic-sm" /> : <Eye className="ic ic-sm" />}
+              {hideScores ? 'Đang ẩn điểm' : 'Ẩn điểm'}
+            </button>
+            {majors.length > 1 && (
+              <select className="select select-sm" value={majorId} onChange={(e) => setMajorId(e.target.value)} aria-label="Ngành">
+                {majors.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.nameVi}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
         }
       >
         {user?.university?.code === 'FPTU' && <TermRules studentCode={user.studentCode} />}
@@ -447,7 +454,10 @@ export function SubjectsWorkspace() {
                 return (
                   <div key={term} className="sw-term">
                     <div className="sw-term-head">
-                      <h3>{term ? `Kỳ ${term}` : 'Tự chọn'}</h3>
+                      <h3>
+                        {term ? `Kỳ ${term}` : 'Tự chọn'}
+                        {term && studyYear(term, user?.university?.code) ? <small className="sw-year">Năm {studyYear(term, user?.university?.code)}</small> : null}
+                      </h3>
                       <span>
                         {list.length} môn · {credits} TC
                       </span>

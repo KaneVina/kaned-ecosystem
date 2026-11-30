@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Bookmark, Building2, CalendarDays, Clock, CloudUpload, Compass, FileText, GraduationCap, Pencil, X } from 'lucide-react';
+import { BadgeCheck, Bookmark, Building2, CloudUpload, Compass, FileText, IdCard, Pencil, X } from 'lucide-react';
 import { StudentIdHint } from '@/components/profile/StudentId';
-import { STUDY_YEARS, updateProfileSchema, type DocumentSummaryDto, type UpdateProfileInput } from '@kaned/shared';
+import { ageFrom, parseStudentId, STUDY_YEARS, updateProfileSchema, type DocumentSummaryDto, type UpdateProfileInput } from '@kaned/shared';
 import { Avatar } from '@/components/ui/Avatar';
 import { Modal } from '@/components/ui/Modal';
 import { Field, Input, Select, Textarea } from '@/components/ui/Field';
@@ -164,6 +164,95 @@ function EditProfile({ open, onClose }: { open: boolean; onClose: () => void }) 
   );
 }
 
+const GENDER: Record<string, string> = { MALE: 'Nam', FEMALE: 'Nữ', OTHER: 'Khác' };
+
+/** The student card: school colour, student number, and what it tells (cohort, on-campus term). */
+function StudentCard({ onEdit }: { onEdit: () => void }) {
+  const { user } = useAuth();
+  if (!user) return null;
+  const info = parseStudentId(user.studentCode, user.university?.code);
+  return (
+    <div className="pf-card" aria-label="Thẻ sinh viên">
+      <div className="pf-card-top">
+        <span className="pf-card-uni">
+          <Building2 className="ic ic-sm" />
+          {user.university?.nameVi ?? user.university?.name ?? 'Chưa chọn trường'}
+        </span>
+        <span className="pf-card-kind">Thẻ sinh viên</span>
+      </div>
+      {user.studentCode ? (
+        <div className="pf-card-id">
+          <small>Mã số sinh viên</small>
+          <b>{user.studentCode}</b>
+        </div>
+      ) : (
+        <button type="button" className="pf-card-add" onClick={onEdit}>
+          <IdCard className="ic ic-sm" />
+          Thêm mã số sinh viên
+        </button>
+      )}
+      <dl className="pf-card-facts">
+        <div>
+          <dt>Ngành</dt>
+          <dd>{user.major?.name ?? '—'}</dd>
+        </div>
+        <div>
+          <dt>Khoá</dt>
+          <dd>{info?.cohort != null ? `K${info.cohort}` : info?.entryYear ? `Vào ${info.entryYear}` : '—'}</dd>
+        </div>
+        <div>
+          <dt>Học tại trường</dt>
+          <dd>{info?.onCampusTerm ?? '—'}</dd>
+        </div>
+        <div>
+          <dt>Năm học</dt>
+          <dd>{user.year ? `Năm ${user.year}` : '—'}</dd>
+        </div>
+      </dl>
+    </div>
+  );
+}
+
+/** Contact details, each one either filled or a clear gap, with how complete the profile is. */
+function PersonalInfo({ onEdit }: { onEdit: () => void }) {
+  const { user } = useAuth();
+  if (!user) return null;
+  const age = ageFrom(user.birthDate);
+  const rows: Array<[string, ReactNode, boolean]> = [
+    ['Email phụ', user.secondaryEmail, Boolean(user.secondaryEmail)],
+    ['Số điện thoại', user.phone, Boolean(user.phone)],
+    ['Ngày sinh', user.birthDate ? `${user.birthDate.split('-').reverse().join('/')}${age != null ? ` · ${age} tuổi` : ''}` : null, Boolean(user.birthDate)],
+    ['Giới tính', user.gender ? GENDER[user.gender] : null, Boolean(user.gender)],
+    ['Mã số sinh viên', user.studentCode, Boolean(user.studentCode)],
+    ['Tham gia', fmtDate(user.createdAt), true],
+  ];
+  const done = rows.filter((r) => r[2]).length;
+  const pct = Math.round((done / rows.length) * 100);
+  return (
+    <section className="pf-info" aria-label="Thông tin cá nhân">
+      <header>
+        <h2>Thông tin cá nhân</h2>
+        <span className="pf-meter" title={`Hồ sơ đầy đủ ${pct}%`}>
+          <i style={{ width: `${pct}%` }} />
+        </span>
+        <span className="pf-pct">{pct}%</span>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={onEdit}>
+          <Pencil className="ic ic-sm" />
+          Cập nhật
+        </button>
+      </header>
+      <dl>
+        {rows.map(([k, v]) => (
+          <div key={k}>
+            <dt>{k}</dt>
+            <dd className={cn(!v && 'is-empty')}>{v || 'Chưa cập nhật'}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
 export function ProfilePage({ defaultTab = 'uploads' }: { defaultTab?: Tab }) {
   const { user } = useAuth();
   const [params, setParams] = useSearchParams();
@@ -183,51 +272,38 @@ export function ProfilePage({ defaultTab = 'uploads' }: { defaultTab?: Tab }) {
 
   return (
     <>
-      <div className="profile-cover" style={{ ['--uc' as string]: user.university?.color ?? avatarColor(user.name) }}>
-        <div className="entity-paper" aria-hidden />
-      </div>
-      <div className="container profile-head">
-        <Avatar name={user.name} src={user.avatarUrl} size="xl" />
-        <div className="ph-info">
-          <div className="ph-name">
-            <h1 className="t-h1">{user.name}</h1>
+      <div className="container pf">
+        <section className="pf-hero" style={{ ['--uc' as string]: user.university?.color ?? avatarColor(user.name) }}>
+          <div className="pf-me">
+            <Avatar name={user.name} src={user.avatarUrl} size="xl" />
+            <div className="pf-me-text">
+              <h1>{user.name}</h1>
+              <p className="pf-mail">
+                {user.email}
+                {user.emailVerified && (
+                  <span className="pf-verified" title="Email đã xác minh">
+                    <BadgeCheck className="ic ic-xs" />
+                    Đã xác minh
+                  </span>
+                )}
+              </p>
+              <p className="pf-bio">{user.bio || 'Chưa có giới thiệu. Thêm vài dòng để người tải tài liệu của bạn biết bạn là ai.'}</p>
+              <div className="pf-actions">
+                <button type="button" className="btn btn-primary btn-sm" onClick={() => setEditing(true)}>
+                  <Pencil className="ic ic-sm" />
+                  Sửa hồ sơ
+                </button>
+                <Link className="btn btn-secondary btn-sm" to="/app/upload">
+                  <CloudUpload className="ic ic-sm" />
+                  Tải tài liệu lên
+                </Link>
+              </div>
+            </div>
           </div>
-          <ul className="eh-meta">
-            {user.university && (
-              <li>
-                <Building2 className="ic ic-sm" />
-                {user.university.name}
-              </li>
-            )}
-            {user.major && (
-              <li>
-                <GraduationCap className="ic ic-sm" />
-                {user.major.name}
-              </li>
-            )}
-            {user.year && (
-              <li>
-                <CalendarDays className="ic ic-sm" />
-                Năm {user.year}
-              </li>
-            )}
-            <li>
-              <Clock className="ic ic-sm" />
-              Tham gia {fmtDate(user.createdAt)}
-            </li>
-          </ul>
-          <p className="ph-bio">{user.bio || 'Chưa có giới thiệu. Thêm vài dòng để người tải tài liệu của bạn biết bạn là ai.'}</p>
-        </div>
-        <div className="ph-actions">
-          <button type="button" className="btn btn-secondary" onClick={() => setEditing(true)}>
-            <Pencil className="ic ic-sm" />
-            Sửa hồ sơ
-          </button>
-          <Link className="btn btn-primary" to="/app/upload">
-            <CloudUpload className="ic ic-sm" />
-            Tải lên
-          </Link>
-        </div>
+          <StudentCard onEdit={() => setEditing(true)} />
+        </section>
+
+        <PersonalInfo onEdit={() => setEditing(true)} />
       </div>
 
       <div className="container">
