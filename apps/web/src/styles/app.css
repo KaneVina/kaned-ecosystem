@@ -1810,3 +1810,13 @@ html.hide-scores :is(.sd-scale, .sd-pill, .sd-letter, .sd-gpa4) { filter: blur(7
 .subj-facts dd { margin: 2px 0 0; font-weight: 700; }
 .subj-desc { margin: 0; color: var(--ink-2); line-height: 1.55; }
 .subj-list { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 13.5px; color: var(--ink-2); }
+.sd-tabs button { white-space: nowrap; min-width: 0; }
+@media (max-width: 600px) {
+  .sd-tabs { margin: 12px 14px 4px; }
+  .sd-tabs button { font-size: 12.5px; gap: 4px; padding: 0 6px; }
+  .sd-tabs button > .ic { display: none; }
+}
+.st-cert-warn { align-items: flex-start; }
+.st-cert-warn > .ic { flex: none; margin-top: 2px; }
+.sd-to-detail { text-align: left; align-items: flex-start; }
+.sd-to-detail > .ic { flex: none; margin-top: 3px; }

@@ -241,7 +241,7 @@ export function SubjectDetail({
                 {(scheme.length > 0 || criteria.length > 0) && (
                   <button type="button" className="sd-to-detail" onClick={() => setTab('detail')}>
                     <Calculator className="ic ic-xs" />
-                    Chưa có điểm tổng? Tính từ điểm thành phần
+                    <span>Chưa có điểm tổng? Tính từ điểm thành phần</span>
                   </button>
                 )}
               </div>

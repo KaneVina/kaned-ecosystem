@@ -75,7 +75,9 @@ export function CourseraPanel({ s, values, onChange }: { s: CurriculumSubjectDto
       {!has ? (
         <p className="st-cert-warn" role="alert">
           <TriangleAlert className="ic ic-sm" />
-          Chưa có chứng chỉ thì <b>không được thi cuối kỳ</b> và kết quả môn bị huỷ.
+          <span>
+            Chưa có chứng chỉ thì <b>không được thi cuối kỳ</b> và kết quả môn bị huỷ.
+          </span>
         </p>
       ) : (
         <p className="st-cert-ok">
