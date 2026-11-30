@@ -103,6 +103,23 @@ export function AssessmentPanel({
       </div>
     );
   };
+  /** What a missing part of a group needs: its own rule, the group's rule, and the group's share of the target total. */
+  const needForPart = (k: Line): number | null => {
+    const parentLine = r.lines.find((x) => x.item.id === k.item.group);
+    const kids = parentLine && groups.get(parentLine.item.id);
+    if (!parentLine || !kids || k.avg !== null) return null;
+    const ks = kids.map((c) => r.lines.find((x) => x.item.id === c.id)!);
+    const w = groupPartWeights(kids);
+    const W = w.reduce((a, b) => a + b, 0);
+    const known = ks.reduce((s2, x, i) => s2 + (x.avg !== null ? x.avg * w[i] : 0), 0);
+    const missW = ks.reduce((s2, x, i) => s2 + (x.avg === null ? w[i] : 0), 0);
+    const p = parentLine.item;
+    let groupTarget = p.completion === 'min' ? (p.min ?? 0) : 0;
+    if (needValue !== null && r.need?.names.includes(p.name)) groupTarget = Math.max(groupTarget, needValue);
+    const forGroup = missW > 0 ? (groupTarget * W - known) / missW : 0;
+    const own = k.item.completion === 'min' ? (k.item.min ?? 0) : k.item.completion === 'positive' ? 0.01 : 0;
+    return Math.max(0, Math.round(Math.max(forGroup, own) * 100) / 100);
+  };
   const lineScores = (l: Line, part: boolean) => {
     const it = l.item;
     return (
@@ -131,6 +148,12 @@ export function AssessmentPanel({
               {!part && <span className="asm-contrib">+{fmt(Math.round((l.contribution ?? 0) * 100) / 100)} điểm</span>}
             </>
           ) : (
+            (part && needForPart(l) !== null ? (
+              <span className={cn('asm-need', needForPart(l)! > 10 && 'bad')}>
+                <Target className="ic ic-xs" />
+                {needForPart(l)! > 10 ? 'không đủ để qua' : `cần ≥ ${fmt(needForPart(l)!)}`}
+              </span>
+            ) : null) ??
             needFor(l) ?? <span className="asm-wait">chưa có điểm</span>
           )}
         </span>
@@ -196,16 +219,24 @@ export function AssessmentPanel({
                       {l.avg !== null && (
                         <>
                           {' = '}
-                          <b className={cn('asm-formula-v', l.state === 'ok' ? 'is-ok' : 'is-bad')}>{fmt(l.avg)}</b>
+                          <b
+                            className={cn(
+                              'asm-formula-v',
+                              l.state === 'ok' && kidLines.every((k) => k.state === 'ok') ? 'is-ok' : l.state === 'retake' || kidLines.some((k) => k.state === 'retake') ? 'is-warn' : 'is-bad',
+                            )}
+                            title={kidLines.some((k) => k.state !== 'ok') ? 'Có bài thi chưa đạt điều kiện riêng' : undefined}
+                          >
+                            {fmt(l.avg)}
+                          </b>
                         </>
                       )}
-                      {describeCompletion(it) && <span className="asm-formula-rule">cần {describeCompletion(it)}</span>}
+                      {describeCompletion(it) && <span className="asm-formula-rule">· điều kiện {it.name} {describeCompletion(it)}</span>}
                     </span>
                     <span className="asm-out">
                       {l.avg !== null ? (
                         <span className="asm-contrib">+{fmt(Math.round((l.contribution ?? 0) * 100) / 100)} điểm</span>
                       ) : (
-                        needFor(l) ?? <span className="asm-wait">chờ đủ {kidLines.length} điểm</span>
+                        <span className="asm-wait">chờ đủ {kidLines.length} điểm</span>
                       )}
                     </span>
                   </div>

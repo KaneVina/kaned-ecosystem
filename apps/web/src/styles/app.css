@@ -1796,3 +1796,4 @@ html.hide-scores :is(.sd-scale, .sd-pill, .sd-letter, .sd-gpa4) { filter: blur(7
 .asm-formula-v.is-bad { color: var(--red); background: color-mix(in srgb, var(--red) 10%, transparent); }
 .asm-formula-rule { margin-left: 6px; font-size: 11.5px; color: var(--ink-4); }
 .asm-item.is-group > .asm-head .asm-name { align-self: center; }
+.asm-formula-v.is-warn { color: var(--amber-700, #b45309); background: #FDF0D5; }
