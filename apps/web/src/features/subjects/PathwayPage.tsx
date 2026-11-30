@@ -14,6 +14,8 @@ import {
   Info,
   Pin,
   PinOff,
+  Plus,
+  Sparkles,
   RotateCcw,
   Wand2,
 } from 'lucide-react';
@@ -349,7 +351,32 @@ function Board({ columns, deadline, onMove, onUnpin }: { columns: PathTerm[]; de
             </span>
           </div>
         ) : null}
-        {!items.length && !(block === 'b3' && c.reserved3?.length) && <p className="pwk-empty">{dragging ? 'Thả vào đây' : '—'}</p>}
+        {!items.length && !(block === 'b3' && c.reserved3?.length) && !(block === 'b3' && c.options3?.length) && <p className="pwk-empty">{dragging ? 'Thả vào đây' : '—'}</p>}
+        {block === 'b3' && c.options3?.length ? (
+          <div className="pwk-opts">
+            <p>
+              <Sparkles className="ic ic-xs" />
+              Có thể học thêm ở Block 3 này (đã đủ điều kiện):
+            </p>
+            <ul>
+              {c.options3.map((o) => (
+                <li key={o.code} title={[o.name, ...o.why].join('\n')}>
+                  <span>
+                    <b>{o.code}</b> {o.name}
+                    <small>
+                      {o.why[0]}
+                      {o.block3Rare ? ' · ít lớp B3' : ''}
+                    </small>
+                  </span>
+                  <button type="button" className="pwk-add" onClick={() => onMove(o.code, c.term, 'b3')} aria-label={`Học ${o.code} ở Block 3 ${c.term}`}>
+                    <Plus className="ic ic-xs" />
+                    Thêm
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
       </div>
     );
   };

@@ -96,6 +96,8 @@ export interface PathTerm {
   issues: string[];
   /** Block 3 seat kept free to retake these hard Block 10 subjects if they are failed. */
   reserved3?: string[];
+  /** Subjects this Block 3 could also take (open, with Block 3 classes) though planned later. */
+  options3?: PathItem[];
 }
 
 export interface PathwayInput {
@@ -289,6 +291,8 @@ export function planPathway(input: PathwayInput): PathwayResult {
 
   const terms: PathTerm[] = [];
   const warnings: string[] = [];
+  const optionsAt = new Map<string, string[]>();
+  const ojtInfo = new Map<string, { owed: string[]; max: number }>();
   let finish: number | null = todo.size === 0 && (!firstHoldsCurrent || !inProgress.length) ? start - 1 : null;
   const horizon = Math.max(deadline, start, lastPin) + 9;
 
@@ -310,7 +314,9 @@ export function planPathway(input: PathwayInput): PathwayResult {
     const openNow = eligible();
     const nowTermNo = Math.min(99, ...[...todo].map((c) => byCode.get(c)!).filter((x) => !failedNow(x) && !isOjt(x)).map((x) => x.termNo ?? 99));
     const ahead = pace === 'fast' ? 9 : (input.ahead ?? 9);
-    const inTurn = (x: PathwaySubject, block: BlockName) => block === 'b3' || failedNow(x) || isOjt(x) || x.termNo == null || x.termNo <= nowTermNo + ahead;
+    // Subjects of a later curriculum term are only offered as Block 3 options (the student
+    // decides), unless the deadline makes the planner reach ahead.
+    const inTurn = (x: PathwaySubject, _block: BlockName) => failedNow(x) || isOjt(x) || x.termNo == null || x.termNo <= nowTermNo + ahead;
     // How much to take this term.
     const longest = Math.max(0, ...[...todo].map((c) => depth(c)));
     const behind = longest > left;
@@ -433,11 +439,15 @@ export function planPathway(input: PathwayInput): PathwayResult {
     }
 
     // Block 3, after Block 10 results: subjects those passes just opened (even from later terms).
+    const open3 = [...eligible()].map((c) => byCode.get(c)!).filter((s) => block3Ok(s) && !pinnedLater(s.code, t) && (!hard(s) || behind));
+    // Options also include "ít lớp Block 3" subjects: a class may open, the student checks.
+    const maybe3 = [...eligible()]
+      .map((c) => byCode.get(c)!)
+      .filter((s) => s.block3Rare && !isCourseraCourse(s) && !isOjt(s) && !isProject(s) && !hard(s) && !pinnedLater(s.code, t));
+    const el3 = open3
+      .filter((s) => inTurn(s, 'b3'))
+      .sort((a, b) => (failedNow(b) ? 1 : 0) - (failedNow(a) ? 1 : 0) || (a.termNo ?? 9) - (b.termNo ?? 9) || depth(b.code) - depth(a.code) || (a.difficulty ?? 3) - (b.difficulty ?? 3));
     if (total() < target || ojt) {
-      const el3 = [...eligible()]
-        .map((c) => byCode.get(c)!)
-        .filter((s) => block3Ok(s) && !pinnedLater(s.code, t) && (!hard(s) || behind) && inTurn(s, 'b3'))
-        .sort((a, b) => (failedNow(b) ? 1 : 0) - (failedNow(a) ? 1 : 0) || (a.termNo ?? 9) - (b.termNo ?? 9) || depth(b.code) - depth(a.code) || (a.difficulty ?? 3) - (b.difficulty ?? 3));
       for (const s of el3) {
         if (!todo.has(s.code)) continue;
         if (term.block3.length >= B3 - reserve3() || (!ojt && total() >= target)) break;
@@ -451,6 +461,16 @@ export function planPathway(input: PathwayInput): PathwayResult {
         }
         term.block3.push(itemOf(s, failedNow(s) ? 'retake' : 'new', whyOf(s, 'b3')));
         take(s);
+      }
+    }
+    // What else this Block 3 could hold: open now, has Block 3 classes, planned for a later term.
+    optionsAt.set(term.term, [...open3, ...maybe3].filter((x) => todo.has(x.code) && !hard(x)).sort((a, b) => (a.termNo ?? 9) - (b.termNo ?? 9)).map((x) => x.code));
+    // OJT: which subjects of the OJT terms are still owed when it starts (allowed up to the rule's limit).
+    if (ojt) {
+      const rule = (ojt.requirements ?? []).find((r) => r.kind === 'maxDebt');
+      if (rule && rule.kind === 'maxDebt') {
+        const owed = subjects.filter((x) => x.termNo != null && rule.terms.includes(x.termNo) && !x.choiceGroup && counts(x) && todo.has(x.code));
+        ojtInfo.set(term.term, { owed: owed.map((x) => x.code), max: rule.maxSubjects });
       }
     }
     if (ojt) markPassed(ojt);
@@ -476,6 +496,37 @@ export function planPathway(input: PathwayInput): PathwayResult {
     finish = terms.length ? termIndex(terms[terms.length - 1]!.term)! : finish;
   }
   annotate(terms, pace, B3);
+  // Optional extras the student may not know about.
+  const plannedAt = new Map<string, string>();
+  for (const t of terms) for (const x of [...t.block10, ...t.block3]) plannedAt.set(x.code, t.term);
+  for (const t of terms) {
+    const opts = (optionsAt.get(t.term) ?? []).filter((c) => plannedAt.get(c) && termIndex(plannedAt.get(c)!)! > termIndex(t.term)!);
+    if (opts.length && t.block3.length < B3 - (t.reserved3?.length ? 1 : 0)) {
+      t.options3 = opts.slice(0, 6).map((c) => {
+        const x = byCode.get(c)!;
+        return itemOf(x, 'new', [`Đang xếp ở ${plannedAt.get(c)}`, ...(x.block3Rare ? ['Ít lớp Block 3: xem lịch mở lớp trước khi đăng ký'] : [])]);
+      });
+    }
+    const ojTerm = [...ojtInfo.keys()][0];
+    const ojtSubject = subjects.find((x) => isOjt(x));
+    if (ojTerm && ojtSubject && termIndex(t.term)! < termIndex(ojTerm)!) {
+      const rule = (ojtSubject.requirements ?? []).find((r) => r.kind === 'maxDebt');
+      const named = new Set((ojtSubject.requirements ?? []).flatMap((r) => (r.kind === 'subject' ? r.codes : [])));
+      if (rule && rule.kind === 'maxDebt') {
+        const risky = [...t.block10, ...t.block3].filter((x) => x.termNo != null && rule.terms.includes(x.termNo) && (x.difficulty ?? 0) >= 4 && !named.has(x.code));
+        if (risky.length)
+          t.notes.push(`Lỡ trượt ${risky.map((x) => x.code).join(', ')} vẫn đi OJT ${ojTerm} được, miễn các môn kỳ ${Math.min(...rule.terms)}–${Math.max(...rule.terms)} nợ không quá ${rule.maxSubjects} môn; học lại sau OJT.`);
+      }
+    }
+    const oj = ojtInfo.get(t.term);
+    if (oj) {
+      t.notes.unshift(
+        oj.owed.length
+          ? `Đi OJT khi các môn kỳ 1–5 còn nợ tối đa ${oj.max} môn. Lộ trình để lại ${oj.owed.join(', ')} — học bù sau OJT.`
+          : `Được đi OJT khi các môn kỳ 1–5 còn nợ tối đa ${oj.max} môn (trượt hay chưa học đều được), học bù sau OJT.`,
+      );
+    }
+  }
   validate(terms, subjects, input.grades, { passMark, deadline, B10, B3, current: firstHoldsCurrent ? start : null });
   const stuck = [...todo].map((c) => {
     const s = byCode.get(c)!;

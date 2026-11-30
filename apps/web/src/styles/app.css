@@ -1976,3 +1976,13 @@ html.hide-scores :is(.sd-scale, .sd-pill, .sd-letter, .sd-gpa4) { filter: blur(7
 .pw-choose { white-space: normal; line-height: 1.4; padding-top: 2px; padding-bottom: 2px; }
 .pwk-reserved { display: flex; gap: 6px; align-items: flex-start; padding: 8px 9px; border-radius: 10px; border: 1.5px dashed #EED39C; background: #FFFAF0; color: #92400e; font-size: 12px; line-height: 1.4; }
 .pwk-reserved .ic { flex: none; margin-top: 2px; }
+.pwk-opts { margin-top: 2px; padding: 8px; border-radius: 10px; background: var(--paper); border: 1px dashed var(--line-2, #cfd6e4); }
+.pwk-opts > p { display: flex; gap: 5px; align-items: flex-start; margin: 0 0 6px; font-size: 11.5px; font-weight: 600; color: var(--ink-3); }
+.pwk-opts > p .ic { flex: none; margin-top: 2px; color: var(--brand, #2547d0); }
+.pwk-opts ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.pwk-opts li { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+.pwk-opts li > span { flex: 1; min-width: 0; line-height: 1.3; }
+.pwk-opts li b { font-size: 12px; }
+.pwk-opts li small { display: block; color: var(--ink-4); font-size: 11px; }
+.pwk-add { all: unset; cursor: pointer; flex: none; display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px; border-radius: 99px; background: var(--brand-50, #EBF0FE); color: var(--brand, #2547d0); font-size: 11.5px; font-weight: 700; }
+.pwk-add:hover { background: var(--brand, #2547d0); color: #fff; }
