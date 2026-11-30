@@ -151,8 +151,17 @@ function SessionTimeline({ sessionId }: { sessionId: string }) {
   );
 }
 
-function ViewLabel({ v }: { v: Pick<PageViewDto, 'kind' | 'entityId' | 'label' | 'path'> }) {
-  const href = viewHref(v);
+/** A raw path as a readable place: "/app/flashcards/<id>/practice" → "Bộ đề · Luyện tập". */
+function prettyPath(label: string) {
+  if (!label.startsWith('/')) return label;
+  const MAP: Record<string, string> = { flashcards: 'Bộ đề', practice: 'Luyện tập', flip: 'Lật thẻ', exam: 'Thi thử', browse: 'Tra cứu', tips: 'Mẹo nhớ', meet: 'Hẹn họp', library: 'Thư viện', subjects: 'Môn học', saved: 'Đã lưu', settings: 'Cài đặt', lecturers: 'Giảng viên', docs: 'Tài liệu', app: '' };
+  const parts = label.split(/[?#]/)[0].split('/').filter(Boolean).filter((x) => !/^[0-9a-f-]{16,}$/i.test(x)).map((x) => MAP[x] ?? x).filter(Boolean);
+  return parts.join(' · ') || 'Trang chủ';
+}
+
+function ViewLabel({ v: raw }: { v: Pick<PageViewDto, 'kind' | 'entityId' | 'label' | 'path'> }) {
+  const v = { ...raw, label: prettyPath(raw.label) };
+  const href = viewHref(raw);
   return href ? (
     <Link to={href} className="tl-label" title={v.path}>
       {v.label}

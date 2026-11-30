@@ -607,6 +607,9 @@ h2.with-dot { display: flex; align-items: center; gap: 8px; }
 .now-strip { display: flex; align-items: center; gap: 10px; margin: -6px 0 16px; padding: 10px 14px; border-radius: 10px; background: #F2FAF5; border: 1px solid #BFE3D0; font-size: 13.5px; color: var(--a-ink-2); }
 .now-strip .tl-label { font-weight: 600; color: var(--a-ink); }
 .now-strip a.tl-label:hover { color: var(--a-accent-2); }
+.now-strip > span:nth-child(2) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.now-strip .now-since { flex: none; white-space: nowrap; }
+@media (max-width: 600px) { .now-strip { flex-wrap: wrap; } .now-strip .now-since { margin-left: 20px; } }
 .now-dot { position: relative; width: 8px; height: 8px; border-radius: 50%; background: var(--a-online); flex: none; }
 .now-dot::after { content: ""; position: absolute; inset: -3px; border-radius: 50%; border: 2px solid var(--a-online); animation: presPulse 2s ease-out infinite; }
 .now-since { margin-left: auto; font-size: 12.5px; color: var(--a-ink-3); white-space: nowrap; }
