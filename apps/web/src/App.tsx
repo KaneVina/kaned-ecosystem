@@ -137,8 +137,6 @@ export default function App() {
           <Route path="vec/lecturer/:sessionId/results" element={<Suspense fallback={null}><VecResults /></Suspense>} />
           <Route path="vec/result/:attemptId" element={<Suspense fallback={null}><VecResult /></Suspense>} />
           <Route path="vec/history" element={<Suspense fallback={null}><VecHistory /></Suspense>} />
-          <Route path="subjects" element={<RequireStaff adminOnly><AdminSubjectsPage /></RequireStaff>} />
-          <Route path="lecturers" element={<AdminLecturersPage />} />
         </Route>
         <Route path="saved" element={<ProfilePage defaultTab="saved" />} />
         <Route path="profile" element={<ProfilePage defaultTab="uploads" />} />
@@ -168,6 +166,7 @@ export default function App() {
         <Route path="documents" element={<AdminDocumentsPage />} />
         <Route path="universities" element={<RequireStaff adminOnly><UniversitiesPage /></RequireStaff>} />
         <Route path="universities/:id" element={<RequireStaff adminOnly><UniversityDetailPage /></RequireStaff>} />
+        <Route path="subjects" element={<RequireStaff adminOnly><AdminSubjectsPage /></RequireStaff>} />
         <Route path="subjects/:id" element={<RequireStaff adminOnly><AdminSubjectDetailPage /></RequireStaff>} />
         <Route path="curriculum" element={<RequireStaff adminOnly><CurriculumPage /></RequireStaff>} />
         <Route path="curriculum/:majorId" element={<RequireStaff adminOnly><CurriculumPage /></RequireStaff>} />
@@ -176,6 +175,7 @@ export default function App() {
         <Route path="grades" element={<RequireStaff adminOnly><GradesPage /></RequireStaff>} />
         <Route path="activity" element={<ActivityPage />} />
         <Route path="decks" element={<AdminDecksPage />} />
+        <Route path="lecturers" element={<AdminLecturersPage />} />
         <Route path="*" element={<NotFoundPage inShell />} />
       </Route>
 
