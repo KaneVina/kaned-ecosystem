@@ -39,7 +39,7 @@ export function TraitChips({ s, compact }: { s: SubjectSummaryDto; compact?: boo
       {s.block3Rare && (
         <span className="st-chip is-b3" title="Ít hoặc không có lớp trong block 3">
           <CalendarX2 className="ic ic-xs" />
-          {compact ? 'Ít lớp B3' : 'Ít lớp block 3'}
+          {compact ? 'Ít/không lớp B3' : 'Ít hoặc không có lớp block 3'}
         </span>
       )}
     </>
@@ -206,4 +206,25 @@ export function studyYear(termNo: number | null | undefined, universityCode?: st
   if (!termNo) return null;
   const y = Math.ceil(termNo / 3);
   return universityCode === 'FPTU' ? y + 1 : y;
+}
+
+/**
+ * "Bài tập (Assignment): 20% Thi thực hành (Practical Exam): 25% …" pasted as
+ * one line, read back as rows of name and weight. Null when it is not a list.
+ */
+export function parseAssessmentText(text: string): Array<{ name: string; weight: number }> | null {
+  const re = /([^:%\n;·|]+?)\s*[:：-]\s*(\d+(?:[.,]\d+)?)\s*%/g;
+  const out: Array<{ name: string; weight: number }> = [];
+  for (const m of text.matchAll(re)) {
+    const name = m[1].replace(/^[\s,.;·+-]+|[\s,.;·+-]+$/g, '').trim();
+    if (name) out.push({ name, weight: Number(m[2].replace(',', '.')) });
+  }
+  if (out.length >= 2) return out;
+  // "Workshop 10% · Progress test 20% · Final exam 30%"
+  const alt = text
+    .split(/[·;\n|]+/)
+    .map((x) => /^\s*(.+?)\s+(\d+(?:[.,]\d+)?)\s*%\s*$/.exec(x))
+    .filter((m): m is RegExpExecArray => Boolean(m))
+    .map((m) => ({ name: m[1].trim(), weight: Number(m[2].replace(',', '.')) }));
+  return alt.length >= 2 ? alt : null;
 }

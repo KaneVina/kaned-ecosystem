@@ -85,6 +85,8 @@ export interface SubjectSummaryDto {
   /** Few or no classes in block 3. */
   block3Rare?: boolean;
   hardPass?: boolean;
+  /** When the subject's information last changed (ISO). */
+  updatedAt?: string;
 }
 
 export interface SubjectPrereqDto {

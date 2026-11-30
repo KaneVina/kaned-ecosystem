@@ -67,6 +67,7 @@ interface SubjectLike {
   coursera?: string | null;
   block3Rare?: boolean;
   hardPass?: boolean;
+  updatedAt?: Date | null;
 }
 
 interface DocumentLike {
@@ -206,6 +207,7 @@ export function toSubjectSummary(
     coursera: (row.coursera as SubjectSummaryDto['coursera']) ?? null,
     block3Rare: row.block3Rare ?? false,
     hardPass: row.hardPass ?? false,
+    updatedAt: row.updatedAt ? row.updatedAt.toISOString() : undefined,
   };
 }
 

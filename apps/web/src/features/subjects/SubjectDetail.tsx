@@ -16,7 +16,7 @@ import { AssessmentPanel } from './AssessmentPanel';
 import { RichText } from '@/components/ui/RichText';
 import { STATUS } from './status';
 import { SubjectDocuments } from './SubjectDocuments';
-import { AlternativesPanel, CourseraPanel, courseraBonus, Difficulty, studyYear, TraitChips } from './Traits';
+import { AlternativesPanel, CourseraPanel, courseraBonus, Difficulty, parseAssessmentText, studyYear, TraitChips } from './Traits';
 
 export function SubjectDetail({
   subject,
@@ -82,6 +82,12 @@ export function SubjectDetail({
         <div className="st-row">
           <Difficulty level={subject.difficulty} />
           <TraitChips s={subject} />
+          {(detail?.updatedAt ?? subject.updatedAt) && (
+            <span className="st-updated" title={new Date((detail?.updatedAt ?? subject.updatedAt)!).toLocaleString('vi-VN')}>
+              <Clock className="ic ic-xs" />
+              Cập nhật {fmtRelative((detail?.updatedAt ?? subject.updatedAt)!)}
+            </span>
+          )}
         </div>
       </header>
 
@@ -362,7 +368,24 @@ export function SubjectDetail({
             <ClipboardList className="ic ic-sm" />
             Cách đánh giá
           </h3>
-          <p className="sd-desc">{detail.assessment}</p>
+          {(() => {
+            const rows = parseAssessmentText(detail.assessment);
+            if (!rows) return <p className="sd-desc sd-pre">{detail.assessment}</p>;
+            const total = rows.reduce((n, r) => n + r.weight, 0);
+            return (
+              <ul className="sd-weights">
+                {rows.map((r) => (
+                  <li key={r.name}>
+                    <span className="sd-w-name">{r.name}</span>
+                    <span className="sd-w-bar" aria-hidden>
+                      <i style={{ width: `${Math.min(100, (r.weight / Math.max(total, 100)) * 100)}%` }} />
+                    </span>
+                    <b>{r.weight}%</b>
+                  </li>
+                ))}
+              </ul>
+            );
+          })()}
         </section>
       )}
 
