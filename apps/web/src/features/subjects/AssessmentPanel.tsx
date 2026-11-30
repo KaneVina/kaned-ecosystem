@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { ArrowDownToLine, Check, Flag, RotateCcw, Target, X } from 'lucide-react';
 import {
+  assessmentGroups,
+  isAssessmentPart,
   ASSESSMENT_TYPE_LABELS,
   assessmentKey,
   describeCompletion,
@@ -50,13 +52,14 @@ export function AssessmentPanel({
   const filled = new Set(r.lines.filter((l) => l.avg !== null).map((l) => l.item.id));
   const failed = r.lines.filter((l) => l.state === 'bad');
   const retake = r.lines.filter((l) => l.state === 'retake');
+  const groups = assessmentGroups(scheme ?? []);
   const needValue = r.need ? Math.max(r.need.average, r.need.floor) : null;
   let ongoing = 0;
 
   return (
     <div className="asm">
       <div className="asm-bar">
-        <WeightBar items={scheme} filled={filled} />
+        <WeightBar items={(scheme ?? []).filter((i) => !isAssessmentPart(i, groups))} filled={filled} />
         <span className="asm-entered">
           Đã nhập <b>{r.weightEntered}%</b> / {r.weightTotal}%
         </span>
@@ -67,6 +70,8 @@ export function AssessmentPanel({
           const it = l.item;
           const color = categoryColor(it, it.type === 'final' ? 0 : ongoing++);
           const rule = describeCompletion(it);
+          const kids = groups.get(it.id);
+          const parent = isAssessmentPart(it, groups) ? scheme?.find((x) => x.id === it.group) : undefined;
           const showNeed = l.avg === null && needValue !== null && r.need?.names.includes(it.name);
           return (
             <li key={it.id} className={cn('asm-item', `is-${l.state}`, it.type === 'final' && 'is-final')} style={{ ['--c' as string]: color }}>
@@ -99,11 +104,12 @@ export function AssessmentPanel({
                     </span>
                   )}
                 </span>
-                <span className="asm-weight">{fmt(it.weight)}%</span>
+                <span className="asm-weight">{parent ? <small>trong {parent.name}</small> : `${fmt(it.weight)}%`}</span>
               </div>
               <div className="asm-scores">
                 <span className="asm-boxes">
-                  {Array.from({ length: it.parts }, (_, p) => {
+                  {kids && <span className="asm-wait">TB cộng của {kids.map((k) => k.name).join(' và ')}</span>}
+                  {!kids && Array.from({ length: it.parts }, (_, p) => {
                     const key = assessmentKey(it.id, p);
                     return (
                       <span key={p} className="asm-part">
@@ -118,12 +124,12 @@ export function AssessmentPanel({
                 <span className="asm-out">
                   {l.avg !== null ? (
                     <>
-                      {it.parts > 1 && (
+                      {(it.parts > 1 || kids || parent) && (
                         <span className="asm-avg">
                           TB <b>{fmt(l.avg)}</b>
                         </span>
                       )}
-                      <span className="asm-contrib">+{fmt(Math.round((l.contribution ?? 0) * 100) / 100)} điểm</span>
+                      {!parent && <span className="asm-contrib">+{fmt(Math.round((l.contribution ?? 0) * 100) / 100)} điểm</span>}
                     </>
                   ) : showNeed ? (
                     <span className={cn('asm-need', !r.need!.possible && 'bad')}>

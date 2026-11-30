@@ -33,6 +33,12 @@ export const assessmentItemSchema = z.object({
   retake: z.boolean().optional(),
   /** What comes with this exam besides its score: Speaking, Interview, code review. A notice only. */
   extras: z.array(z.string().trim().min(1).max(40)).max(6).optional(),
+  /**
+   * Id of the column this one is part of. The parent's score is the plain
+   * average of its parts (Final exam = (Practical + Theory) / 2); only the
+   * parent's weight counts in the total, and each part keeps its own rule.
+   */
+  group: z.string().max(40).nullish(),
 });
 export type AssessmentItem = z.infer<typeof assessmentItemSchema>;
 export const assessmentSchemeSchema = z.array(assessmentItemSchema).max(15);
@@ -82,6 +88,22 @@ export interface AssessmentResult {
   completionOk: boolean;
 }
 
+/** Columns that are part of another column, keyed by parent id. Ignores dangling or nested links. */
+export function assessmentGroups(items: AssessmentItem[]): Map<string, AssessmentItem[]> {
+  const byId = new Map(items.map((i) => [i.id, i]));
+  const out = new Map<string, AssessmentItem[]>();
+  for (const i of items) {
+    const p = i.group ? byId.get(i.group) : undefined;
+    if (!p || p.id === i.id || p.group) continue;
+    out.set(p.id, [...(out.get(p.id) ?? []), i]);
+  }
+  return out;
+}
+
+/** True when the column is a part of another one (its weight does not count). */
+export const isAssessmentPart = (item: AssessmentItem, groups: Map<string, AssessmentItem[]>) =>
+  Boolean(item.group && groups.get(item.group)?.some((c) => c.id === item.id));
+
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
@@ -102,9 +124,12 @@ export function evaluateAssessment(
   const bonus = opts.bonus ?? 0;
   const items = scheme ?? [];
   const v = values ?? {};
-  const weightTotal = items.reduce((s, i) => s + i.weight, 0);
+  const groups = assessmentGroups(items);
+  const counted = (i: AssessmentItem) => !isAssessmentPart(i, groups);
+  const weightTotal = items.filter(counted).reduce((s, i) => s + i.weight, 0);
 
-  const lines = items.map<AssessmentLine>((item) => {
+  const own = items.map<AssessmentLine>((item) => {
+    if (groups.has(item.id)) return { item, firsts: [], seconds: [], scores: [], avg: null, contribution: null, state: 'wait', openRetake: [] };
     const firsts: Array<number | null> = [];
     const seconds: Array<number | null> = [];
     const scores: Array<number | null> = [];
@@ -118,7 +143,7 @@ export function evaluateAssessment(
     }
     const ready = scores.every((s) => s !== null);
     const avg = ready ? round2(scores.reduce<number>((s, x) => s + (x ?? 0), 0) / item.parts) : null;
-    const contribution = avg !== null && weightTotal > 0 ? (avg * item.weight) / weightTotal : null;
+    const contribution = avg !== null && weightTotal > 0 && counted(item) ? (avg * item.weight) / weightTotal : null;
     // A second attempt opens on a part only when the category as a whole would miss its rule.
     const firstAvg = firsts.every((f) => f !== null) ? firsts.reduce<number>((s, x) => s + (x ?? 0), 0) / item.parts : null;
     const openRetake = firsts.map((f, i) => Boolean(item.retake) && seconds[i] === null && f !== null && firstAvg !== null && !meets(item, firstAvg));
@@ -130,9 +155,39 @@ export function evaluateAssessment(
     return { item, firsts, seconds, scores, avg, contribution, state, openRetake };
   });
 
+  // Group columns: the average of their parts' scores.
+  const byId = new Map(own.map((l) => [l.item.id, l]));
+  const firstAvgOf = (l: AssessmentLine): number | null => {
+    if (groups.has(l.item.id)) {
+      const kids = groups.get(l.item.id)!.map((c) => firstAvgOf(byId.get(c.id)!));
+      return kids.every((k) => k !== null) ? kids.reduce<number>((s, x) => s + (x ?? 0), 0) / kids.length : null;
+    }
+    return l.firsts.every((f) => f !== null) ? l.firsts.reduce<number>((s, x) => s + (x ?? 0), 0) / l.item.parts : null;
+  };
+  for (const [pid, kids] of groups) {
+    const l = byId.get(pid)!;
+    const ks = kids.map((c) => byId.get(c.id)!);
+    l.avg = ks.every((k) => k.avg !== null) ? round2(ks.reduce((s, k) => s + (k.avg ?? 0), 0) / ks.length) : null;
+    l.contribution = l.avg !== null && weightTotal > 0 ? (l.avg * l.item.weight) / weightTotal : null;
+    const fa = firstAvgOf(l);
+    if (l.avg === null) l.state = 'wait';
+    else if (meets(l.item, l.avg)) l.state = 'ok';
+    else if (fa !== null && !meets(l.item, fa) && ks.some((k) => k.item.retake && k.seconds.some((x) => x === null))) {
+      // The group missed its rule on first attempts: every retakeable part may be retaken.
+      for (const k of ks) {
+        if (!k.item.retake) continue;
+        k.openRetake = k.seconds.map((x) => x === null);
+        if (k.openRetake.some(Boolean) && k.state === 'ok') k.state = 'retake';
+      }
+      l.state = 'retake';
+    } else l.state = 'bad';
+  }
+  const lines = own;
+
   // Total under the mark (first attempts): every category that allows a retake must be retaken.
-  if (lines.length && lines.every((l) => l.firsts.every((f) => f !== null)) && weightTotal > 0) {
-    const firstTotal = lines.reduce((s, l) => s + (l.firsts.reduce<number>((t, x) => t + (x ?? 0), 0) / l.item.parts) * l.item.weight, 0) / weightTotal;
+  const top = lines.filter((l) => counted(l.item));
+  if (top.length && top.every((l) => firstAvgOf(l) !== null) && weightTotal > 0) {
+    const firstTotal = top.reduce((s, l) => s + (firstAvgOf(l) ?? 0) * l.item.weight, 0) / weightTotal;
     if (firstTotal < passMark) {
       for (const l of lines) {
         if (!l.item.retake) continue;
@@ -142,12 +197,12 @@ export function evaluateAssessment(
     }
   }
 
-  const done = lines.filter((l) => l.avg !== null);
+  const done = top.filter((l) => l.avg !== null);
   const weightEntered = done.reduce((s, l) => s + l.item.weight, 0);
   const partial = round2(done.reduce((s, l) => s + (l.contribution ?? 0), 0));
-  const total = lines.length && done.length === lines.length ? round2(partial) : null;
+  const total = top.length && done.length === top.length ? round2(partial) : null;
 
-  const missing = lines.filter((l) => l.avg === null);
+  const missing = top.filter((l) => l.avg === null);
   let need: AssessmentResult['need'] = null;
   if (missing.length && weightTotal > 0) {
     const missingWeight = missing.reduce((s, l) => s + l.item.weight, 0);

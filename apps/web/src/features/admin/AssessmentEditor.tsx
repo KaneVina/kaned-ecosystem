@@ -2,6 +2,8 @@ import { Fragment, useId, useState, type Dispatch, type SetStateAction } from 'r
 import { ClipboardPaste, MessageSquarePlus, Plus, RotateCcw, Trash2, Wand2, X } from 'lucide-react';
 import {
   ASSESSMENT_TYPE_LABELS,
+  assessmentGroups,
+  isAssessmentPart,
   parseAssessmentTable,
   type AssessmentItem,
   type AssessmentType,
@@ -52,7 +54,8 @@ export function AssessmentEditor({ value, onChange }: { value: AssessmentItem[];
     setExtraText((m) => ({ ...m, [id]: '' }));
   };
   const parsed = pasted.trim() ? parseAssessmentTable(pasted, newId) : [];
-  const total = value.reduce((s, i) => s + i.weight, 0);
+  const groups = assessmentGroups(value);
+  const total = value.filter((i) => !isAssessmentPart(i, groups)).reduce((s, i) => s + i.weight, 0);
   const patch = (id: string, next: Partial<AssessmentItem>) => onChange((l) => l.map((i) => (i.id === id ? { ...i, ...next } : i)));
   let ongoing = 0;
 
@@ -66,7 +69,7 @@ export function AssessmentEditor({ value, onChange }: { value: AssessmentItem[];
 
       {value.length > 0 && (
         <>
-          <WeightBar items={value} />
+          <WeightBar items={value.filter((i) => !isAssessmentPart(i, groups))} />
           <div className="ase-table" role="table" aria-label="Cơ cấu điểm">
             <div className="ase-row ase-head" role="row">
               <span role="columnheader">#</span>
@@ -76,13 +79,15 @@ export function AssessmentEditor({ value, onChange }: { value: AssessmentItem[];
               <span role="columnheader">Tỉ trọng</span>
               <span role="columnheader">Điều kiện hoàn thành</span>
               <span role="columnheader">Thi lại</span>
-              <span role="columnheader" title="Kèm theo">Kèm</span>
+              <span role="columnheader" title="Gộp vào cột khác, kèm theo">Thêm</span>
               <span />
             </div>
             {value.map((it, i) => {
               const color = categoryColor(it, it.type === 'final' ? 0 : ongoing++);
               const ex = it.extras ?? [];
-              const showEx = ex.length > 0 || openExtras.has(it.id);
+              const isPart = isAssessmentPart(it, groups);
+              const kids = groups.get(it.id);
+              const showEx = ex.length > 0 || isPart || openExtras.has(it.id);
               return (
                 <Fragment key={it.id}>
                 <div className="ase-row" role="row">
@@ -99,7 +104,7 @@ export function AssessmentEditor({ value, onChange }: { value: AssessmentItem[];
                   </select>
                   <input className="input input-sm ase-num" type="number" min={1} max={20} value={it.parts} aria-label="Số phần" onChange={(e) => patch(it.id, { parts: Math.max(1, Math.min(20, Math.round(Number(e.target.value) || 1))) })} />
                   <span className="ase-suffix">
-                    <input className="input input-sm ase-num" type="number" min={0} max={100} step={5} value={it.weight} aria-label="Tỉ trọng (%)" onChange={(e) => patch(it.id, { weight: Math.max(0, Math.min(100, Number(e.target.value) || 0)) })} />
+                    <input className="input input-sm ase-num" type="number" min={0} max={100} step={5} disabled={isPart} title={isPart ? 'Phần của cột khác: chỉ tỉ trọng của cột gộp được tính' : undefined} value={it.weight} aria-label="Tỉ trọng (%)" onChange={(e) => patch(it.id, { weight: Math.max(0, Math.min(100, Number(e.target.value) || 0)) })} />
                     <i>%</i>
                   </span>
                   <span className="ase-comp">
@@ -127,17 +132,37 @@ export function AssessmentEditor({ value, onChange }: { value: AssessmentItem[];
                     type="button"
                     className={cn('ase-retake', showEx && 'on')}
                     aria-pressed={showEx}
-                    title="Kèm theo bài thi: Speaking, Interview, hỏi code… (chỉ thông báo, không tính điểm)"
+                    title="Thêm: gộp vào cột khác (vd. PE + TE = Final exam), kèm Speaking, Interview…"
                     onClick={() => setOpenExtras((s) => { const n = new Set(s); if (n.has(it.id)) n.delete(it.id); else n.add(it.id); return n; })}
                   >
                     <MessageSquarePlus className="ic ic-xs" />
                   </button>
-                  <button type="button" className="icon-btn is-danger" aria-label={`Xoá ${it.name}`} onClick={() => onChange((l) => l.filter((x) => x.id !== it.id))}>
+                  <button type="button" className="icon-btn is-danger" aria-label={`Xoá ${it.name}`} onClick={() => onChange((l) => l.filter((x) => x.id !== it.id).map((x) => (x.group === it.id ? { ...x, group: null } : x)))}>
                     <Trash2 className="ic ic-sm" />
                   </button>
                 </div>
+                {kids && (
+                  <div className="ase-extras ase-group-note">
+                    Điểm cột này = trung bình cộng của {kids.map((k) => k.name || '…').join(' và ')}. Chỉ tỉ trọng {it.weight}% của cột này tính vào điểm tổng.
+                  </div>
+                )}
                 {showEx && (
                   <div className="ase-extras">
+                    {!kids && (
+                      <label className="ase-group">
+                        Là phần của cột
+                        <select className="select select-sm" value={it.group ?? ''} aria-label="Là phần của cột" onChange={(e) => patch(it.id, { group: e.target.value || null })}>
+                          <option value="">— Không, cột riêng —</option>
+                          {value
+                            .filter((o) => o.id !== it.id && !o.group)
+                            .map((o) => (
+                              <option key={o.id} value={o.id}>
+                                {o.name || 'Cột chưa đặt tên'}
+                              </option>
+                            ))}
+                        </select>
+                      </label>
+                    )}
                     <span className="pce-extras-l">{it.name || 'Cột này'} kèm theo (chỉ thông báo, không tính điểm):</span>
                     {ex.map((x) => (
                       <span key={x} className="code-chip">
