@@ -617,7 +617,7 @@ export function PaperCard({
         </div>
         {onGo && all.length > 1 && (
           <nav className="dk-paper-nav" aria-label="Chuyển đề">
-            <button type="button" className="icon-btn" disabled={at <= 0} onClick={() => goPaper(all[at - 1]!.n)} aria-label="Đề trước" data-tip="Đề trước">
+            <button type="button" className="icon-btn" disabled={at <= 0} onClick={() => goPaper(all[at - 1]!.n)} aria-label="Đề trước" title="Đề trước">
               <ChevronLeft className="ic ic-sm" />
             </button>
             <select className="select select-sm" value={paper.n} onChange={(e) => goPaper(Number(e.target.value))} aria-label="Chọn đề">
@@ -631,7 +631,7 @@ export function PaperCard({
                 );
               })}
             </select>
-            <button type="button" className="icon-btn" disabled={at >= all.length - 1} onClick={() => goPaper(all[at + 1]!.n)} aria-label="Đề sau" data-tip="Đề sau">
+            <button type="button" className="icon-btn" disabled={at >= all.length - 1} onClick={() => goPaper(all[at + 1]!.n)} aria-label="Đề sau" title="Đề sau">
               <ChevronRight className="ic ic-sm" />
             </button>
           </nav>
