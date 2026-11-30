@@ -112,6 +112,12 @@ export interface PathwayInput {
   block3Max?: number;
   /** Balanced pace: subjects per term to aim for (searched by bestPathway). */
   load?: number;
+  /**
+   * How many curriculum terms ahead a plan term may reach: 0 keeps every subject in its own
+   * curriculum term's turn (MLN111, kỳ 8, waits for the term-8 turn). bestPathway raises it
+   * only when the deadline needs it.
+   */
+  ahead?: number;
   /** Hand placements; the rest of the plan flows around them. */
   pins?: PathPins;
 }
@@ -298,7 +304,13 @@ export function planPathway(input: PathwayInput): PathwayResult {
     // Subjects being studied right now sit in Block 10 of the current term.
     if (t === start && firstHoldsCurrent) for (const s of inProgress) term.block10.push(itemOf(s, 'in_progress', ['Đang học']));
 
-    const nowTermNo = Math.min(99, ...[...todo].map((c) => byCode.get(c)!.termNo ?? 99));
+    // The curriculum term this plan term is working on: the earliest term still owed (not counting
+    // retakes or OJT). Block 10 keeps to it (unless the deadline needs more); Block 3 may take a
+    // later term's subject early once its prerequisites are passed.
+    const openNow = eligible();
+    const nowTermNo = Math.min(99, ...[...todo].map((c) => byCode.get(c)!).filter((x) => !failedNow(x) && !isOjt(x)).map((x) => x.termNo ?? 99));
+    const ahead = pace === 'fast' ? 9 : (input.ahead ?? 9);
+    const inTurn = (x: PathwaySubject, block: BlockName) => block === 'b3' || failedNow(x) || isOjt(x) || x.termNo == null || x.termNo <= nowTermNo + ahead;
     // How much to take this term.
     const longest = Math.max(0, ...[...todo].map((c) => depth(c)));
     const behind = longest > left;
@@ -316,7 +328,7 @@ export function planPathway(input: PathwayInput): PathwayResult {
       else todo.delete(s.code);
     }
     const pinnedOjt = term.block10.find((x) => x.kind === 'ojt' && x.pinned);
-    const el10 = [...eligible()].map((c) => byCode.get(c)!).filter((s) => !pinnedLater(s.code, t)).sort((a, b) => priority(b) - priority(a));
+    const el10 = [...openNow].map((c) => byCode.get(c)!).filter((s) => !pinnedLater(s.code, t) && inTurn(s, 'b10')).sort((a, b) => priority(b) - priority(a));
     const ojt = pinnedOjt ? byCode.get(pinnedOjt.code) : term.block10.some((x) => x.pinned) ? undefined : el10.find(isOjt);
 
     // Hand placements in Block 3.
@@ -424,8 +436,8 @@ export function planPathway(input: PathwayInput): PathwayResult {
     if (total() < target || ojt) {
       const el3 = [...eligible()]
         .map((c) => byCode.get(c)!)
-        .filter((s) => block3Ok(s) && !pinnedLater(s.code, t) && (!hard(s) || behind))
-        .sort((a, b) => (failedNow(b) ? 1 : 0) - (failedNow(a) ? 1 : 0) || depth(b.code) - depth(a.code) || (a.difficulty ?? 3) - (b.difficulty ?? 3) || (a.termNo ?? 9) - (b.termNo ?? 9));
+        .filter((s) => block3Ok(s) && !pinnedLater(s.code, t) && (!hard(s) || behind) && inTurn(s, 'b3'))
+        .sort((a, b) => (failedNow(b) ? 1 : 0) - (failedNow(a) ? 1 : 0) || (a.termNo ?? 9) - (b.termNo ?? 9) || depth(b.code) - depth(a.code) || (a.difficulty ?? 3) - (b.difficulty ?? 3));
       for (const s of el3) {
         if (!todo.has(s.code)) continue;
         if (term.block3.length >= B3 - reserve3() || (!ojt && total() >= target)) break;
@@ -494,15 +506,19 @@ export function planPathway(input: PathwayInput): PathwayResult {
  * tries 3, 4, … subjects per term and keeps the first that finishes with a
  * spare term (or, failing that, on time); otherwise the fastest plan.
  */
-export function bestPathway(input: Omit<PathwayInput, 'pace' | 'load'>, pace: Pace = 'balanced'): PathwayResult {
+export function bestPathway(input: Omit<PathwayInput, 'pace' | 'load' | 'ahead'>, pace: Pace = 'balanced'): PathwayResult {
   const fast = planPathway({ ...input, pace: 'fast' });
   if (pace === 'fast') return fast;
+  // Prefer keeping subjects in their own curriculum term's turn (ahead 0), then the lightest load
+  // that still leaves a spare term; reach ahead only when the deadline needs it.
   let onTime: PathwayResult | null = null;
-  for (let load = 3; load <= (input.block10Max ?? 7) + (input.block3Max ?? 3); load++) {
-    const r = planPathway({ ...input, pace: 'balanced', load });
-    if (r.stuck.length) continue;
-    if (r.slack !== null && r.slack >= 1) return r;
-    if (r.onTime && !onTime) onTime = r;
+  for (const ahead of [0, 1, 2, 9]) {
+    for (let load = 3; load <= (input.block10Max ?? 7) + (input.block3Max ?? 3); load++) {
+      const r = planPathway({ ...input, pace: 'balanced', load, ahead });
+      if (r.stuck.length) continue;
+      if (r.slack !== null && r.slack >= 1) return r;
+      if (r.onTime && !onTime) onTime = r;
+    }
   }
   return onTime ?? fast;
 }
