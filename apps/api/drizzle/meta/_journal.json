@@ -148,6 +148,13 @@
       "when": 1796342400000,
       "tag": "0020_user_profile",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796428800000,
+      "tag": "0021_subject_details",
+      "breakpoints": true
     }
   ]
 }

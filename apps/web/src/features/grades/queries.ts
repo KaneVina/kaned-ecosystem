@@ -67,6 +67,8 @@ export interface DraftEntry {
   termNo: number | null;
   /** Component scores and ticked tasks for the subject's pass conditions. */
   criteria?: PassCriteriaValues;
+  /** Alternative code taken instead of the subject. */
+  takenAs?: string | null;
 }
 
 /** A valid score on the 10-point scale, or null. */
@@ -100,6 +102,7 @@ export function useGradeDraft(criteriaFor?: (subjectId: string) => { passCriteri
         inProgress: g.inProgress,
         termNo: g.termNo,
         criteria: g.criteria ?? {},
+        takenAs: g.takenAs ?? null,
       };
     }
     return next;
@@ -131,7 +134,7 @@ export function useGradeDraft(criteriaFor?: (subjectId: string) => { passCriteri
       const sb = b ? parseScore(b.score) : null;
       const ca = JSON.stringify(a?.criteria ?? {});
       const cb = JSON.stringify(b?.criteria ?? {});
-      if (sa !== sb || Boolean(a?.inProgress) !== Boolean(b?.inProgress) || ca !== cb) n += 1;
+      if (sa !== sb || Boolean(a?.inProgress) !== Boolean(b?.inProgress) || ca !== cb || (a?.takenAs ?? null) !== (b?.takenAs ?? null)) n += 1;
     }
     return n;
   }, [draft, savedMap]);
@@ -168,8 +171,9 @@ export function useGradeDraft(criteriaFor?: (subjectId: string) => { passCriteri
           termNo: e.termNo ?? termFor?.(subjectId) ?? null,
           inProgress: e.inProgress,
           criteria: e.criteria ?? {},
+          takenAs: e.takenAs ?? null,
         }))
-        .filter((e) => e.score10 !== null || e.inProgress || Object.keys(e.criteria).length > 0);
+        .filter((e) => e.score10 !== null || e.inProgress || Object.keys(e.criteria).length > 0 || e.takenAs);
       const result = await save.mutateAsync({ entries });
       setDraft(fromSaved(result));
       return result;

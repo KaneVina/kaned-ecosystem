@@ -63,6 +63,10 @@ interface SubjectLike {
   typicalSemester: 'S1' | 'S2' | 'SUMMER' | null;
   universityId: string;
   university?: (UniversityLike & Record<string, unknown>) | null;
+  difficulty?: number | null;
+  coursera?: string | null;
+  block3Rare?: boolean;
+  hardPass?: boolean;
 }
 
 interface DocumentLike {
@@ -196,6 +200,10 @@ export function toSubjectSummary(
     universityId: row.universityId,
     university: row.university ? brief(row.university) : undefined,
     documentCount,
+    difficulty: row.difficulty ?? null,
+    coursera: (row.coursera as SubjectSummaryDto['coursera']) ?? null,
+    block3Rare: row.block3Rare ?? false,
+    hardPass: row.hardPass ?? false,
   };
 }
 
@@ -321,6 +329,7 @@ export function toGrade(row: {
   termNo: number | null;
   inProgress: boolean;
   criteria?: PassCriteriaValues | null;
+  takenAs?: string | null;
   subject: SubjectLike;
 }): GradeDto {
   return {
@@ -329,6 +338,7 @@ export function toGrade(row: {
     termNo: row.termNo,
     inProgress: row.inProgress,
     criteria: row.criteria ?? {},
+    takenAs: row.takenAs ?? null,
     subject: toSubjectSummary(row.subject),
   };
 }

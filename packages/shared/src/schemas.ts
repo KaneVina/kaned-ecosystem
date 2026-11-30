@@ -170,6 +170,8 @@ export const gradeEntrySchema = z.object({
   inProgress: z.boolean().optional().default(false),
   /** Component scores and ticked tasks, keyed by the subject's pass criterion id. */
   criteria: passCriteriaValuesSchema.optional(),
+  /** An alternative code taken instead of this subject; only one counts. */
+  takenAs: z.string().trim().max(24).nullable().optional(),
 });
 export type GradeEntryInputDto = z.infer<typeof gradeEntrySchema>;
 

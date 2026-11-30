@@ -18,6 +18,7 @@ import { useAuth } from '@/providers/AuthProvider';
 import { useToast } from '@/providers/ToastProvider';
 import { toApiError } from '@/lib/api';
 import { cn } from '@/lib/cn';
+import { Difficulty } from './Traits';
 import { SubjectDetail } from './SubjectDetail';
 import { KanbanBoard } from './KanbanBoard';
 import { STATUS, STATUS_ORDER } from './status';
@@ -365,6 +366,7 @@ export function SubjectsWorkspace() {
                 onScore={(v) => grades.setEntry(selected.id, { score: v, termNo: selected.termNo })}
                 onInProgress={(v) => grades.setEntry(selected.id, { inProgress: v, termNo: selected.termNo })}
                 onCriteria={(criteria) => grades.setEntry(selected.id, { criteria, termNo: selected.termNo })}
+                onTakenAs={(takenAs) => grades.setEntry(selected.id, { takenAs, termNo: selected.termNo })}
                 onPick={pick}
                 onClose={() => setMobileOpen(false)}
               />
@@ -472,6 +474,9 @@ export function SubjectsWorkspace() {
                                 <span className="sw-row-top">
                                   <b>{s.code}</b>
                                   <span className="sw-cr">{s.credits} TC</span>
+                                  <Difficulty level={s.difficulty} compact />
+                                  {s.coursera && <span className={cn('st-chip', s.coursera === 'bonus' ? 'is-bonus' : 'is-cert')} title={s.coursera === 'bonus' ? 'Cần chứng chỉ Coursera, có +1 điểm' : 'Cần chứng chỉ Coursera để thi'}>{s.coursera === 'bonus' ? 'Coursera +1' : 'Coursera'}</span>}
+                                  {s.alternatives?.length > 0 && <span className="sw-tag" title={`Môn thay thế: ${s.alternatives.join(', ')}`}>+{s.alternatives.length} thay thế</span>}
                                   {s.choiceGroup && <span className="sw-tag">chọn 1</span>}
                                   {decksBySubject.has(s.id) && (
                                     <span className="sw-fc" title={`Có ${decksBySubject.get(s.id)!.length > 1 ? `${decksBySubject.get(s.id)!.length} bộ ` : ''}thẻ ghi nhớ · ${decksBySubject.get(s.id)!.reduce((n, d) => n + d.questionCount, 0)} câu`}>
@@ -537,6 +542,7 @@ export function SubjectsWorkspace() {
               onScore={(v) => grades.setEntry(selected.id, { score: v, termNo: selected.termNo })}
               onInProgress={(v) => grades.setEntry(selected.id, { inProgress: v, termNo: selected.termNo })}
               onCriteria={(criteria) => grades.setEntry(selected.id, { criteria, termNo: selected.termNo })}
+              onTakenAs={(takenAs) => grades.setEntry(selected.id, { takenAs, termNo: selected.termNo })}
               onPick={pick}
               onClose={() => setMobileOpen(false)}
             />

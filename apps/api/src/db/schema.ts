@@ -27,6 +27,7 @@ import {
   timestamp,
   uniqueIndex,
   varchar,
+  smallint,
 } from 'drizzle-orm/pg-core';
 
 /* ──────────────────────────────── enums ─────────────────────────────── */
@@ -211,6 +212,13 @@ export const subjects = pgTable(
     assessmentScheme: jsonb('assessment_scheme').$type<AssessmentItem[]>().notNull().default(sql`'[]'::jsonb`),
     typicalYear: integer('typical_year'),
     typicalSemester: semesterEnum('typical_semester'),
+    /** 1 (easy) to 5 (hardest), from the programme's status table. */
+    difficulty: smallint('difficulty'),
+    /** A Coursera certificate: 'required' to sit the final, 'bonus' when it also adds a point. */
+    coursera: varchar('coursera', { length: 8 }),
+    /** Few or no classes in block 3. */
+    block3Rare: boolean('block3_rare').notNull().default(false),
+    hardPass: boolean('hard_pass').notNull().default(false),
     universityId: text('university_id')
       .notNull()
       .references(() => universities.id, { onDelete: 'cascade' }),
@@ -269,6 +277,8 @@ export const majorSubjects = pgTable(
     requirements: jsonb('requirements').$type<Requirement[]>().notNull().default(sql`'[]'::jsonb`),
     /** Subjects with the same group are alternatives, e.g. thesis or capstone. */
     choiceGroup: varchar('choice_group', { length: 40 }),
+    /** Other codes that stand in for this subject (old curricula, transfers); a student takes one of them or this one. */
+    alternatives: text('alternatives').array().notNull().default(sql`'{}'::text[]`),
   },
   (t) => ({
     pk: primaryKey({ columns: [t.majorId, t.subjectId] }),
@@ -627,6 +637,8 @@ export const grades = pgTable(
     score10: doublePrecision('score_10'),
     termNo: integer('term_no'),
     inProgress: boolean('in_progress').notNull().default(false),
+    /** The alternative code actually taken in place of this subject, if any. */
+    takenAs: varchar('taken_as', { length: 24 }),
     /** Component scores and ticked tasks, keyed by the subject's pass criterion id. */
     criteria: jsonb('criteria').$type<PassCriteriaValues>().notNull().default(sql`'{}'::jsonb`),
     createdAt: createdAt(),

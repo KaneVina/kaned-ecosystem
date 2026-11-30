@@ -78,6 +78,13 @@ export interface SubjectSummaryDto {
   universityId: string;
   university?: Pick<UniversityDto, 'id' | 'code' | 'name' | 'nameVi' | 'color'>;
   documentCount?: number;
+  /** 1 (easy) to 5 (hardest). */
+  difficulty?: number | null;
+  /** Coursera certificate: needed to sit the final; 'bonus' also adds 1 point on a first attempt finished on time. */
+  coursera?: 'required' | 'bonus' | null;
+  /** Few or no classes in block 3. */
+  block3Rare?: boolean;
+  hardPass?: boolean;
 }
 
 export interface SubjectPrereqDto {
@@ -93,6 +100,8 @@ export interface CurriculumSubjectDto extends SubjectSummaryDto {
   isRequired: boolean;
   /** Subjects sharing a group are alternatives, e.g. thesis or capstone project. */
   choiceGroup: string | null;
+  /** Codes that can be taken instead of this subject; only one of them (or this) counts. */
+  alternatives: string[];
   requirements: Requirement[];
   passCriteria: PassCriterion[];
   assessmentScheme: AssessmentItem[];
@@ -249,6 +258,8 @@ export interface GradeDto {
   termNo: number | null;
   inProgress: boolean;
   criteria: PassCriteriaValues;
+  /** The alternative code taken in place of this subject. */
+  takenAs: string | null;
   subject: SubjectSummaryDto;
 }
 

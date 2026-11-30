@@ -54,6 +54,7 @@ export async function saveGrades(userId: string, input: SaveGradesInput) {
             termNo: entry.termNo ?? null,
             inProgress: entry.inProgress ?? false,
             criteria: entry.criteria ?? {},
+            takenAs: entry.takenAs || null,
           })),
         )
         .onConflictDoUpdate({
@@ -63,6 +64,7 @@ export async function saveGrades(userId: string, input: SaveGradesInput) {
             termNo: sql`excluded.term_no`,
             inProgress: sql`excluded.in_progress`,
             criteria: sql`excluded.criteria`,
+            takenAs: sql`excluded.taken_as`,
             updatedAt: new Date(),
           },
         });

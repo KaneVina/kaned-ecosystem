@@ -4,6 +4,7 @@ import { evaluatePassCriteria, type CurriculumSubjectDto, type PlannerResult, ty
 import { subjectTone } from '@/components/paper/profiles';
 import { parseScore, type DraftEntry } from '@/features/grades/queries';
 import { cn } from '@/lib/cn';
+import { Difficulty, TraitChips } from './Traits';
 import { STATUS } from './status';
 
 /** Left to right: what is still locked, what can start, what is running, then the outcome. */
@@ -157,6 +158,8 @@ export function KanbanBoard({
                       </span>
                       <span className="kb-name">{s.nameVi}</span>
                       <span className="kb-meta">
+                        <Difficulty level={s.difficulty} compact />
+                        <TraitChips s={s} compact />
                         {score !== null && (col === 'passed' || col === 'failed') && <b className={cn('kb-score', col === 'passed' ? 'ok' : 'bad')}>{score}</b>}
                         {col === 'in_progress' && (
                           <span className="kb-chip amber">

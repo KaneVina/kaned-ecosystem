@@ -15,6 +15,7 @@ import { AssessmentPanel } from './AssessmentPanel';
 import { RichText } from '@/components/ui/RichText';
 import { STATUS } from './status';
 import { SubjectDocuments } from './SubjectDocuments';
+import { AlternativesPanel, CourseraPanel, Difficulty, TraitChips } from './Traits';
 
 /** Where the subject sits in the programme; three terms make an academic year. */
 const termLabel = (termNo: number | null) =>
@@ -30,6 +31,7 @@ export function SubjectDetail({
   onScore,
   onInProgress,
   onCriteria,
+  onTakenAs,
   onPick,
   onClose,
 }: {
@@ -43,6 +45,7 @@ export function SubjectDetail({
   onScore: (value: string) => void;
   onInProgress: (value: boolean) => void;
   onCriteria: (value: PassCriteriaValues) => void;
+  onTakenAs?: (code: string | null) => void;
   onPick: (code: string) => void;
   onClose?: () => void;
 }) {
@@ -75,6 +78,10 @@ export function SubjectDetail({
             {status.label}
           </span>
           {subject.choiceGroup && <span className="badge badge-blue">Chọn 1 trong nhóm</span>}
+        </div>
+        <div className="st-row">
+          <Difficulty level={subject.difficulty} />
+          <TraitChips s={subject} />
         </div>
         <h2 className="sd-title">{subject.nameVi}</h2>
         <p className="sd-en">{subject.name}</p>
@@ -114,6 +121,9 @@ export function SubjectDetail({
           })}
         </section>
       )}
+
+      <CourseraPanel s={subject} values={entry?.criteria ?? {}} onChange={onCriteria} />
+      {onTakenAs && <AlternativesPanel s={subject} takenAs={entry?.takenAs} onChange={onTakenAs} />}
 
       {/* Grade entry */}
       <section className="sd-grade" aria-label="Điểm của bạn">

@@ -240,6 +240,7 @@ export async function getCurriculum(majorId: string) {
       termNo: row.termNo,
       isRequired: row.isRequired,
       choiceGroup: row.choiceGroup,
+      alternatives: row.alternatives ?? [],
       requirements: row.requirements,
       passCriteria: row.subject.passCriteria ?? [],
       assessmentScheme: row.subject.assessmentScheme ?? [],
