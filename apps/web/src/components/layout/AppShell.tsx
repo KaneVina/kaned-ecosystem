@@ -5,6 +5,7 @@ import {
   Bookmark,
   BookOpen,
   Calculator,
+  Route,
   CalendarClock,
   CalendarDays,
   ChevronDown,
@@ -85,6 +86,14 @@ export const TOOLS: Tool[] = [
     description: 'Tra cứu môn, nhập điểm, xem môn nào học được hay bị chặn',
     icon: GraduationCap,
     tone: 'teal',
+    art: 'subjects',
+  },
+  {
+    to: '/app/tools/pathway',
+    label: 'Lộ trình tốt nghiệp',
+    description: 'Xếp các môn còn nợ theo từng kỳ để kịp hạn kỳ học tại trường, kéo thả để chỉnh',
+    icon: Route,
+    tone: 'violet',
     art: 'subjects',
   },
   {

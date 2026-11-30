@@ -1,0 +1,585 @@
+import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  AlertTriangle,
+  BadgeCheck,
+  Briefcase,
+  CalendarClock,
+  Clock3,
+  Columns3,
+  Flame,
+  Gauge,
+  GitBranch,
+  GraduationCap,
+  Info,
+  Pin,
+  PinOff,
+  RotateCcw,
+  Wand2,
+} from 'lucide-react';
+import {
+  bestPathway,
+  onCampusTermFor,
+  parseStudentId,
+  termAt,
+  termCode,
+  termIndex,
+  type BlockName,
+  type Pace,
+  type PathItem,
+  type PathPins,
+  type PathTerm,
+  type PathwayResult,
+  type Requirement,
+} from '@kaned/shared';
+import { PageHead } from '@/components/ui/Panel';
+import { EmptyState, ErrorState, Skeleton } from '@/components/ui/Feedback';
+import { useCurriculum } from '@/features/catalog/queries';
+import { useGradeDraft } from '@/features/grades/queries';
+import { useAuth } from '@/providers/AuthProvider';
+import { cn } from '@/lib/cn';
+
+/*
+ * Lộ trình tốt nghiệp: the planner's term-by-term plan as a board the
+ * student can rearrange (drag a subject to another term or block; the rest
+ * re-flows around it and broken rules turn red), and as a map of terms with
+ * prerequisite lines between subjects.
+ */
+
+const DIFF = ['', 'Dễ', 'Vừa', 'Khá khó', 'Khó', 'Rất khó'];
+type View = 'board' | 'map';
+interface Saved {
+  cohort?: number;
+  start?: string;
+  pace?: Pace;
+  pins?: PathPins;
+  view?: View;
+}
+const keyFor = (userId: string, majorId: string) => `kaned:pathway:${userId}:${majorId}`;
+const load = (k: string): Saved => {
+  try {
+    return JSON.parse(localStorage.getItem(k) ?? '{}') as Saved;
+  } catch {
+    return {};
+  }
+};
+
+export function PathwayPage() {
+  const { user } = useAuth();
+  const majorId = user?.majorId ?? '';
+  const { data: curriculum, isLoading, isError, refetch } = useCurriculum(majorId || undefined);
+  const criteriaById = useMemo(() => new Map((curriculum?.subjects ?? []).map((s) => [s.id, s])), [curriculum]);
+  const criteriaFor = useCallback((id: string) => criteriaById.get(id), [criteriaById]);
+  const grades = useGradeDraft(criteriaFor);
+  const subjects = curriculum?.subjects ?? [];
+  const passMark = curriculum?.major.passMark ?? 5;
+
+  const id = parseStudentId(user?.studentCode, user?.university?.code);
+  const now = termAt();
+  const nowIdx = termIndex(now)!;
+  const storeKey = keyFor(user?.id ?? 'anon', majorId);
+  const saved = useMemo(() => load(storeKey), [storeKey]);
+  const anyInProgress = grades.plannerGrades.some((g) => g.inProgress);
+  const [cohort, setCohort] = useState<number>(saved.cohort ?? id?.cohort ?? 19);
+  const [start, setStart] = useState<string>(saved.start ?? (anyInProgress ? now : termCode(nowIdx + 1)));
+  const [pace, setPace] = useState<Pace>(saved.pace ?? 'balanced');
+  const [pins, setPins] = useState<PathPins>(saved.pins ?? {});
+  const [view, setView] = useState<View>(saved.view ?? 'board');
+  useEffect(() => {
+    try {
+      localStorage.setItem(storeKey, JSON.stringify({ cohort, start, pace, pins, view }));
+    } catch {
+      /* not remembered */
+    }
+  }, [storeKey, cohort, start, pace, pins, view]);
+  const deadline = onCampusTermFor(cohort);
+
+  const plan = useMemo<PathwayResult | null>(() => {
+    if (!subjects.length) return null;
+    try {
+      return bestPathway(
+        {
+          subjects: subjects.map((s) => ({
+            id: s.id,
+            code: s.code,
+            name: s.name,
+            nameVi: s.nameVi,
+            credits: s.credits,
+            termNo: s.termNo,
+            isRequired: s.isRequired,
+            choiceGroup: s.choiceGroup,
+            requirements: s.requirements,
+            difficulty: s.difficulty,
+            coursera: s.coursera,
+            block3Rare: s.block3Rare,
+            alternatives: s.alternatives,
+          })),
+          grades: grades.plannerGrades.map((g) => ({ ...g, takenAs: grades.draft[g.subjectId]?.takenAs })),
+          startTerm: start,
+          currentTerm: now,
+          deadlineTerm: deadline,
+          passMark,
+          pins,
+        },
+        pace,
+      );
+    } catch {
+      return null;
+    }
+  }, [subjects, grades.plannerGrades, grades.draft, start, now, deadline, passMark, pace, pins]);
+
+  const move = (code: string, term: string, block: BlockName) => setPins((p) => ({ ...p, [code]: { term, block } }));
+  const unpin = (code: string) =>
+    setPins((p) => {
+      const n = { ...p };
+      delete n[code];
+      return n;
+    });
+  const pinCount = Object.keys(pins).length;
+  const issueCount = plan ? plan.terms.reduce((a, t) => a + t.issues.length + [...t.block10, ...t.block3].filter((x) => x.issues.length).length, 0) : 0;
+
+  // Columns: from the start to the later of the deadline and the last planned term.
+  const columns = useMemo(() => {
+    if (!plan) return [] as PathTerm[];
+    const last = Math.max(termIndex(deadline)!, ...plan.terms.map((t) => termIndex(t.term)!));
+    const byTerm = new Map(plan.terms.map((t) => [t.term, t]));
+    const s0 = termIndex(start)!;
+    return Array.from({ length: Math.max(1, last - s0 + 1) }, (_, i) => byTerm.get(termCode(s0 + i)) ?? { term: termCode(s0 + i), n: i + 1, block10: [], block3: [], credits: 0, notes: [], issues: [] });
+  }, [plan, deadline, start]);
+
+  return (
+    <div className="pwp">
+      <PageHead
+        crumbs={[{ label: 'Tổng quan', to: '/app' }, { label: 'Môn học', to: '/app/subjects' }, { label: 'Lộ trình tốt nghiệp' }]}
+        title="Lộ trình tốt nghiệp"
+        description="Các môn còn nợ được xếp theo từng kỳ để xong trước kỳ học tại trường của khoá. Kéo thả môn sang kỳ hoặc block khác, phần còn lại tự xếp lại theo."
+      />
+      <div className="container pwp-body">
+        {!majorId ? (
+          <EmptyState title="Chưa chọn ngành" description="Chọn trường, ngành trong hồ sơ để xếp lộ trình." action={<Link to="/app/profile" className="btn btn-primary">Mở hồ sơ</Link>} />
+        ) : isError ? (
+          <ErrorState title="Không tải được chương trình đào tạo" onRetry={() => void refetch()} />
+        ) : isLoading || !plan ? (
+          <Skeleton style={{ height: 420, borderRadius: 16 }} />
+        ) : (
+          <>
+            <div className="pw-controls pwp-controls">
+              <label>
+                <span>Khoá</span>
+                <select className="select select-sm" value={cohort} onChange={(e) => setCohort(Number(e.target.value))}>
+                  {Array.from({ length: 10 }, (_, i) => 16 + i).map((k) => (
+                    <option key={k} value={k}>
+                      K{k} · học tại trường {onCampusTermFor(k)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                <span>Bắt đầu xếp từ kỳ</span>
+                <select className="select select-sm" value={start} onChange={(e) => setStart(e.target.value)}>
+                  {Array.from({ length: 9 }, (_, i) => termCode(nowIdx - 2 + i)).map((t) => (
+                    <option key={t} value={t}>
+                      {t}
+                      {t === now ? ' (kỳ này)' : ''}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <div className="seg" role="radiogroup" aria-label="Nhịp học">
+                <button type="button" role="radio" aria-checked={pace === 'balanced'} onClick={() => setPace('balanced')}>
+                  <Gauge className="ic ic-sm" />
+                  Cân bằng
+                </button>
+                <button type="button" role="radio" aria-checked={pace === 'fast'} onClick={() => setPace('fast')}>
+                  <Flame className="ic ic-sm" />
+                  Nhanh nhất
+                </button>
+              </div>
+              <span className="spacer" />
+              <div className="seg" role="radiogroup" aria-label="Kiểu xem">
+                <button type="button" role="radio" aria-checked={view === 'board'} onClick={() => setView('board')}>
+                  <Columns3 className="ic ic-sm" />
+                  Kanban
+                </button>
+                <button type="button" role="radio" aria-checked={view === 'map'} onClick={() => setView('map')}>
+                  <GitBranch className="ic ic-sm" />
+                  Sơ đồ
+                </button>
+              </div>
+              {pinCount > 0 && (
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => setPins({})} title="Bỏ mọi chỗ bạn tự xếp">
+                  <Wand2 className="ic ic-sm" />
+                  Xếp lại tự động ({pinCount})
+                </button>
+              )}
+            </div>
+            {id?.cohort && id.cohort !== cohort && <p className="pw-hint">Mã số sinh viên {id.code} thuộc K{id.cohort}; bạn đang xem thử K{cohort}.</p>}
+
+            <Summary plan={plan} cohort={cohort} issueCount={issueCount} />
+
+            {view === 'board' ? (
+              <Board columns={columns} deadline={deadline} onMove={move} onUnpin={unpin} />
+            ) : (
+              <MapView columns={columns} deadline={deadline} subjects={subjects} />
+            )}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Summary({ plan, cohort, issueCount }: { plan: PathwayResult; cohort: number; issueCount: number }) {
+  return (
+    <>
+      <section className={cn('pw-sum', plan.onTime ? (plan.slack && plan.slack > 0 ? 'is-ok' : 'is-tight') : 'is-late')}>
+        <div className="pw-sum-main">
+          {plan.onTime ? <GraduationCap className="ic" /> : <AlertTriangle className="ic" />}
+          <div>
+            <b>{plan.owed === 0 ? 'Bạn đã hoàn thành chương trình' : plan.finishTerm ? `Hoàn thành dự kiến ${plan.finishTerm}` : 'Chưa xếp hết được các môn'}</b>
+            <span>
+              Hạn chót {plan.deadlineTerm} (kỳ học tại trường K{cohort}).{' '}
+              {plan.slack === null ? '' : plan.slack > 0 ? `Dư ${plan.slack} kỳ dự phòng.` : plan.slack === 0 ? 'Vừa kịp, không còn kỳ dự phòng.' : `Trễ ${-plan.slack} kỳ — có nguy cơ buộc thôi học.`}
+            </span>
+          </div>
+        </div>
+        <dl>
+          <div>
+            <dt>Còn nợ</dt>
+            <dd>
+              {plan.owed} môn · {plan.owedCredits} TC
+            </dd>
+          </div>
+          <div>
+            <dt>Số kỳ</dt>
+            <dd>{plan.terms.length}</dd>
+          </div>
+          <div>
+            <dt>Nhịp</dt>
+            <dd>{plan.pace === 'fast' ? 'Tối đa mỗi kỳ' : `~${plan.load} môn/kỳ`}</dd>
+          </div>
+          <div>
+            <dt>Lỗi xếp</dt>
+            <dd className={issueCount ? 'pwp-bad' : ''}>{issueCount}</dd>
+          </div>
+        </dl>
+      </section>
+      {(plan.warnings.length > 0 || plan.stuck.length > 0) && (
+        <ul className="pw-warn">
+          {plan.warnings.map((w) => (
+            <li key={w}>
+              <AlertTriangle className="ic ic-xs" />
+              {w}
+            </li>
+          ))}
+          {plan.stuck.map((s) => (
+            <li key={s.code}>
+              <AlertTriangle className="ic ic-xs" />
+              <b>{s.code}</b> {s.name}: {s.reason}
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
+}
+
+/* ───────────────────────────── board ───────────────────────────── */
+
+function Board({ columns, deadline, onMove, onUnpin }: { columns: PathTerm[]; deadline: string; onMove: (code: string, term: string, block: BlockName) => void; onUnpin: (code: string) => void }) {
+  const [over, setOver] = useState<string | null>(null);
+  const [dragging, setDragging] = useState<string | null>(null);
+  const dl = termIndex(deadline)!;
+  const targets = columns.flatMap((c) => [
+    { term: c.term, block: 'b10' as const },
+    { term: c.term, block: 'b3' as const },
+  ]);
+  const drop = (term: string, block: BlockName) => (e: DragEvent) => {
+    e.preventDefault();
+    const code = e.dataTransfer.getData('text/plain');
+    setOver(null);
+    setDragging(null);
+    if (code) onMove(code, term, block);
+  };
+  const lane = (c: PathTerm, block: BlockName) => {
+    const items = block === 'b10' ? c.block10 : c.block3;
+    const k = `${c.term}:${block}`;
+    return (
+      <div
+        className={cn('pwk-lane', over === k && 'is-over', dragging && 'is-target')}
+        onDragOver={(e) => {
+          e.preventDefault();
+          e.dataTransfer.dropEffect = 'move';
+          if (over !== k) setOver(k);
+        }}
+        onDragLeave={() => setOver((o) => (o === k ? null : o))}
+        onDrop={drop(c.term, block)}
+      >
+        <h4>
+          {block === 'b10' ? 'Block 10' : 'Block 3'}
+          <span>
+            {items.length}/{block === 'b10' ? 7 : 3}
+          </span>
+        </h4>
+        {items.map((x) => (
+          <Card key={x.code} x={x} targets={targets} onMove={onMove} onUnpin={onUnpin} onDrag={setDragging} />
+        ))}
+        {!items.length && <p className="pwk-empty">{dragging ? 'Thả vào đây' : '—'}</p>}
+      </div>
+    );
+  };
+  return (
+    <div className="pwk" role="list" aria-label="Các kỳ">
+      {columns.map((c) => {
+        const idx = termIndex(c.term)!;
+        return (
+          <section key={c.term} role="listitem" className={cn('pwk-col', idx > dl && 'is-late', c.term === deadline && 'is-deadline')}>
+            <header>
+              <b>{c.term}</b>
+              <span>Kỳ {c.n}</span>
+              {c.term === deadline && <span className="pw-flag">Hạn chót</span>}
+              <span className="pw-cr">{c.credits} TC</span>
+            </header>
+            {c.issues.map((i) => (
+              <p key={i} className="pwk-issue">
+                <AlertTriangle className="ic ic-xs" />
+                {i}
+              </p>
+            ))}
+            {lane(c, 'b10')}
+            {lane(c, 'b3')}
+            {c.notes.map((n) => (
+              <p key={n} className="pwk-note">
+                <Info className="ic ic-xs" />
+                {n}
+              </p>
+            ))}
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
+function Card({
+  x,
+  targets,
+  onMove,
+  onUnpin,
+  onDrag,
+}: {
+  x: PathItem;
+  targets: Array<{ term: string; block: BlockName }>;
+  onMove: (code: string, term: string, block: BlockName) => void;
+  onUnpin: (code: string) => void;
+  onDrag: (code: string | null) => void;
+}) {
+  const fixed = x.kind === 'in_progress';
+  return (
+    <article
+      className={cn('pwk-card', `is-${x.kind}`, x.issues.length && 'is-bad', x.pinned && 'is-pinned')}
+      draggable={!fixed}
+      onDragStart={(e) => {
+        e.dataTransfer.setData('text/plain', x.code);
+        e.dataTransfer.effectAllowed = 'move';
+        onDrag(x.code);
+      }}
+      onDragEnd={() => onDrag(null)}
+      title={[x.name, ...x.why, ...x.issues].join('\n')}
+    >
+      <div className="pwk-card-top">
+        <b>{x.code}</b>
+        <span className="pw-tc">{x.credits} TC</span>
+        {x.pinned && (
+          <button type="button" className="pwk-pin" onClick={() => onUnpin(x.code)} aria-label={`Bỏ ghim ${x.code}`} title="Bỏ ghim, để hệ thống tự xếp">
+            <PinOff className="ic ic-xs" />
+          </button>
+        )}
+      </div>
+      <p className="pwk-name">{x.name}</p>
+      <Badges x={x} />
+      {x.issues.map((i) => (
+        <p key={i} className="pwk-card-issue">
+          {i}
+        </p>
+      ))}
+      {!fixed && (
+        <select
+          className="pwk-move"
+          value=""
+          aria-label={`Dời ${x.code} sang`}
+          onChange={(e) => {
+            const [term, block] = e.target.value.split(':');
+            if (term) onMove(x.code, term, block as BlockName);
+          }}
+        >
+          <option value="">Dời sang…</option>
+          {targets.map((t) => (
+            <option key={`${t.term}:${t.block}`} value={`${t.term}:${t.block}`}>
+              {t.term} · {t.block === 'b10' ? 'Block 10' : 'Block 3'}
+            </option>
+          ))}
+        </select>
+      )}
+    </article>
+  );
+}
+
+function Badges({ x }: { x: PathItem }) {
+  return (
+    <div className="pw-badges">
+      {x.pinned && (
+        <span className="pw-b is-blue">
+          <Pin className="ic ic-xs" />
+          Tự xếp
+        </span>
+      )}
+      {x.kind === 'retake' && (
+        <span className="pw-b is-red">
+          <RotateCcw className="ic ic-xs" />
+          Học lại
+        </span>
+      )}
+      {x.kind === 'coursera_exam' && <span className="pw-b is-amber">Thi lại Coursera</span>}
+      {x.kind === 'in_progress' && (
+        <span className="pw-b">
+          <Clock3 className="ic ic-xs" />
+          Đang học
+        </span>
+      )}
+      {x.kind === 'ojt' && (
+        <span className="pw-b is-blue">
+          <Briefcase className="ic ic-xs" />
+          OJT
+        </span>
+      )}
+      {(x.difficulty ?? 0) >= 4 && <span className="pw-b is-red">{DIFF[x.difficulty!]}</span>}
+      {x.coursera && x.kind !== 'coursera_exam' && (
+        <span className="pw-b is-blue">
+          <BadgeCheck className="ic ic-xs" />
+          Coursera
+        </span>
+      )}
+      {x.block3Rare && (
+        <span className="pw-b">
+          <CalendarClock className="ic ic-xs" />
+          Ít/không B3
+        </span>
+      )}
+      {x.alternatives.length > 0 && <span className="pw-b">hoặc {x.alternatives.join(', ')}</span>}
+    </div>
+  );
+}
+
+/* ───────────────────────────── map ───────────────────────────── */
+
+const COL_W = 196;
+const GAP_X = 64;
+const NODE_H = 46;
+const GAP_Y = 8;
+const HEAD = 44;
+const B3_GAP = 30;
+
+const reqCodes = (r: Requirement): string[] =>
+  r.kind === 'subject' ? r.codes : r.kind === 'avgScore' ? r.groups.flat() : r.kind === 'maxDebt' ? [] : r.of.flatMap(reqCodes);
+
+function MapView({ columns, deadline, subjects }: { columns: PathTerm[]; deadline: string; subjects: Array<{ code: string; requirements: Requirement[] }> }) {
+  const [hover, setHover] = useState<string | null>(null);
+  const wrap = useRef<HTMLDivElement>(null);
+  const dl = termIndex(deadline)!;
+
+  const layout = useMemo(() => {
+    const nodes = new Map<string, { x: number; y: number; col: number; item: PathItem; block: BlockName }>();
+    let maxY = 0;
+    const b10Rows = Math.max(1, ...columns.map((c) => c.block10.length));
+    const b3Top = HEAD + b10Rows * (NODE_H + GAP_Y) + B3_GAP;
+    columns.forEach((c, ci) => {
+      const x = ci * (COL_W + GAP_X);
+      c.block10.forEach((it, i) => nodes.set(it.code, { x, y: HEAD + i * (NODE_H + GAP_Y), col: ci, item: it, block: 'b10' }));
+      c.block3.forEach((it, i) => nodes.set(it.code, { x, y: b3Top + i * (NODE_H + GAP_Y), col: ci, item: it, block: 'b3' }));
+      maxY = Math.max(maxY, b3Top + c.block3.length * (NODE_H + GAP_Y));
+    });
+    const req = new Map(subjects.map((s) => [s.code, [...new Set((s.requirements ?? []).flatMap(reqCodes))]]));
+    const edges: Array<{ from: string; to: string; bad: boolean }> = [];
+    for (const [code, n] of nodes)
+      for (const p of req.get(code) ?? []) {
+        const src = nodes.get(p);
+        if (src) edges.push({ from: p, to: code, bad: src.col > n.col || (src.col === n.col && !(src.block === 'b10' && n.block === 'b3')) });
+      }
+    return { nodes, edges, width: columns.length * (COL_W + GAP_X) - GAP_X, height: Math.max(maxY, b3Top + NODE_H) + 10, b3Top };
+  }, [columns, subjects]);
+
+  // The chain through the hovered subject: what it needs and what needs it.
+  const chain = useMemo(() => {
+    if (!hover) return null;
+    const set = new Set([hover]);
+    const walk = (code: string, dir: 'up' | 'down') => {
+      for (const e of layout.edges) {
+        const next = dir === 'up' ? (e.to === code ? e.from : null) : e.from === code ? e.to : null;
+        if (next && !set.has(next)) {
+          set.add(next);
+          walk(next, dir);
+        }
+      }
+    };
+    walk(hover, 'up');
+    walk(hover, 'down');
+    return set;
+  }, [hover, layout.edges]);
+
+  return (
+    <div className="pwm" ref={wrap}>
+      <p className="pwm-hint">Mỗi đường nối một môn tiên quyết với môn cần nó. Rê chuột (hoặc chạm) vào một môn để xem cả chuỗi; đường đỏ là môn tiên quyết bị xếp sau môn cần nó.</p>
+      <div className="pwm-scroll">
+        <div className="pwm-canvas" style={{ width: layout.width, height: layout.height }}>
+          {columns.map((c, ci) => (
+            <div key={c.term} className={cn('pwm-col', termIndex(c.term)! > dl && 'is-late', c.term === deadline && 'is-deadline')} style={{ left: ci * (COL_W + GAP_X), width: COL_W, height: layout.height }}>
+              <b>{c.term}</b>
+              <span>{c.credits} TC</span>
+            </div>
+          ))}
+          <span className="pwm-b3" style={{ top: layout.b3Top - 22 }}>
+            Block 3
+          </span>
+          <svg className="pwm-svg" width={layout.width} height={layout.height} aria-hidden>
+            {layout.edges.map((e) => {
+              const a = layout.nodes.get(e.from)!;
+              const b = layout.nodes.get(e.to)!;
+              const x1 = a.x + COL_W;
+              const y1 = a.y + NODE_H / 2;
+              const x2 = b.x;
+              const y2 = b.y + NODE_H / 2;
+              const dx = Math.max(40, Math.abs(x2 - x1) / 2);
+              const on = !chain || (chain.has(e.from) && chain.has(e.to));
+              return (
+                <path
+                  key={`${e.from}>${e.to}`}
+                  d={`M${x1},${y1} C${x1 + dx},${y1} ${x2 - dx},${y2} ${x2},${y2}`}
+                  className={cn('pwm-edge', e.bad && 'is-bad', chain && on && 'is-on', !on && 'is-dim')}
+                />
+              );
+            })}
+          </svg>
+          {[...layout.nodes.values()].map((n) => (
+            <button
+              key={n.item.code}
+              type="button"
+              className={cn('pwm-node', `is-${n.item.kind}`, n.item.issues.length && 'is-bad', chain && !chain.has(n.item.code) && 'is-dim', hover === n.item.code && 'is-hover')}
+              style={{ left: n.x, top: n.y, width: COL_W, height: NODE_H }}
+              onMouseEnter={() => setHover(n.item.code)}
+              onMouseLeave={() => setHover(null)}
+              onFocus={() => setHover(n.item.code)}
+              onBlur={() => setHover(null)}
+              onClick={() => setHover((h) => (h === n.item.code ? null : n.item.code))}
+              title={[n.item.name, ...n.item.why, ...n.item.issues].join('\n')}
+            >
+              <b>{n.item.code}</b>
+              <span>{n.item.name}</span>
+              {(n.item.difficulty ?? 0) >= 4 && <i className="pwm-hard" aria-label="Khó" />}
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}

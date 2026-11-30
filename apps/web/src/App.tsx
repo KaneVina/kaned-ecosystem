@@ -15,6 +15,7 @@ import { LibraryPage } from '@/features/library/LibraryPage';
 import { DocumentDetailPage } from '@/features/library/DocumentDetailPage';
 import { UploadPage } from '@/features/library/UploadPage';
 import { SubjectsWorkspace } from '@/features/subjects/SubjectsWorkspace';
+import { PathwayPage } from '@/features/subjects/PathwayPage';
 import { GpaPage } from '@/features/gpa/GpaPage';
 import { DecksPage } from '@/features/decks/DecksPage';
 import { LecturersPage } from '@/features/lecturers/LecturersPage';
@@ -118,6 +119,7 @@ export default function App() {
           <Route path="subjects" element={<SubjectsWorkspace />} />
           <Route path="subjects/:code" element={<SubjectsWorkspace />} />
           <Route path="tools/gpa" element={<GpaPage />} />
+          <Route path="tools/pathway" element={<PathwayPage />} />
           <Route path="tools/meet" element={<Suspense fallback={null}><MeetListPage /></Suspense>} />
           <Route path="tools/meet/new" element={<Suspense fallback={null}><MeetCreatePage /></Suspense>} />
           <Route path="tools/meet/:id/edit" element={<Suspense fallback={null}><MeetCreatePage /></Suspense>} />

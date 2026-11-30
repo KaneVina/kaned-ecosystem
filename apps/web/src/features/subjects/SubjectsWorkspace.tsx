@@ -1,8 +1,7 @@
-import { PathwayAdvisor, PathwayButton } from './PathwayAdvisor';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useScrollLock } from '@/lib/scrollLock';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Eye, EyeOff, Columns3, GraduationCap, Info, Layers, Lightbulb, ListTree, RotateCcw, Save, Search } from 'lucide-react';
+import { Route, Eye, EyeOff, Columns3, GraduationCap, Info, Layers, Lightbulb, ListTree, RotateCcw, Save, Search } from 'lucide-react';
 import { useDecks } from '@/features/decks/api';
 import type { DeckSummaryDto } from '@kaned/shared';
 import {
@@ -91,8 +90,6 @@ export function SubjectsWorkspace() {
   const grades = useGradeDraft(criteriaFor);
 
   const passMark = curriculum?.major.passMark ?? 5;
-  const [advisor, setAdvisor] = useState(false);
-  const takenAsOf = useCallback((id: string) => grades.draft[id]?.takenAs, [grades.draft]);
   const subjects = curriculum?.subjects ?? [];
 
   // The planner runs on every keystroke, entirely in the browser.
@@ -292,9 +289,13 @@ export function SubjectsWorkspace() {
       >
         <div className="pw-row">
           {user?.university?.code === 'FPTU' && <TermRules studentCode={user.studentCode} />}
-          {subjects.length > 0 && <PathwayButton onClick={() => setAdvisor(true)} />}
+          {subjects.length > 0 && (
+            <Link to="/app/tools/pathway" className="btn btn-primary btn-sm pw-open">
+              <Route className="ic ic-sm" />
+              Tư vấn lộ trình tốt nghiệp
+            </Link>
+          )}
         </div>
-        <PathwayAdvisor open={advisor} onClose={() => setAdvisor(false)} subjects={subjects} grades={grades.plannerGrades} takenAs={takenAsOf} passMark={passMark} />
         <div className="sw-stats">
           <div className="sw-stat sw-progress">
             <span className="sw-stat-l">Tiến độ chương trình</span>
