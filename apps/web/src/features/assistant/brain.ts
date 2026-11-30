@@ -16,7 +16,7 @@ import {
   type SubjectDetailDto,
 } from '@kaned/shared';
 import { KB, KB_BY_ID, type KbAction, type KbArticle } from './kb';
-import { adviceMarkdown, subjectByName, wantsAdvice } from './advice';
+import { adviceMarkdown, adviceSubjectWords, subjectByName, wantsAdvice } from './advice';
 import { Bm25, fold, parse, type Parsed } from './nlp';
 
 /* ───────────────────────────── replies ───────────────────────────── */
@@ -369,7 +369,20 @@ async function searchReply(q: AssistantSearchQuery, p: Parsed, deps: Deps, more:
   // A subject named on its own (by code or by name): advise from its data, then its materials.
   const asked = Array.isArray(q.types) ? q.types.length : Boolean(q.types);
   if (!asked && !more && !p.wants.has('decks') && !p.wants.has('lecturers') && deps.subject) {
-    const code = res.subject ? (!q.q || wantsAdvice(p.fold) ? res.subject.code : undefined) : subjectByName(q.q, res.subjects)?.code;
+    let code = res.subject ? (!q.q || wantsAdvice(p.fold) ? res.subject.code : undefined) : subjectByName(q.q, res.subjects)?.code;
+    // "tư vấn mma": a partial code or a name after the advice words.
+    if (!code && wantsAdvice(p.fold)) {
+      const rest = adviceSubjectWords(p.raw);
+      if (rest) {
+        const hits = (await deps.search({ q: rest, kinds: 'subjects', limit: 8 }).catch(() => null))?.subjects ?? [];
+        const up = rest.replace(/\s+/g, '').toUpperCase();
+        const byCode = hits.filter((h) => h.code.toUpperCase().startsWith(up));
+        if (byCode.length === 1) code = byCode[0]!.code;
+        else if (byCode.length > 1) {
+          return { kind: 'search', mood: 'think', blocks: [{ k: 'text', md: `Có ${byCode.length} môn bắt đầu bằng **${up}**, bạn muốn mình tư vấn môn nào?` }, { k: 'subjects', items: byCode }], chips: byCode.slice(0, 4).map((h) => `Tư vấn ${h.code}`) };
+        } else code = subjectByName(rest, hits)?.code;
+      }
+    }
     if (code) {
       const r = await adviceReply(code, deps, ctx).catch(() => null);
       if (r) return r;

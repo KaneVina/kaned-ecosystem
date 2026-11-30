@@ -22,6 +22,9 @@ const fmt = (n: number) => String(Math.round(n * 100) / 100).replace('.', ',');
 /** Words that ask for advice rather than name the subject. */
 const ASK = /\b(tu van|cho minh hoi|hoi ve|gioi thieu|thong tin|co kho khong|kho khong|kho ko|co de khong|de khong|nen hoc|co nen|hoc the nao|hoc sao|review|danh gia|the nao|ra sao|la gi|mon hoc|mon|hoc phan|ve)\b/g;
 
+/** The words left once the advice words are taken out ("tư vấn mma" → "mma"). */
+export const adviceSubjectWords = (q: string) => foldText(q).replace(ASK, ' ').replace(/\s+/g, ' ').trim();
+
 export const wantsAdvice = (fold: string) => /\b(tu van|co kho|kho khong|kho ko|co de|de khong|nen hoc|co nen|hoc the nao|hoc sao|review|danh gia|qua mon|dieu kien|tinh diem|cach tinh|the nao|ra sao|thong tin|gioi thieu)\b/.test(fold);
 
 /** The subject the words name, when one hit matches the name closely enough. */
