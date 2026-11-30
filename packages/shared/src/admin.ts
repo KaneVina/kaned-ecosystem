@@ -161,6 +161,18 @@ export const subjectInputSchema = z.object({
   outcomes: lines(30),
   passCriteria: passCriteriaSchema.optional(),
   assessmentScheme: assessmentSchemeSchema.optional(),
+  /** 1 (easy) to 5 (hardest); empty for unknown. */
+  difficulty: z
+    .union([z.literal(''), z.coerce.number().int().min(1).max(5)])
+    .nullish()
+    .transform((v) => (v === '' || v == null ? null : v)),
+  /** Coursera certificate: needed to sit the final, or needed and worth +1. */
+  coursera: z
+    .enum(['required', 'bonus', ''])
+    .nullish()
+    .transform((v) => (v ? v : null)),
+  block3Rare: z.boolean().optional(),
+  hardPass: z.boolean().optional(),
 });
 export type SubjectInput = z.infer<typeof subjectInputSchema>;
 export const subjectUpdateSchema = subjectInputSchema.omit({ universityId: true }).partial();
@@ -210,6 +222,8 @@ export const curriculumEntrySchema = z.object({
     .nullish()
     .transform((v) => (v ? v : null)),
   requirements: z.array(requirementSchema).max(24).default([]),
+  /** Codes that can be taken instead of this subject (only one of them counts). */
+  alternatives: z.array(z.string().trim().min(1).max(24)).max(12).optional(),
   /** Pass conditions belong to the subject itself, so they apply in every programme. */
   passCriteria: passCriteriaSchema.optional(),
   assessmentScheme: assessmentSchemeSchema.optional(),
@@ -358,6 +372,8 @@ export interface AdminSubjectDto extends SubjectSummaryDto {
   assessment: string | null;
   topics: string[];
   outcomes: string[];
+  passCriteria: import('./passCriteria.js').PassCriterion[];
+  assessmentScheme: import('./assessment.js').AssessmentItem[];
   documentCount: number;
   /** Programmes that include the subject. */
   programmes: Array<{ majorId: string; majorCode: string; majorName: string; termNo: number | null }>;

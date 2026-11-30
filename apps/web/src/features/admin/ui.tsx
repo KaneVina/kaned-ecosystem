@@ -551,7 +551,7 @@ export function Sheet({
   title: ReactNode;
   description?: ReactNode;
   footer?: ReactNode;
-  size?: 'md' | 'lg';
+  size?: 'md' | 'lg' | 'xl';
   children: ReactNode;
 }) {
   const { mounted, shown } = usePresence(open, 300);
@@ -577,7 +577,7 @@ export function Sheet({
   return createPortal(
     <div className={cn('sheet-wrap', shown && 'open')}>
       <div className="sheet-backdrop" onClick={onClose} />
-      <div ref={panel} className={cn('sheet', size === 'lg' && 'sheet-lg')} role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+      <div ref={panel} className={cn('sheet', size === 'lg' && 'sheet-lg', size === 'xl' && 'sheet-xl')} role="dialog" aria-modal="true" aria-labelledby="sheet-title">
         <div className="sheet-head">
           <div style={{ minWidth: 0 }}>
             <h2 id="sheet-title">{title}</h2>

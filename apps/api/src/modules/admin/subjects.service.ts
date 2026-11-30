@@ -56,6 +56,8 @@ async function decorate(rows: Array<SubjectRow & { university: { id: string; cod
       assessment: r.assessment,
       topics: r.topics,
       outcomes: r.outcomes,
+      passCriteria: r.passCriteria ?? [],
+      assessmentScheme: r.assessmentScheme ?? [],
       documentCount: docs.get(r.id) ?? 0,
       programmes: programmes
         .filter((p) => p.subjectId === r.id)

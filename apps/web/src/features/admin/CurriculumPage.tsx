@@ -30,6 +30,7 @@ import {
 import { AdminHead, ConfirmDialog, EmptyBlock, SearchBox, Sheet, Swatch, useDebounced, type ConfirmState } from './ui';
 import { MajorForm } from './forms';
 import { SubjectForm } from './SubjectsPage';
+import { SubjectEditor } from './SubjectEditor';
 import { RequirementList, type CodeOption } from './RequirementEditor';
 import { PassCriteriaEditor } from './PassCriteriaEditor';
 import { AssessmentEditor } from './AssessmentEditor';
@@ -37,177 +38,6 @@ import { useAdminCrumbs } from './AdminShell';
 
 /** Heavier than this per term is worth a second look. */
 const HEAVY_CREDITS = 20;
-
-/* ───────────────────────────── entry sheet ───────────────────────────── */
-
-function EntrySheet({
-  majorId,
-  entry,
-  termCount,
-  passMark,
-  options,
-  onClose,
-}: {
-  majorId: string;
-  entry: CurriculumSubjectDto | null;
-  termCount: number;
-  passMark: number;
-  options: CodeOption[];
-  onClose: () => void;
-}) {
-  const toast = useToast();
-  const update = useUpdateCurriculum();
-  const remove = useRemoveFromCurriculum();
-  const [termNo, setTermNo] = useState<string>('');
-  const [isRequired, setIsRequired] = useState(true);
-  const [choiceGroup, setChoiceGroup] = useState('');
-  const [rules, setRules] = useState<Requirement[]>([]);
-  const [passCriteria, setPassCriteria] = useState<PassCriterion[]>([]);
-  const [scheme, setScheme] = useState<AssessmentItem[]>([]);
-  const [error, setError] = useState('');
-  const [confirm, setConfirm] = useState<ConfirmState | null>(null);
-
-  useEffect(() => {
-    if (!entry) return;
-    setTermNo(entry.termNo ? String(entry.termNo) : '');
-    setIsRequired(entry.isRequired);
-    setChoiceGroup(entry.choiceGroup ?? '');
-    setRules(structuredClone(entry.requirements));
-    setPassCriteria(structuredClone(entry.passCriteria ?? []));
-    setScheme(structuredClone(entry.assessmentScheme ?? []));
-    setError('');
-  }, [entry]);
-
-  const save = async () => {
-    for (const r of rules) {
-      const parsed = requirementSchema.safeParse(r);
-      if (!parsed.success) {
-        setError(`“${describeRequirement(r, passMark)}”: ${parsed.error.issues[0]?.message ?? 'chưa đủ thông tin'}`);
-        return;
-      }
-    }
-    for (const it of scheme) {
-      const parsed = assessmentItemSchema.safeParse(it);
-      if (!parsed.success) {
-        setError(`Cơ cấu điểm: ${parsed.error.issues[0]?.message ?? 'chưa đủ thông tin'}`);
-        return;
-      }
-    }
-    for (const c of passCriteria) {
-      const parsed = passCriterionSchema.safeParse(c);
-      if (!parsed.success) {
-        setError(`Điều kiện qua môn: ${parsed.error.issues[0]?.message ?? 'chưa đủ thông tin'}`);
-        return;
-      }
-    }
-    setError('');
-    try {
-      await update.mutateAsync({
-        majorId,
-        subjectId: entry!.id,
-        input: { termNo: termNo ? Number(termNo) : null, isRequired, choiceGroup: choiceGroup || null, requirements: rules, passCriteria, assessmentScheme: scheme },
-      });
-      toast.success('Đã lưu', `${entry!.code}: ${rules.length} điều kiện đăng ký, ${passCriteria.length} điều kiện qua môn`);
-      onClose();
-    } catch (e) {
-      toast.error('Không lưu được', toApiError(e).message);
-    }
-  };
-
-  return (
-    <>
-      <Sheet
-        open={Boolean(entry)}
-        onClose={onClose}
-        size="lg"
-        title={entry ? `${entry.code} · ${entry.nameVi}` : ''}
-        description={entry ? `${entry.credits} tín chỉ. Điều kiện ở đây chỉ áp dụng trong chương trình này.` : undefined}
-        footer={
-          <>
-            <button
-              type="button"
-              className="btn btn-ghost is-danger"
-              onClick={() =>
-                setConfirm({
-                  title: `Bỏ ${entry?.code} khỏi chương trình?`,
-                  body: 'Môn vẫn còn trong danh mục môn của trường. Điều kiện của môn trong chương trình này sẽ mất.',
-                  confirmLabel: 'Bỏ khỏi chương trình',
-                  run: () =>
-                    remove.mutateAsync({ majorId, subjectId: entry!.id }).then(
-                      () => {
-                        toast.success('Đã bỏ khỏi chương trình', entry!.code);
-                        onClose();
-                      },
-                      (e) => {
-                        toast.error('Không bỏ được', toApiError(e).message);
-                        throw e;
-                      },
-                    ),
-                })
-              }
-            >
-              <Trash2 className="ic" />
-              Bỏ khỏi chương trình
-            </button>
-            <span className="spacer" />
-            <button type="button" className="btn btn-secondary" onClick={onClose}>
-              Huỷ
-            </button>
-            <button type="button" className={cn('btn btn-primary', update.isPending && 'is-loading')} onClick={save} disabled={update.isPending}>
-              Lưu
-            </button>
-          </>
-        }
-      >
-        <section className="sheet-section">
-          <h3>Vị trí trong chương trình</h3>
-          <div className="form-grid form-grid-3">
-            <Field label="Kỳ" htmlFor="e-term">
-              <select id="e-term" className="select" value={termNo} onChange={(e) => setTermNo(e.target.value)}>
-                <option value="">Chưa xếp kỳ</option>
-                {Array.from({ length: termCount }, (_, i) => i + 1).map((t) => (
-                  <option key={t} value={t}>
-                    Kỳ {t}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <Field label="Loại" htmlFor="e-req">
-              <select id="e-req" className="select" value={isRequired ? 'req' : 'opt'} onChange={(e) => setIsRequired(e.target.value === 'req')}>
-                <option value="req">Bắt buộc</option>
-                <option value="opt">Tự chọn</option>
-              </select>
-            </Field>
-            <Field label="Nhóm thay thế" htmlFor="e-group" optional hint="Các môn cùng nhóm: học một là đủ.">
-              <input id="e-group" className="input" placeholder="graduation" value={choiceGroup} onChange={(e) => setChoiceGroup(e.target.value)} />
-            </Field>
-          </div>
-        </section>
-        <section className="sheet-section">
-          <h3>Điều kiện để đăng ký môn</h3>
-          <p>Tất cả điều kiện dưới đây phải thoả. Mã màu vàng là môn không có trong chương trình (thường là môn thay thế của khoá cũ).</p>
-          <RequirementList value={rules} onChange={setRules} options={options.filter((o) => o.code !== entry?.code)} termCount={termCount} passMark={passMark} />
-        </section>
-        <section className="sheet-section">
-          <h3>Cơ cấu điểm</h3>
-          <p>Các cột điểm, tỉ trọng và điều kiện hoàn thành như bảng Assessment trên FLM. Sinh viên nhập điểm từng cột, Kaned tự tính điểm tổng. Áp dụng cho môn ở mọi chương trình.</p>
-          <AssessmentEditor value={scheme} onChange={setScheme} />
-        </section>
-        <section className="sheet-section">
-          <h3>Điều kiện qua môn</h3>
-          <p>Ngoài điểm qua môn {passMark.toFixed(1)}, sinh viên phải đạt hết các điều kiện này mới tính là qua. Áp dụng cho môn ở mọi chương trình.</p>
-          <PassCriteriaEditor value={passCriteria} onChange={setPassCriteria} />
-          {error && (
-            <p className="error-text" style={{ display: 'flex' }} role="alert">
-              {error}
-            </p>
-          )}
-        </section>
-      </Sheet>
-      <ConfirmDialog state={confirm} onClose={() => setConfirm(null)} />
-    </>
-  );
-}
 
 /* ───────────────────────────── add sheet ───────────────────────────── */
 
@@ -627,7 +457,7 @@ function Board({ majorId }: { majorId: string }) {
         />
       )}
 
-      <EntrySheet majorId={majorId} entry={editing} termCount={termCount} passMark={passMark} options={options} onClose={() => setEditing(null)} />
+      <SubjectEditor open={Boolean(editing)} subjectId={editing?.id} majorId={majorId} onClose={() => setEditing(null)} />
       <AddSheet majorId={majorId} universityId={universityId} term={adding} termCount={termCount} onClose={() => setAdding(undefined)} />
       {major && <MajorForm open={majorForm} faculties={faculties} major={major} onClose={() => setMajorForm(false)} />}
     </>
