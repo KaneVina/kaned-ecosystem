@@ -84,9 +84,10 @@ export function AssessmentPanel({
                       </span>
                     )}
                     {it.retake && (
-                      <span className="pc-badge sm" title="Được thi lại lần 2 — điểm lần 2 thay cho lần 1">
-                        <RotateCcw className="ic ic-xs" />
-                      </span>
+                      <span className="pc-badge" title="Được thi lại lần 2 — điểm lần 2 thay cho lần 1">
+<RotateCcw className="ic ic-xs" />
+Được thi 2 lần
+</span>
                     )}
                   </span>
                   {it.extras && it.extras.length > 0 && (

@@ -104,7 +104,7 @@ function ComponentItem({ check, set }: { check: CriterionCheck; set: (key: strin
           {c.retake && !computed && (
             <span className="pc-badge" title="Cột này được thi lại lần 2, điểm lần 2 thay cho lần 1">
               <RotateCcw className="ic ic-xs" />
-              Có thi lại
+              Được thi 2 lần
             </span>
           )}
         </span>
@@ -143,9 +143,10 @@ function ComponentItem({ check, set }: { check: CriterionCheck; set: (key: strin
                 {p.weight !== null && computed && <i>{fmt(p.weight)}%</i>}
                 {p.min !== null && <i>≥ {fmt(p.min)}</i>}
                 {p.retake && (
-                  <span className="pc-badge sm" title="Phần này được thi lại lần 2">
-                    <RotateCcw className="ic ic-xs" />
-                  </span>
+                  <span className="pc-badge" title="Phần này được thi lại lần 2">
+<RotateCcw className="ic ic-xs" />
+Được thi 2 lần
+</span>
                 )}
               </span>
               <Attempts line={p} set={set} open={check.retakeKeys?.includes(p.key)} />
