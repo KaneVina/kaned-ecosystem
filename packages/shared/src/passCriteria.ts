@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { evaluateAssessment, type AssessmentItem } from './assessment.js';
+import { assessmentKey, evaluateAssessment, type AssessmentItem } from './assessment.js';
 
 /**
  * What it takes to pass a subject, beyond the programme's pass mark.
@@ -179,6 +179,8 @@ export interface CriterionCheck {
   attendance?: { absent: number | null; sessions: number | null; askSessions: boolean; limit: number | null; left: number | null };
   /** No-zero rule: the columns that are 0. */
   zeros?: string[];
+  /** A column whose score is read from this assessment-table category (no second entry). */
+  linked?: string;
 }
 
 export interface PassCriteriaResult {
@@ -228,6 +230,39 @@ function lineDetail(l: ScoreLine): string | undefined {
  * recorded counts as missing, so the subject is not passed until every line
  * is filled in and met.
  */
+const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+const initials = (s: string) => norm(s).split(' ').filter(Boolean).map((w) => w[0]).join('');
+
+/**
+ * The assessment-table category a pass column stands for, by name or by its
+ * initials ("FE" ↔ "Final exam", "PE" ↔ "Practical exam"), so the student
+ * enters the score once.
+ */
+export function linkedSchemeItem(label: string, scheme: AssessmentItem[] | null | undefined): AssessmentItem | null {
+  if (!scheme?.length) return null;
+  const l = norm(label);
+  const compact = l.replace(/ /g, '');
+  return scheme.find((i) => norm(i.name) === l) ?? scheme.find((i) => initials(i.name) === compact && compact.length >= 2) ?? null;
+}
+
+/** The category's average on the first attempt and after retakes, from the assessment boxes. */
+function schemeScores(item: AssessmentItem, v: PassCriteriaValues) {
+  const firsts: number[] = [];
+  const effs: number[] = [];
+  let anySecond = false;
+  for (let p = 0; p < item.parts; p++) {
+    const k = assessmentKey(item.id, p);
+    const f = num(v[k]);
+    const s = item.retake ? num(v[`${k}#2`]) : null;
+    if (f === null) return { first: null, second: null };
+    firsts.push(f);
+    effs.push(s ?? f);
+    if (s !== null) anySecond = true;
+  }
+  const avg = (a: number[]) => Math.round((a.reduce((x, y) => x + y, 0) / a.length) * 100) / 100;
+  return { first: avg(firsts), second: anySecond ? avg(effs) : null };
+}
+
 export function evaluatePassCriteria(
   criteria: PassCriterion[] | null | undefined,
   score10: number | null,
@@ -238,7 +273,21 @@ export function evaluatePassCriteria(
   passMark?: number,
 ): PassCriteriaResult {
   const list = criteria ?? [];
-  const v = values ?? {};
+  const v: PassCriteriaValues = { ...(values ?? {}) };
+  // Columns that match a category of the assessment table take their score from it.
+  const links = new Map<string, string>();
+  for (const c of list) {
+    if (c.kind !== 'component' || isComputed(c)) continue;
+    const item = linkedSchemeItem(c.label, scheme);
+    if (!item) continue;
+    const { first, second } = schemeScores(item, values ?? {});
+    delete v[criterionKey.first(c.id)];
+    delete v[criterionKey.second(c.id)];
+    // Without its own retake flag the column just takes the category's latest result.
+    if (first !== null) v[criterionKey.first(c.id)] = c.retake || second === null ? first : second;
+    if (second !== null && c.retake) v[criterionKey.second(c.id)] = second;
+    links.set(c.id, item.name);
+  }
   const scoreLines: ScoreLine[] = [];
   /*
    * Retake rule (FPT): when the total clears the mark, only the column under
@@ -303,6 +352,7 @@ export function evaluatePassCriteria(
                   : undefined,
           liftable: liftable.map((p) => p.key),
           retakeKeys,
+          linked: links.get(c.id),
         };
       }
       case 'attendance': {

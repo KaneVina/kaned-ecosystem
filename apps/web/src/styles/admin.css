@@ -941,3 +941,10 @@ p.pce-sub { margin: 0; }
 .sheet-xl .se-main { overflow-y: auto; overscroll-behavior: contain; }
 .sheet-xl .se-nav { position: static; }
 @media (max-width: 860px) { .sheet-xl .se { grid-template-rows: auto minmax(0, 1fr); } }
+.se-auto { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0 10px; padding: 10px 12px; border-radius: 10px; background: #ECFDF3; border: 1px solid #ABEFC6; font-size: 12.5px; color: #067647; }
+.se-auto > span { font-weight: 700; margin-right: 4px; }
+.se-auto b { padding: 2px 8px; border-radius: 99px; background: #fff; border: 1px solid #ABEFC6; font-weight: 700; }
+.se-merge { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 10px; padding: 10px 12px; border-radius: 10px; background: #FFF8EA; border: 1px solid #F1D49E; }
+.se-merge p { flex: 1 1 260px; margin: 0; font-size: 13px; color: #8A5300; line-height: 1.5; }
+.pc-linked { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.1; }
+.pc-linked small { font-size: 10px; font-weight: 600; color: var(--ink-3); white-space: nowrap; }

@@ -4,6 +4,7 @@ import { Trash2, Award, BookOpen, CalendarX2, ClipboardList, Flame, Info, ListCh
 import {
   assessmentItemSchema,
   describeRequirement,
+  linkedSchemeItem,
   passCriterionSchema,
   requirementSchema,
   subjectInputSchema,
@@ -152,6 +153,30 @@ export function SubjectEditor({
       requirements: structuredClone(row.requirements),
     });
   }, [row]);
+
+  // Pass rules the assessment table already carries, and pass columns that only repeat a table column.
+  const fromScheme = scheme
+    .filter((i) => i.completion && i.completion !== 'none')
+    .map((i) => `${i.name} ${i.completion === 'min' ? `≥ ${i.min ?? 0}` : '> 0'}${i.retake ? ' (thi lại được)' : ''}`);
+  const dupes = crit
+    .filter((c): c is Extract<PassCriterion, { kind: 'component' }> => c.kind === 'component' && !c.parts?.length && !c.extras?.length)
+    .map((c) => ({ c, item: linkedSchemeItem(c.label, scheme) }))
+    .filter((x): x is { c: Extract<PassCriterion, { kind: 'component' }>; item: AssessmentItem } => Boolean(x.item));
+  /** Moves "PE ≥ 4"-style pass columns into the matching table column's completion rule. */
+  const mergeDupes = () => {
+    const byItem = new Map(dupes.map((x) => [x.item.id, x.c]));
+    setScheme((list) =>
+      list.map((i) => {
+        const c = byItem.get(i.id);
+        if (!c) return i;
+        const min = i.completion === 'min' ? Math.max(i.min ?? 0, c.min) : c.min;
+        return { ...i, completion: 'min', min, retake: Boolean(i.retake || c.retake) };
+      }),
+    );
+    const drop = new Set(dupes.map((x) => x.c.id));
+    setCrit((list) => list.filter((c) => !drop.has(c.id)));
+    toast.success('Đã gộp', `${dupes.map((x) => x.c.label).join(', ')} giờ nằm trong cơ cấu điểm. Bấm Lưu để giữ thay đổi.`);
+  };
 
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD((x) => (x ? { ...x, [k]: v } : x));
   const go = (id: string) => {
@@ -497,13 +522,15 @@ export function SubjectEditor({
               )}
             </Section>
 
-            <Section id="scores" title="Điểm & điều kiện qua môn" icon={PieChart} error={errors.scores} note="Áp dụng cho môn ở mọi chương trình.">
+            <Section id="scores" title="Cơ cấu điểm & điều kiện qua môn" icon={PieChart} error={errors.scores} note="Áp dụng cho môn ở mọi chương trình.">
               <div className="se-block">
                 <h4>
                   <PieChart className="ic ic-xs" />
                   Cơ cấu điểm
                 </h4>
-                <p className="se-hint">Các cột điểm, tỉ trọng và điều kiện hoàn thành như bảng Assessment trên FLM.</p>
+                <p className="se-hint">
+                  Các cột điểm, tỉ trọng và <b>điều kiện hoàn thành</b> (ví dụ Final exam ≥ 4, có thi lại) như bảng Assessment trên FLM. Điều kiện hoàn thành của từng cột chính là điều kiện qua môn của cột đó, không cần nhập lại bên dưới.
+                </p>
                 <AssessmentEditor value={scheme} onChange={setScheme} />
               </div>
               <div className="se-block">
@@ -511,7 +538,25 @@ export function SubjectEditor({
                   <ListChecks className="ic ic-xs" />
                   Điều kiện qua môn
                 </h4>
-                <p className="se-hint">Ngoài điểm tổng, sinh viên phải đạt hết các điều kiện này mới tính là qua.</p>
+                {fromScheme.length > 0 && (
+                  <div className="se-auto">
+                    <span>Tự động từ cơ cấu điểm</span>
+                    {fromScheme.map((t) => (
+                      <b key={t}>{t}</b>
+                    ))}
+                  </div>
+                )}
+                {dupes.length > 0 && (
+                  <div className="se-merge">
+                    <p>
+                      {dupes.map((x) => x.c.label).join(', ')} đang được nhập ở cả hai nơi. Sinh viên giờ chỉ nhập một lần (điểm tự lấy từ cột {dupes.map((x) => x.item.name).join(', ')}).
+                    </p>
+                    <button type="button" className="btn btn-secondary btn-sm" onClick={mergeDupes}>
+                      Gộp vào cơ cấu điểm
+                    </button>
+                  </div>
+                )}
+                <p className="se-hint">Thêm ở đây những điều kiện ngoài cột điểm: điểm tổng, số buổi vắng, không điểm liệt, chứng chỉ… Chỉ thêm “Cột điểm” khi cột có phần thi riêng (Speaking, Interview) hoặc việc kèm theo.</p>
                 <PassCriteriaEditor value={crit} onChange={setCrit} />
               </div>
             </Section>

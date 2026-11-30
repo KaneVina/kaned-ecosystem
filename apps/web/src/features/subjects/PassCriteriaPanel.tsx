@@ -108,7 +108,12 @@ function ComponentItem({ check, set }: { check: CriterionCheck; set: (key: strin
             </span>
           )}
         </span>
-        {computed ? (
+        {check.linked ? (
+          <span className={cn('pc-computed', 'pc-linked', `is-${main.state}`)} title={`Lấy từ cột ${check.linked} trong cơ cấu điểm, không cần nhập lại`}>
+            {main.effective === null ? '—' : fmt(main.effective)}
+            <small>từ {check.linked}</small>
+          </span>
+        ) : computed ? (
           <span className={cn('pc-computed', `is-${main.state}`)} title="Tính từ các phần bên dưới">
             {main.effective === null ? '—' : fmt(main.effective)}
           </span>
