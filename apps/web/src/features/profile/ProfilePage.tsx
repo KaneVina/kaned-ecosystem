@@ -266,7 +266,7 @@ function PersonalInfo({ onEdit }: { onEdit: () => void }) {
   );
 }
 
-export function ProfilePage({ defaultTab = 'uploads' }: { defaultTab?: Tab }) {
+export function ProfilePage({ defaultTab = 'settings' }: { defaultTab?: Tab }) {
   const { user } = useAuth();
   const [params, setParams] = useSearchParams();
   const tab: Tab = ['saved', 'uploads', 'settings'].includes(params.get('tab') ?? '') ? (params.get('tab') as Tab) : defaultTab;
@@ -347,6 +347,10 @@ export function ProfilePage({ defaultTab = 'uploads' }: { defaultTab?: Tab }) {
       <div className="container">
 
         <div className="tabs profile-tabs" role="tablist">
+          <button type="button" role="tab" aria-selected={tab === 'settings'} onClick={() => setParams({ tab: 'settings' })}>
+            <Settings className="ic ic-sm" />
+            Cài đặt tài khoản
+          </button>
           <button type="button" role="tab" aria-selected={tab === 'saved'} onClick={() => setParams({ tab: 'saved' })}>
             <Bookmark className="ic ic-sm" />
             Đã lưu<span className="count">{saved?.length ?? 0}</span>
@@ -354,10 +358,6 @@ export function ProfilePage({ defaultTab = 'uploads' }: { defaultTab?: Tab }) {
           <button type="button" role="tab" aria-selected={tab === 'uploads'} onClick={() => setParams({ tab: 'uploads' })}>
             <FileText className="ic ic-sm" />
             Đã đăng<span className="count">{uploads?.total ?? 0}</span>
-          </button>
-          <button type="button" role="tab" aria-selected={tab === 'settings'} onClick={() => setParams({ tab: 'settings' })}>
-            <Settings className="ic ic-sm" />
-            Cài đặt tài khoản
           </button>
         </div>
 

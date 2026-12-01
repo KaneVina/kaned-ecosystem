@@ -141,7 +141,7 @@ export default function App() {
           <Route path="vec/history" element={<Suspense fallback={null}><VecHistory /></Suspense>} />
         </Route>
         <Route path="saved" element={<ProfilePage defaultTab="saved" />} />
-        <Route path="profile" element={<ProfilePage defaultTab="uploads" />} />
+        <Route path="profile" element={<ProfilePage defaultTab="settings" />} />
         <Route path="settings" element={<SettingsPage />} />
 
         {/* Older addresses, kept so saved links keep working. */}
