@@ -53,24 +53,61 @@ export function StudyBoard() {
   const pct = Math.min(100, Math.round((minutes(me.seconds) / goal) * 100));
   const diff = minutes(me.seconds) - minutes(me.yesterday);
 
-  return (
-    <section className="sb" aria-label="Bảng xếp hạng thời gian học hôm nay">
-      <header className="sb-head">
+  const need = 3;
+  const left2 = Math.max(0, goal - minutes(me.seconds));
+
+  const meCard = (
+    <div className="sb-me">
+      <div className="sb-ring" style={{ ['--p' as string]: pct }}>
+        <svg viewBox="0 0 120 120" aria-hidden>
+          <circle cx="60" cy="60" r="52" className="sb-ring-bg" />
+          <circle cx="60" cy="60" r="52" className="sb-ring-fg" pathLength={100} style={{ strokeDasharray: `${pct} 100`, opacity: pct ? 1 : 0 }} />
+        </svg>
         <div>
-          <p className="sb-kicker">
-            <Trophy className="ic ic-xs" />
-            Bảng xếp hạng hôm nay
-          </p>
-          <h2>{data.show ? 'Ai học chăm nhất hôm nay?' : 'Ngày học của bạn'}</h2>
+          <b>
+            <CountUp value={minutes(me.seconds)} />
+          </b>
+          <small>phút hôm nay</small>
         </div>
-        <span className="sb-refresh" title="Bảng cập nhật mỗi 5 phút">
+      </div>
+      <dl className="sb-stats">
+        <div>
+          <dt><Timer className="ic ic-xs" />Mốc tiếp theo</dt>
+          <dd>{goal} phút</dd>
+          <small>{left2 ? `Còn ${left2} phút` : 'Đã đạt'}</small>
+        </div>
+        <div className={diff >= 0 ? 'is-up' : 'is-down'}>
+          <dt>{diff >= 0 ? <TrendingUp className="ic ic-xs" /> : <TrendingDown className="ic ic-xs" />}So với hôm qua</dt>
+          <dd>{diff > 0 ? '+' : diff < 0 ? '−' : ''}{Math.abs(diff)} phút</dd>
+          <small>Hôm qua {hm(me.yesterday)}</small>
+        </div>
+        <div className="is-streak">
+          <dt><Flame className="ic ic-xs sb-flame" />Chuỗi ngày học</dt>
+          <dd>{me.streak} ngày</dd>
+          <small>{me.streak > 1 ? 'Liên tiếp' : 'Học mỗi ngày để giữ chuỗi'}</small>
+        </div>
+      </dl>
+    </div>
+  );
+
+  return (
+    <section className={cn('sb', !data.show && 'is-solo')} aria-label="Thời gian học hôm nay">
+      <header className="sb-head">
+        <div className="sb-title">
+          <span className="sb-ic" aria-hidden><Trophy className="ic ic-sm" /></span>
+          <div>
+            <h2>{data.show ? 'Bảng xếp hạng hôm nay' : 'Ngày học của bạn'}</h2>
+            <p>{data.show ? (me.rank ? `Bạn đang hạng ${me.rank}` : 'Top 5 bạn học lâu nhất hôm nay') : 'Thời gian học được tính khi bạn dùng Kaned'}</p>
+          </div>
+        </div>
+        <span className="sb-refresh" title="Cập nhật mỗi 5 phút">
           <span className="sb-live" aria-hidden />
           Cập nhật sau {left}
         </span>
       </header>
 
-      <div className={cn('sb-body', !data.show && 'is-solo')}>
-        {data.show ? (
+      {data.show ? (
+        <div className="sb-body">
           <ol className="sb-list">
             {data.top.map((r, i) => (
               <li key={r.email} className={cn('sb-row', `r${r.rank}`, r.me && 'is-me')} style={{ ['--i' as string]: i, ['--w' as string]: `${Math.max(6, (r.seconds / data.top[0]!.seconds) * 100)}%` }}>
@@ -88,48 +125,23 @@ export function StudyBoard() {
               </li>
             ))}
           </ol>
-        ) : (
-          <p className="sb-empty">
-            Bảng xếp hạng hiện khi có từ 3 bạn học trong ngày. Hôm nay mới có {data.learners} người, học thêm để mở bảng nhé.
-          </p>
-        )}
-
-        <div className="sb-me">
-          <div className="sb-ring" style={{ ['--p' as string]: pct }}>
-            <svg viewBox="0 0 120 120" aria-hidden>
-              <circle cx="60" cy="60" r="52" className="sb-ring-bg" />
-              <circle cx="60" cy="60" r="52" className="sb-ring-fg" pathLength={100} style={{ strokeDasharray: `${pct} 100` }} />
-            </svg>
-            <div>
-              <b>
-                <CountUp value={minutes(me.seconds)} />
-              </b>
-              <small>phút hôm nay</small>
-            </div>
-          </div>
-          <div className="sb-me-facts">
-            <p>
-              <Timer className="ic ic-xs" />
-              <span>
-                Mốc tiếp theo <b>{goal} phút</b> · còn {Math.max(0, goal - minutes(me.seconds))} phút
-              </span>
-            </p>
-            <p className={diff >= 0 ? 'up' : 'down'}>
-              {diff >= 0 ? <TrendingUp className="ic ic-xs" /> : <TrendingDown className="ic ic-xs" />}
-              <span>
-                {diff >= 0 ? `Hơn hôm qua ${diff} phút` : `Kém hôm qua ${-diff} phút`} (hôm qua {hm(me.yesterday)})
-              </span>
-            </p>
-            <p>
-              <Flame className="ic ic-xs sb-flame" />
-              <span>
-                Chuỗi <b>{me.streak}</b> ngày học liên tiếp
-              </span>
-            </p>
-            {data.show && <p className="sb-myrank">{me.rank ? `Bạn đang hạng ${me.rank} hôm nay` : 'Học ít nhất 1 phút để vào bảng hôm nay'}</p>}
-          </div>
+          {meCard}
         </div>
-      </div>
+      ) : (
+        <>
+          {meCard}
+          <div className="sb-unlock">
+            <span className="sb-seats" aria-hidden>
+              {Array.from({ length: need }, (_, i) => (
+                <i key={i} className={i < data.learners ? 'is-on' : ''} />
+              ))}
+            </span>
+            <p>
+              <b>Bảng xếp hạng mở khi có {need} người học trong ngày.</b> Hôm nay: {Math.min(data.learners, need)}/{need} người.
+            </p>
+          </div>
+        </>
+      )}
     </section>
   );
 }
