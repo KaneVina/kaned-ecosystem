@@ -197,7 +197,7 @@ export async function getDocument(id: string, viewer?: Viewer): Promise<Document
     .where(eq(documents.id, id))
     .catch(() => undefined);
 
-  const [reviewRows, related, moreFromUploader, bookmarked] = await Promise.all([
+  const [reviewRows, related, moreFromUploader, bookmarked, [stats]] = await Promise.all([
     db.query.reviews.findMany({
       where: eq(reviews.documentId, id),
       with: { user: { with: userWith } },
@@ -229,6 +229,16 @@ export async function getDocument(id: string, viewer?: Viewer): Promise<Document
       limit: 4,
     }),
     bookmarkSet(viewerId, [id]),
+    // The uploader's own totals across everything they have published.
+    db
+      .select({
+        documents: sql<number>`count(*)::int`,
+        downloads: sql<number>`coalesce(sum(${documents.downloads}), 0)::int`,
+        ratings: sql<number>`coalesce(sum(${documents.ratingCount}), 0)::int`,
+        ratingSum: sql<number>`coalesce(sum(${documents.ratingAvg} * ${documents.ratingCount}), 0)::float`,
+      })
+      .from(documents)
+      .where(and(eq(documents.uploaderId, row.uploaderId), eq(documents.status, 'PUBLISHED'), eq(documents.visibility, 'public'))),
   ]);
 
   const policy = documentPolicy(row);
@@ -247,6 +257,12 @@ export async function getDocument(id: string, viewer?: Viewer): Promise<Document
     reviews: reviewRows.map(toReview),
     related: related.map((d) => toDocumentSummary(d)),
     moreFromUploader: moreFromUploader.map((d) => toDocumentSummary(d)),
+    uploaderStats: {
+      documents: stats?.documents ?? 0,
+      downloads: stats?.downloads ?? 0,
+      ratingAvg: stats?.ratings ? Math.round((stats.ratingSum / stats.ratings) * 10) / 10 : null,
+      ratingCount: stats?.ratings ?? 0,
+    },
   };
 }
 

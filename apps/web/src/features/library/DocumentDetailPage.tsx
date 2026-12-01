@@ -638,15 +638,15 @@ export function DocumentDetailPage() {
               </ul>
               <div className="ct-stats">
                 <div>
-                  <b>{data.uploader.uploadCount ?? data.moreFromUploader.length + 1}</b>
+                  <b>{fmtInt(data.uploaderStats.documents)}</b>
                   <span>tài liệu</span>
                 </div>
-                <div>
-                  <b>{data.ratingAvg.toFixed(1)}</b>
+                <div title={data.uploaderStats.ratingCount ? `${fmtInt(data.uploaderStats.ratingCount)} lượt đánh giá` : 'Chưa có đánh giá'}>
+                  <b>{data.uploaderStats.ratingAvg !== null ? data.uploaderStats.ratingAvg.toFixed(1) : '—'}</b>
                   <span>điểm TB</span>
                 </div>
                 <div>
-                  <b>{fmtInt(data.downloads)}</b>
+                  <b>{fmtInt(data.uploaderStats.downloads)}</b>
                   <span>lượt tải</span>
                 </div>
               </div>

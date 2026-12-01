@@ -241,6 +241,8 @@ export interface DocumentDetailDto extends DocumentSummaryDto {
   reviews: ReviewDto[];
   related: DocumentSummaryDto[];
   moreFromUploader: DocumentSummaryDto[];
+  /** Totals across the uploader's published documents. */
+  uploaderStats: { documents: number; downloads: number; ratingAvg: number | null; ratingCount: number };
 }
 
 export interface ReviewDto {
