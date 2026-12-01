@@ -180,9 +180,16 @@ function SessionsTab({ userId }: { userId: string }) {
   const [open, setOpen] = useState<string | null>(null);
   const { data, isLoading } = useUserSessions(userId, page);
   const items = data?.items ?? [];
+  // Sessions that ran at the same time: the same person had several tabs or devices open.
+  const overlapOf = (s: ActivitySessionDto) =>
+    items.filter((o) => o.id !== s.id && new Date(o.startedAt) < new Date(s.lastSeenAt) && new Date(s.startedAt) < new Date(o.lastSeenAt)).length;
 
   return (
     <>
+      <p className="ses-hint">
+        Mỗi <b>tab</b> trình duyệt là một phiên riêng: mở Kaned ở 2 tab (hoặc 2 thiết bị) cùng lúc sẽ có 2 phiên chạy song song. Một tab bỏ không hơn 30 phút rồi dùng lại sẽ bắt đầu phiên mới. Thời gian
+        dùng chỉ tính lúc tab đang hiện trên màn hình và có thao tác.
+      </p>
       <div className="adm-table-wrap">
         <table className="adm-table is-clickable">
           <thead>
@@ -216,6 +223,11 @@ function SessionsTab({ userId }: { userId: string }) {
                         <span className="cell-title">{fmtDateTime(s.startedAt)}</span>
                         <span className="cell-sub">
                           {s.online ? <span className="live-tag">Đang diễn ra</span> : `đến ${fmtClock(s.lastSeenAt)} · kéo dài ${fmtDuration(span)}`}
+                          {overlapOf(s) > 0 && (
+                            <span className="ses-tabs" title="Cùng lúc có phiên khác: người này mở nhiều tab hoặc thiết bị">
+                              Song song {overlapOf(s)} tab khác
+                            </span>
+                          )}
                         </span>
                       </td>
                       <td className="num">
@@ -788,52 +800,60 @@ function ProfilePanel({ u }: { u: NonNullable<ReturnType<typeof useUserActivity>
   const p = u.profile;
   const id = parseStudentId(p.studentCode, u.university?.code);
   const age = ageFrom(p.birthDate);
-  const filled = [p.studentCode, u.university, u.major, p.birthDate, p.gender, p.phone, p.secondaryEmail].filter(Boolean).length;
+  const items = [p.studentCode, u.university, u.major, p.birthDate, p.gender, p.phone, p.secondaryEmail];
+  const filled = items.filter(Boolean).length;
   const missing = [!p.studentCode && 'mã số sinh viên', !u.university && 'trường', !u.major && 'ngành'].filter(Boolean) as string[];
-  const row = (label: string, value: ReactNode) => (
-    <div>
+  const field = (label: string, value: ReactNode, wide = false) => (
+    <div className={cn('pp-field', wide && 'is-wide', !value && 'is-empty')}>
       <dt>{label}</dt>
-      <dd>{value || <span className="lib-dim">Chưa nhập</span>}</dd>
+      <dd>{value || 'Chưa nhập'}</dd>
     </div>
   );
   return (
-    <section className="adm-panel">
+    <section className="adm-panel pp">
       <div className="adm-panel-head">
         <div>
           <h2>Thông tin cá nhân</h2>
-          <p>Người dùng tự nhập ở trang hồ sơ · đã điền {filled}/7 mục</p>
+          <p>Người dùng tự nhập ở trang hồ sơ</p>
         </div>
+        <span className="pp-meter" title={`Đã điền ${filled}/${items.length} mục`}>
+          <span className="pp-meter-bar">
+            <i style={{ width: `${(filled / items.length) * 100}%` }} />
+          </span>
+          {filled}/{items.length}
+        </span>
       </div>
-      <div className="adm-panel-body">
-        {missing.length > 0 && (
-          <p className="ud-missing">
-            Chưa có {missing.join(', ')}. Người dùng sẽ thấy nhiệm vụ “Hoàn thiện hồ sơ” khi vào trang học tập.
-          </p>
-        )}
-        <dl className="ud-facts ud-profile">
-          {row(
-            'Mã số sinh viên',
-            p.studentCode && (
-              <>
-                <b className="ud-sid">{p.studentCode}</b>
-                {id?.cohort ? (
-                  <small>
-                    {' '}
-                    · {id.prefix ? `mã ngành ${id.prefix} · ` : ''}K{id.cohort}
-                    {id.onCampusTerm ? ` · học tại trường ${id.onCampusTerm}` : ''}
-                  </small>
-                ) : null}
-              </>
-            ),
+      {missing.length > 0 && <p className="ud-missing pp-missing">Chưa có {missing.join(', ')}. Người dùng sẽ thấy nhiệm vụ “Hoàn thiện hồ sơ” khi vào trang học tập.</p>}
+      <div className="pp-body">
+        <div className={cn('pp-card', !p.studentCode && 'is-empty')}>
+          <span className="pp-card-label">Mã số sinh viên</span>
+          <b className="pp-sid">{p.studentCode ?? 'Chưa nhập'}</b>
+          {id?.cohort ? (
+            <div className="pp-chips">
+              {id.prefix && <span>Mã ngành {id.prefix}</span>}
+              <span>K{id.cohort}</span>
+              {id.onCampusTerm && <span className="is-key">Học tại trường {id.onCampusTerm}</span>}
+            </div>
+          ) : null}
+          <dl className="pp-study">
+            {field('Trường', u.university?.name)}
+            {field('Ngành', u.major?.name)}
+            {field('Năm học', u.year ? `Năm ${u.year}` : null)}
+          </dl>
+        </div>
+        <dl className="pp-grid">
+          {field('Ngày sinh', p.birthDate && `${fmtDate(p.birthDate)}${age != null ? ` · ${age} tuổi` : ''}`)}
+          {field('Giới tính', p.gender ? (GENDER[p.gender] ?? p.gender) : null)}
+          {field('Số điện thoại', p.phone)}
+          {field('Email phụ', p.secondaryEmail)}
+          {field(
+            'Email chính',
+            <span className="pp-email">
+              <span title={u.email}>{u.email}</span>
+              <em className={p.emailVerified ? 'is-ok' : 'is-bad'}>{p.emailVerified ? 'Đã xác minh' : 'Chưa xác minh'}</em>
+            </span>,
+            true,
           )}
-          {row('Trường', u.university?.name)}
-          {row('Ngành', u.major?.name)}
-          {row('Năm học', u.year ? `Năm ${u.year}` : null)}
-          {row('Ngày sinh', p.birthDate && `${fmtDate(p.birthDate)}${age != null ? ` · ${age} tuổi` : ''}`)}
-          {row('Giới tính', p.gender ? (GENDER[p.gender] ?? p.gender) : null)}
-          {row('Số điện thoại', p.phone)}
-          {row('Email phụ', p.secondaryEmail)}
-          {row('Email chính', <>{u.email} {p.emailVerified ? <small className="lib-ok">· đã xác minh</small> : <small className="lib-bad">· chưa xác minh</small>}</>)}
         </dl>
       </div>
     </section>
