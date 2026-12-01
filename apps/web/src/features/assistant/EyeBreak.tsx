@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { AlarmClock, Eye, RotateCcw, X, Zap } from 'lucide-react';
 import { cn } from '@/lib/cn';
@@ -18,24 +18,20 @@ export function EyeRing() {
   const total = limitMs(cfg);
   const left = Math.max(0, total - focusMs);
   const frac = left / total;
-  const R = 34;
+  // Same circle as the dashed ring behind Kai, so the ring itself fills in as the clock.
+  const R = 32;
   const C = 2 * Math.PI * R;
   const soon = left <= 60_000;
   return (
     <>
-      <svg className={cn('kai-eye-ring', soon && 'is-soon')} viewBox="0 0 76 76" aria-hidden>
+      <svg className={cn('kai-eye-ring', soon && 'is-soon')} viewBox="0 0 66 66" aria-hidden style={{ '--c': C, '--off': C * (1 - frac) } as CSSProperties}>
         <defs>
           <linearGradient id="kai-eye-grad" x1="0" y1="0" x2="1" y2="1">
             <stop offset="0" stopColor="#7FE3FF" />
             <stop offset="1" stopColor="#2F6BFF" />
           </linearGradient>
         </defs>
-        <circle className="kai-eye-track" cx="38" cy="38" r={R} />
-        {Array.from({ length: 12 }, (_, i) => (
-          <line key={i} className="kai-eye-tick" x1="38" y1="1.5" x2="38" y2={i % 3 ? 4 : 5.5} transform={`rotate(${i * 30} 38 38)`} />
-        ))}
-        <circle className="kai-eye-arc" cx="38" cy="38" r={R} strokeDasharray={C} strokeDashoffset={C * (1 - frac)} transform="rotate(-90 38 38)" />
-        <circle className="kai-eye-dot" cx="38" cy={38 - R} r="2.6" transform={`rotate(${frac * 360} 38 38)`} />
+        <circle className="kai-eye-arc" cx="33" cy="33" r={R} strokeDasharray={C} transform="rotate(-90 33 33)" />
       </svg>
       <span className={cn('kai-eye-bubble', soon && 'is-soon')} aria-hidden>
         {soon ? (
@@ -249,7 +245,7 @@ function Storm({ minutes, onZap }: { minutes: number; onZap?: () => void }) {
             </div>
             <p className="eye-kicker"><Eye className="ic ic-xs" />Đã học liên tục {minutes} phút</p>
             <h2 id="eye-title">Cho mắt nghỉ một chút nhé!</h2>
-            <p id="eye-desc" className="eye-lead">Nhìn màn hình lâu làm mắt khô và mỏi. Dành 20 giây nhìn ra xa, mắt sẽ tỉnh táo lại ngay.</p>
+            <p id="eye-desc" className="eye-lead">Thần Sấm đã thấy sự nỗ lực của bạn! Nhưng đừng mải mê mà quên cho đôi mắt nghỉ ngơi vài giây nhé.</p>
             <ul className="eye-rule" aria-label="Quy tắc 20-20-20">
               <li><b>{minutes}′</b><span>học liên tục thì nghỉ một lần</span></li>
               <li><b>20</b><span>giây nhìn ra xa</span></li>

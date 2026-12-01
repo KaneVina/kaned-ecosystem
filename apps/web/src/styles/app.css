@@ -2103,3 +2103,12 @@ html.hide-scores :is(.sd-scale, .sd-pill, .sd-letter, .sd-gpa4) { filter: blur(7
 .sb-me-facts p .ic { flex: none; margin-top: 2px; }
 @media (max-width: 860px) { .sb-ring { width: 92px; height: 92px; } .sb-ring b { font-size: 22px; } .sb-me { gap: 12px; } }
 .drawer-out { all: unset; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 8px; padding: 11px; border-radius: 12px; border: 1px solid var(--line); color: #B42318; font-weight: 600; font-size: 14px; } .drawer-out:hover { background: #FEF3F2; }
+
+/* New version available, offered only when no quiet moment came */
+.upd-pill { position: fixed; left: 18px; bottom: 18px; z-index: 95; display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 12px; border-radius: 99px; background: #0F1B45; color: #fff; font-size: 13px; font-weight: 600; box-shadow: 0 10px 30px rgba(15, 27, 69, .35); animation: upd-in .4s cubic-bezier(.2, 1.3, .4, 1) both; }
+.upd-pill .ic { color: #7FE3FF; }
+.upd-pill button { border: 0; cursor: pointer; padding: 6px 12px; border-radius: 99px; background: #fff; color: #0F1B45; font: inherit; font-weight: 700; }
+.upd-pill button:hover { background: #E0F2FE; }
+.upd-pill button:focus-visible { outline: 2px solid #7FE3FF; outline-offset: 2px; }
+@keyframes upd-in { from { opacity: 0; transform: translateY(12px); } }
+@media (max-width: 640px) { .upd-pill { left: 12px; right: 84px; bottom: 12px; } .upd-pill span { flex: 1; } }

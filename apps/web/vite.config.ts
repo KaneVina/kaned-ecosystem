@@ -21,8 +21,24 @@ function headGuard(mode: string): Plugin {
   };
 }
 
+/**
+ * Stamps each build with an id and writes it to /version.json, so open tabs can tell
+ * a new version has been deployed (see src/lib/updater.ts).
+ */
+const BUILD_ID = (process.env.VERCEL_GIT_COMMIT_SHA ?? '').slice(0, 12) || Date.now().toString(36);
+function buildVersion(): Plugin {
+  return {
+    name: 'kaned-build-version',
+    apply: 'build',
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ id: BUILD_ID }) });
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => ({
-  plugins: [react(), headGuard(mode)],
+  plugins: [react(), headGuard(mode), buildVersion()],
+  define: { 'import.meta.env.VITE_BUILD_ID': JSON.stringify(BUILD_ID) },
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),

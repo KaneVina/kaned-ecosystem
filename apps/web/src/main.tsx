@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router-dom';
 import { QueryClientProvider } from '@tanstack/react-query';
 import App from './App';
 import { AnnouncementBar } from '@/components/layout/AnnouncementBar';
+import { UpdateManager } from '@/components/layout/UpdateManager';
 import { DevtoolsGuard } from '@/components/guard/DevtoolsGuard';
 import { PointerFx } from '@/components/fx/PointerFx';
 import { SlideIndicators } from '@/components/fx/SlideIndicators';
@@ -28,6 +29,7 @@ createRoot(container).render(
             <SlideIndicators />
             <BackToTop />
             <AnnouncementBar />
+            <UpdateManager />
             <App />
           </AuthProvider>
         </ToastProvider>
