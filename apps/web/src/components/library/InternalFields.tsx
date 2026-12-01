@@ -87,7 +87,7 @@ export function InternalFields({
           <label className="switch-row">
             <span>
               <b>Cho phép chia sẻ</b>
-              <small>Hiện nút Chia sẻ để sao chép đường dẫn trang tài liệu. Dù bật, chỉ thành viên đã đăng nhập mới mở được.</small>
+              <small>Hiện nút Chia sẻ để sao chép đường dẫn. Chỉ thành viên đã đăng nhập mới mở được.</small>
             </span>
             <input type="checkbox" className="switch" checked={value.allowShare} onChange={(e) => set({ allowShare: e.target.checked })} />
           </label>

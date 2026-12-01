@@ -84,7 +84,7 @@ export function AssessmentPanel({
               </span>
             )}
             {showRetake && it.retake && (
-              <span className="pc-badge" title="Được thi lại lần 2 — điểm lần 2 thay cho lần 1">
+              <span className="pc-badge" title="Được thi lại lần 2, điểm lần 2 thay điểm lần 1">
                 <RotateCcw className="ic ic-xs" />
                 Được thi 2 lần
               </span>
@@ -170,7 +170,7 @@ export function AssessmentPanel({
     if (l.state === 'retake' && firstOk && !kids)
       return <p className="pc-note is-retake">{it.name} lần 1 đã đạt {rule}, nhưng {parentName ? `TB ${parentName}` : 'điểm tổng'} chưa đủ — được thi lại lần 2 để kéo điểm lên.</p>;
     if (l.state === 'retake')
-      return <p className="pc-note is-retake">{kids ? `${it.name} lần 1 chưa đạt ${rule} — được thi lại các bài trên, nhập điểm lần 2 khi có kết quả.` : `${it.name} lần 1 chưa đạt ${rule} — nhập điểm thi lại lần 2 khi có kết quả.`}</p>;
+      return <p className="pc-note is-retake">{kids ? `${it.name} lần 1 chưa đạt ${rule}. Nhập điểm thi lại lần 2 khi có kết quả.` : `${it.name} lần 1 chưa đạt ${rule}. Nhập điểm thi lại lần 2 khi có kết quả.`}</p>;
     return null;
   };
 
@@ -299,7 +299,7 @@ export function AssessmentPanel({
               </p>
             )
           ) : (
-            <p>Nhập điểm từng cột để Kaned tính điểm tổng.</p>
+            <p>Nhập điểm từng cột để tính điểm tổng.</p>
           )}
         </div>
         {total !== null && score !== total && !retake.length && (

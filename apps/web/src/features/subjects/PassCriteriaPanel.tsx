@@ -109,7 +109,7 @@ function ComponentItem({ check, set }: { check: CriterionCheck; set: (key: strin
           )}
         </span>
         {check.linked ? (
-          <span className={cn('pc-computed', 'pc-linked', `is-${main.state}`)} title={`Lấy từ cột ${check.linked} trong cơ cấu điểm, không cần nhập lại`}>
+          <span className={cn('pc-computed', 'pc-linked', `is-${main.state}`)} title={`Lấy từ cột ${check.linked}, không cần nhập lại`}>
             {main.effective === null ? '—' : fmt(main.effective)}
             <small>từ {check.linked}</small>
           </span>
@@ -123,7 +123,7 @@ function ComponentItem({ check, set }: { check: CriterionCheck; set: (key: strin
       </div>
       {check.formula && <p className="pc-formula">{check.formula}</p>}
       {c.extras && c.extras.length > 0 && (
-        <p className="pc-extras" title="Làm xong bài thi cần thực hiện thêm — không tính điểm riêng">
+        <p className="pc-extras" title="Thực hiện sau bài thi, không tính điểm riêng">
           <Info className="ic ic-xs" />
           <span>Kèm theo {c.label}:</span>
           {c.extras.map((x) => (
@@ -165,8 +165,8 @@ function AttendanceItem({ check, set }: { check: CriterionCheck; set: (key: stri
   const tone = check.state === 'bad' ? 'bad' : a.left !== null && a.left <= 1 ? 'warn' : 'ok';
   let note: string | null = null;
   if (a.absent !== null && a.limit !== null) {
-    if (a.left! < 0) note = `Vượt ${-a.left!} buổi — không đủ điều kiện qua môn.`;
-    else if (a.left === 0) note = 'Đã chạm giới hạn — vắng thêm một buổi là không qua.';
+    if (a.left! < 0) note = `Vắng quá ${-a.left!} buổi, không đủ điều kiện qua môn.`;
+    else if (a.left === 0) note = 'Đã đến giới hạn. Vắng thêm một buổi sẽ không qua môn.';
     else note = `Còn được vắng ${a.left} buổi.`;
   }
   return (

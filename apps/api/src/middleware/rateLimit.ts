@@ -8,7 +8,7 @@ export const apiLimiter = rateLimit({
   skip: (req) => req.originalUrl.startsWith('/api/vec/attempts/') || /^\/api\/meet\/s\/[^/]+\/poll/.test(req.originalUrl),
   standardHeaders: 'draft-7',
   legacyHeaders: false,
-  message: { error: { code: 'RATE_LIMITED', message: 'Too many requests. Try again shortly.' } },
+  message: { error: { code: 'RATE_LIMITED', message: 'Bạn thao tác quá nhanh. Vui lòng thử lại sau giây lát.' } },
 });
 
 /** Sign-in and registration get a tighter budget. */
@@ -18,7 +18,7 @@ export const authLimiter = rateLimit({
   standardHeaders: 'draft-7',
   legacyHeaders: false,
   message: {
-    error: { code: 'RATE_LIMITED', message: 'Too many attempts. Please wait a few minutes.' },
+    error: { code: 'RATE_LIMITED', message: 'Bạn đã thử quá nhiều lần. Vui lòng đợi vài phút.' },
   },
 });
 
@@ -33,6 +33,6 @@ export const oauthLimiter = rateLimit({
   standardHeaders: 'draft-7',
   legacyHeaders: false,
   message: {
-    error: { code: 'RATE_LIMITED', message: 'Too many sign-in attempts. Please wait a few minutes.' },
+    error: { code: 'RATE_LIMITED', message: 'Đăng nhập sai quá nhiều lần. Vui lòng đợi vài phút.' },
   },
 });

@@ -17,7 +17,7 @@ export const githubStatusUsable = (s: GithubStatus) => s === 'ok' || s === 'unve
 export function githubStatusMessage(s: GithubStatus): string {
   if (s === 'empty') return 'Dán liên kết GitHub của tài liệu.';
   if (s === 'invalid') return 'Đây không phải liên kết GitHub. Dạng đúng: https://github.com/ten-ban/ten-repo';
-  if (s === 'missing') return 'GitHub không mở được liên kết này — xem hướng dẫn bên trên.';
+  if (s === 'missing') return 'GitHub không mở được liên kết này. Xem hướng dẫn phía trên.';
   return '';
 }
 
@@ -211,7 +211,7 @@ export function GithubSource({
       {status === 'unverified' && (
         <div className="gh-note is-warn">
           <TriangleAlert className="ic ic-sm" />
-          <span>Chưa kiểm tra được với GitHub lúc này. Bạn vẫn đăng được — chỉ cần chắc repo đang để Public.</span>
+          <span>Chưa kiểm tra được với GitHub. Bạn vẫn có thể đăng nếu repo đang để Public.</span>
         </div>
       )}
 
@@ -247,7 +247,7 @@ export function GithubSource({
           onChange={(e) => onGuide(e.target.value)}
         />
         <div className="field-row">
-          <span className="hint">Kaned đã tự tạo nút tải và lệnh git. Ghi thêm phần mềm cần dùng, thứ tự chạy, mật khẩu giải nén…</span>
+          <span className="hint">Nút tải và lệnh git đã được tạo sẵn. Ghi thêm phần mềm cần dùng, thứ tự chạy hoặc mật khẩu giải nén nếu có.</span>
           <span className="counter">{guide.length}/1500</span>
         </div>
       </div>

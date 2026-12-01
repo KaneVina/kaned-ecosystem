@@ -51,7 +51,7 @@ export function LoginPage() {
   );
 
   return (
-    <AuthLayout title="Chào mừng trở lại" subtitle="Đăng nhập để mở thư viện, bảng điểm và mọi công cụ trên tài khoản của bạn.">
+    <AuthLayout title="Chào mừng trở lại" subtitle="Đăng nhập để tiếp tục học cùng Kaned.">
       <form onSubmit={onSubmit} noValidate className={cn(shake && 'shake')}>
         {problem && <OAuthProblemAlert problem={problem} onDismiss={() => setProblem(null)} />}
         <div className="step-pane">

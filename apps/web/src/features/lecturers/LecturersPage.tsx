@@ -57,7 +57,7 @@ export function LecturersPage() {
       <PageHead
         crumbs={[{ label: 'Tổng quan', to: '/app' }, { label: 'Tra cứu giảng viên' }]}
         title="Tra cứu giảng viên"
-        description="Tìm giảng viên và cán bộ theo tên, mã, bộ môn hoặc email để xem thông tin liên hệ, liên kết và tài liệu môn họ dạy."
+        description="Tìm theo tên, mã, bộ môn hoặc email để xem thông tin liên hệ và tài liệu môn học."
         actions={
           staff ? (
             <Link className="btn btn-secondary btn-sm" to="/admin/lecturers">
@@ -66,7 +66,7 @@ export function LecturersPage() {
           ) : undefined
         }
       >
-        <BigSearch id="lec-q" value={q} onChange={setQ} label="Tìm giảng viên" placeholder="Tên, mã, bộ môn hoặc email, có dấu hay không đều được" hints={hints} />
+        <BigSearch id="lec-q" value={q} onChange={setQ} label="Tìm giảng viên" placeholder="Tên, mã, bộ môn hoặc email" hints={hints} />
       </PageHead>
       <div className="container lec-body">
         <div className="lec-filters">
@@ -116,12 +116,12 @@ export function LecturersPage() {
           debounced || dept || kind ? (
             <EmptyState
               title={`Không tìm thấy ${who === 'người' ? 'ai' : who}`}
-              description={`Không có ai khớp${debounced ? ` “${debounced}”` : ''}${dept ? ` trong bộ môn ${dept}` : ''}. Thử tên ngắn hơn hoặc bỏ bớt bộ lọc.`}
+              description={`Không có ai khớp${debounced ? ` “${debounced}”` : ''}${dept ? ` trong bộ môn ${dept}` : ''}. Thử từ khoá ngắn hơn hoặc bỏ bớt bộ lọc.`}
             />
           ) : (
             <EmptyState
               title="Chưa có giảng viên nào"
-              description={staff ? 'Thêm giảng viên ở trang quản trị, hoặc dán cả danh sách từ Excel.' : 'Danh bạ giảng viên của trường sẽ hiện ở đây khi được cập nhật.'}
+              description={staff ? 'Thêm giảng viên ở trang quản trị, hoặc dán cả danh sách từ Excel.' : 'Danh bạ giảng viên chưa được cập nhật.'}
               action={
                 staff ? (
                   <Link className="btn btn-primary" to="/admin/lecturers">

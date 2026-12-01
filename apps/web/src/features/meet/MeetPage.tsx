@@ -52,7 +52,7 @@ export default function MeetPage() {
         <div className="mt-gone">
           <span className="mt-gone-ic"><CalendarDays className="ic" /></span>
           <h1>{e.status === 404 ? 'Không tìm thấy sự kiện' : 'Chưa mở được sự kiện'}</h1>
-          <p>{e.status === 404 ? 'Link có thể sai, hoặc sự kiện đã bị xoá hay hết hạn. Hỏi lại trưởng nhóm link mới.' : e.message}</p>
+          <p>{e.status === 404 ? 'Liên kết có thể sai hoặc sự kiện đã bị xoá. Hãy hỏi trưởng nhóm liên kết mới.' : e.message}</p>
           {e.status !== 404 && <Button onClick={() => q.refetch()}>Thử lại</Button>}
         </div>
       </Shell>
@@ -402,10 +402,10 @@ function Suggestions({ state, list, dur, setDur, hover, setHover, onFinal }: { s
           <h2><Sparkles className="ic ic-sm" /> Kaned đề xuất</h2>
           <p>
             {!answered
-              ? 'Khi có người tô lịch, Kaned sẽ tìm giờ nhiều người rảnh nhất.'
+              ? 'Giờ đề xuất sẽ hiện khi có người đánh dấu lịch.'
               : list[0] && !list[0].free.length
-                ? `Chưa ai rảnh trọn ${fmtDur(dur)}: đây là các khung nhiều người rảnh nhất. Thử thời lượng ngắn hơn.`
-                : `Đã xét mọi khung ${fmtDur(dur)} trong lịch, dựa trên ${answered} người đã tô.`}
+                ? `Chưa có khung ${fmtDur(dur)} mà mọi người cùng rảnh. Đây là các khung nhiều người rảnh nhất.`
+                : `Dựa trên lịch của ${answered} người.`}
           </p>
         </div>
         {durs.length > 1 && (
@@ -544,7 +544,7 @@ function CellDetail({ state, dur, cell, pinned, onUnpin, onFinal }: { state: Mee
     return (
       <div className="mt-card mt-detail is-empty">
         <span className="mt-detail-ic"><CircleHelp className="ic" /></span>
-        <p><b>Ai rảnh lúc nào?</b>Rê chuột hoặc chạm vào một ô trên lịch nhóm để xem ai rảnh, ai bận và vì sao.</p>
+        <p><b>Ai rảnh lúc nào?</b>Chọn một ô trên lịch nhóm để xem ai rảnh, ai bận.</p>
       </div>
     );
   }
@@ -661,7 +661,7 @@ function Members({ state, focusId, setFocusId, onKick }: { state: MeetStateDto; 
         open={Boolean(kick)}
         onClose={() => !busy && setKick(null)}
         title={`Xoá ${kick?.name ?? ''} khỏi sự kiện?`}
-        description="Lịch người này đã tô sẽ bị xoá. Họ vẫn có thể vào lại bằng link."
+        description="Lịch của người này sẽ bị xoá. Họ vẫn có thể vào lại bằng liên kết."
         size="sm"
         footer={<><Button variant="secondary" onClick={() => setKick(null)} disabled={busy}>Huỷ</Button><Button variant="danger" loading={busy} onClick={async () => { setBusy(true); await onKick(kick!); setBusy(false); setKick(null); }}>Xoá</Button></>}
       />
@@ -700,8 +700,8 @@ function JoinGate({ slug, defaultName, ev, onJoined }: { slug: string; defaultNa
       <div className="mt-card mt-join is-final">
         <span className="mt-join-lock"><Lock className="ic" /></span>
         <h2>Đã chốt giờ họp</h2>
-        <p>Trưởng nhóm đã chọn giờ nên không cần tô lịch nữa. Xem giờ chốt ở trên và thêm vào lịch của bạn.</p>
-        <button type="button" className="mt-textbtn" onClick={() => setBack(true)}>Bạn đã tô lịch trước đó? Mở lại lịch của bạn</button>
+        <p>Trưởng nhóm đã chốt giờ họp. Xem giờ chốt ở trên và thêm vào lịch của bạn.</p>
+        <button type="button" className="mt-textbtn" onClick={() => setBack(true)}>Đã đánh dấu trước đó? Mở lại lịch của bạn</button>
       </div>
     );
   }
@@ -711,7 +711,7 @@ function JoinGate({ slug, defaultName, ev, onJoined }: { slug: string; defaultNa
         {Array.from({ length: 21 }, (_, i) => <i key={i} style={{ background: heatColor([0, .2, .5, .9, .6, .3, 0][i % 7]! * ((i % 3) + 1) / 3) }} />)}
       </div>
       <h2>Bạn là ai?</h2>
-      <p>Nhập tên để tô giờ rảnh của bạn. Không cần đăng ký, mọi người trong nhóm sẽ thấy tên này.</p>
+      <p>Nhập tên để đánh dấu giờ rảnh. Cả nhóm sẽ thấy tên này.</p>
       <form onSubmit={submit} className="mt-join-form">
         <Input icon={<UserRound className="ic" />} value={name} onChange={(e) => { setName(e.target.value); setNeed(false); setErr(''); }} maxLength={40} placeholder="Tên của bạn, ví dụ Minh Anh" autoFocus={!window.matchMedia('(pointer: coarse)').matches} aria-label="Tên của bạn" />
         {need ? (
@@ -794,7 +794,7 @@ function MyCalendar({ slug, state, me, cols, rows, lockedOf, onSaved, onLeft }: 
       setBusy(server.busy);
       setNote(server.note || ev.blockedLabel || 'Lịch học');
       hist.current = [];
-      toast.info('Lịch đã khoá', 'Trưởng nhóm vừa chốt giờ, phần bạn tô chưa lưu đã được bỏ.');
+      toast.info('Lịch đã khoá', 'Trưởng nhóm vừa chốt giờ. Phần chưa lưu của bạn đã bị bỏ.');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [locked]);
@@ -966,14 +966,14 @@ function MyCalendar({ slug, state, me, cols, rows, lockedOf, onSaved, onLeft }: 
           <div><dt><span className="mt-sw is-free" /> Rảnh</dt><dd>{freeN ? `${fmtDur(freeN * ev.slotMin)} trong ${daysOf(free)} ngày` : 'Chưa chọn giờ nào'}</dd></div>
           <div><dt><span className="mt-sw is-busy" /> Chắc chắn bận</dt><dd>{busyN ? `${fmtDur(busyN * ev.slotMin)}${noteNow ? ` · ${noteNow}` : ''}` : 'Không có'}</dd></div>
         </dl>
-        {!freeN && <p className="mt-warn">Bạn chưa tô giờ rảnh nào. Kaned sẽ coi như bạn không rảnh lúc nào.</p>}
+        {!freeN && <p className="mt-warn">Bạn chưa đánh dấu giờ rảnh nào.</p>}
       </Modal>
       <PinModal open={pinOpen} onClose={() => setPinOpen(false)} slug={slug} name={me.name} hasPin={Boolean(state.me?.hasPin)} onDone={() => onLeft({ ...state, me: state.me ? { ...state.me, hasPin: true } : null })} />
       <Modal
         open={leaveOpen}
         onClose={() => setLeaveOpen(false)}
         title="Xoá câu trả lời của bạn?"
-        description={`Tên "${me.name}" và lịch bạn đã tô sẽ bị xoá khỏi sự kiện.`}
+        description={`Tên "${me.name}" và lịch của bạn sẽ bị xoá khỏi sự kiện.`}
         size="sm"
         footer={<><Button variant="secondary" onClick={() => setLeaveOpen(false)}>Huỷ</Button><Button variant="danger" onClick={async () => {
           try {

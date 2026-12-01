@@ -110,11 +110,11 @@ export function CourseraPanel({ s, values, onChange }: { s: CurriculumSubjectDto
           Luật Coursera
         </summary>
         <ul>
-          <li>Phải có chứng chỉ Coursera; không có chứng chỉ thì kết quả môn bị huỷ.</li>
+          <li>Bắt buộc có chứng chỉ Coursera, nếu không kết quả môn bị huỷ.</li>
           {s.coursera === 'bonus' ? (
             <>
-              <li>Học lần đầu, xong khoá và có chứng chỉ trước hạn: được cộng 1 điểm vào điểm tổng.</li>
-              <li>Trượt lần đầu: lần sau chỉ cần đăng ký thi lại (vẫn bắt buộc có chứng chỉ) và không còn điểm thưởng.</li>
+              <li>Học lần đầu và có chứng chỉ trước hạn: được cộng 1 điểm vào điểm tổng.</li>
+              <li>Trượt lần đầu: chỉ cần đăng ký thi lại, vẫn bắt buộc có chứng chỉ, không còn điểm thưởng.</li>
             </>
           ) : (
             <li>Chứng chỉ chỉ là điều kiện được thi cuối kỳ, không cộng điểm.</li>
@@ -169,7 +169,7 @@ export function TermRules({ studentCode }: { studentCode: string | null }) {
         <li>Mỗi kỳ có 2 block: <b>Block 10</b> (ít nhất 1 môn) và <b>Block 3</b> (từ 1 đến tối đa 3 môn). Môn gắn nhãn “Ít lớp block 3” thường không mở lớp ở block 3.</li>
         <li>Môn có môn thay thế: chỉ học một, môn chính hoặc môn thay thế, không học cả hai.</li>
         <li>Kỳ học tại trường theo khoá: K18 học kỳ SU29, K19 học kỳ SU30, mỗi khoá sau tăng thêm một năm.</li>
-        {!studentCode && <li>Thêm mã số sinh viên trong hồ sơ để Kaned tự biết khoá và kỳ học tại trường của bạn.</li>}
+        {!studentCode && <li>Thêm mã số sinh viên vào hồ sơ để xác định khoá và kỳ học tại trường.</li>}
       </ul>
     </details>
   );

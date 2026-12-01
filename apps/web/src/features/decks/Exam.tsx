@@ -148,7 +148,7 @@ function ExamSetup() {
   return (
     <div className="dk-setup">
       <div className="panel dk-card dk-setup-card">
-        <p className="dk-lead">Đề được rút ngẫu nhiên từ bộ câu hỏi. Bạn chỉ xem đáp án sau khi nộp bài, giống khi thi thật.</p>
+        <p className="dk-lead">Đề được rút ngẫu nhiên. Đáp án chỉ hiện sau khi nộp bài.</p>
         {m.chapters.length > 0 && (
           <div className="dk-field">
             <span className="label">Phạm vi</span>
@@ -215,7 +215,7 @@ function ExamSetup() {
         open={confirming}
         onClose={() => setConfirming(false)}
         title="Xác nhận vào phòng thi"
-        description="Kiểm tra thông tin trước khi bắt đầu. Đồng hồ chạy ngay khi bạn xác nhận."
+        description="Đồng hồ bắt đầu chạy ngay khi bạn xác nhận."
         size="sm"
         footer={
           <>
@@ -300,7 +300,7 @@ function ExamSetup() {
             ))}
           </ul>
         ) : (
-          <p className="dk-hint">Chưa có bài thi nào. Kết quả các lần thi thử sẽ hiện ở đây.</p>
+          <p className="dk-hint">Chưa có lần thi thử nào.</p>
         )}
       </div>
     </div>
@@ -372,7 +372,7 @@ function ExamRun() {
         text: <>Thoát bài thi thì <b className="dk-blank">bài đang làm sẽ không được lưu</b>. Bạn muốn làm tiếp hay thoát?</>,
         ok: 'Thoát, không lưu',
         danger: true,
-        cancel: 'Làm tiếp, vào lại toàn màn hình',
+        cancel: 'Làm tiếp',
         onCancel: () => void document.documentElement.requestFullscreen?.().catch(() => {}),
         onOk: () => leave(),
       });
@@ -788,8 +788,8 @@ function ExamResult() {
           <h2 className="dk-res-title">{r.okN === r.items.length ? 'Đúng tất cả các câu' : `Đúng ${r.okN} trên ${r.items.length} câu`}</h2>
           <p className="dk-lead">
             {wrong.length
-              ? `Có ${wrong.length} câu sai${blank ? `, trong đó ${blank} câu bỏ trống` : ''}. Xem lại bên dưới kèm mẹo nhớ, rồi luyện lại các câu sai để nhớ chắc.`
-              : 'Bạn đã nắm chắc phần này. Thử một đề khác hoặc tăng số câu.'}
+              ? `Có ${wrong.length} câu sai${blank ? `, trong đó ${blank} câu bỏ trống` : ''}. Xem lại bên dưới và luyện lại các câu sai.`
+              : 'Bạn đã nắm chắc phần này. Thử đề khác hoặc tăng số câu.'}
           </p>
           <div className="dk-res-grid">
             <div>

@@ -57,7 +57,7 @@ export function LecturerInput({
         id={id}
         className="input"
         maxLength={120}
-        placeholder="Gõ tên hoặc mã để chọn giảng viên, hoặc nhập tay"
+        placeholder="Nhập tên hoặc mã giảng viên"
         autoComplete="off"
         role="combobox"
         aria-expanded={show}

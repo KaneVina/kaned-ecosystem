@@ -51,8 +51,8 @@ export function UpdateManager() {
   return (
     <div className="upd-pill" role="status">
       <Sparkles className="ic ic-sm" />
-      <span>Có phiên bản mới của Kaned</span>
-      <button type="button" onClick={() => swap()} title={hasOpenWork() ? 'Hãy lưu những gì bạn đang làm trước khi cập nhật' : undefined}>
+      <span>Đã có phiên bản mới</span>
+      <button type="button" onClick={() => swap()} title={hasOpenWork() ? 'Lưu việc đang làm trước khi cập nhật' : undefined}>
         Cập nhật
       </button>
     </div>

@@ -8,7 +8,7 @@ export function VisibilityBadge({ value, className }: { value?: 'public' | 'unli
   return (
     <span
       className={cn('vis-badge', priv ? 'is-private' : 'is-unlisted', className)}
-      title={priv ? 'Riêng tư: chỉ những người được thêm mới xem được' : 'Không công khai: chỉ ai có link mới mở được, không hiện trong danh sách'}
+      title={priv ? 'Riêng tư: chỉ người được cấp quyền mới xem được' : 'Không công khai: chỉ người có liên kết mới mở được'}
     >
       {priv ? <Lock className="ic ic-xs" /> : <Link2 className="ic ic-xs" />}
       {priv ? 'Riêng tư' : 'Không công khai'}

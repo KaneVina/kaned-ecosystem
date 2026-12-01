@@ -325,7 +325,7 @@ export function planPathway(input: PathwayInput): PathwayResult {
     const units = [...todo].reduce((a, c) => a + (isProject(byCode.get(c)!) ? 2 : 1), 0);
     const even = Math.max(2, Math.ceil(units / Math.max(1, left - (left >= 3 ? 1 : 0))));
     const target = pace === 'fast' || behind ? B10 + B3 : Math.min(B10 + B3, input.load ?? even);
-    if (behind) warnings.push(`${termCode(t)}: chuỗi môn tiên quyết còn ${longest} kỳ nhưng chỉ còn ${left} kỳ tới hạn — xếp tối đa.`);
+    if (behind) warnings.push(`${termCode(t)}: chuỗi môn tiên quyết cần ${longest} kỳ nhưng chỉ còn ${left} kỳ, đã xếp tối đa.`);
 
     // Block 10: hand placements first, then the rest by priority.
     for (const s of pinnedHere('b10')) {
@@ -515,15 +515,15 @@ export function planPathway(input: PathwayInput): PathwayResult {
       if (rule && rule.kind === 'maxDebt') {
         const risky = [...t.block10, ...t.block3].filter((x) => x.termNo != null && rule.terms.includes(x.termNo) && (x.difficulty ?? 0) >= 4 && !named.has(x.code));
         if (risky.length)
-          t.notes.push(`Lỡ trượt ${risky.map((x) => x.code).join(', ')} vẫn đi OJT ${ojTerm} được, miễn các môn kỳ ${Math.min(...rule.terms)}–${Math.max(...rule.terms)} nợ không quá ${rule.maxSubjects} môn; học lại sau OJT.`);
+          t.notes.push(`Lỡ trượt ${risky.map((x) => x.code).join(', ')} vẫn đi OJT ${ojTerm} được nếu các môn kỳ ${Math.min(...rule.terms)}–${Math.max(...rule.terms)} nợ không quá ${rule.maxSubjects} môn. Học lại sau OJT.`);
       }
     }
     const oj = ojtInfo.get(t.term);
     if (oj) {
       t.notes.unshift(
         oj.owed.length
-          ? `Đi OJT khi các môn kỳ 1–5 còn nợ tối đa ${oj.max} môn. Lộ trình để lại ${oj.owed.join(', ')} — học bù sau OJT.`
-          : `Được đi OJT khi các môn kỳ 1–5 còn nợ tối đa ${oj.max} môn (trượt hay chưa học đều được), học bù sau OJT.`,
+          ? `Đi OJT khi các môn kỳ 1–5 còn nợ tối đa ${oj.max} môn. Các môn ${oj.owed.join(', ')} học bù sau OJT.`
+          : `Được đi OJT khi các môn kỳ 1–5 nợ tối đa ${oj.max} môn (trượt hoặc chưa học), học bù sau OJT.`,
       );
     }
   }
@@ -721,7 +721,7 @@ function annotate(terms: PathTerm[], pace: Pace, B3: number) {
     term.notes = [];
     term.reserved3 = undefined;
     const nC = term.block10.filter((x) => x.coursera).length;
-    if (nC >= 2) term.notes.push(`${nC} môn Coursera cùng thi cuối Block 10: làm khoá Coursera sớm, đừng dồn tới tuần thi.`);
+    if (nC >= 2) term.notes.push(`${nC} môn Coursera cùng thi cuối Block 10. Nên hoàn thành khoá Coursera sớm.`);
     const retakeable = term.block10.filter((x) => x.kind !== 'in_progress' && (x.difficulty ?? 0) >= 4 && !x.block3Rare && !x.coursera && !x.project);
     if (retakeable.length) {
       if (pace === 'balanced' && term.block3.length < B3) term.reserved3 = retakeable.map((x) => x.code);

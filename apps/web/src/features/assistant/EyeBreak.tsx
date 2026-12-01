@@ -39,7 +39,7 @@ export function EyeRing() {
         ) : (
           <>
             <b>Còn {Math.ceil(left / 60_000)} phút nữa là nghỉ mắt</b>
-            <small>{focusMs < 60_000 ? 'Bạn vừa bắt đầu phiên học mới.' : `Bạn đã học liên tục ${Math.floor(focusMs / 60_000)} phút rồi đó.`}</small>
+            <small>{focusMs < 60_000 ? 'Bạn vừa bắt đầu phiên học mới.' : `Bạn đã học liên tục ${Math.floor(focusMs / 60_000)} phút.`}</small>
           </>
         )}
       </span>
@@ -64,12 +64,12 @@ export function EyeSheet({ onClose, onPreview }: { onClose: () => void; onPrevie
       <div className="kai-sheet-card">
         <header>
           <span className="kai-sheet-ic is-eye"><Eye className="ic" /></span>
-          <div><b>Nhắc nghỉ mắt</b><small>Kai nhắc bạn cho mắt nghỉ sau một khoảng học liên tục</small></div>
+          <div><b>Nhắc nghỉ mắt</b><small>Nhắc nghỉ mắt sau một khoảng thời gian học liên tục</small></div>
           <button type="button" className="kai-hb" onClick={onClose} aria-label="Đóng"><X className="ic ic-sm" /></button>
         </header>
 
         <label className="eye-switch">
-          <span><b>Bật nhắc nghỉ</b><small>Rời Kaned 5 phút cũng tính là đã nghỉ, bộ đếm chạy lại từ đầu.</small></span>
+          <span><b>Bật nhắc nghỉ</b><small>Rời Kaned từ 5 phút trở lên, bộ đếm sẽ chạy lại.</small></span>
           <input type="checkbox" role="switch" checked={cfg.on} onChange={(e) => eyeStore.setCfg({ on: e.target.checked })} />
           <i aria-hidden />
         </label>
@@ -268,7 +268,7 @@ function Storm({ minutes, onZap }: { minutes: number; onZap?: () => void }) {
               <small>giây</small>
             </div>
             <h2 id="eye-title">Nhìn ra xa, thả lỏng mắt</h2>
-            <p id="eye-desc" className="eye-lead">Chọn một điểm cách bạn khoảng 6 mét. Chớp mắt chậm vài lần và hít thở theo vòng sáng.</p>
+            <p id="eye-desc" className="eye-lead">Nhìn một điểm cách khoảng 6 mét, chớp mắt chậm và hít thở theo vòng sáng.</p>
             <span className="eye-breath" aria-hidden />
             <button type="button" className="eye-skip" onClick={finish}>Bỏ qua</button>
           </div>

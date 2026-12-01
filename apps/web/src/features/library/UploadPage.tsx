@@ -184,17 +184,17 @@ export function UploadPage() {
     const format = MIME_TO_FORMAT[f.type] ?? EXT_TO_FORMAT[ext];
     if (!format) {
       setFileError(
-        `“${f.name}” là file .${ext || "?"}. Hãy tải lên PDF, Word, PowerPoint, Excel, HTML, draw.io hoặc Markdown.`,
+        `“${f.name}” là tệp .${ext || "?"}. Chỉ hỗ trợ PDF, Word, PowerPoint, Excel, HTML, draw.io hoặc Markdown.`,
       );
       toast.error(
         "Định dạng không hỗ trợ",
-        "Kaned nhận PDF, DOCX, PPTX, XLSX, HTML, MD và draw.io.",
+        "Hỗ trợ PDF, DOCX, PPTX, XLSX, HTML, MD và draw.io.",
       );
       return;
     }
     if (f.size > MAX_UPLOAD_BYTES) {
       setFileError(
-        `File nặng ${fmtBytes(f.size)}. Giới hạn là ${fmtBytes(MAX_UPLOAD_BYTES)} — thử nén hoặc tách theo chương.`,
+        `Tệp nặng ${fmtBytes(f.size)}, vượt giới hạn ${fmtBytes(MAX_UPLOAD_BYTES)}. Hãy nén hoặc tách nhỏ tệp.`,
       );
       toast.error("File quá lớn", `Giới hạn ${fmtBytes(MAX_UPLOAD_BYTES)}.`);
       return;
@@ -335,7 +335,7 @@ export function UploadPage() {
         idempotency.done();
         toast.success(
           "Đã đăng tài liệu",
-          "Cảm ơn bạn — lớp sau sẽ tìm thấy nó trong thư viện.",
+          "Cảm ơn bạn đã chia sẻ.",
         );
         navigate(`/app/library/${created.id}`);
       } catch (error) {
@@ -368,7 +368,7 @@ export function UploadPage() {
           { label: "Tải lên" },
         ]}
         title="Chia sẻ tài liệu"
-        description="Chia sẻ tài liệu từ môn bạn đã học. Điền đúng thông tin môn học — đó là cách sinh viên cùng lớp tìm thấy nó."
+        description="Chia sẻ tài liệu của môn bạn đã học. Điền đúng thông tin môn để mọi người dễ tìm."
       />
       <div className="container upload-layout">
         <form className="upload-form" onSubmit={onSubmit} noValidate>
@@ -377,7 +377,7 @@ export function UploadPage() {
               <CircleAlert className="ic" />
               <div>
                 <b>Còn {errorCount} mục cần sửa trước khi đăng.</b>
-                <p>Các ô được đánh dấu đỏ bên dưới.</p>
+                <p>Kiểm tra các ô được đánh dấu đỏ.</p>
               </div>
             </div>
           )}
@@ -392,7 +392,7 @@ export function UploadPage() {
                     ? `PDF, Word, PowerPoint, Excel, HTML, Markdown (.md) hoặc draw.io (.drawio), tối đa ${fmtBytes(MAX_UPLOAD_BYTES)}.`
                     : source === "link"
                       ? "Google Slides, Docs, Drive, Canva, YouTube, Notion… hoặc bất kỳ trang nào."
-                      : "Tài liệu bạn để trên GitHub. Kaned tự tạo nút tải ZIP, danh sách tệp và lệnh git cho người xem."}
+                      : "Tài liệu trên GitHub. Người xem có danh sách tệp, nút tải ZIP và lệnh git."}
                 </p>
               </div>
               <div className="seg up-source" role="group" aria-label="Nguồn tài liệu">
@@ -446,7 +446,7 @@ export function UploadPage() {
                   {provider?.id === "github" ? (
                     <div className="gh-note is-warn gh-switch">
                       <Github className="ic ic-sm" />
-                      <span>Đây là liên kết GitHub. Đăng ở mục GitHub để người xem thấy danh sách tệp và tải được ZIP.</span>
+                      <span>Đây là liên kết GitHub. Hãy đăng ở mục GitHub để người xem tải được tệp.</span>
                       <button
                         type="button"
                         className="btn btn-secondary btn-sm"
@@ -476,7 +476,7 @@ export function UploadPage() {
                     </div>
                   )}
                   {!(provider?.id === "youtube" || provider?.id === "canva") && (
-                    <p className="hint">Nhớ bật chia sẻ “Bất kỳ ai có đường liên kết đều xem được”, nếu không người khác sẽ không mở được.</p>
+                    <p className="hint">Hãy bật chia sẻ “Bất kỳ ai có đường liên kết” để người khác mở được.</p>
                   )}
                 </div>
               ) : !file ? (
@@ -586,7 +586,7 @@ export function UploadPage() {
               <span className="up-step">2</span>
               <div>
                 <h2 className="t-h3">Mô tả tài liệu</h2>
-                <p>Đặt tiêu đề theo cách một bạn cùng lớp sẽ gõ để tìm.</p>
+                <p>Đặt tiêu đề rõ ràng để mọi người dễ tìm.</p>
               </div>
             </div>
             <div className={cn("field", errors.title && "invalid")}>
@@ -619,7 +619,7 @@ export function UploadPage() {
                 className="textarea"
                 id="up-desc"
                 maxLength={1000}
-                placeholder="Bên trong có gì, gồm những chương nào, có đáp án không…"
+                placeholder="Nội dung chính, các chương, có đáp án hay không…"
                 {...form.register("description")}
               />
               <div className="field-row">

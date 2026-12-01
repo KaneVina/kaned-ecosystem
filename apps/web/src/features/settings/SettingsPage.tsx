@@ -103,7 +103,7 @@ function PasswordPanel({ security }: { security: AccountSecurityDto }) {
         description={
           security.hasPassword
             ? 'Bạn đăng nhập được bằng email và mật khẩu.'
-            : `Bạn đang đăng nhập bằng ${others || 'tài khoản liên kết'}. Đặt mật khẩu để có thêm một cách đăng nhập.`
+            : `Bạn đang đăng nhập bằng ${others || 'tài khoản liên kết'}. Đặt mật khẩu để đăng nhập bằng email.`
         }
         actions={
           !open && (
@@ -183,7 +183,7 @@ function LinkedAccountsPanel({ security, problem, onDismiss }: { security: Accou
       <PanelHead
         icon={<Link2 className="ic" />}
         title="Tài khoản liên kết"
-        description="Đăng nhập nhanh bằng tài khoản bạn đã có. Kaned chỉ nhận tên, email và ảnh đại diện, không bao giờ đăng gì thay bạn."
+        description="Đăng nhập nhanh bằng tài khoản có sẵn. Kaned chỉ nhận tên, email và ảnh đại diện."
       />
       <div className="panel-pad st-linked">
         {problem && <OAuthProblemAlert problem={problem} onDismiss={onDismiss} />}
@@ -216,7 +216,7 @@ function LinkedAccountsPanel({ security, problem, onDismiss }: { security: Accou
                       className="btn btn-ghost btn-sm"
                       onClick={() => setUnlinking(p)}
                       disabled={onlyWay(p)}
-                      title={onlyWay(p) ? 'Đây là cách đăng nhập duy nhất — đặt mật khẩu trước.' : undefined}
+                      title={onlyWay(p) ? 'Đây là cách đăng nhập duy nhất. Hãy đặt mật khẩu trước.' : undefined}
                     >
                       Bỏ liên kết
                     </button>
@@ -253,7 +253,7 @@ function LinkedAccountsPanel({ security, problem, onDismiss }: { security: Accou
         onClose={() => !unlink.isPending && setUnlinking(null)}
         size="sm"
         title={`Bỏ liên kết ${unlinking ? OAUTH_PROVIDER_LABELS[unlinking] : ''}?`}
-        description={`Bạn sẽ không đăng nhập Kaned bằng ${unlinking ? OAUTH_PROVIDER_LABELS[unlinking] : ''} được nữa, cho tới khi liên kết lại. Tài liệu, điểm và mọi dữ liệu khác giữ nguyên.`}
+        description={`Bạn sẽ không đăng nhập được bằng ${unlinking ? OAUTH_PROVIDER_LABELS[unlinking] : ''} cho tới khi liên kết lại. Dữ liệu của bạn được giữ nguyên.`}
         footer={
           <>
             <button type="button" className="btn btn-ghost" onClick={() => setUnlinking(null)} disabled={unlink.isPending}>
@@ -336,7 +336,7 @@ export function AccountSettings() {
           <PanelHead
             icon={<Mail className="ic" />}
             title="Email đăng nhập"
-            description="Định danh tài khoản Kaned của bạn, không đổi được."
+            description="Không thể thay đổi."
             actions={<span className="st-email">{user.email}</span>}
           />
         </Panel>

@@ -74,7 +74,7 @@ export default function RoomPage() {
           <div className="vec-note">
             <ShieldCheck className="ic" />
             <h2>Bài thi này đã bị hủy</h2>
-            <p>Giảng viên đã hủy hoặc cho bạn rời khỏi lượt thi này. Nếu cần làm lại, hãy liên hệ giảng viên.</p>
+            <p>Lượt thi này đã bị huỷ. Liên hệ giảng viên nếu cần làm lại.</p>
             <Link to="/app/vec/history" className="btn btn-primary">Xem lịch sử</Link>
           </div>
         </div>
@@ -168,7 +168,7 @@ function Lobby({ a, now, onStarted }: { a: AttemptStateDto; now: number; onStart
                   Bắt đầu làm bài
                 </Button>
                 {err && <p className="vec-err">{err}</p>}
-                <p className="vec-fine">Bài thi chạy toàn màn hình. Thoát toàn màn hình, đổi tab hay tải lại trang có thể làm bài bị khóa tùy mức giám sát.</p>
+                <p className="vec-fine">Bài thi chạy toàn màn hình. Thoát toàn màn hình, đổi tab hoặc tải lại trang có thể khiến bài bị khoá.</p>
               </>
             )}
           </section>
@@ -210,7 +210,7 @@ function LockedScreen({ a, onChange }: { a: AttemptStateDto; onChange: () => voi
           <span className="vec-lockic"><Lock className="ic ic-lg" /></span>
           <h2>Bài thi đang bị khóa</h2>
           <p className="vec-lockwhy">Lý do: <b>{a.lockReason ?? 'Hành vi không được phép'}</b></p>
-          <p>Đáp án đã chọn vẫn được giữ nguyên. Chờ giảng viên mở khóa, bạn không cần tải lại trang.</p>
+          <p>Đáp án đã chọn được giữ nguyên. Chờ giảng viên mở khoá, không cần tải lại trang.</p>
           {sent ? (
             <p className="vec-ok"><ShieldCheck className="ic" /> Đã gửi yêu cầu. Giữ trang này mở và chờ giảng viên.</p>
           ) : (
@@ -342,7 +342,7 @@ function ExamView({ a, onChange }: { a: AttemptStateDto; onChange: () => void })
         setSubmitting(false);
         const st = (e as { status?: number }).status;
         if (st === 409 || st === 423) onChange();
-        else toast.error(auto ? 'Hết giờ nhưng chưa nộp được' : 'Chưa nộp được', `${(e as Error).message} Bài của bạn đã được lưu, thử lại nhé.`);
+        else toast.error(auto ? 'Hết giờ nhưng chưa nộp được' : 'Chưa nộp được', `${(e as Error).message} Bài của bạn đã được lưu. Vui lòng thử lại.`);
       }
     },
     [a.id, autosave, nav, onChange, qc, toast],
@@ -586,7 +586,7 @@ function ExamView({ a, onChange }: { a: AttemptStateDto; onChange: () => void })
           <div className="vec-note">
             <PauseCircle className="ic ic-lg" />
             <h2>Giảng viên đang tạm dừng phòng thi</h2>
-            <p>Đồng hồ của bạn cũng dừng. Giữ trang này mở, bài sẽ tiếp tục khi giảng viên mở lại.</p>
+            <p>Đồng hồ cũng tạm dừng. Giữ trang này mở để tiếp tục khi giảng viên mở lại.</p>
           </div>
         </div>
       )}
@@ -599,7 +599,7 @@ function ExamView({ a, onChange }: { a: AttemptStateDto; onChange: () => void })
         open={confirm}
         onClose={() => !submitting && setConfirm(false)}
         title="Nộp bài?"
-        description={remaining > 0 ? 'Sau khi nộp bạn không sửa được bài này nữa.' : undefined}
+        description={remaining > 0 ? 'Sau khi nộp, bạn không thể sửa bài.' : undefined}
         size="sm"
         footer={
           <>

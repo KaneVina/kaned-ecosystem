@@ -95,7 +95,7 @@ function EditProfile({ open, onClose, quest = false }: { open: boolean; onClose:
       open={open}
       onClose={onClose}
       title="Sửa hồ sơ"
-      description="Trường và ngành quyết định chương trình học Kaned dùng để gợi ý môn cho bạn."
+      description="Trường và ngành dùng để gợi ý môn học cho bạn."
       footer={
         <>
           <button type="button" className="btn btn-ghost" onClick={onClose}>
@@ -111,10 +111,10 @@ function EditProfile({ open, onClose, quest = false }: { open: boolean; onClose:
         <Field label="Họ và tên" htmlFor="pf-name" error={form.formState.errors.name?.message}>
           <Input id="pf-name" {...form.register('name')} />
         </Field>
-        <Field label="Giới thiệu" htmlFor="pf-bio" optional hint="Một hai câu để người tải tài liệu của bạn biết bạn là ai.">
+        <Field label="Giới thiệu" htmlFor="pf-bio" optional hint="Vài dòng giới thiệu ngắn về bạn.">
           <Textarea id="pf-bio" rows={3} maxLength={280} {...form.register('bio')} />
         </Field>
-        <Field label="Ảnh đại diện" htmlFor="pf-av" optional error={form.formState.errors.avatarUrl?.message} hint="Dán liên kết ảnh, hoặc để trống để dùng chữ cái đầu tên.">
+        <Field label="Ảnh đại diện" htmlFor="pf-av" optional error={form.formState.errors.avatarUrl?.message} hint="Dán liên kết ảnh, hoặc để trống để dùng chữ cái đầu.">
           <Input id="pf-av" placeholder="https://…" {...form.register('avatarUrl')} />
         </Field>
         <Field label="Trường" htmlFor="pf-uni">
@@ -302,7 +302,7 @@ export function ProfilePage({ defaultTab = 'settings' }: { defaultTab?: Tab }) {
                   </span>
                 )}
               </p>
-              <p className="pf-bio">{user.bio || 'Chưa có giới thiệu. Thêm vài dòng để người tải tài liệu của bạn biết bạn là ai.'}</p>
+              <p className="pf-bio">{user.bio || 'Chưa có giới thiệu.'}</p>
               <div className="pf-actions">
                 <button type="button" className="btn btn-primary btn-sm" onClick={() => setEditing(true)}>
                   <Pencil className="ic ic-sm" />
@@ -374,7 +374,7 @@ export function ProfilePage({ defaultTab = 'settings' }: { defaultTab?: Tab }) {
             tab === 'saved' ? (
               <EmptyState
                 title="Chưa lưu tài liệu nào"
-                description="Bấm biểu tượng đánh dấu trên bất kỳ tài liệu nào để dành lại đây cho mùa thi."
+                description="Bấm biểu tượng đánh dấu trên tài liệu để lưu vào đây."
                 action={
                   <Link className="btn btn-primary" to="/app/library">
                     <Compass className="ic ic-sm" />
@@ -385,7 +385,7 @@ export function ProfilePage({ defaultTab = 'settings' }: { defaultTab?: Tab }) {
             ) : (
               <EmptyState
                 title="Bạn chưa đăng tài liệu nào"
-                description="Chia sẻ ghi chép hay đề thi của một môn bạn đã học. Mất khoảng hai phút."
+                description="Chia sẻ ghi chép hoặc đề thi của môn bạn đã học."
                 action={
                   <Link className="btn btn-primary" to="/app/upload">
                     <CloudUpload className="ic ic-sm" />

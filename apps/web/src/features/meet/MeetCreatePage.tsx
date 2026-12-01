@@ -201,7 +201,7 @@ function Editor({ existing }: { existing?: MeetEventDto }) {
       <PageHead
         crumbs={[{ label: 'Công cụ' }, { label: 'Hẹn họp nhóm', to: '/app/tools/meet' }, { label: existing ? 'Sửa sự kiện' : 'Tạo sự kiện' }]}
         title={existing ? 'Sửa sự kiện hẹn họp' : 'Tạo lịch hẹn họp nhóm'}
-        description="Chọn ngày và khung giờ có thể họp, chặn giờ học. Gửi link cho nhóm: không cần đăng nhập, mỗi người tô giờ rảnh, Kaned tìm giờ hợp nhất."
+        description="Chọn ngày, khung giờ và chặn giờ học. Gửi liên kết cho nhóm để mọi người đánh dấu giờ rảnh, không cần đăng nhập."
       />
       <div className="container mt-body">
         <div className={cn('mt-create', done && 'is-done')}>
@@ -296,7 +296,7 @@ function Editor({ existing }: { existing?: MeetEventDto }) {
 
               <section className="mt-card">
                 <h2><span className="mt-n">4</span> Giờ tuyệt đối không họp được <small className="mt-opt">không bắt buộc</small></h2>
-                <p className="mt-sub">Tô những giờ cả nhóm đang có lịch học. Thành viên sẽ thấy các ô này bị khoá, Kaned không bao giờ đề xuất giờ trùng.</p>
+                <p className="mt-sub">Đánh dấu giờ cả nhóm có lịch học. Các ô này bị khoá và không được đề xuất.</p>
                 <div className="mt-quick">
                   <Field label="Nhãn"><Input value={d.blockedLabel} onChange={(e) => patch({ blockedLabel: e.target.value })} maxLength={60} placeholder="Lịch học" /></Field>
                   <Field label="Từ"><TimeSelect value={quick.start} step={5} onChange={(v) => setQuick((q) => ({ ...q, start: v }))} /></Field>
@@ -347,7 +347,7 @@ function Editor({ existing }: { existing?: MeetEventDto }) {
             <div className="mt-preview-tag">{done ? <><PartyPopper className="ic ic-sm" /> Đã tạo xong</> : <><span className="mt-live-dot" /> Xem trước trang mời · cập nhật trực tiếp</>}</div>
             {done && (
               <div className="mt-done" ref={doneRef}>
-                <div className="mt-done-head"><span><Check className="ic" /></span><div><b>Link đã sẵn sàng</b><small>Ai có link đều điền được, không cần tài khoản.</small></div></div>
+                <div className="mt-done-head"><span><Check className="ic" /></span><div><b>Link đã sẵn sàng</b><small>Ai có liên kết đều điền được, không cần tài khoản.</small></div></div>
                 <ShareLink slug={done.slug} title={done.title} />
                 <div className="mt-done-btns">
                   <Link className="btn btn-primary" to={`/m/${done.slug}`}><Sparkles className="ic ic-sm" /> Mở trang sự kiện</Link>
@@ -403,7 +403,7 @@ function Editor({ existing }: { existing?: MeetEventDto }) {
         open={confirm}
         onClose={() => !busy && setConfirm(false)}
         title={existing ? 'Lưu thay đổi?' : 'Xác nhận tạo sự kiện'}
-        description={existing && (existing.mode !== d.mode || existing.slotMin !== d.slotMin) ? 'Bạn đổi kiểu ngày hoặc độ dài ô: lịch mọi người đã tô sẽ bị xoá để tô lại.' : undefined}
+        description={existing && (existing.mode !== d.mode || existing.slotMin !== d.slotMin) ? 'Đổi kiểu ngày hoặc độ dài ô sẽ xoá lịch mọi người đã đánh dấu.' : undefined}
         footer={<><Button variant="secondary" onClick={() => setConfirm(false)} disabled={busy}>Xem lại</Button><Button loading={busy} onClick={submit} icon={<Check className="ic ic-sm" />}>{existing ? 'Lưu' : 'Tạo và lấy link'}</Button></>}
       >
         <dl className="mt-confirm">

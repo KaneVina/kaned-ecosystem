@@ -64,7 +64,7 @@ export function useGithubDocument(doc: Pick<DocumentDetailDto, 'format' | 'fileU
         await zipGithubFolder(target, path, ref, entries, (share) => setJob({ path, share }));
         toast.success('Đã tải thư mục', `${path.split('/').pop()}.zip · ${fmtInt(entries.length)} tệp`);
       } catch {
-        toast.error('Không gom được thư mục', 'Đang mở bản ZIP của cả repo thay thế.');
+        toast.error('Không gom được thư mục', 'Đang chuyển sang tải cả repo.');
         openUrl(githubZipUrl(target, ref));
       } finally {
         setTimeout(() => setJob(null), 600);

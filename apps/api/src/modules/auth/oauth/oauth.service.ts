@@ -339,7 +339,7 @@ export async function accountSecurity(userId: string): Promise<AccountSecurityDt
     columns: { passwordHash: true },
     with: { identities: true },
   });
-  if (!user) throw ApiError.notFound('That account no longer exists.');
+  if (!user) throw ApiError.notFound('Tài khoản không còn tồn tại.');
   return {
     hasPassword: Boolean(user.passwordHash),
     identities: user.identities

@@ -117,7 +117,7 @@ export function RegisterPage() {
       }
       try {
         await signUp(values);
-        toast.success(`Chào ${values.name.trim().split(/\s+/).slice(-1)[0]}!`, 'Tài khoản đã sẵn sàng cho mọi module.');
+        toast.success(`Chào ${values.name.trim().split(/\s+/).slice(-1)[0]}!`, 'Tài khoản của bạn đã sẵn sàng.');
         navigate('/app', { replace: true });
       } catch (error) {
         const err = toApiError(error);
@@ -137,7 +137,7 @@ export function RegisterPage() {
     <AuthLayout
       eyebrow="Tạo tài khoản"
       title="Tham gia Kaned"
-      subtitle="Một tài khoản cho thư viện và mọi công cụ đi kèm. Miễn phí cho sinh viên."
+      subtitle="Miễn phí cho sinh viên. Dùng chung cho thư viện và mọi công cụ."
       steps={{ current: step, total: 4 }}
     >
       <form onSubmit={onSubmit} noValidate className={cn(shake && 'shake')}>
@@ -174,7 +174,7 @@ export function RegisterPage() {
           </div>
         ) : step === 3 ? (
           <div className={cn('step-pane', back && 'back')} key="s3">
-            <p className="otp-lead is-ok">Email đã được xác minh. Giờ tạo mật khẩu để đăng nhập.</p>
+            <p className="otp-lead is-ok">Email đã được xác minh. Tạo mật khẩu để hoàn tất.</p>
             <div className="auth-fields">
               <FloatField
                 id="password"

@@ -44,7 +44,7 @@ export function WelcomePage() {
     setSaving(true);
     try {
       await updateProfile({ universityId, majorId, year, studentCode });
-      toast.success(`Chào ${firstName}!`, 'Kaned đã sẵn sàng với chương trình học của bạn.');
+      toast.success(`Chào ${firstName}!`, 'Chương trình học của bạn đã sẵn sàng.');
       navigate(next, { replace: true });
     } catch (error) {
       toast.error('Chưa lưu được', toApiError(error).message);
@@ -57,7 +57,7 @@ export function WelcomePage() {
     <AuthLayout
       eyebrow="Tài khoản mới"
       title={`Chào ${firstName}, còn một bước`}
-      subtitle="Chọn trường và ngành để Kaned gợi ý đúng môn học, điều kiện tiên quyết và tài liệu cho bạn. Bạn đổi lại được bất cứ lúc nào trong hồ sơ."
+      subtitle="Chọn trường và ngành để nhận gợi ý môn học và tài liệu phù hợp. Bạn có thể đổi lại trong hồ sơ."
     >
       <form
         noValidate

@@ -581,9 +581,9 @@ export interface AdminUserDeckDto {
 export const VISIBILITIES = ['public', 'unlisted', 'private'] as const;
 export type Visibility = (typeof VISIBILITIES)[number];
 export const VISIBILITY_LABELS: Record<Visibility, { label: string; hint: string }> = {
-  public: { label: 'Công khai', hint: 'Ai cũng thấy: hiện trong thư viện, tìm kiếm, trang môn học.' },
-  unlisted: { label: 'Không công khai', hint: 'Chỉ ai có link mới mở được; không hiện trong danh sách hay tìm kiếm.' },
-  private: { label: 'Riêng tư', hint: 'Chỉ những tài khoản được thêm (cùng quản trị viên, kiểm duyệt viên) mới xem được.' },
+  public: { label: 'Công khai', hint: 'Mọi người đều thấy trong thư viện và kết quả tìm kiếm.' },
+  unlisted: { label: 'Không công khai', hint: 'Chỉ người có liên kết mới mở được, không hiện trong danh sách.' },
+  private: { label: 'Riêng tư', hint: 'Chỉ tài khoản được thêm, quản trị viên và kiểm duyệt viên mới xem được.' },
 };
 export const visibilitySchema = z.enum(VISIBILITIES);
 

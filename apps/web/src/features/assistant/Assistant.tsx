@@ -407,7 +407,7 @@ export default function Assistant() {
         }, 650);
       }
     } catch (e) {
-      setMsgs((l) => [...l, { id: kaiId, role: 'kai', at: Date.now(), fresh: true, reply: { kind: 'fallback', mood: 'sorry', blocks: [{ k: 'text', md: `Ối, mình gặp lỗi: ${(e as Error).message}. Thử lại nhé.` }] } }]);
+      setMsgs((l) => [...l, { id: kaiId, role: 'kai', at: Date.now(), fresh: true, reply: { kind: 'fallback', mood: 'sorry', blocks: [{ k: 'text', md: `Có lỗi xảy ra: ${(e as Error).message}. Vui lòng thử lại.` }] } }]);
       flash('sorry');
     } finally {
       setBusy(false);
@@ -434,7 +434,7 @@ export default function Assistant() {
     const q = msgs.slice(0, i).reverse().find((x) => x.role === 'user')?.text;
     const log = read<{ items: unknown[] }>('kai:fb', { items: [] });
     write('kai:fb', { items: [...log.items.slice(-99), { q, v, kind: m?.reply?.kind, article: m?.reply?.articleId, at: Date.now() }] });
-    showToast(v > 0 ? 'Cảm ơn bạn! Kai sẽ nhớ cách trả lời này.' : 'Cảm ơn góp ý, Kai sẽ cải thiện.');
+    showToast(v > 0 ? 'Cảm ơn bạn đã đánh giá.' : 'Cảm ơn góp ý của bạn.');
     flash(v > 0 ? 'happy' : 'sorry', 1600);
   };
   const showToast = (t: string) => {
@@ -683,7 +683,7 @@ export default function Assistant() {
         <div className={cn('kai-greet', `is-${prefs.launcher.side}`)} style={{ bottom: prefs.launcher.bottom + 78 }} role="status">
           <button type="button" className="kai-greet-x" onClick={() => setGreet(false)} aria-label="Ẩn lời chào"><X className="ic ic-xs" /></button>
           <b>Chào {firstName || 'bạn'}! Mình là Kai</b>
-          <span>Cần tìm đề thi, bài tập hay hỏi cách dùng Kaned? Bấm vào mình nhé.</span>
+          <span>Cần tìm tài liệu hay hỏi cách dùng Kaned? Hỏi mình nhé.</span>
         </div>
       )}
 
@@ -741,7 +741,7 @@ export default function Assistant() {
                   <KaiBot mood={mood === 'idle' ? 'wave' : headMood} size={96} zap />
                 </div>
                 <h2>Chào {firstName || 'bạn'}, mình là Kai</h2>
-                <p>Hỏi mình cách dùng Kaned, hoặc nhờ mình tìm đề thi, bài tập, slide, flashcard, môn học và giảng viên.</p>
+                <p>Hỏi cách dùng Kaned, hoặc tìm đề thi, slide, thẻ ghi nhớ, môn học và giảng viên.</p>
                 <div className="kai-sugg">
                   {suggestionsFor(loc.pathname).map((s, i) => (
                     <button key={s.text} type="button" onClick={() => void send(s.text)} style={{ '--d': `${i * 50}ms` } as CSSProperties}>
@@ -836,7 +836,7 @@ export default function Assistant() {
                 <button type="submit" className="kai-send" disabled={!input.trim() || busy} aria-label="Gửi"><ArrowUp className="ic ic-sm" /></button>
               )}
             </form>
-            <small className="kai-fine">Kai có thể nhầm · trò chuyện chỉ lưu trên máy bạn</small>
+            <small className="kai-fine">Kai có thể trả lời sai. Lịch sử trò chuyện chỉ lưu trên máy bạn.</small>
           </footer>
 
           {!mobile && !prefs.xl && <span className="kai-resize" onPointerDown={startResize} aria-hidden title="Kéo để đổi kích thước" />}

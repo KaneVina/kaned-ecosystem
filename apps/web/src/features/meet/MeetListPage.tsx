@@ -42,7 +42,7 @@ export default function MeetListPage() {
       <PageHead
         crumbs={[{ label: 'Công cụ' }, { label: 'Hẹn họp nhóm' }]}
         title="Hẹn họp nhóm"
-        description="Tạo một sự kiện, gửi link cho nhóm. Mọi người tô giờ rảnh không cần tài khoản, Kaned tìm giờ nhiều người rảnh nhất để bạn chốt."
+        description="Tạo sự kiện và gửi liên kết cho nhóm. Mọi người đánh dấu giờ rảnh, Kaned đề xuất giờ phù hợp nhất."
         actions={<Link className="btn btn-primary" to="/app/tools/meet/new"><Plus className="ic ic-sm" /> Tạo sự kiện</Link>}
       />
       <div className="container mt-body">
@@ -54,11 +54,11 @@ export default function MeetListPage() {
           <div className="mt-intro">
             <ToolArt name="meet" className="mt-intro-art" />
             <div>
-              <h2>Hết cảnh hỏi “mọi người rảnh lúc nào?” trong nhóm chat</h2>
+              <h2>Tìm giờ họp chung cho cả nhóm</h2>
               <ol>
-                <li><b>Tạo sự kiện</b><span>Chọn các ngày, khung giờ có thể họp, chặn sẵn giờ học.</span></li>
-                <li><b>Gửi link</b><span>Thành viên chỉ nhập tên rồi kéo tay tô giờ rảnh.</span></li>
-                <li><b>Chốt một chạm</b><span>Lịch nhóm cập nhật trực tiếp, Kaned đề xuất giờ tốt nhất.</span></li>
+                <li><b>Tạo sự kiện</b><span>Chọn ngày, khung giờ và chặn giờ học.</span></li>
+                <li><b>Gửi link</b><span>Thành viên nhập tên rồi đánh dấu giờ rảnh.</span></li>
+                <li><b>Chốt một chạm</b><span>Lịch nhóm cập nhật trực tiếp, kèm giờ đề xuất.</span></li>
               </ol>
               <Link className="btn btn-primary btn-lg" to="/app/tools/meet/new"><Plus className="ic" /> Tạo sự kiện đầu tiên</Link>
             </div>
@@ -101,7 +101,7 @@ export default function MeetListPage() {
         open={Boolean(del)}
         onClose={() => !remove.isPending && setDel(null)}
         title={`Xoá "${del?.title ?? ''}"?`}
-        description="Link sẽ ngừng hoạt động và lịch mọi người đã tô bị xoá. Không thể hoàn tác."
+        description="Liên kết sẽ ngừng hoạt động và lịch của mọi người bị xoá. Không thể hoàn tác."
         size="sm"
         footer={<><Button variant="secondary" onClick={() => setDel(null)}>Huỷ</Button><Button variant="danger" loading={remove.isPending} onClick={() => del && remove.mutate(del.id)}>Xoá sự kiện</Button></>}
       />

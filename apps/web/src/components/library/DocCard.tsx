@@ -149,7 +149,7 @@ export function DocRow({ doc, onToggleBookmark, onPreview, onDownload }: CardPro
         )}
         {onToggleBookmark && <BookmarkButton doc={doc} onToggle={onToggleBookmark} />}
         {onDownload && doc.allowDownload !== false && (
-          <button type="button" className="icon-btn" aria-label="Tải xuống" data-tip="Tải xuống" onClick={() => onDownload(doc)}>
+          <button type="button" className="icon-btn" aria-label="Tải về" data-tip="Tải về" onClick={() => onDownload(doc)}>
             <Download className="ic" />
           </button>
         )}

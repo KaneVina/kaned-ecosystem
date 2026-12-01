@@ -75,7 +75,7 @@ export const TOOLS: Tool[] = [
   {
     to: '/app/tools/gpa',
     label: 'Tính GPA',
-    description: 'Quy đổi điểm hệ 10 sang chữ và hệ 4, đặt mục tiêu',
+    description: 'Quy đổi điểm hệ 10 sang hệ 4 và đặt mục tiêu',
     icon: Calculator,
     tone: 'violet',
     art: 'gpa',
@@ -83,7 +83,7 @@ export const TOOLS: Tool[] = [
   {
     to: '/app/subjects',
     label: 'Môn học & điều kiện',
-    description: 'Tra cứu môn, nhập điểm, xem môn nào học được hay bị chặn',
+    description: 'Tra cứu môn, nhập điểm và xem điều kiện học',
     icon: GraduationCap,
     tone: 'teal',
     art: 'subjects',
@@ -91,7 +91,7 @@ export const TOOLS: Tool[] = [
   {
     to: '/app/tools/pathway',
     label: 'Lộ trình tốt nghiệp',
-    description: 'Xếp các môn còn nợ theo từng kỳ để kịp hạn kỳ học tại trường, kéo thả để chỉnh',
+    description: 'Xếp các môn còn lại theo từng kỳ để tốt nghiệp đúng hạn',
     icon: Route,
     tone: 'violet',
     art: 'subjects',
@@ -99,7 +99,7 @@ export const TOOLS: Tool[] = [
   {
     to: '/app/flashcards',
     label: 'Thẻ ghi nhớ',
-    description: 'Luyện trắc nghiệm, lật thẻ, thi thử và mẹo nhớ theo từng môn',
+    description: 'Luyện trắc nghiệm, lật thẻ và thi thử theo môn',
     icon: Layers,
     tone: 'amber',
     art: 'flashcards',
@@ -107,7 +107,7 @@ export const TOOLS: Tool[] = [
   {
     to: '/app/lecturers',
     label: 'Tra cứu giảng viên',
-    description: 'Liên hệ, bộ môn và tài liệu của giảng viên, cán bộ',
+    description: 'Liên hệ, bộ môn và tài liệu của giảng viên',
     icon: Contact,
     tone: 'teal',
     art: 'lecturers',
@@ -115,7 +115,7 @@ export const TOOLS: Tool[] = [
   {
     to: '/app/vec',
     label: 'Phòng thi ảo',
-    description: 'Thi trắc nghiệm trực tuyến có giám sát, tạo phiên và chấm điểm tự động',
+    description: 'Thi trắc nghiệm trực tuyến có giám sát và chấm điểm tự động',
     icon: MonitorCheck,
     tone: 'violet',
     art: 'vec',
@@ -123,7 +123,7 @@ export const TOOLS: Tool[] = [
   {
     to: '/app/tools/meet',
     label: 'Hẹn họp nhóm',
-    description: 'Gửi một link, cả nhóm tô giờ rảnh, Kaned tìm giờ họp hợp nhất',
+    description: 'Cả nhóm đánh dấu giờ rảnh, Kaned tìm giờ họp chung',
     icon: CalendarClock,
     tone: 'blue',
     art: 'meet',
@@ -131,7 +131,7 @@ export const TOOLS: Tool[] = [
   {
     to: null,
     label: 'Thời khoá biểu',
-    description: 'Xếp lịch học và nhắc deadline theo môn',
+    description: 'Xếp lịch học và nhắc hạn nộp bài',
     icon: CalendarDays,
     tone: 'blue',
     art: 'timetable',

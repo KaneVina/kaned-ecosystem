@@ -126,7 +126,7 @@ export function StudyBoard() {
                 Chuỗi <b>{me.streak}</b> ngày học liên tiếp
               </span>
             </p>
-            {data.show && <p className="sb-myrank">{me.rank ? `Bạn đang hạng ${me.rank} hôm nay` : 'Học từ 1 phút để vào bảng hôm nay'}</p>}
+            {data.show && <p className="sb-myrank">{me.rank ? `Bạn đang hạng ${me.rank} hôm nay` : 'Học ít nhất 1 phút để vào bảng hôm nay'}</p>}
           </div>
         </div>
       </div>

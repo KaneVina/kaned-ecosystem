@@ -213,7 +213,7 @@ function DeckStudy({ deck, mode }: { deck: DeckDetailDto; mode: Mode }) {
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}
         title="Cài đặt học"
-        description="Áp dụng cho mọi bộ đề trên thiết bị này. Tiến độ học được lưu vào tài khoản."
+        description="Áp dụng cho mọi bộ đề trên thiết bị này."
         footer={
           <button type="button" className="btn btn-primary" onClick={() => setSettingsOpen(false)}>
             Xong
@@ -226,12 +226,12 @@ function DeckStudy({ deck, mode }: { deck: DeckDetailDto; mode: Mode }) {
               [
                 'srs',
                 'Ôn lặp ngắt quãng',
-                'Giúp nhớ lâu với ít lần ôn nhất. Sau mỗi câu đúng, bạn chọn Chắc, Phân vân hoặc Đoán: câu chắc được hẹn ôn lại thưa dần (vài ngày rồi vài tuần), câu đoán hoặc sai quay lại sau 10 phút. Câu tới hạn chuyển sang mục Cần ôn, nên % đã thuộc là số câu bạn còn nhớ hôm nay. Khi tắt, câu đúng ở lần làm gần nhất được tính là đã thuộc.',
+                'Sau mỗi câu đúng, chọn Chắc, Phân vân hoặc Đoán. Câu chắc được hẹn ôn thưa dần, câu đoán hoặc sai quay lại sau 10 phút. Câu tới hạn chuyển sang mục Cần ôn. Khi tắt, câu đúng ở lần làm gần nhất được tính là đã thuộc.',
               ],
-              ['tips', 'Hiện mẹo nhớ sau đáp án', 'Mẹo ghi nhớ và cách nhận ra đáp án qua từ khoá. "Lưu ý đáp án" luôn hiện.'],
+              ['tips', 'Hiện mẹo nhớ sau đáp án', 'Mẹo ghi nhớ và từ khoá nhận ra đáp án. "Lưu ý đáp án" luôn hiện.'],
               ['sim', 'Hiện câu dễ nhầm', 'Các câu gần giống kèm đáp án để so sánh.'],
               ['shuf', 'Xáo thứ tự đáp án', 'Cho luyện tập, lật thẻ và thi thử. Câu có "Tất cả các phương án trên" giữ nguyên.'],
-              ['auto', 'Tự chuyển câu khi trả lời đúng', 'Trong chế độ luyện tập. Khi bật ôn lặp ngắt quãng, chuyển câu sau khi bạn chọn độ chắc chắn.'],
+              ['auto', 'Tự chuyển câu khi trả lời đúng', 'Áp dụng khi luyện tập. Nếu bật ôn lặp ngắt quãng, chuyển câu sau khi chọn độ chắc chắn.'],
               ['sound', 'Âm thanh khi trả lời', 'Tiếng báo nhỏ khi đúng hoặc sai.'],
             ] as const
           ).map(([k, t, d]) => (

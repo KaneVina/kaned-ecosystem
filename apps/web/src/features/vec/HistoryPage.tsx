@@ -16,7 +16,7 @@ export default function HistoryPage() {
   const q = tab === 'taken' ? taken : hosted;
   return (
     <>
-      <PageHead crumbs={[{ label: 'Phòng thi ảo', to: '/app/vec' }, { label: 'Lịch sử' }]} title="Lịch sử thi" description="Các phiên bạn đã thi và các phiên bạn đã tổ chức. Phiên được lưu 180 ngày sau khi kết thúc." />
+      <PageHead crumbs={[{ label: 'Phòng thi ảo', to: '/app/vec' }, { label: 'Lịch sử' }]} title="Lịch sử thi" description="Các phiên bạn đã thi hoặc tổ chức, được lưu 180 ngày sau khi kết thúc." />
       <div className="container vec-body">
         <div className="vec-seg vec-seg-lg" role="tablist">
           <button type="button" role="tab" aria-selected={tab === 'taken'} className={cn(tab === 'taken' && 'is-on')} onClick={() => setTab('taken')}>Tôi đã thi</button>

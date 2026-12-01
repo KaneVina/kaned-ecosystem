@@ -6,12 +6,12 @@ import { cn } from '@/lib/cn';
 /** The vocabulary every subject uses. */
 const GLOSSARY: Array<[string, string, string]> = [
   ['FE', 'Final Exam', 'Thi cuối kỳ. Môn không có PE: FE là bài thi cuối kỳ. Môn có PE: FE = PE + TE (cộng theo tỉ trọng từng phần).'],
-  ['PE', 'Practical Exam', 'Thi thực hành. Một số môn yêu cầu thêm Speaking, Interview hay Presentation (hỏi code) sau khi thi — chỉ là yêu cầu kèm theo, không tính điểm riêng.'],
+  ['PE', 'Practical Exam', 'Thi thực hành. Một số môn có thêm Speaking, Interview hoặc Presentation sau khi thi, không tính điểm riêng.'],
   ['TE', 'Theory Exam', 'Thi lý thuyết dạng trắc nghiệm.'],
   ['Tổng', 'Điểm tổng kết', 'Cộng tất cả cột điểm (bài tập, quiz, PE, FE…) theo tỉ trọng của môn.'],
   ['0', 'Điểm liệt', 'Cột nào bằng 0 là trượt môn, dù điểm tổng có đủ.'],
-  ['L2', 'Thi lại lần 2', 'Chỉ cột được đánh dấu mới thi lại. Điểm lần 2 thay cho lần 1. Thi lại cột nào: xem bảng bên dưới.'],
-  ['Vắng', 'Điều kiện chuyên cần', 'Vắng quá giới hạn của môn là không đủ điều kiện qua môn.'],
+  ['L2', 'Thi lại lần 2', 'Chỉ thi lại các cột được đánh dấu trong bảng bên dưới. Điểm lần 2 thay điểm lần 1.'],
+  ['Vắng', 'Điều kiện chuyên cần', 'Vắng quá số buổi cho phép sẽ không đủ điều kiện qua môn.'],
 ];
 
 /** What this subject's own conditions say, in plain lines. */

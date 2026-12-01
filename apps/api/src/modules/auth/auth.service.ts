@@ -38,13 +38,13 @@ async function statsFor(userId: string): Promise<CurrentUserDto['stats']> {
 
 export async function presentUser(userId: string): Promise<CurrentUserDto> {
   const user = await findUser(userId);
-  if (!user) throw ApiError.notFound('That account no longer exists.');
+  if (!user) throw ApiError.notFound('Tài khoản không còn tồn tại.');
   return toCurrentUser(user, await statsFor(userId));
 }
 
 export async function issueSession(userId: string, userAgent?: string) {
   const user = await findUser(userId);
-  if (!user) throw ApiError.notFound('That account no longer exists.');
+  if (!user) throw ApiError.notFound('Tài khoản không còn tồn tại.');
   if (user.bannedAt) throw new ApiError(403, 'ACCOUNT_BANNED', `Tài khoản này đã bị khoá${user.bannedReason ? `: ${user.bannedReason}` : ''}. Liên hệ quản trị viên nếu bạn nghĩ đây là nhầm lẫn.`);
 
   const refresh = createRefreshToken();
@@ -70,7 +70,7 @@ export async function register(input: RegisterInput, userAgent?: string) {
   if (otpOn) readSignupToken(input.signupToken, input.email);
   const existing = await db.query.users.findFirst({ where: eq(users.email, input.email) });
   if (existing) {
-    throw ApiError.conflict('An account with that email already exists.', {
+    throw ApiError.conflict('Email này đã được đăng ký.', {
       email: 'This email is already registered. Try signing in instead.',
     });
   }
@@ -106,7 +106,7 @@ export async function login(email: string, password: string, userAgent?: string)
 
   // The same message either way, so the endpoint cannot be used to find out
   // which email addresses have an account.
-  const invalid = ApiError.badRequest('That email and password do not match.', {
+  const invalid = ApiError.badRequest('Email hoặc mật khẩu không đúng.', {
     password: 'Check your email and password.',
   });
 
@@ -122,7 +122,7 @@ export async function login(email: string, password: string, userAgent?: string)
  */
 export async function setPassword(userId: string, input: SetPasswordInput) {
   const user = await db.query.users.findFirst({ where: eq(users.id, userId), columns: { passwordHash: true } });
-  if (!user) throw ApiError.notFound('That account no longer exists.');
+  if (!user) throw ApiError.notFound('Tài khoản không còn tồn tại.');
   if (user.passwordHash) {
     const ok = input.currentPassword ? await bcrypt.compare(input.currentPassword, user.passwordHash) : false;
     if (!ok) {

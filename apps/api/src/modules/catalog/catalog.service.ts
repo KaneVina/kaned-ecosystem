@@ -178,7 +178,7 @@ export async function getSubject(idOrCode: string): Promise<SubjectDetailDto> {
     },
   });
 
-  if (!subject) throw ApiError.notFound('We could not find that subject.');
+  if (!subject) throw ApiError.notFound('Không tìm thấy môn học.');
 
   const [counts, recent] = await Promise.all([
     documentCountsFor([subject.id]),
@@ -225,7 +225,7 @@ export async function getCurriculum(majorId: string) {
     where: eq(majors.id, majorId),
     with: { faculty: true },
   });
-  if (!major) throw ApiError.notFound('We could not find that major.');
+  if (!major) throw ApiError.notFound('Không tìm thấy ngành học.');
 
   const rows = await db.query.majorSubjects.findMany({
     where: eq(majorSubjects.majorId, majorId),

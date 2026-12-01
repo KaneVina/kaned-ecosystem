@@ -56,7 +56,7 @@ export function QuickPreview({
               <ShieldCheck className="ic" />
               <div>
                 <b>Tài liệu lưu hành nội bộ</b>
-                <p>Mở trang tài liệu để xem. {doc.allowDownload ? '' : 'Tài liệu chỉ xem trong Kaned, không tải về hay mở liên kết gốc.'}</p>
+                <p>Mở trang tài liệu để xem. {doc.allowDownload ? '' : 'Chỉ xem trong Kaned, không tải về hay mở liên kết gốc.'}</p>
                 <Link to={`/app/library/${doc.id}`} className="btn btn-primary btn-sm" onClick={onClose}>
                   Mở trang tài liệu
                 </Link>

@@ -170,7 +170,7 @@ export function FlipCards() {
           <h3>Hết bộ thẻ</h3>
           <p>
             Đã nhớ {fmtInt(F.know.length)} thẻ, chưa nhớ {fmtInt(F.again.length)} thẻ.{' '}
-            {F.again.length ? 'Học lại các thẻ chưa nhớ ngay khi còn nóng.' : 'Bạn đã nhớ hết bộ thẻ này.'}
+            {F.again.length ? 'Học lại ngay các thẻ chưa nhớ.' : 'Bạn đã nhớ hết bộ thẻ này.'}
           </p>
           <div className="dk-row-center">
             {F.again.length > 0 && (

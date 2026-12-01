@@ -95,7 +95,7 @@ function FeResultPage() {
               <div className="vec-hidden">
                 <EyeOff className="ic ic-lg" />
                 <h2>Bài đã được nộp</h2>
-                <p>Giảng viên chưa công bố điểm. Kết quả sẽ hiện ở đây khi được công bố, trang này tự cập nhật.</p>
+                <p>Giảng viên chưa công bố điểm. Trang sẽ tự cập nhật khi có kết quả.</p>
               </div>
             )}
           </section>
@@ -133,7 +133,7 @@ function FeResultPage() {
                 </div>
               )}
             </div>
-            {!r.canSeeAnswers && <p className="vec-muted">Đáp án đúng sẽ hiện khi giảng viên cho phép (thường là sau khi phiên kết thúc).</p>}
+            {!r.canSeeAnswers && <p className="vec-muted">Đáp án sẽ hiện khi giảng viên cho phép.</p>}
             {items.map((x) => {
               const idx = r.review!.indexOf(x);
               return (

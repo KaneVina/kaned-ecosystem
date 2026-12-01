@@ -80,7 +80,7 @@ export function SiteFooter({ columns, compact = false }: { columns?: Array<{ tit
           <div className="sf-cta">
             <div>
               <h2>Có tài liệu hay? Chia sẻ để cả lớp cùng học.</h2>
-              <p>Đề cũ, slide, ghi chép — mỗi tài liệu bạn đăng giúp một khoá sau đỡ vất vả hơn.</p>
+              <p>Đề cũ, slide hay ghi chép của bạn sẽ giúp các khoá sau học dễ hơn.</p>
             </div>
             <div className="sf-cta-actions">
               <Link to="/app/upload" className="btn btn-primary">
@@ -100,7 +100,7 @@ export function SiteFooter({ columns, compact = false }: { columns?: Array<{ tit
             <Link to="/" className="sf-logo" aria-label="Kaned — trang chủ">
               <Wordmark />
             </Link>
-            <p>Hệ sinh thái học tập cho sinh viên Việt Nam: tài liệu, điểm số và lộ trình môn học trên một tài khoản.</p>
+            <p>Tài liệu, điểm số và lộ trình học tập cho sinh viên trong một tài khoản.</p>
             {universities.length > 0 && (
               <p className="sf-stats">
                 <b>{docs.toLocaleString('vi-VN')}</b> tài liệu · <b>{universities.length}</b> trường
@@ -142,7 +142,7 @@ export function SiteFooter({ columns, compact = false }: { columns?: Array<{ tit
 
         <div className="sf-bottom">
           <p>© {year} Kaned. Tài liệu thuộc về sinh viên đã viết ra chúng.</p>
-          <p className="sf-note">Điểm và lộ trình chỉ để tham khảo — hãy đối chiếu với phòng đào tạo.</p>
+          <p className="sf-note">Điểm và lộ trình chỉ mang tính tham khảo. Vui lòng đối chiếu với phòng đào tạo.</p>
           <button type="button" className="sf-top" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
             Lên đầu trang
             <ArrowUp className="ic ic-xs" />

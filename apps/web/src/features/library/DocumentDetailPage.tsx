@@ -129,7 +129,7 @@ export function DocumentDetailPage() {
       <div className="container nf">
         <ErrorState
           title="Tài liệu riêng tư"
-          description={user ? 'Chỉ những tài khoản được quản trị viên thêm vào mới xem được. Hãy nhờ người chia sẻ thêm email của bạn.' : 'Đăng nhập bằng tài khoản đã được chia sẻ để xem tài liệu này.'}
+          description={user ? 'Chỉ tài khoản được cấp quyền mới xem được. Hãy liên hệ người chia sẻ để được thêm vào.' : 'Đăng nhập bằng tài khoản đã được chia sẻ để xem tài liệu này.'}
         />
       </div>
     );
@@ -137,7 +137,7 @@ export function DocumentDetailPage() {
   if (isError || !data) {
     return (
       <div className="container nf">
-        <ErrorState title="Không tìm thấy tài liệu" description="Tài liệu có thể đã bị gỡ, hoặc đường dẫn không đúng." onRetry={() => refetch()} />
+        <ErrorState title="Không tìm thấy tài liệu" description="Tài liệu có thể đã bị gỡ hoặc đường dẫn không đúng." onRetry={() => refetch()} />
       </div>
     );
   }
@@ -173,11 +173,11 @@ export function DocumentDetailPage() {
   const submitReview = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!rating) return setReviewError('Chọn số sao trước đã.');
-    if (comment.trim().length < 10) return setReviewError('Viết ít nhất 10 ký tự để người sau hiểu bạn đánh giá thế nào.');
+    if (comment.trim().length < 10) return setReviewError('Nhận xét cần ít nhất 10 ký tự.');
     setReviewError('');
     try {
       await createReview.mutateAsync({ score: rating, comment: comment.trim() });
-      toast.success('Đã đăng đánh giá', 'Cảm ơn bạn đã giúp người sau chọn đúng tài liệu.');
+      toast.success('Đã đăng đánh giá', 'Cảm ơn bạn đã đánh giá.');
       setRating(0);
       setComment('');
     } catch (error) {
@@ -397,7 +397,7 @@ export function DocumentDetailPage() {
                         value={comment}
                         onChange={(e) => setComment(e.target.value)}
                       />
-                      <span className="hint">Ít nhất 10 ký tự. Đánh giá công khai và hiện tên bạn.</span>
+                      <span className="hint">Ít nhất 10 ký tự. Đánh giá được hiển thị công khai kèm tên bạn.</span>
                       <span className="error-text">{reviewError}</span>
                     </div>
                     <div className="row" style={{ justifyContent: 'flex-end', marginTop: 10 }}>
@@ -478,7 +478,7 @@ export function DocumentDetailPage() {
                 </button>
               )}
             </nav>
-            <button type="button" className="dp-collapse" onClick={() => setWide(true)} title="Thu gọn để xem tài liệu rộng hơn">
+            <button type="button" className="dp-collapse" onClick={() => setWide(true)} title="Thu gọn để mở rộng vùng xem">
               <PanelRightClose className="ic ic-sm" />
               Thu gọn, xem rộng hơn
             </button>
@@ -545,7 +545,7 @@ export function DocumentDetailPage() {
                     Chia sẻ
                   </button>
                 ) : (
-                  <button type="button" className="btn btn-secondary" disabled title="Tài liệu lưu hành nội bộ không cho chia sẻ">
+                  <button type="button" className="btn btn-secondary" disabled title="Tài liệu lưu hành nội bộ không được chia sẻ">
                     <Link2 className="ic ic-sm" />
                     Không chia sẻ
                   </button>
@@ -601,7 +601,7 @@ export function DocumentDetailPage() {
                   <dd>Dùng cho học tập cá nhân</dd>
                 </div>
               </dl>
-              <button type="button" className="dp-report" onClick={() => toast.info('Đã nhận báo cáo', 'Kiểm duyệt sẽ xem lại tài liệu trong vòng 24 giờ.')}>
+              <button type="button" className="dp-report" onClick={() => toast.info('Đã nhận báo cáo', 'Tài liệu sẽ được xem xét trong vòng 24 giờ.')}>
                 <Flag className="ic ic-xs" />
                 Báo cáo tài liệu
               </button>
@@ -656,7 +656,7 @@ export function DocumentDetailPage() {
 
         {data.moreFromUploader.length > 0 && (
           <section className="dp-section">
-            <SectionHead title={`Thêm từ ${data.uploader.name}`} description="Những tài liệu khác cùng người chia sẻ." />
+            <SectionHead title={`Thêm từ ${data.uploader.name}`} description="Tài liệu khác của người chia sẻ này." />
             <div className="grid-docs grid-4">
               {data.moreFromUploader.slice(0, 4).map((d) => (
                 <DocCard key={d.id} doc={d} onToggleBookmark={(x) => toggleBookmark.mutate(x)} onPreview={setPreview} />

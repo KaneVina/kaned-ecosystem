@@ -117,7 +117,7 @@ export function LandingPage() {
               </span>
               <ChevronRight className="ic ic-xs" />
             </Link>
-            <h1 className="t-display hero-title">Ghi chép, đề thi và lộ trình học — trên một tài khoản.</h1>
+            <h1 className="t-display hero-title">Ghi chép, đề thi và lộ trình học trong một tài khoản.</h1>
             <p className="t-lead hero-lead">
               Tìm tài liệu sinh viên các trường chia sẻ, lọc theo trường, năm, học kỳ và môn, xem trước từng trang. Nhập điểm để biết kỳ tới học được
               môn nào và môn nào đang bị chặn bởi điều kiện tiên quyết.
@@ -247,14 +247,14 @@ export function LandingPage() {
       <section className="section" id="modules">
         <div className="container">
           <SectionHead
-            title="Thư viện chỉ là một phần của hệ sinh thái"
-            description="Mỗi module giải một việc cụ thể trong đời sinh viên, và dùng chung dữ liệu với nhau: điểm bạn nhập ở công cụ GPA chính là thứ trang Môn học dùng để biết bạn đang bị chặn môn nào."
+            title="Không chỉ là thư viện tài liệu"
+            description="Các công cụ dùng chung dữ liệu: điểm bạn nhập ở Tính GPA cũng được dùng để xác định môn bạn đủ điều kiện học."
           />
           <div className="dash-tools">
             <Link to={home} className="dash-tool">
               <ToolArt name="library" className="dash-tool-art" />
               <b>Thư viện học liệu</b>
-              <small>Đề thi, slide, ghi chép — lọc theo trường, môn, học kỳ và định dạng.</small>
+              <small>Đề thi, slide, ghi chép. Lọc theo trường, môn, học kỳ và định dạng.</small>
               <ArrowRight className="ic ic-sm dash-tool-go" />
             </Link>
             {TOOLS.map((t) => (
@@ -273,14 +273,14 @@ export function LandingPage() {
       <section className="section" id="subjects-tool">
         <div className="container land-split">
           <div>
-            <h2 className="t-h2">Biết trước môn nào bị chặn — trước ngày đăng ký</h2>
+            <h2 className="t-h2">Biết trước môn nào chưa đủ điều kiện trước khi đăng ký</h2>
             <p className="t-lead" style={{ marginTop: 12 }}>
               Kaned đọc đúng luật của chương trình: “Pass môn” khác với “điểm ≥ 4”, môn thay thế như SWD391/SWD392, “đạt 3/4 môn”, và “kỳ 1–5 nợ
               tối đa 2 môn” trước khi đi OJT.
             </p>
             <ul className="land-points">
-              <li>Nhập điểm ngay trên lộ trình 9 kỳ, kết quả cập nhật tức thì</li>
-              <li>Mỗi môn bị chặn ghi rõ đang chờ môn nào, vì sao</li>
+              <li>Nhập điểm trên lộ trình 9 kỳ, kết quả cập nhật ngay</li>
+              <li>Ghi rõ môn còn thiếu điều kiện gì</li>
               <li>Gợi ý một kỳ học trong giới hạn 18 tín chỉ</li>
             </ul>
             <Link to={user ? '/app/subjects' : '/register'} className="btn btn-primary btn-lg" style={{ marginTop: 22 }}>

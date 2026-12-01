@@ -12,7 +12,7 @@ export default function HubPage() {
   const hosting = me.data?.hosting ?? [];
   return (
     <>
-      <PageHead title="Phòng thi ảo" description="Tổ chức và tham gia kỳ thi trực tuyến có giám sát ngay trên Kaned: trắc nghiệm chấm tự động, thực hành nộp bài và chấm tay." />
+      <PageHead title="Phòng thi ảo" description="Thi trực tuyến có giám sát: trắc nghiệm chấm tự động, thực hành nộp bài và chấm tay." />
       <div className="container vec-body">
         {active && (
           <Link to={`/app/vec/room/${active.id}`} className="vec-resume">
@@ -45,7 +45,7 @@ export default function HubPage() {
           </Link>
           <Link to="/app/vec/lecturer/new/pe" className="vec-kind is-link">
             <ToolArt name="pe" className="vec-kind-art" />
-            <div><b>PE – Thực hành</b><p>Xem đề ở cửa sổ riêng, tải tài liệu kèm theo, nộp thư mục bài làm; giảng viên tải về và chấm điểm.</p></div>
+            <div><b>PE – Thực hành</b><p>Xem đề ở cửa sổ riêng, tải tài liệu kèm theo và nộp bài. Giảng viên chấm điểm sau.</p></div>
             <Badge tone="green">Sẵn sàng</Badge>
           </Link>
         </div>

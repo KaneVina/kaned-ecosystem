@@ -425,7 +425,7 @@ function Card({ sel, onClose, onDisable }: { sel: Sel; onClose: () => void; onDi
           onPointerMove={onDrag}
           onPointerUp={onDrop}
           onPointerCancel={onDrop}
-          title={moved ? 'Kéo để di chuyển · bấm đúp để đưa về chỗ chữ đã chọn' : 'Kéo để di chuyển'}
+          title={moved ? 'Kéo để di chuyển, nhấp đúp để đặt lại vị trí' : 'Kéo để di chuyển'}
         >
           <span className="tr-langs">
             <Languages className="ic ic-sm" />
@@ -467,7 +467,7 @@ function Card({ sel, onClose, onDisable }: { sel: Sel; onClose: () => void; onDi
         <div className="tr-foot">
           <button type="button" className={cn('tr-act', copied && 'is-done')} onClick={copy} disabled={!res}>
             {copied ? <Check key="ok" className="ic ic-sm tr-pop-ic" /> : <Copy className="ic ic-sm" />}
-            {copied ? 'Đã chép' : 'Chép bản dịch'}
+            {copied ? 'Đã sao chép' : 'Sao chép bản dịch'}
           </button>
           <button type="button" className="tr-act" onClick={() => setTo(target === 'vi' ? 'en' : 'vi')} disabled={!res}>
             Đổi chiều

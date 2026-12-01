@@ -154,11 +154,11 @@ export function PathwayPage() {
       <PageHead
         crumbs={[{ label: 'Tổng quan', to: '/app' }, { label: 'Môn học', to: '/app/subjects' }, { label: 'Lộ trình tốt nghiệp' }]}
         title="Lộ trình tốt nghiệp"
-        description="Các môn còn nợ được xếp theo từng kỳ để xong trước kỳ học tại trường của khoá. Kéo thả môn sang kỳ hoặc block khác, phần còn lại tự xếp lại theo."
+        description="Các môn còn lại được xếp theo từng kỳ để hoàn thành đúng hạn. Kéo thả để đổi kỳ hoặc block, các môn khác tự xếp lại."
       />
       <div className="container pwp-body">
         {!majorId ? (
-          <EmptyState title="Chưa chọn ngành" description="Chọn trường, ngành trong hồ sơ để xếp lộ trình." action={<Link to="/app/profile" className="btn btn-primary">Mở hồ sơ</Link>} />
+          <EmptyState title="Chưa chọn ngành" description="Chọn trường và ngành trong hồ sơ để xếp lộ trình." action={<Link to="/app/profile" className="btn btn-primary">Mở hồ sơ</Link>} />
         ) : isError ? (
           <ErrorState title="Không tải được chương trình đào tạo" onRetry={() => void refetch()} />
         ) : isLoading || !plan ? (
@@ -258,7 +258,7 @@ function Summary({ plan, cohort, issueCount }: { plan: PathwayResult; cohort: nu
             <b>{plan.owed === 0 ? 'Bạn đã hoàn thành chương trình' : plan.finishTerm ? `Hoàn thành dự kiến ${plan.finishTerm}` : 'Chưa xếp hết được các môn'}</b>
             <span>
               Hạn chót {plan.deadlineTerm} (kỳ học tại trường K{cohort}).{' '}
-              {plan.slack === null ? '' : plan.slack > 0 ? `Dư ${plan.slack} kỳ dự phòng.` : plan.slack === 0 ? 'Vừa kịp, không còn kỳ dự phòng.' : `Trễ ${-plan.slack} kỳ — có nguy cơ buộc thôi học.`}
+              {plan.slack === null ? '' : plan.slack > 0 ? `Dư ${plan.slack} kỳ dự phòng.` : plan.slack === 0 ? 'Vừa kịp, không còn kỳ dự phòng.' : `Trễ ${-plan.slack} kỳ, có nguy cơ buộc thôi học.`}
             </span>
           </div>
         </div>
@@ -344,7 +344,7 @@ function Board({ columns, deadline, onMove, onUnpin }: { columns: PathTerm[]; de
           <Card key={x.code} x={x} targets={targets} onMove={onMove} onUnpin={onUnpin} onDrag={setDragging} />
         ))}
         {block === 'b3' && c.reserved3?.length ? (
-          <div className="pwk-reserved" title="Để trống: nếu trượt môn khó ở Block 10, học lại ngay tại đây">
+          <div className="pwk-reserved" title="Chừa chỗ để học lại nếu trượt môn khó ở Block 10">
             <RotateCcw className="ic ic-xs" />
             <span>
               Chừa chỗ học lại <b>{c.reserved3.join(', ')}</b> nếu trượt
@@ -443,7 +443,7 @@ function Card({
         <b>{x.code}</b>
         <span className="pw-tc">{x.credits} TC</span>
         {x.pinned && (
-          <button type="button" className="pwk-pin" onClick={() => onUnpin(x.code)} aria-label={`Bỏ ghim ${x.code}`} title="Bỏ ghim, để hệ thống tự xếp">
+          <button type="button" className="pwk-pin" onClick={() => onUnpin(x.code)} aria-label={`Bỏ ghim ${x.code}`} title="Bỏ ghim để tự xếp">
             <PinOff className="ic ic-xs" />
           </button>
         )}

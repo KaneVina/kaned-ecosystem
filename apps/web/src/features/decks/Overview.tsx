@@ -173,7 +173,7 @@ export function Overview() {
           <div className="dk-sec-head">
             <div>
               <h2 className="t-h3">Theo kỳ thi</h2>
-              <p>Nhãn như [SU26_B5] ở đầu câu cho biết câu đó đã ra ở đợt thi nào. Ôn riêng một đợt, hoặc ôn câu hay ra nhất.</p>
+              <p>Nhãn như [SU26_B5] cho biết câu đã ra ở đợt thi nào. Ôn theo đợt hoặc ôn câu hay ra nhất.</p>
             </div>
           </div>
           <div className="panel dk-ledger">

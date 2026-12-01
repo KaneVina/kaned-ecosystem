@@ -84,7 +84,7 @@ function PeLobby({ a, room, onStarted }: { a: AttemptStateDto; room: PeRoomDto; 
           <Button size="lg" block disabled={!live || closed || !desktopOk} loading={busy} onClick={start} icon={<FolderOpen className="ic" />}>
             {live ? 'Vào phòng làm bài' : 'Chờ đến giờ thi'}
           </Button>
-          <p className="vec-fine">Đề thi chỉ mở được sau khi vào phòng. Trang này tự cập nhật khi đến giờ.</p>
+          <p className="vec-fine">Đề thi mở khi đến giờ. Trang sẽ tự cập nhật.</p>
         </div>
       </div>
     </div>
@@ -231,7 +231,7 @@ function PeClient({ a, room, onChange }: { a: AttemptStateDto; room: PeRoomDto; 
     try {
       setPhase({ k: 'pack', p: 0 });
       const packed = await packSolution(solution, zipName, (p) => setPhase({ k: 'pack', p }));
-      if (packed.blob.size > cfg.maxSizeMb * 1024 * 1024) throw new Error(`Bài làm sau khi nén là ${fmtBytes(packed.blob.size)}, vượt quá ${cfg.maxSizeMb} MB. Bỏ bớt tệp không cần thiết rồi nộp lại.`);
+      if (packed.blob.size > cfg.maxSizeMb * 1024 * 1024) throw new Error(`Bài làm sau khi nén nặng ${fmtBytes(packed.blob.size)}, vượt quá ${cfg.maxSizeMb} MB. Hãy bỏ bớt tệp rồi nộp lại.`);
       setPhase({ k: 'hash' });
       const sha256 = await sha256Hex(packed.blob);
       const ticket = await peApi.sign('SUBMISSION', packed.name, packed.blob.size, a.id);
@@ -524,7 +524,7 @@ export function PeDone({ a, room }: { a: AttemptStateDto; room: PeRoomDto }) {
 }
 
 export function GradeCard({ room }: { room: PeRoomDto }) {
-  if (!room.grade) return <p className="pe-await"><Clock className="ic ic-sm" /> Giảng viên sẽ chấm bài sau. Điểm và ghi chú hiện ở đây khi được công bố.</p>;
+  if (!room.grade) return <p className="pe-await"><Clock className="ic ic-sm" /> Điểm và nhận xét sẽ hiện ở đây khi được công bố.</p>;
   const g = room.grade;
   return (
     <div className="pe-grade">

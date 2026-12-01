@@ -49,10 +49,10 @@ export function DriveFolder({ folderId, rootName, fallbackEmbed }: { folderId: s
       <div>
         <p className="drv-note">
           {data?.status === 'ok'
-            ? 'Liên kết này không có mục con để liệt kê, nên Kaned hiện nó như tệp.'
+            ? 'Liên kết này là một tệp, không phải thư mục.'
             : data?.status === 'private'
-            ? 'Kaned chưa đọc được thư mục này. Chủ thư mục cần chia sẻ “Bất kỳ ai có đường liên kết”. Bạn vẫn xem được bên dưới nếu đã đăng nhập Google.'
-            : 'Chưa lấy được danh sách tệp lúc này. Bạn vẫn xem được thư mục ở khung bên dưới.'}
+            ? 'Chưa đọc được thư mục này. Chủ thư mục cần bật chia sẻ “Bất kỳ ai có đường liên kết”. Nếu đã đăng nhập Google, bạn vẫn xem được ở khung bên dưới.'
+            : 'Chưa tải được danh sách tệp. Bạn vẫn xem được thư mục ở khung bên dưới.'}
         </p>
         <iframe className="drv-fallback" src={fallbackEmbed} title={rootName} loading="lazy" allow="fullscreen" />
       </div>
@@ -99,7 +99,7 @@ export function DriveFolder({ folderId, rootName, fallbackEmbed }: { folderId: s
       )}
 
       {data.entries.length === 0 ? (
-        <p className="drv-note">Thư mục này trống, hoặc chưa được chia sẻ công khai.</p>
+        <p className="drv-note">Thư mục trống hoặc chưa được chia sẻ công khai.</p>
       ) : (
         <ul className="drv-list">
           {data.entries.map((e) => {

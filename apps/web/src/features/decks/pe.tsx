@@ -530,7 +530,7 @@ export function PeWorkspace({
           onChange={(e) => setDraft(e.target.value)}
           spellCheck={!codey}
           lang="en"
-          placeholder={codey ? 'Viết code hoặc các bước làm…' : 'Viết bài bằng tiếng Anh như khi đi thi. Bài tự lưu trên máy này.'}
+          placeholder={codey ? 'Viết code hoặc các bước làm…' : 'Viết bài bằng tiếng Anh như khi thi. Bài được tự lưu trên máy này.'}
           onKeyDown={(e) => {
             if (e.key === 'Tab' && !e.shiftKey) {
               e.preventDefault();
@@ -549,7 +549,7 @@ export function PeWorkspace({
           </button>
           <p>
             <FileText className="ic ic-xs" />
-            {draft.trim() ? 'Kaned tạo file .md để bạn nhờ AI chấm, rồi bạn chọn mức.' : 'Viết bài để Kaned tạo file cho AI chấm, hoặc tự chấm luôn.'}
+            {draft.trim() ? 'Tải tệp .md để nhờ AI chấm, sau đó chọn mức kết quả.' : 'Viết bài để tạo tệp cho AI chấm, hoặc tự chấm.'}
           </p>
         </div>
       </div>

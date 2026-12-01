@@ -230,7 +230,7 @@ export function SubjectsWorkspace() {
         <div className="container">
           <EmptyState
             title="Chọn ngành để xem chương trình học"
-            description="Chương trình học quyết định thứ tự môn và điều kiện tiên quyết. Bạn có thể lưu ngành vào hồ sơ để lần sau khỏi chọn."
+            description="Chương trình học xác định thứ tự môn và điều kiện tiên quyết. Lưu ngành vào hồ sơ để không phải chọn lại."
             art={
               <span className="confirm-ic">
                 <GraduationCap className="ic ic-lg" />
@@ -270,7 +270,7 @@ export function SubjectsWorkspace() {
         title="Môn học & điều kiện"
         description={
           curriculum
-            ? `${curriculum.major.nameVi} — ${subjects.length} môn, ${summary.totalCredits} tín chỉ. Nhập điểm vào từng môn để biết kỳ tới học được gì và môn nào đang bị chặn.`
+            ? `${curriculum.major.nameVi} — ${subjects.length} môn, ${summary.totalCredits} tín chỉ. Nhập điểm từng môn để biết kỳ tới học được môn nào.`
             : 'Đang tải chương trình học…'
         }
         actions={
@@ -335,7 +335,7 @@ export function SubjectsWorkspace() {
           <div className="kb-toolbar">
             <div className="sw-toolrow">
             <ViewSwitch view={view} onChange={setView} />
-            <button type="button" className={cn('sw-hide', hideScores && 'is-on')} aria-pressed={hideScores} onClick={() => setHideScores(!hideScores)} title={hideScores ? 'Hiện lại điểm' : 'Che toàn bộ điểm khi có người nhìn màn hình'}>
+            <button type="button" className={cn('sw-hide', hideScores && 'is-on')} aria-pressed={hideScores} onClick={() => setHideScores(!hideScores)} title={hideScores ? 'Hiện lại điểm' : 'Ẩn điểm'}>
               {hideScores ? <EyeOff className="ic ic-sm" /> : <Eye className="ic ic-sm" />}
               <span>{hideScores ? 'Hiện điểm' : 'Ẩn điểm'}</span>
             </button>
@@ -386,7 +386,7 @@ export function SubjectsWorkspace() {
               onOpen={pick}
               onStart={(s) => {
                 grades.setEntry(s.id, { inProgress: true, termNo: s.termNo });
-                toast.info(`${s.code} → Đang học`, 'Nhớ bấm “Lưu điểm” ở thanh dưới để giữ thay đổi.');
+                toast.info(`${s.code} → Đang học`, 'Bấm “Lưu điểm” để giữ thay đổi.');
               }}
               onStop={(s) => grades.setEntry(s.id, { inProgress: false, termNo: s.termNo })}
               onNeedScore={(s) => {
@@ -428,7 +428,7 @@ export function SubjectsWorkspace() {
           <div className="sw-toolbar">
             <div className="sw-toolrow">
             <ViewSwitch view={view} onChange={setView} />
-            <button type="button" className={cn('sw-hide', hideScores && 'is-on')} aria-pressed={hideScores} onClick={() => setHideScores(!hideScores)} title={hideScores ? 'Hiện lại điểm' : 'Che toàn bộ điểm khi có người nhìn màn hình'}>
+            <button type="button" className={cn('sw-hide', hideScores && 'is-on')} aria-pressed={hideScores} onClick={() => setHideScores(!hideScores)} title={hideScores ? 'Hiện lại điểm' : 'Ẩn điểm'}>
               {hideScores ? <EyeOff className="ic ic-sm" /> : <Eye className="ic ic-sm" />}
               <span>{hideScores ? 'Hiện điểm' : 'Ẩn điểm'}</span>
             </button>

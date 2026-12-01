@@ -88,7 +88,7 @@ export function GpaPage() {
         <div className="container">
           <EmptyState
             title="Chọn ngành trong hồ sơ trước"
-            description="Bảng điểm dựng theo chương trình học của ngành bạn, nên cần biết bạn học ngành nào."
+            description="Bảng điểm được tạo theo chương trình học của ngành."
             action={
               <Link to="/app/profile" className="btn btn-primary">
                 Cập nhật hồ sơ
@@ -105,7 +105,7 @@ export function GpaPage() {
       <PageHead
         crumbs={[{ label: 'Tổng quan', to: '/app' }, { label: 'Công cụ' }, { label: 'Tính GPA' }]}
         title="Tính GPA"
-        description="Nhập điểm hệ 10 cho từng môn. Kaned quy đổi sang điểm chữ và hệ 4, tính GPA theo tín chỉ, và cho biết kỳ tới cần bao nhiêu để chạm mục tiêu."
+        description="Nhập điểm hệ 10 cho từng môn để quy đổi sang điểm chữ, hệ 4, tính GPA và xem điểm cần đạt cho mục tiêu."
         actions={
           <>
             <button type="button" className="btn btn-secondary btn-sm" onClick={exportCsv} disabled={!entries.length}>
@@ -279,7 +279,7 @@ export function GpaPage() {
               {!need ? (
                 <p>Nhập mục tiêu và số tín chỉ để xem mức điểm cần đạt.</p>
               ) : need.needed <= 0 ? (
-                <p className="is-ok">Bạn đã vượt mục tiêu — giữ phong độ là đủ.</p>
+                <p className="is-ok">Bạn đã đạt mục tiêu.</p>
               ) : !need.reachable ? (
                 <p className="is-bad">Không thể chạm mục tiêu chỉ trong một kỳ {p} tín chỉ. Giãn ra nhiều kỳ hoặc đăng ký nhiều tín chỉ hơn.</p>
               ) : (

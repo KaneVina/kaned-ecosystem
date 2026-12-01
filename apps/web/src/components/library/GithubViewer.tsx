@@ -257,15 +257,15 @@ export function GithubViewer({ gh }: { gh: GithubDocument }) {
           <CircleAlert className="ic" />
           <div>
             <b>Không mở được trên GitHub</b>
-            <p>Repo có thể đã chuyển sang Private, đổi tên hoặc bị xoá. Hãy báo cho người chia sẻ, hoặc dùng nút báo cáo bên phải.</p>
+            <p>Repo có thể đã chuyển sang Private, bị đổi tên hoặc bị xoá. Bạn có thể báo cáo tài liệu này.</p>
           </div>
         </div>
       ) : errKind ? (
         <div className="ghv-state is-warn">
           <TriangleAlert className="ic" />
           <div>
-            <b>Chưa xem được danh sách tệp lúc này</b>
-            <p>GitHub giới hạn số lần xem cho mỗi mạng. Nút tải vẫn dùng được, hoặc mở thẳng trên GitHub.</p>
+            <b>Chưa tải được danh sách tệp</b>
+            <p>GitHub đang giới hạn lượt xem. Bạn vẫn tải được hoặc mở trực tiếp trên GitHub.</p>
           </div>
         </div>
       ) : loading ? (
@@ -323,7 +323,7 @@ export function GithubViewer({ gh }: { gh: GithubDocument }) {
           <FolderOpen className="ic" />
           <div>
             <b>Không thấy {target.kind === 'file' ? 'tệp' : 'thư mục'} này trên nhánh {ref}</b>
-            <p>Có thể nó đã được đổi tên hoặc chuyển chỗ. Mở repo trên GitHub để tìm.</p>
+            <p>Mục này có thể đã bị đổi tên hoặc di chuyển. Mở repo trên GitHub để tìm.</p>
           </div>
         </div>
       ) : (
@@ -385,12 +385,12 @@ export function GithubGetPanel({ doc, gh }: { doc: DocumentDetailDto; gh: Github
   const name = target.path.split('/').pop() || target.repo;
   const zipHow =
     target.kind === 'folder'
-      ? `Kaned gom ${blobs.length ? `${fmtInt(blobs.length)} tệp` : 'các tệp'} trong thư mục ${name} thành một file ZIP ngay trên trình duyệt. Không cần tài khoản GitHub.`
+      ? `Gom ${blobs.length ? `${fmtInt(blobs.length)} tệp` : 'các tệp'} trong thư mục ${name} thành một tệp ZIP, không cần tài khoản GitHub.`
       : target.kind === 'file'
         ? `Tải đúng tệp ${name}${blobs[0] ? ` (${fmtBytes(blobs[0].size)})` : ''}.`
         : target.kind === 'release'
-          ? 'Các tệp đính kèm của bản phát hành được liệt kê ở khung bên trên.'
-          : `Một file ZIP chứa toàn bộ repo${ref ? `, nhánh ${ref}` : ''}. Giải nén là dùng được.`;
+          ? 'Các tệp của bản phát hành nằm ở khung phía trên.'
+          : `Tệp ZIP chứa toàn bộ repo${ref ? `, nhánh ${ref}` : ''}.`;
   const progress = gh.job && gh.job.path === target.path ? Math.round(gh.job.share * 100) : null;
 
   return (
@@ -421,7 +421,7 @@ export function GithubGetPanel({ doc, gh }: { doc: DocumentDetailDto; gh: Github
           </span>
           <div className="gh-way-main">
             <b>Mở trên GitHub</b>
-            <p>Xem từng tệp và lịch sử chỉnh sửa. Ở trang repo, bấm nút Code → Download ZIP để tải cả repo.</p>
+            <p>Xem từng tệp và lịch sử chỉnh sửa. Để tải cả repo, bấm Code → Download ZIP.</p>
           </div>
           <a className="btn btn-secondary btn-sm" href={githubPageUrl(target, ref)} target="_blank" rel="noopener noreferrer">
             <ExternalLink className="ic ic-sm" />
@@ -437,8 +437,8 @@ export function GithubGetPanel({ doc, gh }: { doc: DocumentDetailDto; gh: Github
               <b>Dùng Git</b>
               <p>
                 {target.kind === 'folder'
-                  ? `Chỉ lấy thư mục ${name}, và cập nhật được bằng git pull khi người chia sẻ sửa.`
-                  : 'Lấy bản mới nhất, và cập nhật được bằng git pull khi người chia sẻ sửa.'}
+                  ? `Chỉ lấy thư mục ${name}. Dùng git pull để cập nhật khi có thay đổi.`
+                  : 'Lấy bản mới nhất. Dùng git pull để cập nhật khi có thay đổi.'}
               </p>
               <CopyBlock lines={githubCommands(target, target.ref)} />
             </div>

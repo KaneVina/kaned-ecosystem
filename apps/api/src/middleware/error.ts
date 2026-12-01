@@ -34,7 +34,7 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
       if (!fields[key]) fields[key] = issue.message;
     }
     res.status(400).json({
-      error: { code: 'VALIDATION_ERROR', message: 'Please check the highlighted fields.', fields },
+      error: { code: 'VALIDATION_ERROR', message: 'Vui lòng kiểm tra các ô được đánh dấu.', fields },
     });
     return;
   }
@@ -42,13 +42,13 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
   const pg = err as PgError;
   if (pg?.code === '23505') {
     res.status(409).json({
-      error: { code: 'CONFLICT', message: 'That value is already taken.' },
+      error: { code: 'CONFLICT', message: 'Giá trị này đã được sử dụng.' },
     });
     return;
   }
   if (pg?.code === '23503') {
     res.status(400).json({
-      error: { code: 'BAD_REFERENCE', message: 'That record refers to something that no longer exists.' },
+      error: { code: 'BAD_REFERENCE', message: 'Dữ liệu liên quan không còn tồn tại.' },
     });
     return;
   }
@@ -61,7 +61,7 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
       code: 'INTERNAL',
       ...(detail ? { detail } : {}),
       message: env.isProd
-        ? 'Something went wrong on our side.'
+        ? 'Đã có lỗi xảy ra. Vui lòng thử lại sau.'
         : String((err as Error)?.message ?? err),
     },
   });

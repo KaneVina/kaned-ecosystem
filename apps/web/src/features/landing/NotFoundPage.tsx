@@ -32,7 +32,7 @@ export function NotFoundPage({ inShell = false }: { inShell?: boolean }) {
         <span className="nf-num">4</span>
       </div>
       <h1 id="nf-title">Không tìm thấy trang này</h1>
-      <p className="nf-sub">Đường dẫn có thể đã bị gõ sai, đã được chuyển đi, hoặc tính năng chưa được phát hành.</p>
+      <p className="nf-sub">Đường dẫn có thể bị sai hoặc trang đã được di chuyển.</p>
       <code className="nf-path" title={pathname}>
         {pathname}
       </code>

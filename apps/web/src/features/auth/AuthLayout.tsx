@@ -92,8 +92,8 @@ export function AuthLayout({
             </span>
           </div>
           <div className="canvas-body">
-            <h2>Một tài khoản cho mọi thứ môn học của bạn cần.</h2>
-            <p>Đăng nhập một lần. Tài liệu đã lưu, bảng điểm và kế hoạch học đều nằm trên cùng một tài khoản sinh viên.</p>
+            <h2>Một tài khoản cho cả quá trình học.</h2>
+            <p>Tài liệu đã lưu, bảng điểm và kế hoạch học tập đều nằm trong một tài khoản.</p>
             <div className="canvas-mods">
               {MODULES.map((m, i) => (
                 <div key={m.name} className="cmod" style={{ animationDelay: `${120 + i * 60}ms` }}>

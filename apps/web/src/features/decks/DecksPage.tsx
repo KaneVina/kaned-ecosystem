@@ -195,7 +195,7 @@ export function DecksPage() {
       <PageHead
         crumbs={[{ label: 'Tổng quan', to: '/app' }, { label: 'Thẻ ghi nhớ' }]}
         title="Thẻ ghi nhớ"
-        description="Bộ đề ôn thi theo từng môn: luyện trắc nghiệm biết ngay đúng sai, lật thẻ, thi thử có tính giờ và mẹo nhớ. Tiến độ được lưu vào tài khoản của bạn."
+        description="Bộ đề ôn thi theo môn: luyện trắc nghiệm, lật thẻ, thi thử có tính giờ. Tiến độ được lưu vào tài khoản."
         actions={
           staff ? (
             <Link className="btn btn-secondary btn-sm" to="/admin/decks">
@@ -221,7 +221,7 @@ export function DecksPage() {
         ) : !data.length ? (
           <EmptyState
             title="Chưa có bộ đề nào"
-            description={staff ? 'Nhập bộ đề đầu tiên ở trang quản trị bằng file .md theo định dạng của Kaned.' : 'Bộ đề ôn thi sẽ xuất hiện ở đây khi được thêm vào.'}
+            description={staff ? 'Nhập bộ đề đầu tiên ở trang quản trị bằng file .md theo định dạng của Kaned.' : 'Chưa có bộ đề nào.'}
             action={
               staff ? (
                 <Link className="btn btn-primary" to="/admin/decks">
@@ -284,7 +284,7 @@ export function DecksPage() {
                   {q
                     ? `Không có bộ đề nào khớp “${q.trim()}”${show !== 'all' ? ' trong mục này' : ''}.`
                     : show === 'due'
-                      ? 'Không còn câu nào cần ôn. Làm tốt lắm.'
+                      ? 'Không còn câu nào cần ôn.'
                       : show === 'studying'
                         ? 'Bạn chưa bắt đầu bộ đề nào.'
                         : 'Bạn đã mở hết các bộ đề.'}
@@ -361,7 +361,7 @@ function Today({ decks, srs, name, onShowDue }: { decks: DeckSummaryDto[]; srs: 
             Bắt đầu
           </span>
           <h2>Chào {first}, chọn một môn để bắt đầu ôn</h2>
-          <p>Mỗi câu bạn làm được lưu lại. Câu sai sẽ quay lại đúng lúc bạn sắp quên, để bạn nhớ lâu mà không phải học lại từ đầu.</p>
+          <p>Kết quả từng câu được lưu lại. Câu sai sẽ quay lại khi đến hạn ôn.</p>
         </div>
       </section>
     );
@@ -380,8 +380,8 @@ function Today({ decks, srs, name, onShowDue }: { decks: DeckSummaryDto[]; srs: 
           {s.due > 0
             ? `${first} ơi, có ${fmtInt(s.due)} câu đang chờ bạn ôn`
             : s.todayDone
-              ? `Tốt lắm ${first}, hôm nay không còn câu nào phải ôn`
-              : `Chào ${first}, học tiếp từ chỗ bạn dừng nhé`}
+              ? `${first}, hôm nay không còn câu nào cần ôn`
+              : `${first}, học tiếp từ chỗ bạn dừng nhé`}
         </h2>
         <div className="dk-today-actions">
           {s.last && (

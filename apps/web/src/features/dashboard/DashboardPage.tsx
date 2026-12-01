@@ -22,6 +22,15 @@ import { StudyBoard } from './StudyBoard';
 
 const GREETINGS = ['hôm nay học gì?', 'ôn môn nào trước?', 'tìm đề thi cũ nhé?', 'GPA kỳ này lên nào!'];
 
+/** Greeting by the time of day; between midnight and 5 am, night owls get their own. */
+function dayGreeting(h = new Date().getHours()) {
+  if (h < 5) return 'Chào cú đêm';
+  if (h < 11) return 'Chào buổi sáng';
+  if (h < 13) return 'Chào buổi trưa';
+  if (h < 18) return 'Chào buổi chiều';
+  return 'Chào buổi tối';
+}
+
 export function DashboardPage() {
   const { user } = useAuth();
   const { data: gpa } = useGradeSummary();
@@ -41,6 +50,7 @@ export function DashboardPage() {
   const docsLoading = nextIds.length ? loadingNext : loadingTrending;
 
   const firstName = user?.name.trim().split(/\s+/).slice(-1)[0] ?? 'bạn';
+  const hello = useMemo(() => dayGreeting(), []);
   const summary = plan?.summary;
   const blocked = summary?.blocked ?? [];
 
@@ -51,16 +61,16 @@ export function DashboardPage() {
           <p className="dash-date">{fmtToday()}</p>
           <div className="ph-row">
             <div>
-              <h1 className="t-display dash-hi" aria-label={`Chào ${firstName}, hôm nay học gì?`}>
+              <h1 className="t-display dash-hi" aria-label={`${hello} ${firstName}, hôm nay học gì?`}>
                 <span aria-hidden>
-                  Chào <span className="hi-name">{firstName}</span>,{' '}
+                  {hello} <span className="hi-name">{firstName}</span>,{' '}
                 </span>
                 <Typewriter phrases={GREETINGS} startDelayMs={350} />
               </h1>
               <p className="ph-desc">
                 {user?.major
                   ? `${user.major.name}${user.university ? ` · ${user.university.name}` : ''}${user.year ? ` · năm ${user.year}` : ''}`
-                  : 'Thêm trường và ngành vào hồ sơ để Kaned gợi ý đúng môn của bạn.'}
+                  : 'Thêm trường và ngành vào hồ sơ để nhận gợi ý môn học.'}
               </p>
             </div>
             <div className="ph-actions">
@@ -120,7 +130,7 @@ export function DashboardPage() {
           <section className="section dash-next">
             <SectionHead
               title="Kỳ tới bạn học được"
-              description="Gợi ý từ điểm bạn đã nhập và điều kiện tiên quyết của chương trình: môn học lại trước, rồi đến môn mở khoá nhiều môn sau nhất."
+              description="Dựa trên điểm đã nhập và điều kiện tiên quyết. Ưu tiên môn học lại, rồi đến môn mở khoá nhiều môn sau."
               link={
                 <Link className="link" to="/app/subjects">
                   Xem cả lộ trình
@@ -155,7 +165,7 @@ export function DashboardPage() {
                     </p>
                   </>
                 ) : (
-                  <p className="t-small">Không còn môn nào đủ điều kiện — có thể bạn cần qua các môn đang bị chặn trước.</p>
+                  <p className="t-small">Chưa có môn nào đủ điều kiện. Hãy hoàn thành các môn tiên quyết trước.</p>
                 )}
               </div>
 
@@ -179,7 +189,7 @@ export function DashboardPage() {
                     })}
                   </ul>
                 ) : (
-                  <p className="t-small">Không có môn nào bị chặn. Tốt lắm!</p>
+                  <p className="t-small">Bạn đủ điều kiện cho mọi môn.</p>
                 )}
                 {blocked.length > 5 && (
                   <Link to="/app/subjects" className="link">
@@ -197,8 +207,8 @@ export function DashboardPage() {
             title={nextIds.length && forNext?.items.length ? 'Tài liệu cho các môn kỳ tới' : 'Được tải nhiều tuần này'}
             description={
               nextIds.length && forNext?.items.length
-                ? 'Đề thi, slide và ghi chép của đúng những môn bạn sắp học.'
-                : 'Những tài liệu sinh viên tải nhiều nhất gần đây.'
+                ? 'Đề thi, slide và ghi chép cho các môn bạn sắp học.'
+                : 'Tài liệu được tải nhiều nhất gần đây.'
             }
             link={
               <Link className="link" to="/app/library">
@@ -220,13 +230,13 @@ export function DashboardPage() {
         <section className="section dash-eco">
           <SectionHead
             title="Hệ sinh thái Kaned"
-            description="Thư viện chỉ là một module. Mỗi module dùng chung tài khoản và dữ liệu học tập của bạn."
+            description="Các công cụ dùng chung tài khoản và dữ liệu học tập của bạn."
           />
           <div className="dash-tools">
             <Link to="/app/library" className="dash-tool">
               <ToolArt name="library" className="dash-tool-art" />
               <b>Thư viện học liệu</b>
-              <small>Đề thi, slide, ghi chép của sinh viên các trường, lọc theo trường, môn và học kỳ.</small>
+              <small>Đề thi, slide, ghi chép. Lọc theo trường, môn và học kỳ.</small>
               <ArrowRight className="ic ic-sm dash-tool-go" />
             </Link>
             {TOOLS.map((t) =>
@@ -290,7 +300,7 @@ export function DashboardPage() {
                 <CloudUpload className="ic" />
               </span>
               <h2 className="t-h3">Có tài liệu hay?</h2>
-              <p>Mỗi tài liệu bạn chia sẻ giúp một lớp khác khỏi phải hỏi khắp nhóm. Mất khoảng hai phút.</p>
+              <p>Chia sẻ để các bạn khác cùng ôn tập. Chỉ mất khoảng hai phút.</p>
               <Link to="/app/upload" className="btn btn-primary">
                 Chia sẻ tài liệu
               </Link>

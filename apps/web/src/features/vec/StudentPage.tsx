@@ -129,7 +129,7 @@ export default function StudentPage() {
             />
             {err && <p className="vec-err" role="alert"><CircleAlert className="ic ic-sm" /> {err}</p>}
             <Button type="submit" size="lg" block loading={busy} disabled={digits.length !== 7} iconEnd={<ArrowRight className="ic" />}>Tiếp tục</Button>
-            <p className="vec-fine">Mã gồm 7 chữ số, chữ số đầu từ 1 đến 9. Nhập sai nhiều lần sẽ bị khóa vài phút.</p>
+            <p className="vec-fine">Mã gồm 7 chữ số. Nhập sai nhiều lần sẽ bị khoá vài phút.</p>
           </form>
         ) : step === 'OTP' ? (
           <form className="vec-join-card" onSubmit={(e) => { e.preventDefault(); void run(() => vec.otp(digits, otp)); }}>
@@ -140,13 +140,13 @@ export default function StudentPage() {
               <Button variant="secondary" onClick={reset}>Đổi mã phòng</Button>
               <Button type="submit" loading={busy} disabled={otp.length < 6} iconEnd={<ArrowRight className="ic" />}>Xác nhận</Button>
             </div>
-            <p className="vec-fine">Nhập 6 chữ số, hoặc dán cả mã. Phòng này có thêm mã OTP, xin mã từ giảng viên ngay trong phòng thi.</p>
+            <p className="vec-fine">Phòng này yêu cầu mã OTP 6 số. Hỏi giảng viên trong phòng thi.</p>
           </form>
         ) : session && info ? (
           <div className="vec-info-grid">
             <section className="vec-card">
               <h2>Xác nhận thông tin thí sinh</h2>
-              <p className="vec-muted">Thông tin này in trên thẻ dự thi và bảng điểm của giảng viên.</p>
+              <p className="vec-muted">Thông tin này hiện trên thẻ dự thi và bảng điểm.</p>
               <div className="vec-form2">
                 <Field label="Họ và tên" required error={fieldErr.fullName}><Input value={info.fullName} onChange={(e) => setInfo({ ...info, fullName: e.target.value })} maxLength={80} /></Field>
                 <Field label="Email" required error={fieldErr.email}><Input value={info.email} onChange={(e) => setInfo({ ...info, email: e.target.value })} /></Field>
@@ -180,8 +180,8 @@ export default function StudentPage() {
         <ul className="vec-rules">
           <li>Chỉ làm bài bằng tài khoản của chính bạn, trên một thiết bị và một tab.</li>
           <li>Bài thi chạy toàn màn hình. {session ? `Mức giám sát: ${PRESET_LABEL[session.settings.integrity.preset]}.` : ''} Thoát toàn màn hình, đổi tab, tải lại trang có thể khiến bài bị khóa.</li>
-          <li>Không sao chép, chụp, chia sẻ nội dung đề. Mọi hành vi được ghi lại cho giảng viên.</li>
-          <li>Đáp án được lưu tự động. Hết giờ, hệ thống tự nộp bài.</li>
+          <li>Không sao chép, chụp hay chia sẻ nội dung đề. Mọi hoạt động đều được ghi lại.</li>
+          <li>Đáp án được lưu tự động. Hết giờ, bài được tự nộp.</li>
           <li>Kết quả hiển thị theo thiết lập của giảng viên.</li>
         </ul>
       </Modal>
@@ -206,7 +206,7 @@ function TerminalCard({ t, onBack, onRetry, busy }: { t: Terminal; onBack: () =>
     actions = <Button onClick={onRetry} loading={busy} icon={<RefreshCw className="ic" />}>Kiểm tra lại</Button>;
   } else if (t.state === 'CLOSED') {
     title = 'Phòng thi đã đóng';
-    body = 'Phiên thi này đã kết thúc hoặc đã quá thời gian vào phòng muộn. Liên hệ giảng viên nếu bạn cần hỗ trợ.';
+    body = 'Phiên thi đã kết thúc hoặc đã quá giờ vào phòng. Liên hệ giảng viên nếu cần hỗ trợ.';
   } else if (t.state === 'ALREADY_ACTIVE') {
     icon = <BadgeCheck className="ic ic-lg" />;
     title = 'Bạn đang trong phòng thi này';

@@ -190,7 +190,7 @@ export async function uploadToCloudinary(
     };
     request.onload = () => {
       if (request.status >= 200 && request.status < 300) resolve(JSON.parse(request.responseText));
-      else reject(new Error('Tải tệp lên Cloudinary thất bại.'));
+      else reject(new Error('Tải tệp lên không thành công.'));
     };
     request.onerror = () => reject(new Error('Mất kết nối khi đang tải tệp lên.'));
     request.send(form);

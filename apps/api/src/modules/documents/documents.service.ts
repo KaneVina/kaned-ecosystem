@@ -184,8 +184,8 @@ export async function getDocument(id: string, viewer?: Viewer): Promise<Document
     where: eq(documents.id, id),
     with: documentWith,
   });
-  if (!row || row.status === 'REMOVED') throw ApiError.notFound('That document is no longer here.');
-  if (row.internal && !viewer) throw ApiError.unauthorized('Tài liệu lưu hành nội bộ: đăng nhập để xem.');
+  if (!row || row.status === 'REMOVED') throw ApiError.notFound('Tài liệu không còn tồn tại.');
+  if (row.internal && !viewer) throw ApiError.unauthorized('Tài liệu lưu hành nội bộ. Vui lòng đăng nhập để xem.');
   if (!(await canOpen('document', row, viewer))) {
     throw viewer ? ApiError.forbidden('Tài liệu riêng tư: bạn chưa được thêm vào danh sách xem.') : ApiError.unauthorized('Tài liệu riêng tư: đăng nhập để xem.');
   }
@@ -318,7 +318,7 @@ export async function createDocument(
 ) {
   const subject = await db.query.subjects.findFirst({ where: eq(subjects.id, input.subjectId) });
   if (!subject) {
-    throw ApiError.badRequest('That subject does not exist.', { subjectId: 'Unknown subject.' });
+    throw ApiError.badRequest('Môn học không tồn tại.', { subjectId: 'Unknown subject.' });
   }
   assertSource(input);
   const term = await termFields(input.academicTermId, subject.universityId);
@@ -386,9 +386,9 @@ export async function createDocument(
 
 async function assertCanEdit(documentId: string, userId: string, role: string) {
   const doc = await db.query.documents.findFirst({ where: eq(documents.id, documentId) });
-  if (!doc) throw ApiError.notFound('That document is no longer here.');
+  if (!doc) throw ApiError.notFound('Tài liệu không còn tồn tại.');
   if (doc.uploaderId !== userId && role !== 'ADMIN' && role !== 'MODERATOR') {
-    throw ApiError.forbidden('You can only change documents you uploaded.');
+    throw ApiError.forbidden('Bạn chỉ có thể sửa tài liệu do mình đăng.');
   }
   return doc;
 }
@@ -473,8 +473,8 @@ export async function registerDownload(id: string, viewer?: Viewer) {
     where: eq(documents.id, id),
     columns: { id: true, uploaderId: true, format: true, fileUrl: true, internal: true, allowDownload: true, allowShare: true, status: true, visibility: true },
   });
-  if (!doc || doc.status === 'REMOVED') throw ApiError.notFound('That document is no longer here.');
-  if (doc.internal && !viewer) throw ApiError.unauthorized('Tài liệu lưu hành nội bộ: đăng nhập để xem.');
+  if (!doc || doc.status === 'REMOVED') throw ApiError.notFound('Tài liệu không còn tồn tại.');
+  if (doc.internal && !viewer) throw ApiError.unauthorized('Tài liệu lưu hành nội bộ. Vui lòng đăng nhập để xem.');
   if (!(await canOpen('document', doc, viewer))) throw ApiError.forbidden('Tài liệu riêng tư: bạn chưa được thêm vào danh sách xem.');
   if (!documentPolicy(doc).allowDownload && !manages(viewer, doc.uploaderId)) {
     throw ApiError.forbidden(
@@ -493,7 +493,7 @@ export async function registerDownload(id: string, viewer?: Viewer) {
       downloads: documents.downloads,
     });
 
-  if (!row) throw ApiError.notFound('That document is no longer here.');
+  if (!row) throw ApiError.notFound('Tài liệu không còn tồn tại.');
   const { filePublicId: _id, ...rest } = row;
   return { ...rest, fileUrl: storage.deliveryUrl(row, { attachment: true }) };
 }
@@ -534,8 +534,8 @@ export async function toggleBookmark(documentId: string, userId: string) {
 
 export async function upsertReview(documentId: string, userId: string, input: ReviewInput) {
   const document = await db.query.documents.findFirst({ where: eq(documents.id, documentId) });
-  if (!document) throw ApiError.notFound('That document is no longer here.');
-  if (document.uploaderId === userId) throw ApiError.badRequest('You cannot review your own upload.');
+  if (!document) throw ApiError.notFound('Tài liệu không còn tồn tại.');
+  if (document.uploaderId === userId) throw ApiError.badRequest('Bạn không thể đánh giá tài liệu của chính mình.');
 
   await db
     .insert(reviews)

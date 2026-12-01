@@ -101,7 +101,7 @@ export function TagInput({
         ))}
         <input
           id={id}
-          placeholder={value.length ? '' : 'Gõ từ khoá rồi nhấn Enter'}
+          placeholder={value.length ? '' : 'Nhập từ khoá, nhấn Enter để thêm'}
           maxLength={30}
           value={draft}
           enterKeyHint="enter"
@@ -213,7 +213,7 @@ export function PlacementFields({
           value={value.universityId}
           invalid={Boolean(errors.universityId)}
           placeholder="Chọn trường"
-          searchPlaceholder="Gõ tên hoặc mã trường…"
+          searchPlaceholder="Tìm theo tên hoặc mã trường…"
           options={universities.map((u) => ({ value: u.id, code: u.code, label: u.nameVi, keywords: u.name }))}
           onChange={(uni) => onChange({ universityId: uni, subjectId: '', folderId: '', academicTermId: '', period: '' })}
         />
@@ -229,7 +229,7 @@ export function PlacementFields({
           disabled={!value.universityId}
           invalid={Boolean(errors.subjectId)}
           placeholder={value.universityId ? 'Chọn môn học' : 'Chọn trường trước'}
-          searchPlaceholder="Gõ mã môn hoặc tên, vd. CSD201, cấu trúc…"
+          searchPlaceholder="Tìm theo mã hoặc tên môn, vd. CSD201"
           options={subjects.map((s) => ({ value: s.id, code: s.code, label: s.nameVi, keywords: s.name }))}
           onChange={(subject) => onChange({ subjectId: subject, folderId: '' })}
         />

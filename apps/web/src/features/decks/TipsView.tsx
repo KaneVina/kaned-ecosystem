@@ -31,7 +31,7 @@ export function TipsView() {
     return (
       <div className="dk-empty">
         <h3>Bộ đề này chưa có mẹo nhớ</h3>
-        <p>Mẹo nhớ được viết trong file bộ đề bằng dòng “## Mẹo …”. Khi bộ đề được cập nhật, mẹo sẽ hiện ở đây và ngay sau mỗi câu trả lời.</p>
+        <p>Mẹo sẽ hiện ở đây khi bộ đề được cập nhật.</p>
       </div>
     );
   }
@@ -40,7 +40,7 @@ export function TipsView() {
     <div className="dk-tips">
       <p className="dk-lead">
         {fmtInt(total)} mẹo gom các ý hay bị hỏi, các cặp câu dễ nhầm và cách nhận ra đáp án qua từ khoá, dùng cho {fmtInt(covered)} câu. Mẹo cũng hiện ngay sau khi bạn trả lời (tắt được trong Cài đặt học).
-        {m.warnings.length > 0 && ` ${m.warnings.length} câu có lưu ý vì đáp án của đề khác giáo trình.`}
+        {m.warnings.length > 0 && ` ${m.warnings.length} câu có đáp án khác giáo trình.`}
       </p>
       {m.chapters.length > 1 && (
         <div className="dk-filters">

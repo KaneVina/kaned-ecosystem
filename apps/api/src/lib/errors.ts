@@ -15,13 +15,13 @@ export class ApiError extends Error {
   static badRequest(message: string, fields?: Record<string, string>) {
     return new ApiError(400, 'BAD_REQUEST', message, fields);
   }
-  static unauthorized(message = 'You need to sign in to do that.') {
+  static unauthorized(message = 'Vui lòng đăng nhập để tiếp tục.') {
     return new ApiError(401, 'UNAUTHORIZED', message);
   }
-  static forbidden(message = 'You do not have access to that.') {
+  static forbidden(message = 'Bạn không có quyền thực hiện thao tác này.') {
     return new ApiError(403, 'FORBIDDEN', message);
   }
-  static notFound(message = 'We could not find that.') {
+  static notFound(message = 'Không tìm thấy nội dung yêu cầu.') {
     return new ApiError(404, 'NOT_FOUND', message);
   }
   static conflict(message: string, fields?: Record<string, string>) {
@@ -30,7 +30,7 @@ export class ApiError extends Error {
   static tooLarge(message: string) {
     return new ApiError(413, 'PAYLOAD_TOO_LARGE', message);
   }
-  static internal(message = 'Something went wrong on our side.') {
+  static internal(message = 'Đã có lỗi xảy ra. Vui lòng thử lại sau.') {
     return new ApiError(500, 'INTERNAL', message);
   }
 }

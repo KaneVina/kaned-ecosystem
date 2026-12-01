@@ -258,7 +258,7 @@ export function LibraryPage() {
       <PageHead
         crumbs={[{ label: 'Tổng quan', to: '/app' }, { label: 'Thư viện' }]}
         title="Thư viện học liệu"
-        description={`Ghi chép, slide, đề thi và báo cáo từ ${universities.length || 'nhiều'} trường. Kết quả cập nhật ngay khi bạn gõ và lọc.`}
+        description={`Ghi chép, slide, đề thi và báo cáo từ ${universities.length || 'nhiều'} trường.`}
       >
         <div className="ex-search">
           <div className="input-group ex-search-box">
@@ -438,8 +438,8 @@ export function LibraryPage() {
               title={filters.q ? `Không có gì khớp “${filters.q}” với bộ lọc này` : 'Không có tài liệu nào khớp bộ lọc'}
               description={
                 activeCount
-                  ? 'Thử bỏ bớt một vài bộ lọc. Năm học và học kỳ là hai bộ lọc thu hẹp kết quả nhiều nhất.'
-                  : 'Kiểm tra lại chính tả, hoặc tìm theo mã môn (ví dụ CSD201) hay tên môn.'
+                  ? 'Thử bỏ bớt bộ lọc, nhất là năm học và học kỳ.'
+                  : 'Kiểm tra chính tả hoặc tìm theo mã môn, vd. CSD201.'
               }
               action={
                 <>

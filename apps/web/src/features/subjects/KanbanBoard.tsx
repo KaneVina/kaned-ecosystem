@@ -11,7 +11,7 @@ import { STATUS } from './status';
 const COLUMNS: SubjectStatus[] = ['blocked', 'available', 'in_progress', 'failed', 'passed'];
 
 const EMPTY: Record<SubjectStatus, string> = {
-  blocked: 'Không còn môn nào bị chặn.',
+  blocked: 'Không có môn nào thiếu điều kiện.',
   available: 'Chưa có môn nào đủ điều kiện.',
   in_progress: 'Kéo môn từ “Học được” sang đây khi bắt đầu học.',
   failed: 'Không có môn nào phải học lại.',

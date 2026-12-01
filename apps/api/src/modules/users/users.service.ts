@@ -19,7 +19,7 @@ export async function updateProfile(
       with: { faculty: true },
     });
     if (!major) {
-      throw ApiError.badRequest('That major does not exist.', { majorId: 'Unknown major.' });
+      throw ApiError.badRequest('Ngành học không tồn tại.', { majorId: 'Unknown major.' });
     }
     // Keep the profile consistent: the university always follows the major.
     universityId = major.faculty.universityId;
@@ -49,7 +49,7 @@ export async function updateProfile(
 
 export async function getPublicProfile(userId: string) {
   const user = await db.query.users.findFirst({ where: eq(users.id, userId), with: userWith });
-  if (!user) throw ApiError.notFound('We could not find that profile.');
+  if (!user) throw ApiError.notFound('Không tìm thấy hồ sơ.');
 
   const [stats] = await db
     .select({

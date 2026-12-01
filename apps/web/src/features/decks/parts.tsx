@@ -336,9 +336,9 @@ export function StudyEmpty({ scope, onAll, custom }: { scope: Scope; onAll: () =
   const msg: Record<Scope, [string, string]> = {
     new: ['Bạn đã làm hết câu ở mục này', 'Chọn Cần ôn để luyện lại câu sai, hoặc Tất cả để làm lại từ đầu.'],
     bad: settings.srs
-      ? ['Hôm nay không còn câu nào cần ôn', 'Câu sai, câu đoán và câu tới hạn ôn sẽ xuất hiện ở đây. Quay lại vào ngày mai nhé.']
+      ? ['Hôm nay không còn câu nào cần ôn', 'Câu sai, câu đoán và câu tới hạn ôn sẽ hiện ở đây.']
       : ['Không còn câu nào cần ôn', 'Câu bạn trả lời sai sẽ xuất hiện ở đây để luyện lại.'],
-    mk: ['Chưa có câu đánh dấu', 'Bấm ngôi sao trên câu hỏi để lưu lại những câu khó.'],
+    mk: ['Chưa có câu đánh dấu', 'Bấm ngôi sao trên câu hỏi để lưu câu khó.'],
     all: ['Không có câu hỏi', 'Thử chọn chương khác.'],
   };
   const [title, text] = custom ? ['Không có câu nào', 'Danh sách này đang trống.'] : msg[scope];

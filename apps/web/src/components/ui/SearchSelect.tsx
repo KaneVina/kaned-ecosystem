@@ -33,7 +33,7 @@ export function SearchSelect({
   onChange,
   options,
   placeholder = 'Chọn…',
-  searchPlaceholder = 'Gõ để tìm…',
+  searchPlaceholder = 'Nhập để tìm…',
   disabled,
   invalid,
   clearable,

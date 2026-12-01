@@ -48,7 +48,7 @@ export function ErrorState({
     <div className="empty empty-compact" role="alert">
       <ToolArt name="error" className="empty-art" />
       <h3 className="t-h3">{title}</h3>
-      <p>{description ?? 'Máy chủ không phản hồi. Kiểm tra API rồi thử lại.'}</p>
+      <p>{description ?? 'Máy chủ không phản hồi. Vui lòng thử lại sau.'}</p>
       {onRetry && (
         <div className="empty-actions">
           <button type="button" className="btn btn-secondary" onClick={onRetry}>

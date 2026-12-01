@@ -30,7 +30,7 @@ uploadsRouter.post('/signature', validateBody(uploadSignatureSchema), (req, res)
 
 /** Fallback for environments without Cloudinary keys, and for small files. */
 uploadsRouter.post('/direct', upload.single('file'), async (req, res) => {
-  if (!req.file) throw ApiError.badRequest('No file was attached to the request.');
+  if (!req.file) throw ApiError.badRequest('Chưa có tệp nào được chọn.');
   if (!storage.enabled) {
     throw ApiError.badRequest(
       'File storage is not configured. Add CLOUDINARY_* keys to apps/api/.env and restart the API.',

@@ -43,7 +43,7 @@ export function createApp() {
     const timer = setTimeout(() => {
       if (res.headersSent) return;
       requestDbReset(`${req.method} ${req.path} took over ${REQUEST_TIMEOUT_MS / 1000}s`);
-      res.status(503).set('Retry-After', '1').json({ error: { code: 'BUSY', message: 'Máy chủ phản hồi chậm. Thử lại sau giây lát.' } });
+      res.status(503).set('Retry-After', '1').json({ error: { code: 'BUSY', message: 'Máy chủ đang bận. Vui lòng thử lại sau giây lát.' } });
     }, REQUEST_TIMEOUT_MS);
     const finish = () => {
       clearTimeout(timer);

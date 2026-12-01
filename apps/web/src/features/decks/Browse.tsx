@@ -77,7 +77,7 @@ export function Browse() {
 
   return (
     <div className="dk-browse">
-      <BigSearch id="dk-bq" value={text} onChange={setText} label="Tìm câu hỏi" placeholder="Tìm theo từ khoá, có dấu hay không dấu đều được, hoặc gõ số câu" hints={hints} />
+      <BigSearch id="dk-bq" value={text} onChange={setText} label="Tìm câu hỏi" placeholder="Tìm theo từ khoá hoặc số câu" hints={hints} />
       <div className="dk-filters">
         {m.chapters.length > 0 && (
           <select className="select" value={B.ch} onChange={(e) => set({ ch: Number(e.target.value) })} aria-label="Chương">
@@ -191,7 +191,7 @@ export function Browse() {
         {!list.length && (
           <div className="dk-empty">
             <h3>Không tìm thấy câu nào</h3>
-            <p>Thử từ khoá ngắn hơn, hoặc bỏ bớt bộ lọc chương và trạng thái.</p>
+            <p>Thử từ khoá ngắn hơn hoặc bỏ bớt bộ lọc.</p>
           </div>
         )}
       </div>

@@ -105,7 +105,7 @@ export function SubjectDetail({
       {tab === 'detail' ? (
         <div className="sd-detail-tab">
           {scheme.length === 0 && criteria.length === 0 && (
-            <p className="sd-empty">Môn này chưa có cơ cấu điểm. Nhập thẳng điểm tổng ở tab đầu.</p>
+            <p className="sd-empty">Môn này chưa có cơ cấu điểm. Hãy nhập điểm tổng ở tab đầu.</p>
           )}
       {scheme.length > 0 && (
         <section className="sd-sec">
@@ -237,7 +237,7 @@ export function SubjectDetail({
               </>
             ) : (
               <div className="sd-empty-score">
-                <p>Nhập điểm hệ 10 để xem điểm chữ, hệ 4 và những môn được mở.</p>
+                <p>Nhập điểm hệ 10 để xem điểm chữ, hệ 4 và các môn được mở.</p>
                 {(scheme.length > 0 || criteria.length > 0) && (
                   <button type="button" className="sd-to-detail" onClick={() => setTab('detail')}>
                     <Calculator className="ic ic-xs" />
