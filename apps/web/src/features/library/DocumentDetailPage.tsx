@@ -56,6 +56,8 @@ function distribution(avg: number, count: number, scores: number[]): number[] {
   return [p5, rest * 0.68, rest * 0.2, rest * 0.08, rest * 0.04].map((x) => Math.round(x * count));
 }
 
+const VIS_TEXT: Record<string, string> = { public: 'Công khai', unlisted: 'Không công khai', private: 'Riêng tư' };
+
 export function DocumentDetailPage() {
   const { id = '' } = useParams();
   const { user } = useAuth();
@@ -316,6 +318,15 @@ export function DocumentDetailPage() {
                     {data.period && <span>{data.period}</span>}
                   </dd>
                 </div>
+                <div>
+                  <dt>Chế độ hiển thị</dt>
+                  <dd>
+                    <span className={cn('dp-vis', `is-${data.visibility ?? 'public'}`)}>
+                      {VIS_TEXT[data.visibility ?? 'public']}
+                    </span>
+                    {data.internal && <span>Lưu hành nội bộ</span>}
+                  </dd>
+                </div>
                 {data.lecturer && (
                   <div>
                     <dt>Giảng viên</dt>
@@ -480,7 +491,7 @@ export function DocumentDetailPage() {
             </nav>
             <button type="button" className="dp-collapse" onClick={() => setWide(true)} title="Thu gọn để mở rộng vùng xem">
               <PanelRightClose className="ic ic-sm" />
-              Thu gọn, xem rộng hơn
+              Thu gọn
             </button>
             <div className="panel panel-pad dp-actions">
               {isGithub && gh.primary ? (

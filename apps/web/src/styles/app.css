@@ -1255,7 +1255,7 @@ a.ghv-name:hover span { color: var(--brand-600); text-decoration: underline; tex
 .announce { position: relative; z-index: 60; display: flex; align-items: center; height: 36px; background: #3A63E8; color: #fff; overflow: hidden; }
 .announce-track { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; }
 .announce-text { display: inline-block; padding-left: 100%; font-size: 14px; font-weight: 600; letter-spacing: .01em; animation: announce-run 14s linear 1 both; }
-.announce-text q { quotes: none; font-style: italic; font-weight: 500; }
+.announce-text q { quotes: none; font-style: normal; font-weight: 500; }
 .announce-text cite { font-style: normal; font-weight: 700; margin-left: 10px; opacity: .85; }
 .announce-text cite::before { content: '— '; }
 .announce:hover .announce-text { animation-play-state: paused; }
@@ -2138,3 +2138,20 @@ html.hide-scores :is(.sd-scale, .sd-pill, .sd-letter, .sd-gpa4) { filter: blur(7
 .upd-pill button:focus-visible { outline: 2px solid #7FE3FF; outline-offset: 2px; }
 @keyframes upd-in { from { opacity: 0; transform: translateY(12px); } }
 @media (max-width: 640px) { .upd-pill { left: 12px; right: 84px; bottom: 12px; } .upd-pill span { flex: 1; } }
+
+/* UI polish */
+.badge { white-space: nowrap; }
+.crumbs [aria-current="page"] { color: var(--ink); font-weight: 600; }
+.dp-vis { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.dp-vis::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #16a34a; }
+.dp-vis.is-unlisted::before { background: #4f46e5; }
+.dp-vis.is-private::before { background: #d97706; }
+/* Counts in segmented filters read as badges, not as part of the label */
+.dk-n { display: inline-grid; place-items: center; min-width: 20px; height: 18px; margin-left: 6px; padding: 0 6px; border-radius: 99px; background: var(--paper-2, #eef1f7); color: var(--ink-3); font-size: 11px; font-weight: 700; line-height: 1; vertical-align: 1px; font-variant-numeric: tabular-nums; }
+.seg button[aria-pressed="true"] { color: var(--brand); box-shadow: var(--sh-1), 0 0 0 1px var(--brand-200, #c7d2fe); }
+.seg button[aria-pressed="true"] .dk-n { background: var(--brand-50); color: var(--brand-600, var(--brand)); }
+/* Selected tab: label and icon in brand blue */
+.tabs [aria-selected="true"], .tabs [aria-selected="true"] .ic { color: var(--brand); }
+/* Tooltips in bars at the top of a frame open below, aligned to stay inside */
+:is(.viewer-bar, .lv-bar, .ghv-bar) [data-tip]:hover::after, :is(.viewer-bar, .lv-bar, .ghv-bar) [data-tip]:focus-visible::after { bottom: auto; top: calc(100% + 8px); }
+[data-tip]:last-child:hover::after, [data-tip]:last-child:focus-visible::after { left: auto; right: 0; transform: none; animation: none; }
