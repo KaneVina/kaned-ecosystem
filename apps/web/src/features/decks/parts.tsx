@@ -632,17 +632,17 @@ export function PaperCard({
             <button type="button" className="icon-btn" disabled={at <= 0} onClick={() => goPaper(all[at - 1]!.n)} aria-label="Đề trước" title="Đề trước">
               <ChevronLeft className="ic ic-sm" />
             </button>
-            <select className="select select-sm" value={paper.n} onChange={(e) => goPaper(Number(e.target.value))} aria-label="Chọn đề">
-              {all.map((p) => {
-                const n = (m.paperQuestions.get(p.n) ?? []).length;
+            <Pick
+              className="dk-pick dk-paper-pick"
+              label="Chọn đề"
+              value={String(paper.n)}
+              onChange={(v) => goPaper(Number(v))}
+              options={all.map((p) => {
                 const d = doneIn(p.n);
-                return (
-                  <option key={p.n} value={p.n}>
-                    Đề {p.n}/{all[all.length - 1]!.n}{d ? ` · đã làm ${d}/${n}` : ''} — {p.title.length > 48 ? `${p.title.slice(0, 46)}…` : p.title}
-                  </option>
-                );
+                const n = (m.paperQuestions.get(p.n) ?? []).length;
+                return { value: String(p.n), label: `Đề ${p.n}/${all[all.length - 1]!.n} — ${p.title}`, count: d ? undefined : n, ...(d ? { label: `Đề ${p.n}/${all[all.length - 1]!.n} — ${p.title} (đã làm ${d}/${n})` } : {}) };
               })}
-            </select>
+            />
             <button type="button" className="icon-btn" disabled={at >= all.length - 1} onClick={() => goPaper(all[at + 1]!.n)} aria-label="Đề sau" title="Đề sau">
               <ChevronRight className="ic ic-sm" />
             </button>

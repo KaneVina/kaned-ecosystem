@@ -1066,3 +1066,8 @@ html.exam-live .dk-body { padding-top: 26px; }
 .dd-opt[aria-selected="true"] { color: var(--brand); font-weight: 600; }
 .dd-check { flex: none; color: var(--brand); }
 .dd-opt:not([aria-selected="true"])::after { content: ''; width: 16px; flex: none; }
+.dk-paper-pick { flex: 1 1 260px; min-width: 0; max-width: 420px; }
+.dk-paper-pick .dd-btn { height: 34px; font-size: 13.5px; }
+.dk-paper-pick .dd-list { right: 0; left: auto; max-width: min(520px, calc(100vw - 32px)); }
+.dk-paper-pick .dd-opt > span:first-child { white-space: normal; line-height: 1.4; }
+@media (max-width: 860px) { .dk-paper-pick { max-width: none; } .dk-paper-pick .dd-list { left: 0; right: auto; width: calc(100vw - 48px); } }
