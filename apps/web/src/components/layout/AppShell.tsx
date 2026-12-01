@@ -404,6 +404,10 @@ export function AppShell() {
             </div>
             <ChevronRight className="ic ic-sm" />
           </Link>
+          <button type="button" className="drawer-out" onClick={signOut}>
+            <LogOut className="ic ic-sm" />
+            Đăng xuất
+          </button>
         </aside>
       </div>
 

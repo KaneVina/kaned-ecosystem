@@ -2099,3 +2099,4 @@ html.hide-scores :is(.sd-scale, .sd-pill, .sd-letter, .sd-gpa4) { filter: blur(7
 .sb-me-facts p { align-items: flex-start; line-height: 1.4; }
 .sb-me-facts p .ic { flex: none; margin-top: 2px; }
 @media (max-width: 860px) { .sb-ring { width: 92px; height: 92px; } .sb-ring b { font-size: 22px; } .sb-me { gap: 12px; } }
+.drawer-out { all: unset; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 8px; padding: 11px; border-radius: 12px; border: 1px solid var(--line); color: #B42318; font-weight: 600; font-size: 14px; } .drawer-out:hover { background: #FEF3F2; }
