@@ -18,6 +18,7 @@ import { fmtToday, timeAgo } from '@/lib/format';
 import { cn } from '@/lib/cn';
 import { ToolArt } from '@/components/illustrations/ToolArt';
 import { ProfileQuest } from '@/components/profile/ProfileQuest';
+import { StudyBoard } from './StudyBoard';
 
 const GREETINGS = ['hôm nay học gì?', 'ôn môn nào trước?', 'tìm đề thi cũ nhé?', 'GPA kỳ này lên nào!'];
 
@@ -112,6 +113,8 @@ export function DashboardPage() {
       </div>
 
       <div className="container">
+        <StudyBoard />
+
         {/* What to study next */}
         {plan && (
           <section className="section dash-next">

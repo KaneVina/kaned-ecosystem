@@ -25,3 +25,8 @@ activityRouter.post('/ping', express.text({ type: () => true, limit: '4kb' }), a
   if (typeof body.token === 'string') await service.ping(body.token, body.seconds, body.final === true);
   res.status(204).end();
 });
+
+/** Today's study-time leaderboard (real learners only; masked emails). */
+activityRouter.get('/leaderboard', requireAuth, async (req, res) => {
+  res.json(await service.leaderboard(req.user!.id));
+});

@@ -151,3 +151,64 @@ export async function sweepActivity(retentionDays: number) {
   await db.delete(activitySessions).where(lt(activitySessions.lastSeenAt, cutoff));
   await db.delete(userEvents).where(lt(userEvents.createdAt, cutoff));
 }
+
+/* ── Bảng xếp hạng thời gian học trong ngày ── */
+
+const LB_TZ = 'Asia/Ho_Chi_Minh';
+const dayStart = sql.raw(`(date_trunc('day', now() at time zone '${LB_TZ}') at time zone '${LB_TZ}')`);
+const MIN_REAL = 3;
+let lbCache: { at: number; rows: Array<{ userId: string; email: string; seconds: number }> } | null = null;
+
+/** "wtskane@gmail.com" → "wt***@gmail.com". */
+export function maskEmail(email: string) {
+  const [local = '', domain = ''] = email.split('@');
+  return `${local.slice(0, Math.min(2, Math.max(1, local.length - 1)))}***@${domain}`;
+}
+
+export async function leaderboard(userId: string) {
+  // The board refreshes every 5 minutes; one's own numbers are live.
+  if (!lbCache || Date.now() - lbCache.at > 5 * 60_000) {
+    const rows = await db.execute<{ user_id: string; email: string; seconds: number }>(sql`
+      select v.user_id, u.email, sum(v.seconds)::int as seconds
+      from page_views v join users u on u.id = v.user_id
+      where v.started_at >= ${dayStart} and u.banned_at is null
+      group by v.user_id, u.email
+      having sum(v.seconds) >= 60
+      order by seconds desc
+      limit 10`);
+    lbCache = { at: Date.now(), rows: [...rows].map((r) => ({ userId: r.user_id, email: r.email, seconds: Number(r.seconds) })) };
+  }
+  const [mine] = [
+    ...(await db.execute<{ today: number; yesterday: number }>(sql`
+      select
+        coalesce(sum(seconds) filter (where started_at >= ${dayStart}), 0)::int as today,
+        coalesce(sum(seconds) filter (where started_at >= ${dayStart} - interval '1 day' and started_at < ${dayStart}), 0)::int as yesterday
+      from page_views where user_id = ${userId} and started_at >= ${dayStart} - interval '1 day'`)),
+  ];
+  const days = [
+    ...(await db.execute<{ d: string }>(sql`
+      select to_char(started_at at time zone ${LB_TZ}, 'YYYY-MM-DD') as d
+      from page_views where user_id = ${userId} and started_at >= now() - interval '120 days'
+      group by 1 having sum(seconds) >= 60 order by 1 desc`)),
+  ].map((r) => r.d);
+  // Consecutive days up to today (or yesterday, if today has not started yet).
+  let streak = 0;
+  const day = (n: number) => new Date(Date.now() + 7 * 3600_000 - n * 86_400_000).toISOString().slice(0, 10);
+  for (let i = days[0] === day(0) ? 0 : 1; days.includes(day(i)); i++) streak++;
+  const rows = lbCache.rows;
+  const rank = rows.findIndex((r) => r.userId === userId);
+  return {
+    updatedAt: new Date(lbCache.at).toISOString(),
+    nextUpdateAt: new Date(lbCache.at + 5 * 60_000).toISOString(),
+    /** Shown only once enough people studied today. */
+    show: rows.length >= MIN_REAL,
+    learners: rows.length,
+    top: rows.slice(0, 5).map((r, i) => ({ rank: i + 1, email: maskEmail(r.email), seconds: r.seconds, me: r.userId === userId })),
+    me: {
+      seconds: Number(mine?.today ?? 0),
+      yesterday: Number(mine?.yesterday ?? 0),
+      rank: rank >= 0 ? rank + 1 : null,
+      streak,
+    },
+  };
+}
