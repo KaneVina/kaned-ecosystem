@@ -87,6 +87,12 @@ adminRouter.get('/activity', validateQuery(activityQuerySchema), async (_req, re
   res.json(await people.listActivity(parsedQuery<ActivityQuery>(res))),
 );
 
+adminRouter.post('/activity/clear', adminOnly, async (req, res) => {
+  const days = Number(req.body?.days) || null;
+  const entity = typeof req.body?.entity === 'string' && req.body.entity ? String(req.body.entity).slice(0, 40) : null;
+  res.json(await people.clearActivity({ days, entity }));
+});
+
 /* universities */
 adminRouter.get('/universities', async (_req, res) => res.json(await institutions.listUniversities()));
 adminRouter.get('/universities/:id', async (req, res) => res.json(await institutions.getUniversity(req.params.id)));

@@ -137,6 +137,8 @@ export const useUserEvents = (id: string, p: { type?: UserEventType; page: numbe
 
 export const useOverview = () => useQuery({ queryKey: adminKeys.overview, queryFn: () => get<AdminOverviewDto>('/overview') });
 
+export const useClearActivity = () =>
+  useWrite(({ days, entity }: { days: number | null; entity: string | null }, key) => send<{ removed: number }>('post', '/activity/clear', key, { days, entity }));
 export const useActivity = (p: { page: number; pageSize: number; entity?: string }) =>
   useQuery({ queryKey: adminKeys.activity(p), queryFn: () => get<Paginated<ActivityDto>>('/activity', p), placeholderData: keepPreviousData });
 

@@ -1,4 +1,4 @@
-import { and, count, desc, eq, ilike, or, sql, type SQL } from 'drizzle-orm';
+import { and, count, desc, eq, ilike, lt, or, sql, type SQL } from 'drizzle-orm';
 import {
   DOCUMENT_STATUSES,
   OAUTH_PROVIDERS,
@@ -247,4 +247,13 @@ export async function overview(): Promise<AdminOverviewDto> {
     pending: pending.map(toAdminDocument),
     recentActivity: activity.items,
   };
+}
+
+/** Hard-deletes change-log entries: all, or older than `days`, optionally of one kind. */
+export async function clearActivity(input: { days?: number | null; entity?: string | null }) {
+  const conds = [];
+  if (input.entity) conds.push(eq(adminActivity.entity, input.entity));
+  if (input.days && input.days > 0) conds.push(lt(adminActivity.createdAt, new Date(Date.now() - input.days * 86_400_000)));
+  const rows = await db.delete(adminActivity).where(conds.length ? and(...conds) : undefined).returning({ id: adminActivity.id });
+  return { removed: rows.length };
 }

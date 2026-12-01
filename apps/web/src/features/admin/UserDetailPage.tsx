@@ -546,7 +546,7 @@ export function UserDetailPage() {
             </p>
           </div>
           <span className="spacer" />
-          {u.id !== me?.id && (
+          {(
             <ActionMenu
               label="Thao tác"
               items={[
@@ -647,7 +647,7 @@ export function UserDetailPage() {
                         ),
                     }),
                 },
-              ]}
+              ].slice(0, u.id === me?.id ? 1 : undefined)}
             />
           )}
         </div>

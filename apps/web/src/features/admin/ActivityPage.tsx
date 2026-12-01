@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
-import { History } from 'lucide-react';
-import { useActivity } from './api';
-import { AdminHead, EmptyBlock, Pager } from './ui';
+import { History, Trash2 } from 'lucide-react';
+import { useActivity, useClearActivity } from './api';
+import { AdminHead, ConfirmDialog, EmptyBlock, Pager, type ConfirmState } from './ui';
+import { useToast } from '@/providers/ToastProvider';
+import { toApiError } from '@/lib/api';
 import { ActivityLine } from './OverviewPage';
 import { useAdminCrumbs } from './AdminShell';
 
@@ -24,10 +26,48 @@ export function ActivityPage() {
   const { data, isLoading } = useActivity({ page, pageSize: 30, entity: entity || undefined });
   useAdminCrumbs([{ label: 'Nhật ký thay đổi' }]);
   useEffect(() => setPage(1), [entity]);
+  const clear = useClearActivity();
+  const toast = useToast();
+  const [confirm, setConfirm] = useState<ConfirmState | null>(null);
+  const [range, setRange] = useState('30');
+  const kind = ENTITIES.find(([k]) => k === entity)?.[1];
+  const ask = () =>
+    setConfirm({
+      title: 'Xoá vĩnh viễn nhật ký thay đổi?',
+      body: `${range === 'all' ? 'Xoá toàn bộ' : `Xoá các mục cũ hơn ${range} ngày`}${entity ? ` thuộc mục “${kind}”` : ''}. Xoá cứng, không khôi phục được.`,
+      confirmLabel: 'Xoá vĩnh viễn',
+      typeToConfirm: 'XOA',
+      run: () =>
+        clear.mutateAsync({ days: range === 'all' ? null : Number(range), entity: entity || null }).then(
+          (r) => toast.success('Đã xoá nhật ký', `${r.removed} mục đã bị xoá vĩnh viễn.`),
+          (e) => {
+            toast.error('Không xoá được nhật ký', toApiError(e).message);
+            throw e;
+          },
+        ),
+    });
 
   return (
     <>
-      <AdminHead title="Nhật ký thay đổi" description="Mọi thao tác trong trang quản trị, mới nhất trước. Nhật ký chỉ được thêm, không sửa hay xoá được." />
+      <AdminHead
+        title="Nhật ký thay đổi"
+        description="Mọi thao tác trong trang quản trị, mới nhất trước."
+        actions={
+          <div className="act-clear">
+            <select className="select select-sm" value={range} onChange={(e) => setRange(e.target.value)} aria-label="Phạm vi xoá">
+              <option value="30">Cũ hơn 30 ngày</option>
+              <option value="7">Cũ hơn 7 ngày</option>
+              <option value="90">Cũ hơn 90 ngày</option>
+              <option value="all">Tất cả</option>
+            </select>
+            <button type="button" className="btn btn-danger btn-sm" onClick={ask}>
+              <Trash2 className="ic ic-sm" />
+              Xoá nhật ký
+            </button>
+          </div>
+        }
+      />
+      <ConfirmDialog state={confirm} onClose={() => setConfirm(null)} />
       <section className="adm-panel">
         <div className="adm-tabs" role="tablist">
           {ENTITIES.map(([key, label]) => (
