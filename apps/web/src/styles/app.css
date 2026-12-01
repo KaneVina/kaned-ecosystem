@@ -2157,3 +2157,10 @@ html.hide-scores :is(.sd-scale, .sd-pill, .sd-letter, .sd-gpa4) { filter: blur(7
 [data-tip]:last-child:hover::after, [data-tip]:last-child:focus-visible::after { left: auto; right: 0; transform: none; animation: none; }
 /* Buttons at the top edge of a card that clips: tooltip opens below */
 [data-tip-pos="below"]:hover::after, [data-tip-pos="below"]:focus-visible::after { bottom: auto; top: calc(100% + 8px); }
+/* Selected tab in brand blue everywhere, including deck tabs on small screens */
+.tabs :is([aria-selected="true"], [aria-current="page"]), .tabs :is([aria-selected="true"], [aria-current="page"]) .ic, .dk-tabs :is([aria-selected="true"], .is-on) { color: var(--brand) !important; }
+/* Study ring: label fits inside the ring on phones */
+@media (max-width: 860px) {
+  .sb-ring { width: 120px; height: 120px; }
+  .sb-ring small { font-size: 10.5px; max-width: 76px; line-height: 1.25; }
+}
