@@ -17,6 +17,7 @@ import { useAuth } from '@/providers/AuthProvider';
 import { fmtToday, timeAgo } from '@/lib/format';
 import { cn } from '@/lib/cn';
 import { ToolArt } from '@/components/illustrations/ToolArt';
+import { ProfileQuest } from '@/components/profile/ProfileQuest';
 
 const GREETINGS = ['hôm nay học gì?', 'ôn môn nào trước?', 'tìm đề thi cũ nhé?', 'GPA kỳ này lên nào!'];
 
@@ -71,6 +72,8 @@ export function DashboardPage() {
               </Link>
             </div>
           </div>
+
+          <ProfileQuest />
 
           <div className="sw-stats dash-stats">
             <div className="sw-stat sw-progress">

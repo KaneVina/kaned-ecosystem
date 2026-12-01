@@ -305,7 +305,7 @@ export function AppShell() {
               <MenuLink to="/app/tools/gpa" icon={<Calculator className="ic ic-sm" />}>
                 Bảng điểm của bạn
               </MenuLink>
-              <MenuLink to="/app/settings" icon={<Settings className="ic ic-sm" />}>
+              <MenuLink to="/app/profile?tab=settings" icon={<Settings className="ic ic-sm" />}>
                 Cài đặt tài khoản
               </MenuLink>
               {STAFF_ROLES.includes(user.role) && (
@@ -388,7 +388,7 @@ export function AppShell() {
               ),
             )}
             <p className="drawer-label">Tài khoản</p>
-            <Link to="/app/settings">
+            <Link to="/app/profile?tab=settings">
               <Settings className="ic" />
               Cài đặt tài khoản
             </Link>
@@ -445,7 +445,7 @@ export function AppShell() {
             title: 'Tài khoản',
             links: [
               { label: 'Hồ sơ', to: '/app/profile' },
-              { label: 'Bảo mật & đăng nhập', to: '/app/settings' },
+              { label: 'Bảo mật & đăng nhập', to: '/app/profile?tab=settings' },
               ...(user && STAFF_ROLES.includes(user.role) ? [{ label: 'Trang quản trị', to: '/admin' }] : []),
               { label: 'Đăng xuất', onClick: signOut },
             ],

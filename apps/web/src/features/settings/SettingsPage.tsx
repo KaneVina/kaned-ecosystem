@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Activity, KeyRound, Languages, Link2, Mail, MousePointer2, ShieldCheck } from 'lucide-react';
+import { KeyRound, Languages, Link2, Mail, MousePointer2, Settings2, ShieldCheck } from 'lucide-react';
 import { setPointerFxEnabled, usePointerFxEnabled } from '@/lib/pointerFxPref';
 import { setTranslateEnabled, useTranslateEnabled } from '@/lib/translatePref';
 import {
@@ -23,7 +23,7 @@ import { useAuth } from '@/providers/AuthProvider';
 import { useToast } from '@/providers/ToastProvider';
 import { ProviderMark } from '@/features/auth/ProviderButtons';
 import { OAuthProblemAlert } from '@/features/auth/OAuthProblemAlert';
-import { useAuthConfig, useLinkProvider, type OAuthProblem } from '@/features/auth/oauth';
+import { useLinkProvider, type OAuthProblem } from '@/features/auth/oauth';
 
 const SECURITY_KEY = ['auth', 'security'] as const;
 
@@ -227,7 +227,7 @@ function LinkedAccountsPanel({ security, problem, onDismiss }: { security: Accou
                       disabled={link.isPending}
                       onClick={() =>
                         link.mutate(
-                          { provider: p, next: '/app/settings' },
+                          { provider: p, next: '/app/profile?tab=settings' },
                           { onError: (e) => toast.error(`Chưa liên kết được ${OAUTH_PROVIDER_LABELS[p]}`, toApiError(e).message) },
                         )
                       }
@@ -275,95 +275,89 @@ function LinkedAccountsPanel({ security, problem, onDismiss }: { security: Accou
 
 /* ──────────────────────────────── page ──────────────────────────────── */
 
-function TranslatePanel() {
-  const on = useTranslateEnabled();
+/* ─────────────────────────── device preferences ─────────────────────────── */
+
+function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
+  return (
+    <button type="button" role="switch" aria-checked={on} aria-label={label} className={cn('tgl', on && 'is-on')} onClick={() => onChange(!on)}>
+      <span className="tgl-track">
+        <span className="tgl-knob" />
+      </span>
+      <span className="tgl-text">{on ? 'Bật' : 'Tắt'}</span>
+    </button>
+  );
+}
+
+function PrefRow({ icon, title, children, on, onChange }: { icon: React.ReactNode; title: string; children: React.ReactNode; on: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <div className={cn('pref-row', on && 'is-on')}>
+      <span className="pref-ic" aria-hidden>
+        {icon}
+      </span>
+      <div className="pref-text">
+        <b>{title}</b>
+        <p>{children}</p>
+      </div>
+      <Toggle on={on} onChange={onChange} label={title} />
+    </div>
+  );
+}
+
+function PreferencesPanel() {
+  const translate = useTranslateEnabled();
+  const fx = usePointerFxEnabled();
   return (
     <Panel>
-      <PanelHead
-        icon={<Languages className="ic" />}
-        title="Dịch khi bôi đen"
-        description="Bôi đen một đoạn chữ trên trang là Kaned tự dịch ngay, không cần bấm thêm. Kaned tự nhận ngôn ngữ và dịch sang tiếng Việt (hoặc tiếng Anh nếu đoạn đó là tiếng Việt). Cài đặt lưu trên thiết bị này."
-        actions={
-          <label className="st-switch">
-            <input type="checkbox" role="switch" checked={on} onChange={(e) => setTranslateEnabled(e.target.checked)} />
-            <span>{on ? 'Đang bật' : 'Đang tắt'}</span>
-          </label>
-        }
-      />
+      <PanelHead icon={<Settings2 className="ic" />} title="Tuỳ chọn" description="Lưu trên thiết bị này." />
+      <div className="pref-list">
+        <PrefRow icon={<Languages className="ic" />} title="Dịch khi bôi đen" on={translate} onChange={setTranslateEnabled}>
+          Bôi đen chữ là Kaned tự dịch sang tiếng Việt (hoặc tiếng Anh nếu đoạn đó là tiếng Việt), kèm đọc to và phiên âm.
+        </PrefRow>
+        <PrefRow icon={<MousePointer2 className="ic" />} title="Hiệu ứng tương tác" on={fx} onChange={setPointerFxEnabled}>
+          Vòng sáng theo chuột trên máy tính; gợn sóng khi chạm và rung nhẹ khi trả lời trên điện thoại. Tự tắt khi máy giảm chuyển động và trong phòng thi.
+        </PrefRow>
+      </div>
     </Panel>
   );
 }
 
-function PointerFxPanel() {
-  const on = usePointerFxEnabled();
-  return (
-    <Panel>
-      <PanelHead
-        icon={<MousePointer2 className="ic" />}
-        title="Hiệu ứng tương tác"
-        description="Trên máy tính, một vòng sáng nhẹ đi theo chuột và ôm lấy nút bạn rê vào. Trên điện thoại, chỗ bạn chạm sẽ gợn lên một vòng, và máy rung nhẹ khi bạn trả lời câu hỏi (máy Android). Tự tắt khi máy bật chế độ giảm chuyển động và trong phòng thi. Cài đặt lưu trên thiết bị này."
-        actions={
-          <label className="st-switch">
-            <input type="checkbox" role="switch" checked={on} onChange={(e) => setPointerFxEnabled(e.target.checked)} />
-            <span>{on ? 'Đang bật' : 'Đang tắt'}</span>
-          </label>
-        }
-      />
-    </Panel>
-  );
-}
-
-export function SettingsPage() {
+/** Sign-in and device preferences, shown as the "Cài đặt" tab of the profile. */
+export function AccountSettings() {
   const { user } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const { data: security, isLoading } = useSecurity();
-  const { data: config } = useAuthConfig();
   const problem = (location.state as { oauthProblem?: OAuthProblem } | null)?.oauthProblem ?? null;
-
   if (!user) return null;
-
   return (
-    <>
-      <PageHead
-        crumbs={[{ label: 'Tổng quan', to: '/app' }, { label: 'Cài đặt tài khoản' }]}
-        title="Cài đặt tài khoản"
-        description="Những cách bạn đăng nhập vào Kaned."
-      />
-      <div className="container st-page">
+    <div className="acc">
+      <div className="acc-col">
         <Panel>
           <PanelHead
             icon={<Mail className="ic" />}
             title="Email đăng nhập"
-            description="Email là định danh tài khoản Kaned của bạn và không đổi được."
+            description="Định danh tài khoản Kaned của bạn, không đổi được."
             actions={<span className="st-email">{user.email}</span>}
           />
         </Panel>
         {isLoading || !security ? (
-          <>
-            <Skeleton style={{ height: 88, borderRadius: 16 }} />
-            <Skeleton style={{ height: 240, borderRadius: 16 }} />
-          </>
+          <Skeleton style={{ height: 240, borderRadius: 16 }} />
         ) : (
           <>
             <PasswordPanel security={security} />
-            <LinkedAccountsPanel
-              security={security}
-              problem={problem}
-              onDismiss={() => navigate(location.pathname, { replace: true, state: null })}
-            />
+            <LinkedAccountsPanel security={security} problem={problem} onDismiss={() => navigate(`${location.pathname}${location.search}`, { replace: true, state: null })} />
           </>
         )}
-        <TranslatePanel />
-        <PointerFxPanel />
-        <Panel>
-          <PanelHead
-            icon={<Activity className="ic" />}
-            title="Dữ liệu hoạt động"
-            description={`Để hỗ trợ bạn và cải thiện Kaned, hệ thống ghi lại trang, tài liệu và môn học bạn mở cùng thời gian xem, các lượt tìm kiếm, tải, lưu và đăng nhập, kèm trình duyệt, thiết bị và địa chỉ IP. Quản trị viên xem được các thông tin này. Kaned không ghi nội dung bạn gõ hay màn hình của bạn. Dữ liệu được giữ tối đa ${config?.activityRetentionDays ?? 180} ngày.`}
-          />
-        </Panel>
       </div>
-    </>
+      <div className="acc-col">
+        <PreferencesPanel />
+      </div>
+    </div>
   );
+}
+
+/** The old address: settings now live in the profile. Keeps OAuth link results (state). */
+export function SettingsPage() {
+  const location = useLocation();
+  return <Navigate to="/app/profile?tab=settings" replace state={location.state} />;
 }

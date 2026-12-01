@@ -26,7 +26,8 @@ import { ActionMenu, ConfirmDialog, EmptyBlock, EmptyRow, Pager, RoleBadge, Tabl
 import { DeviceLine, KIND_LABEL, KindIcon, methodLabel, Presence } from './presence';
 import { UserGradesTab } from './UserGradesTab';
 import { UserLibraryTab } from './UserLibraryTab';
-import { USER_HISTORY_KINDS, USER_HISTORY_LABELS, type UserHistoryKind } from '@kaned/shared';
+import { USER_HISTORY_KINDS, USER_HISTORY_LABELS, ageFrom, parseStudentId, type UserHistoryKind } from '@kaned/shared';
+import type { ReactNode } from 'react';
 
 type Tab = 'library' | 'grades' | 'sessions' | 'views' | 'documents' | 'events';
 const TABS: Array<{ id: Tab; label: string; icon: LucideIcon }> = [
@@ -693,6 +694,8 @@ export function UserDetailPage() {
         />
       </div>
 
+      {u && <ProfilePanel u={u} />}
+
       <div className="ud-grid">
         <section className="adm-panel">
           <div className="adm-panel-head">
@@ -775,5 +778,64 @@ function HistoryPicker({ onChange }: { onChange: (kinds: UserHistoryKind[]) => v
         </label>
       ))}
     </div>
+  );
+}
+
+const GENDER: Record<string, string> = { MALE: 'Nam', FEMALE: 'Nữ', OTHER: 'Khác' };
+
+/** What the person filled in on their profile, with the student ID read out. */
+function ProfilePanel({ u }: { u: NonNullable<ReturnType<typeof useUserActivity>['data']>['user'] }) {
+  const p = u.profile;
+  const id = parseStudentId(p.studentCode, u.university?.code);
+  const age = ageFrom(p.birthDate);
+  const filled = [p.studentCode, u.university, u.major, p.birthDate, p.gender, p.phone, p.secondaryEmail].filter(Boolean).length;
+  const missing = [!p.studentCode && 'mã số sinh viên', !u.university && 'trường', !u.major && 'ngành'].filter(Boolean) as string[];
+  const row = (label: string, value: ReactNode) => (
+    <div>
+      <dt>{label}</dt>
+      <dd>{value || <span className="lib-dim">Chưa nhập</span>}</dd>
+    </div>
+  );
+  return (
+    <section className="adm-panel">
+      <div className="adm-panel-head">
+        <div>
+          <h2>Thông tin cá nhân</h2>
+          <p>Người dùng tự nhập ở trang hồ sơ · đã điền {filled}/7 mục</p>
+        </div>
+      </div>
+      <div className="adm-panel-body">
+        {missing.length > 0 && (
+          <p className="ud-missing">
+            Chưa có {missing.join(', ')}. Người dùng sẽ thấy nhiệm vụ “Hoàn thiện hồ sơ” khi vào trang học tập.
+          </p>
+        )}
+        <dl className="ud-facts ud-profile">
+          {row(
+            'Mã số sinh viên',
+            p.studentCode && (
+              <>
+                <b className="ud-sid">{p.studentCode}</b>
+                {id?.cohort ? (
+                  <small>
+                    {' '}
+                    · {id.prefix ? `mã ngành ${id.prefix} · ` : ''}K{id.cohort}
+                    {id.onCampusTerm ? ` · học tại trường ${id.onCampusTerm}` : ''}
+                  </small>
+                ) : null}
+              </>
+            ),
+          )}
+          {row('Trường', u.university?.name)}
+          {row('Ngành', u.major?.name)}
+          {row('Năm học', u.year ? `Năm ${u.year}` : null)}
+          {row('Ngày sinh', p.birthDate && `${fmtDate(p.birthDate)}${age != null ? ` · ${age} tuổi` : ''}`)}
+          {row('Giới tính', p.gender ? (GENDER[p.gender] ?? p.gender) : null)}
+          {row('Số điện thoại', p.phone)}
+          {row('Email phụ', p.secondaryEmail)}
+          {row('Email chính', <>{u.email} {p.emailVerified ? <small className="lib-ok">· đã xác minh</small> : <small className="lib-bad">· chưa xác minh</small>}</>)}
+        </dl>
+      </div>
+    </section>
   );
 }

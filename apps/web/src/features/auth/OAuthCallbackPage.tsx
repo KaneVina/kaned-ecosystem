@@ -20,7 +20,7 @@ export function OAuthCallbackPage() {
 
   const provider = (params.get('provider') as OAuthProviderId | null) ?? null;
   const intent = params.get('intent') === 'link' ? 'link' : 'login';
-  const next = safeNextPath(params.get('next'), intent === 'link' ? '/app/settings' : '/app');
+  const next = safeNextPath(params.get('next'), intent === 'link' ? '/app/profile?tab=settings' : '/app');
   const error = params.get('error') as OAuthProblemCode | null;
 
   useEffect(() => {

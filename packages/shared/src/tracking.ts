@@ -187,6 +187,15 @@ export interface AdminUserDetailDto {
     major: { id: string; name: string } | null;
     signInMethods: SignInMethod[];
     createdAt: string;
+    /** What the person entered on their profile. */
+    profile: {
+      studentCode: string | null;
+      secondaryEmail: string | null;
+      birthDate: string | null;
+      gender: string | null;
+      phone: string | null;
+      emailVerified: boolean;
+    };
   };
   stats: UserActivityStatsDto;
   /** Active seconds per day for the last 30 days, oldest first (Vietnam time). */

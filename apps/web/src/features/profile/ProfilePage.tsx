@@ -1,9 +1,10 @@
+import { AccountSettings } from '@/features/settings/SettingsPage';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { BadgeCheck, Bookmark, Building2, CloudUpload, Compass, FileText, IdCard, Pencil, X } from 'lucide-react';
+import { BadgeCheck, Bookmark, Building2, CloudUpload, Compass, FileText, IdCard, Pencil, Settings, X } from 'lucide-react';
 import { StudentIdHint } from '@/components/profile/StudentId';
 import { ageFrom, parseStudentId, STUDY_YEARS, updateProfileSchema, type DocumentSummaryDto, type UpdateProfileInput } from '@kaned/shared';
 import { Avatar } from '@/components/ui/Avatar';
@@ -20,7 +21,7 @@ import { toApiError } from '@/lib/api';
 import { avatarColor, fmtDate, fmtInt } from '@/lib/format';
 import { cn } from '@/lib/cn';
 
-type Tab = 'saved' | 'uploads';
+type Tab = 'saved' | 'uploads' | 'settings';
 
 /** Empty selects and inputs mean “not set”, which the API spells null. */
 const emptyToNull = (v: unknown) => (v === '' ? null : v);
@@ -32,7 +33,7 @@ const profileFormSchema = updateProfileSchema.extend({
   year: z.preprocess(emptyToNull, updateProfileSchema.shape.year),
 });
 
-function EditProfile({ open, onClose }: { open: boolean; onClose: () => void }) {
+function EditProfile({ open, onClose, quest = false }: { open: boolean; onClose: () => void; quest?: boolean }) {
   const { user, updateProfile } = useAuth();
   const toast = useToast();
   const form = useForm<UpdateProfileInput>({ resolver: zodResolver(profileFormSchema) as never });
@@ -41,6 +42,18 @@ function EditProfile({ open, onClose }: { open: boolean; onClose: () => void }) 
   const { data: majors = [] } = useMajors(universityId ?? undefined);
   const uniCode = universities.find((u) => u.id === universityId)?.code;
   const studentCode = form.watch('studentCode');
+  // Arriving from the "Hoàn thiện hồ sơ" quest: point at the first missing field.
+  useEffect(() => {
+    if (!open || !quest) return;
+    const t = window.setTimeout(() => {
+      const target = !user?.university ? 'pf-uni' : !user?.major ? 'pf-major' : 'pf-sid';
+      const el = document.getElementById(target);
+      el?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      (el as HTMLElement | null)?.focus();
+      el?.closest('.field')?.classList.add('quest-focus');
+    }, 350);
+    return () => window.clearTimeout(t);
+  }, [open, quest, user?.university, user?.major]);
 
   useEffect(() => {
     if (open && user) {
@@ -256,8 +269,9 @@ function PersonalInfo({ onEdit }: { onEdit: () => void }) {
 export function ProfilePage({ defaultTab = 'uploads' }: { defaultTab?: Tab }) {
   const { user } = useAuth();
   const [params, setParams] = useSearchParams();
-  const tab: Tab = params.get('tab') === 'saved' || params.get('tab') === 'uploads' ? (params.get('tab') as Tab) : defaultTab;
-  const [editing, setEditing] = useState(false);
+  const tab: Tab = ['saved', 'uploads', 'settings'].includes(params.get('tab') ?? '') ? (params.get('tab') as Tab) : defaultTab;
+  const quest = params.get('quest') === 'profile';
+  const [editing, setEditing] = useState(quest);
   const [preview, setPreview] = useState<DocumentSummaryDto | null>(null);
   const toggleBookmark = useToggleBookmark();
   const download = useDownload();
@@ -341,10 +355,16 @@ export function ProfilePage({ defaultTab = 'uploads' }: { defaultTab?: Tab }) {
             <FileText className="ic ic-sm" />
             Đã đăng<span className="count">{uploads?.total ?? 0}</span>
           </button>
+          <button type="button" role="tab" aria-selected={tab === 'settings'} onClick={() => setParams({ tab: 'settings' })}>
+            <Settings className="ic ic-sm" />
+            Cài đặt tài khoản
+          </button>
         </div>
 
         <div className="profile-body">
-          {loading ? (
+          {tab === 'settings' ? (
+            <AccountSettings />
+          ) : loading ? (
             <div className="grid-docs grid-4">
               {Array.from({ length: 4 }, (_, i) => (
                 <DocCardSkeleton key={i} />
@@ -394,7 +414,14 @@ export function ProfilePage({ defaultTab = 'uploads' }: { defaultTab?: Tab }) {
         </div>
       </div>
 
-      <EditProfile open={editing} onClose={() => setEditing(false)} />
+      <EditProfile
+        open={editing}
+        quest={quest}
+        onClose={() => {
+          setEditing(false);
+          if (quest) setParams({}, { replace: true });
+        }}
+      />
       <QuickPreview
         doc={preview ? (list.find((d) => d.id === preview.id) ?? preview) : null}
         onClose={() => setPreview(null)}

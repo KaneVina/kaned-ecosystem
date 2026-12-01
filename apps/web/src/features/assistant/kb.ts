@@ -328,7 +328,7 @@ export const KB: KbArticle[] = [
     q: ['bôi đen để dịch', 'tắt dịch tự động', 'dịch tiếng anh sang tiếng việt', 'cái bảng dịch hiện lên', 'translate'],
     kw: 'dịch bôi đen translate tiếng anh tiếng việt tắt bật bảng dịch',
     a: 'Bôi đen một đoạn chữ trên trang là Kaned **tự dịch** (sang tiếng Việt, hoặc sang tiếng Anh nếu đoạn đó là tiếng Việt). Kéo bảng dịch để dời chỗ, chạm đúp để đưa về. Bật/tắt ở **Cài đặt → Dịch khi bôi đen**.',
-    actions: [{ label: 'Mở Cài đặt', to: '/app/settings' }],
+    actions: [{ label: 'Mở Cài đặt', to: '/app/profile?tab=settings' }],
     related: ['effects', 'account'],
   },
   {
@@ -337,7 +337,7 @@ export const KB: KbArticle[] = [
     q: ['tắt hiệu ứng chuột', 'vòng sáng theo chuột', 'tắt rung điện thoại', 'giảm chuyển động'],
     kw: 'hiệu ứng chuột vòng sáng rung haptic chuyển động tắt bật',
     a: 'Trên máy tính có vòng sáng nhẹ đi theo chuột; trên điện thoại chỗ chạm gợn lên một vòng và máy rung nhẹ khi trả lời (Android). Bật/tắt ở **Cài đặt → Hiệu ứng tương tác**; tự tắt khi máy bật giảm chuyển động.',
-    actions: [{ label: 'Mở Cài đặt', to: '/app/settings' }],
+    actions: [{ label: 'Mở Cài đặt', to: '/app/profile?tab=settings' }],
     related: ['translate'],
   },
   {
@@ -346,9 +346,9 @@ export const KB: KbArticle[] = [
     q: ['đổi mật khẩu', 'đăng nhập bằng google', 'liên kết tài khoản', 'quên mật khẩu', 'đổi email', 'đăng xuất'],
     kw: 'tài khoản mật khẩu đăng nhập google github microsoft facebook liên kết email đăng xuất cài đặt',
     a: 'Vào **Cài đặt** để đổi mật khẩu và quản lý **tài khoản liên kết** (Google, GitHub, Microsoft, Facebook). Email là định danh tài khoản nên không đổi được. Đăng xuất ở menu ảnh đại diện góc phải.',
-    actions: [{ label: 'Mở Cài đặt', to: '/app/settings' }],
+    actions: [{ label: 'Mở Cài đặt', to: '/app/profile?tab=settings' }],
     related: ['my-uploads', 'translate'],
-    route: '/app/settings',
+    route: '/app/profile?tab=settings',
     nav: ['cài đặt', 'settings', 'tài khoản'],
   },
   {
