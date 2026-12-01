@@ -4,6 +4,7 @@ import { Typewriter } from '@/components/ui/Typewriter';
 import { ArrowDownUp, BookOpenCheck, LayoutTemplate, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Copy, FileCode2, Flame, Lightbulb, ListChecks, Maximize2, Minimize2, Shuffle, TriangleAlert } from 'lucide-react';
 import type { DeckQuestion } from '@kaned/shared';
 import { cn } from '@/lib/cn';
+import { Pick } from '@/components/ui/Pick';
 import { fmtInt } from '@/lib/format';
 import { useDeckCtx } from './context';
 import { chapterTitle, matchesTermFilter, parseTermFilter, termFilterKey } from '@kaned/shared';
@@ -238,12 +239,15 @@ export function FilterBar({
   slice = NO_SLICE,
   order,
   onChange,
+  extra,
 }: {
   ch: number;
   scope: Scope;
   slice?: Slice;
   order: Order;
   onChange: (next: FilterValue) => void;
+  /** Shown at the end of the first row, e.g. the shortcuts button. */
+  extra?: ReactNode;
 }) {
   const { m, state, settings, setSetting } = useDeckCtx();
   const k = countsOf(m, state, settings.srs, ch);
@@ -254,17 +258,16 @@ export function FilterBar({
     <div className="dk-filters-wrap">
       <div className="dk-filters">
         {m.chapters.length > 0 && (
-          <label className="dk-select">
-            <span className="sr-only">Chương</span>
-            <select className="select" value={ch} onChange={(e) => set({ ch: Number(e.target.value) })}>
-              <option value={0}>Tất cả chương</option>
-              {m.chapters.map((c) => (
-                <option key={c.n} value={c.n}>
-                  {chapterTitle(c)}
-                </option>
-              ))}
-            </select>
-          </label>
+          <Pick
+            className="dk-pick dk-pick-ch"
+            label="Chương"
+            value={String(ch)}
+            onChange={(v) => set({ ch: Number(v) })}
+            options={[
+              { value: '0', label: 'Tất cả chương', count: m.Q.length },
+              ...m.chapters.map((c) => ({ value: String(c.n), label: chapterTitle(c), count: m.Q.filter((q) => q.chapter === c.n).length })),
+            ]}
+          />
         )}
         <div className="seg dk-seg" role="group" aria-label="Phạm vi câu hỏi">
           {SCOPES.map(([v, l, key]) => (
@@ -282,39 +285,48 @@ export function FilterBar({
           <ArrowDownUp className="ic ic-sm" />
           Xáo đáp án
         </button>
+        {extra}
       </div>
       {m.terms.length > 0 && (
         <div className="dk-filters dk-filters-terms" role="group" aria-label="Lọc theo kỳ thi và tần suất">
-          <label className="dk-select">
-            <span className="sr-only">Kỳ thi</span>
-            <select className="select" value={termFilterKey(slice.term)} onChange={(e) => set({ slice: { ...slice, term: parseTermFilter(e.target.value) } })}>
-              <option value="">Mọi kỳ thi</option>
-              {m.terms.map((t) => (
-                <option key={`only:${t.code}`} value={`only:${t.code}`}>
-                  Chỉ {t.code} ({fmtInt(inChapter.filter((q) => matchesTermFilter(q.seen, { mode: 'only', code: t.code })).length)} câu)
-                </option>
-              ))}
-              {m.terms
+          <Pick
+            className="dk-pick"
+            label="Kỳ thi"
+            value={termFilterKey(slice.term)}
+            onChange={(v) => set({ slice: { ...slice, term: parseTermFilter(v) } })}
+            options={[
+              { value: '', label: 'Mọi kỳ thi' },
+              ...m.terms.map((t, i) => ({
+                value: `only:${t.code}`,
+                label: `Chỉ ${t.code}`,
+                count: inChapter.filter((q) => matchesTermFilter(q.seen, { mode: 'only', code: t.code })).length,
+                group: i === 0 ? 'Một kỳ thi' : undefined,
+              })),
+              ...m.terms
                 .filter((t) => t.rank !== newestRank)
-                .map((t) => (
-                  <option key={`from:${t.code}`} value={`from:${t.code}`}>
-                    Từ {t.code} trở đi ({fmtInt(inChapter.filter((q) => matchesTermFilter(q.seen, { mode: 'from', code: t.code })).length)} câu)
-                  </option>
-                ))}
-            </select>
-          </label>
+                .map((t, i) => ({
+                  value: `from:${t.code}`,
+                  label: `Từ ${t.code} trở đi`,
+                  count: inChapter.filter((q) => matchesTermFilter(q.seen, { mode: 'from', code: t.code })).length,
+                  group: i === 0 ? 'Từ một kỳ trở đi' : undefined,
+                })),
+            ]}
+          />
           {m.maxFreq > 1 && (
-            <label className="dk-select">
-              <span className="sr-only">Tần suất xuất hiện</span>
-              <select className="select" value={slice.min} onChange={(e) => set({ slice: { ...slice, min: Number(e.target.value) } })}>
-                <option value={0}>Mọi tần suất</option>
-                {Array.from({ length: m.maxFreq - 1 }, (_, i) => i + 2).map((n) => (
-                  <option key={n} value={n}>
-                    Ra từ {n} lần trở lên ({fmtInt(inChapter.filter((q) => q.freq >= n).length)} câu)
-                  </option>
-                ))}
-              </select>
-            </label>
+            <Pick
+              className="dk-pick"
+              label="Tần suất xuất hiện"
+              value={String(slice.min)}
+              onChange={(v) => set({ slice: { ...slice, min: Number(v) } })}
+              options={[
+                { value: '0', label: 'Mọi tần suất' },
+                ...Array.from({ length: m.maxFreq - 1 }, (_, i) => i + 2).map((n) => ({
+                  value: String(n),
+                  label: `Ra từ ${n} lần trở lên`,
+                  count: inChapter.filter((q) => q.freq >= n).length,
+                })),
+              ]}
+            />
           )}
           <button type="button" className={cn('dk-toggle', order === 'freq' && 'is-on')} aria-pressed={order === 'freq'} onClick={() => set({ order: order === 'freq' ? 'seq' : 'freq' })}>
             <Flame className="ic ic-sm" />

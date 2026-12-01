@@ -1023,3 +1023,46 @@ html.exam-live .dk-body { padding-top: 26px; }
   .dk-paper-nav { order: 9; width: 100%; }
   .dk-paper-nav .select { flex: 1; max-width: none; }
 }
+
+/* Tips: chapter title matches its number; tip titles in the bulb's amber; practise button turns green */
+.dk-ch-head { align-items: center; }
+.dk-ch-head h2 { font-size: 26px; font-weight: 800; line-height: 1.2; color: var(--brand); }
+.dk-tip-card h3 { color: var(--amber-700); font-weight: 800; }
+.dk-tip-card.is-warn h3 { color: var(--red); }
+.dk-tip-card h3 .ic { color: var(--amber-700); }
+.dk-tip-card .btn-secondary:hover { background: var(--green-50, #ECFDF3); border-color: #86D4A8; color: var(--green, #13794B); }
+
+/* Filters: the chapter picker stretches so both rows end at the same edge */
+.dk-filters-wrap .dk-filters:first-child .dk-pick-ch { flex: 1 1 260px; min-width: 220px; }
+.dk-filters-terms .dk-pick { flex: 1 1 220px; }
+.dk-pick { position: relative; min-width: 0; }
+
+/* Shortcuts: an info button that shows the keys on hover */
+.dk-keys-btn { position: relative; display: grid; place-items: center; width: 38px; height: 38px; flex: none; border-radius: var(--r); border: 1px solid var(--line-2); background: var(--paper); color: var(--ink-3); cursor: help; }
+.dk-keys-btn:hover, .dk-keys-btn:focus-visible { color: var(--brand); border-color: var(--brand-200, #c7d2fe); outline: none; }
+.dk-keys-pop { position: absolute; top: calc(100% + 8px); right: 0; z-index: 40; width: 280px; padding: 12px 14px; border-radius: 12px; background: var(--paper); border: 1px solid var(--line); box-shadow: 0 16px 40px -12px rgba(16, 24, 40, .25); opacity: 0; transform: translateY(-4px); pointer-events: none; transition: opacity .15s, transform .15s; cursor: default; }
+.dk-keys-pop > b { display: block; margin-bottom: 4px; color: var(--ink); font-size: 13.5px; }
+.dk-keys-btn:hover .dk-keys-pop, .dk-keys-btn:focus-visible .dk-keys-pop, .dk-keys-btn:focus-within .dk-keys-pop { opacity: 1; transform: none; }
+@media (max-width: 860px) { .dk-keys-btn { display: none; } }
+
+/* Pick: a select that opens downward */
+.dd { position: relative; }
+.dd-btn { display: flex; align-items: center; gap: 8px; width: 100%; height: 40px; padding: 0 12px 0 14px; border-radius: var(--r); border: 1px solid var(--line-2); background: var(--paper); font: inherit; font-size: 14px; color: var(--ink); cursor: pointer; text-align: left; transition: border-color .15s, box-shadow .15s; }
+.dd-btn:hover { border-color: var(--ink-4); }
+.dd-btn:focus-visible, .dd.is-open .dd-btn { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px rgba(37, 71, 208, .14); }
+.dd-btn.is-set { border-color: var(--brand-200, #c7d2fe); background: var(--brand-50); color: var(--brand-600, var(--brand)); font-weight: 600; }
+.dd-val { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dd-chev { flex: none; color: var(--ink-3); transition: transform .2s; }
+.dd.is-open .dd-chev { transform: rotate(180deg); }
+.dd-n { flex: none; display: inline-grid; place-items: center; min-width: 22px; height: 20px; padding: 0 7px; border-radius: 99px; background: var(--paper-2, #eef1f7); color: var(--ink-3); font-size: 11.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.dd-btn.is-set .dd-n { background: #fff; color: var(--brand); }
+.dd-list { position: absolute; top: calc(100% + 6px); left: 0; z-index: 50; min-width: 100%; width: max-content; max-width: min(460px, 92vw); max-height: 340px; overflow-y: auto; margin: 0; padding: 6px; list-style: none; border-radius: 12px; background: var(--paper); border: 1px solid var(--line); box-shadow: 0 20px 44px -14px rgba(16, 24, 40, .28); animation: dd-in .16s var(--ease-out, ease) both; overscroll-behavior: contain; }
+@keyframes dd-in { from { opacity: 0; transform: translateY(-4px); } }
+.dd-group { margin: 6px 10px 4px; font-size: 11.5px; font-weight: 700; color: var(--ink-4); }
+.dd-list li:first-child .dd-group { margin-top: 2px; }
+.dd-opt { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: 0; border-radius: 8px; background: none; font: inherit; font-size: 14px; color: var(--ink-2); text-align: left; cursor: pointer; }
+.dd-opt > span:first-child { flex: 1; min-width: 0; }
+.dd-opt.is-active { background: var(--paper-2, #f1f4f9); color: var(--ink); }
+.dd-opt[aria-selected="true"] { color: var(--brand); font-weight: 600; }
+.dd-check { flex: none; color: var(--brand); }
+.dd-opt:not([aria-selected="true"])::after { content: ''; width: 16px; flex: none; }

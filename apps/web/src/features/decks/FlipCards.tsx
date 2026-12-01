@@ -193,8 +193,9 @@ export function FlipCards() {
   const leaveX = leaving ? (leaving.ok ? 1 : -1) * Math.round(window.innerWidth * 0.7) : 0;
 
   return (
-    <div className="dk-flip-wrap">
+    <>
       {header}
+      <div className="dk-flip-wrap">
       <div className="dk-progress">
         <span>
           <b>{F.idx + 1}</b> / {fmtInt(F.ids.length)}
@@ -306,5 +307,6 @@ export function FlipCards() {
         </span>
       </div>
     </div>
+    </>
   );
 }

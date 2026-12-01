@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ChevronLeft, ChevronRight, Flame, RotateCcw, Star, Timer, X } from 'lucide-react';
+import { Check, ChevronLeft, Info, ChevronRight, Flame, RotateCcw, Star, Timer, X } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { buzz } from '@/lib/haptics';
 import { fmtInt } from '@/lib/format';
@@ -203,7 +203,49 @@ export function Practice() {
   const header = P.custom ? (
     <Banner label={P.custom.label} exitLabel="Về toàn bộ câu hỏi" onExit={() => startPractice()} />
   ) : (
-    <FilterBar ch={P.ch} scope={P.scope} slice={P.slice} order={P.order} onChange={(o) => startPractice(o)} />
+    <FilterBar
+      ch={P.ch}
+      scope={P.scope}
+      slice={P.slice}
+      order={P.order}
+      onChange={(o) => startPractice(o)}
+      extra={
+        <div className="dk-keys-btn" tabIndex={0} role="button" aria-label="Phím tắt" aria-describedby="dk-keys-pop">
+          <Info className="ic ic-sm" />
+          <div id="dk-keys-pop" role="tooltip" className="dk-keys-pop dk-keys">
+            <b>Phím tắt</b>
+            <div>
+              <span>Chọn đáp án</span>
+              <span>
+                <kbd>A</kbd>–<kbd>D</kbd> hoặc <kbd>1</kbd>–<kbd>4</kbd>
+              </span>
+            </div>
+            <div>
+              <span>Kiểm tra, câu tiếp</span>
+              <kbd>Enter</kbd>
+            </div>
+            <div>
+              <span>Chuyển câu</span>
+              <span>
+                <kbd>←</kbd> <kbd>→</kbd>
+              </span>
+            </div>
+            {settings.srs && (
+              <div>
+                <span>Chắc, phân vân, đoán</span>
+                <span>
+                  <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd>
+                </span>
+              </div>
+            )}
+            <div>
+              <span>Đánh dấu</span>
+              <kbd>M</kbd>
+            </div>
+                    </div>
+        </div>
+      }
+    />
   );
 
   if (!P.ids.length) {
@@ -453,37 +495,6 @@ export function Practice() {
             ]}
             title="Bảng câu hỏi"
           />
-          <div className="panel dk-panel dk-keys">
-            <h3>Phím tắt</h3>
-            <div>
-              <span>Chọn đáp án</span>
-              <span>
-                <kbd>A</kbd>–<kbd>D</kbd> hoặc <kbd>1</kbd>–<kbd>4</kbd>
-              </span>
-            </div>
-            <div>
-              <span>Kiểm tra, câu tiếp</span>
-              <kbd>Enter</kbd>
-            </div>
-            <div>
-              <span>Chuyển câu</span>
-              <span>
-                <kbd>←</kbd> <kbd>→</kbd>
-              </span>
-            </div>
-            {settings.srs && (
-              <div>
-                <span>Chắc, phân vân, đoán</span>
-                <span>
-                  <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd>
-                </span>
-              </div>
-            )}
-            <div>
-              <span>Đánh dấu</span>
-              <kbd>M</kbd>
-            </div>
-          </div>
         </aside>
         )}
       </div>
