@@ -159,10 +159,13 @@ const dayStart = sql.raw(`(date_trunc('day', now() at time zone '${LB_TZ}') at t
 const MIN_REAL = 3;
 let lbCache: { at: number; rows: Array<{ userId: string; email: string; seconds: number }> } | null = null;
 
-/** "wtskane@gmail.com" → "wt***@gmail.com". */
+/** Keeps the start and end of the name before "@" (about half), hides the middle. */
 export function maskEmail(email: string) {
   const [local = '', domain = ''] = email.split('@');
-  return `${local.slice(0, Math.min(2, Math.max(1, local.length - 1)))}***@${domain}`;
+  if (local.length <= 3) return `${local.slice(0, 1)}***@${domain}`;
+  const head = Math.min(5, Math.max(2, Math.ceil(local.length * 0.45)));
+  const tail = local.length - head >= 4 ? 2 : local.length - head >= 2 ? 1 : 0;
+  return `${local.slice(0, head)}***${tail ? local.slice(-tail) : ''}@${domain}`;
 }
 
 export async function leaderboard(userId: string) {
