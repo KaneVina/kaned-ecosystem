@@ -636,7 +636,7 @@ export function PaperCard({
             </button>
           </nav>
         )}
-        <button type="button" className="icon-btn" onClick={toggle} aria-expanded={!closed} aria-label={closed ? 'Mở đề' : 'Thu gọn đề'} data-tip={closed ? 'Mở đề' : 'Thu gọn đề'}>
+        <button type="button" className="icon-btn" onClick={toggle} aria-expanded={!closed} aria-label={closed ? 'Mở đề' : 'Thu gọn đề'} data-tip-pos="below" data-tip={closed ? 'Mở đề' : 'Thu gọn đề'}>
           {closed ? <ChevronDown className="ic ic-sm" /> : <ChevronUp className="ic ic-sm" />}
         </button>
       </header>

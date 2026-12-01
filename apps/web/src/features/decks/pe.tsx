@@ -559,7 +559,7 @@ export function PeWorkspace({
             <LayoutTemplate className="ic ic-sm" />
             Khung làm bài
             <span className="spacer" />
-            <button type="button" className="icon-btn pe-frame-x" aria-label="Ẩn khung làm bài" data-tip="Ẩn khung" onClick={() => onFrame(false)}>
+            <button type="button" className="icon-btn pe-frame-x" aria-label="Ẩn khung làm bài" data-tip-pos="below" data-tip="Ẩn khung" onClick={() => onFrame(false)}>
               <X className="ic ic-sm" />
             </button>
           </div>

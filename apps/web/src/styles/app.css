@@ -2155,3 +2155,5 @@ html.hide-scores :is(.sd-scale, .sd-pill, .sd-letter, .sd-gpa4) { filter: blur(7
 /* Tooltips in bars at the top of a frame open below, aligned to stay inside */
 :is(.viewer-bar, .lv-bar, .ghv-bar) [data-tip]:hover::after, :is(.viewer-bar, .lv-bar, .ghv-bar) [data-tip]:focus-visible::after { bottom: auto; top: calc(100% + 8px); }
 [data-tip]:last-child:hover::after, [data-tip]:last-child:focus-visible::after { left: auto; right: 0; transform: none; animation: none; }
+/* Buttons at the top edge of a card that clips: tooltip opens below */
+[data-tip-pos="below"]:hover::after, [data-tip-pos="below"]:focus-visible::after { bottom: auto; top: calc(100% + 8px); }

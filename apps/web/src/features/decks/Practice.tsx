@@ -295,7 +295,7 @@ export function Practice() {
               {multi && <span className="dk-tag is-multi">Chọn {q.answers.length} đáp án</span>}
               {written && marks && <span className="dk-tag pe-marks">{marks} điểm</span>}
               <span className="spacer" />
-              <button type="button" className={cn('icon-btn dk-star', isMarked && 'is-on')} aria-pressed={isMarked} aria-label="Đánh dấu câu này" data-tip="Đánh dấu (M)" onClick={toggleMark}>
+              <button type="button" className={cn('icon-btn dk-star', isMarked && 'is-on')} aria-pressed={isMarked} aria-label="Đánh dấu câu này" data-tip-pos="below" data-tip="Đánh dấu (M)" onClick={toggleMark}>
                 <Star className="ic ic-sm" />
               </button>
             </div>
