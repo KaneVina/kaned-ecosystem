@@ -148,3 +148,8 @@ export function useActivityTracker() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.pathname]);
 }
+
+/** True while the signed-in app is open, visible and in use: the same clock the study time uses. */
+export function isStudying() {
+  return mounted && isActive();
+}

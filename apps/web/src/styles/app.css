@@ -1254,7 +1254,10 @@ a.ghv-name:hover span { color: var(--brand-600); text-decoration: underline; tex
 /* ── Announcement: white on purple, scrolling right to left ── */
 .announce { position: relative; z-index: 60; display: flex; align-items: center; height: 36px; background: #3A63E8; color: #fff; overflow: hidden; }
 .announce-track { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; }
-.announce-text { display: inline-block; padding-left: 100%; font-size: 14px; font-weight: 600; letter-spacing: .01em; animation: announce-run 14s linear infinite; }
+.announce-text { display: inline-block; padding-left: 100%; font-size: 14px; font-weight: 600; letter-spacing: .01em; animation: announce-run 14s linear 1 both; }
+.announce-text q { quotes: none; font-style: italic; font-weight: 500; }
+.announce-text cite { font-style: normal; font-weight: 700; margin-left: 10px; opacity: .85; }
+.announce-text cite::before { content: '— '; }
 .announce:hover .announce-text { animation-play-state: paused; }
 @keyframes announce-run { from { transform: translateX(0); } to { transform: translateX(-100%); } }
 .announce-x { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border: 0; background: #3A63E8; color: #fff; cursor: pointer; box-shadow: -10px 0 12px #3A63E8; }

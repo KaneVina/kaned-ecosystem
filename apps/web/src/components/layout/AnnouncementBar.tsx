@@ -1,9 +1,14 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { X } from 'lucide-react';
 import { http } from '@/lib/api';
+import { QUOTES, nextQuote } from './quotes';
 
 const KEY = 'kaned.announcement.closed';
+const QUOTES_KEY = 'kaned.quotes.closed';
+/** Pixels per second: slow enough to read a long quote comfortably. */
+const SPEED = 55;
+
 const readClosed = () => {
   try {
     return localStorage.getItem(KEY);
@@ -11,15 +16,25 @@ const readClosed = () => {
     return null;
   }
 };
+const readQuotesClosed = () => {
+  try {
+    return sessionStorage.getItem(QUOTES_KEY) === '1';
+  } catch {
+    return false;
+  }
+};
 
 /**
- * A white-on-purple line scrolling right to left across the top of every
- * page. The text comes from the API and is asked for again every 20 seconds
- * and whenever the tab comes back, so it appears without a reload. Closing
- * it hides that announcement on this browser.
+ * A line scrolling right to left across the top of every page. Each pass shows a
+ * random quote about learning; when the API has an announcement, it takes every
+ * other pass. Closing hides the announcement for good and the quotes for this visit.
  */
 export function AnnouncementBar() {
   const [closed, setClosed] = useState(readClosed);
+  const [quotesClosed, setQuotesClosed] = useState(readQuotesClosed);
+  const [quote, setQuote] = useState(() => nextQuote(null));
+  const [pass, setPass] = useState(0);
+  const textRef = useRef<HTMLSpanElement>(null);
   const { data } = useQuery({
     queryKey: ['announcement'],
     queryFn: async () => (await http.get<{ id: string; text: string } | null>('/announcement')).data,
@@ -29,24 +44,52 @@ export function AnnouncementBar() {
     staleTime: 0,
     retry: false,
   });
-  if (!data?.text || closed === data.id) return null;
+
+  const notice = data?.text && closed !== data.id ? data : null;
+  const showNotice = Boolean(notice) && (quotesClosed || pass % 2 === 0);
+  const visible = showNotice || !quotesClosed;
+  const [text, author] = QUOTES[quote]!;
+
+  // A constant speed, whatever the length of the line.
+  useLayoutEffect(() => {
+    const el = textRef.current;
+    if (el) el.style.animationDuration = `${Math.max(12, el.offsetWidth / SPEED)}s`;
+  });
+
+  if (!visible) return null;
+
+  const advance = () => {
+    if (!showNotice) setQuote((q) => nextQuote(q));
+    setPass((p) => p + 1);
+  };
   const close = () => {
     try {
-      localStorage.setItem(KEY, data.id);
+      if (showNotice && notice) localStorage.setItem(KEY, notice.id);
+      else sessionStorage.setItem(QUOTES_KEY, '1');
     } catch {
       /* private mode: closes for this visit only */
     }
-    setClosed(data.id);
+    if (showNotice && notice) setClosed(notice.id);
+    else setQuotesClosed(true);
   };
+  const line = showNotice ? notice!.text : `“${text}” — ${author}`;
+
   return (
-    <div className="announce" role="status">
+    <div className={showNotice ? 'announce' : 'announce is-quote'} role="status">
       <div className="announce-track" aria-hidden>
-        <span className="announce-text" key={data.id}>
-          {data.text}
+        <span ref={textRef} className="announce-text" key={`${pass}`} onAnimationEnd={advance}>
+          {showNotice ? (
+            line
+          ) : (
+            <>
+              <q>{text}</q>
+              <cite>{author}</cite>
+            </>
+          )}
         </span>
       </div>
-      <span className="sr-only">{data.text}</span>
-      <button type="button" className="announce-x" aria-label="Tắt thông báo" onClick={close}>
+      <span className="sr-only">{line}</span>
+      <button type="button" className="announce-x" aria-label={showNotice ? 'Tắt thông báo' : 'Ẩn câu trích dẫn'} onClick={close}>
         <X className="ic ic-sm" />
       </button>
     </div>

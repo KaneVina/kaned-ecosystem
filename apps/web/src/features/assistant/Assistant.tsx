@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
-  ArrowDown, ArrowUp, BookOpenText, Copy, Cpu, FileSearch, GraduationCap, Layers, Maximize2, Mic, Minimize2, MonitorCheck, SquarePen, Sparkles, Square, ThumbsDown, ThumbsUp, Upload, Volume2, X,
+  ArrowDown, ArrowUp, BookOpenText, Copy, Cpu, Eye, FileSearch, GraduationCap, Layers, Maximize2, Mic, Minimize2, MonitorCheck, SquarePen, Sparkles, Square, ThumbsDown, ThumbsUp, Upload, Volume2, X,
 } from 'lucide-react';
 import type { AssistantSearchQuery, AssistantSearchResult, SubjectDetailDto } from '@kaned/shared';
 import { http } from '@/lib/api';
@@ -12,6 +12,8 @@ import { Blocks } from './Blocks';
 import { KB } from './kb';
 import { KaiBot, type BotMood } from './KaiBot';
 import { forks, jag, reducedMotion, rnd, strike } from './bolt';
+import { EyeRing, EyeSheet, EyeStorm } from './EyeBreak';
+import { eyeStore } from './eyeBreak';
 import { MODELS, forget, generate, interrupt, isCached, llmStore, loadModel, turnOff, webgpuSupport, type ModelChoice } from './llm';
 import './assistant.css';
 
@@ -111,6 +113,7 @@ export default function Assistant() {
   const [waiting, setWaiting] = useState(false);
   const [mood, setMood] = useState<BotMood>('idle');
   const [deepOpen, setDeepOpen] = useState(false);
+  const [eyeOpen, setEyeOpen] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [greet, setGreet] = useState(false);
   const [listening, setListening] = useState(false);
@@ -671,9 +674,11 @@ export default function Assistant() {
         <span className="kai-launcher-halo" aria-hidden />
         <span className="kai-hud" aria-hidden><i /><i /></span>
         <span className="kai-sparks" aria-hidden><i /><i /><i /><i /><i /></span>
+        <EyeRing />
         <KaiBot mood={mood} size={62} zap={!open} onZap={onLauncherZap} />
         <span className="kai-launcher-shadow" aria-hidden />
       </button>
+      <EyeStorm onZap={onLauncherZap} />
       {greet && !open && (
         <div className={cn('kai-greet', `is-${prefs.launcher.side}`)} style={{ bottom: prefs.launcher.bottom + 78 }} role="status">
           <button type="button" className="kai-greet-x" onClick={() => setGreet(false)} aria-label="Ẩn lời chào"><X className="ic ic-xs" /></button>
@@ -717,6 +722,7 @@ export default function Assistant() {
             </div>
             <div className="kai-head-btns">
               <button type="button" className={cn('kai-hb', deepReady && 'is-on')} onClick={() => setDeepOpen(true)} title="AI sâu trên máy bạn" aria-label="AI sâu"><Sparkles className="ic ic-sm" /></button>
+              <button type="button" className="kai-hb" onClick={() => setEyeOpen(true)} title="Nhắc nghỉ mắt" aria-label="Nhắc nghỉ mắt"><Eye className="ic ic-sm" /></button>
               <button type="button" className="kai-hb" onClick={newChat} title="Cuộc trò chuyện mới" aria-label="Cuộc trò chuyện mới"><SquarePen className="ic ic-sm" /></button>
               {!mobile && (
                 <button type="button" className="kai-hb" onClick={() => setPrefs((p) => ({ ...p, xl: !p.xl }))} title={prefs.xl ? 'Thu nhỏ' : 'Phóng to'} aria-label={prefs.xl ? 'Thu nhỏ' : 'Phóng to'}>
@@ -835,6 +841,16 @@ export default function Assistant() {
 
           {!mobile && !prefs.xl && <span className="kai-resize" onPointerDown={startResize} aria-hidden title="Kéo để đổi kích thước" />}
           {toast && <div className="kai-toast" role="status">{toast}</div>}
+          {eyeOpen && (
+            <EyeSheet
+              onClose={() => setEyeOpen(false)}
+              onPreview={() => {
+                setEyeOpen(false);
+                setOpen(false);
+                setTimeout(() => eyeStore.preview(), 380);
+              }}
+            />
+          )}
           {deepOpen && <DeepSheet prefs={prefs} setPrefs={setPrefs} onClose={() => setDeepOpen(false)} />}
         </div>
       )}
