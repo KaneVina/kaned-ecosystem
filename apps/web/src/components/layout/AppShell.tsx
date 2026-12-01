@@ -356,26 +356,26 @@ export function AppShell() {
             Tìm tài liệu, môn học…
           </button>
           <nav className="drawer-nav" aria-label="Di động">
-            <Link to="/app">
+            <NavLink to="/app" end>
               <House className="ic" />
               Tổng quan
-            </Link>
-            <Link to="/app/library">
+            </NavLink>
+            <NavLink to="/app/library">
               <Compass className="ic" />
               Thư viện học liệu
-            </Link>
-            <Link to="/app/saved">
+            </NavLink>
+            <NavLink to="/app/saved">
               <Bookmark className="ic" />
               Đã lưu
               <span className="menu-count">{saved?.length ?? 0}</span>
-            </Link>
+            </NavLink>
             <p className="drawer-label">Công cụ</p>
             {TOOLS.map((tool) =>
               tool.to ? (
-                <Link key={tool.label} to={tool.to}>
+                <NavLink key={tool.label} to={tool.to}>
                   <tool.icon className="ic" />
                   {tool.label}
-                </Link>
+                </NavLink>
               ) : (
                 <span key={tool.label} className="drawer-soon" aria-disabled="true">
                   <tool.icon className="ic" />
@@ -386,10 +386,10 @@ export function AppShell() {
             )}
             {STAFF_ROLES.includes(user.role) && <p className="drawer-label">Tài khoản</p>}
             {STAFF_ROLES.includes(user.role) && (
-              <Link to="/admin">
+              <NavLink to="/admin">
                 <ShieldCheck className="ic" />
                 Trang quản trị
-              </Link>
+              </NavLink>
             )}
           </nav>
           <Link className="btn btn-primary btn-block" to="/app/upload">

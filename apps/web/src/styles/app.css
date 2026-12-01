@@ -2171,3 +2171,12 @@ body:has(.drawer-wrap) :is(.kai-launcher, .to-top) { visibility: hidden; }
 .dk-paper-nav, .dk-paper-nav .select { min-width: 0; max-width: 100%; }
 .dk-paper-nav .select { text-overflow: ellipsis; }
 @media (max-width: 860px) { .dk-paper-nav { display: flex; width: 100%; gap: 6px; } .dk-paper-nav .select { flex: 1 1 0; width: auto; } }
+/* Mobile menu: the current page is highlighted */
+.drawer-nav a.active { background: var(--brand-50); color: var(--brand); font-weight: 600; }
+.drawer-nav a.active .ic { color: var(--brand); }
+/* Upload button keeps its height in the menu */
+.drawer .btn-block { flex: none; min-height: 46px; }
+/* Long paper titles and the switcher stay inside the card */
+.dk-paper-title { min-width: 0; overflow-wrap: anywhere; }
+.dk-paper-head { min-width: 0; }
+@media (max-width: 860px) { .dk-paper-nav .select { max-width: calc(100vw - 150px); } }
