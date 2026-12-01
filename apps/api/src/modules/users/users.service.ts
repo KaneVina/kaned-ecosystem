@@ -58,7 +58,7 @@ export async function getPublicProfile(userId: string) {
       rating: sql<number>`coalesce(avg(nullif(${documents.ratingAvg}, 0)), 0)::float8`,
     })
     .from(documents)
-    .where(and(eq(documents.uploaderId, userId), eq(documents.status, 'PUBLISHED')));
+    .where(and(eq(documents.uploaderId, userId), and(eq(documents.status, 'PUBLISHED'), eq(documents.visibility, 'public'))));
 
   return {
     ...toUserSummary(user, stats?.uploads ?? 0),

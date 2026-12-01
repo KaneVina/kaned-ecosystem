@@ -1,3 +1,4 @@
+import { VisibilityBadge } from '@/components/library/VisibilityBadge';
 import { useCallback, useMemo, useState } from 'react';
 import { RichText } from '@/components/ui/RichText';
 import { Link, useParams } from 'react-router-dom';
@@ -16,6 +17,8 @@ import {
   Link2,
   Star,
   ShieldCheck,
+  PanelRightClose,
+  PanelRightOpen,
 } from 'lucide-react';
 import { DOCUMENT_TYPE_LABELS, type DocumentSummaryDto } from '@kaned/shared';
 import { Avatar } from '@/components/ui/Avatar';
@@ -57,7 +60,7 @@ export function DocumentDetailPage() {
   const { id = '' } = useParams();
   const { user } = useAuth();
   const toast = useToast();
-  const { data, isLoading, isError, refetch } = useDocument(id);
+  const { data, isLoading, isError, error, refetch } = useDocument(id);
   const toggleBookmark = useToggleBookmark();
   const download = useDownload();
   const createReview = useCreateReview(id);
@@ -69,6 +72,22 @@ export function DocumentDetailPage() {
   const [comment, setComment] = useState('');
   const [reviewError, setReviewError] = useState('');
   const [fullscreen, setFullscreen] = useState(false);
+  // Hide the side panel to give the viewer the full width; remembered on this device.
+  const [wide, setWideState] = useState(() => {
+    try {
+      return localStorage.getItem('kaned:doc-wide') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const setWide = (v: boolean) => {
+    setWideState(v);
+    try {
+      localStorage.setItem('kaned:doc-wide', v ? '1' : '0');
+    } catch {
+      /* not remembered */
+    }
+  };
   const [preview, setPreview] = useState<DocumentSummaryDto | null>(null);
   const [dlState, setDlState] = useState<'idle' | 'progress' | 'done'>('idle');
   // GitHub documents download straight from GitHub; Kaned only counts the download.
@@ -104,6 +123,17 @@ export function DocumentDetailPage() {
     );
   }
 
+  const status = isError ? (error as { status?: number } | null)?.status : undefined;
+  if (status === 403 || status === 401) {
+    return (
+      <div className="container nf">
+        <ErrorState
+          title="Tài liệu riêng tư"
+          description={user ? 'Chỉ những tài khoản được quản trị viên thêm vào mới xem được. Hãy nhờ người chia sẻ thêm email của bạn.' : 'Đăng nhập bằng tài khoản đã được chia sẻ để xem tài liệu này.'}
+        />
+      </div>
+    );
+  }
   if (isError || !data) {
     return (
       <div className="container nf">
@@ -189,6 +219,7 @@ export function DocumentDetailPage() {
               </Link>
               <FileBadge format={data.format} bytes={data.fileBytes} linkUrl={data.linkUrl} provider={data.linkProvider} />
               {data.internal && <InternalBadge long />}
+              <VisibilityBadge value={data.visibility} />
             </div>
             <h1 className="t-h1 dp-title">{data.title}</h1>
             <div className="dp-meta">
@@ -213,7 +244,7 @@ export function DocumentDetailPage() {
           </div>
         </header>
 
-        <div className="dp-layout">
+        <div className={cn('dp-layout', wide && 'is-wide')}>
           <div className="dp-main">
             {data.embed ? (
               <ProtectedViewer doc={data} embed={data.embed} />
@@ -419,6 +450,38 @@ export function DocumentDetailPage() {
           </div>
 
           <aside className="dp-side">
+            {/* Collapsed: a slim rail keeps the main actions while the viewer takes the width. */}
+            <nav className="dp-rail" aria-label="Thao tác nhanh">
+              <button type="button" className="dp-rail-btn" onClick={() => setWide(false)} title="Hiện thông tin tài liệu" aria-label="Hiện thông tin tài liệu">
+                <PanelRightOpen className="ic ic-sm" />
+              </button>
+              {canDownload && !isGithub && (
+                <button type="button" className="dp-rail-btn is-primary" onClick={startDownload} title={isLink ? 'Mở liên kết' : `Tải ${data.format}`} aria-label={isLink ? 'Mở liên kết' : 'Tải về'}>
+                  {isLink ? <ExternalLink className="ic ic-sm" /> : <Download className="ic ic-sm" />}
+                </button>
+              )}
+              <button type="button" className={cn('dp-rail-btn', data.isBookmarked && 'is-on')} onClick={() => toggleBookmark.mutate(data.id)} title={data.isBookmarked ? 'Đã lưu' : 'Lưu'} aria-label="Lưu tài liệu">
+                <BookmarkIcon className="ic ic-sm" />
+              </button>
+              {data.access.canShare && (
+                <button
+                  type="button"
+                  className="dp-rail-btn"
+                  title="Sao chép liên kết"
+                  aria-label="Chia sẻ"
+                  onClick={async () => {
+                    await navigator.clipboard?.writeText(window.location.href);
+                    toast.success('Đã sao chép liên kết', 'Dán vào nhóm lớp để chia sẻ.');
+                  }}
+                >
+                  <Link2 className="ic ic-sm" />
+                </button>
+              )}
+            </nav>
+            <button type="button" className="dp-collapse" onClick={() => setWide(true)} title="Thu gọn để xem tài liệu rộng hơn">
+              <PanelRightClose className="ic ic-sm" />
+              Thu gọn, xem rộng hơn
+            </button>
             <div className="panel panel-pad dp-actions">
               {isGithub && gh.primary ? (
                 <button

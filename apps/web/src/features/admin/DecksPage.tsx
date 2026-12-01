@@ -8,6 +8,9 @@ import { useSubjects, useUniversities } from '@/features/catalog/queries';
 import { useAuth } from '@/providers/AuthProvider';
 import { useToast } from '@/providers/ToastProvider';
 import { toApiError } from '@/lib/api';
+import { VisibilityFields } from './VisibilityFields';
+import { VisibilityBadge } from '@/components/library/VisibilityBadge';
+import type { Visibility } from '@kaned/shared';
 import { cn } from '@/lib/cn';
 import { fmtDate, fmtDateTime, fmtInt, fmtRelative } from '@/lib/format';
 import { Avatar } from '@/components/ui/Avatar';
@@ -144,7 +147,9 @@ export function DecksPage() {
                 data.map((d) => (
                   <tr key={d.id}>
                     <td>
-                      <b className="clamp-1">{d.title}</b>
+                      <b className="clamp-1">
+                        {d.title} <VisibilityBadge value={d.visibility} />
+                      </b>
                       {d.description && <small className="muted clamp-1">{d.description}</small>}
                     </td>
                     <td>
@@ -243,6 +248,7 @@ function DeckEditor({ open, id, onClose }: { open: boolean; id: string | null; o
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [status, setStatus] = useState<DeckStatus>('PUBLISHED');
+  const [visibility, setVisibility] = useState<Visibility>('public');
   const [drag, setDrag] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const touched = useRef({ title: false, description: false, subject: false });
@@ -260,6 +266,7 @@ function DeckEditor({ open, id, onClose }: { open: boolean; id: string | null; o
       setTitle('');
       setDescription('');
       setStatus('PUBLISHED');
+      setVisibility('public');
     }
   }, [open, id]);
   useEffect(() => {
@@ -271,6 +278,7 @@ function DeckEditor({ open, id, onClose }: { open: boolean; id: string | null; o
     setTitle(existing.title);
     setDescription(existing.description ?? '');
     setStatus(existing.status);
+    setVisibility(existing.visibility ?? 'public');
   }, [open, existing]);
 
   // Parsing a large file on every keystroke would lag; wait for a pause.
@@ -322,12 +330,13 @@ function DeckEditor({ open, id, onClose }: { open: boolean; id: string | null; o
             title: title.trim(),
             description: description.trim() || null,
             status,
+            visibility,
             ...(source !== existing.source ? { source } : {}),
           },
         });
         toast.success('Đã lưu bộ đề', `${fmtInt(parsed.content.questions.length)} câu, ${fmtInt(parsed.content.tips.length)} mẹo.`);
       } else {
-        await create.mutateAsync({ subjectId, source, title: title.trim(), description: description.trim() || null, status });
+        await create.mutateAsync({ subjectId, source, title: title.trim(), description: description.trim() || null, status, visibility });
         toast.success('Đã nhập bộ đề', `${fmtInt(parsed.content.questions.length)} câu, ${fmtInt(parsed.content.tips.length)} mẹo — ${status === 'PUBLISHED' ? 'sinh viên đã thấy trong Thẻ ghi nhớ' : 'đang là bản nháp'}.`);
       }
       onClose();
@@ -530,6 +539,10 @@ function DeckEditor({ open, id, onClose }: { open: boolean; id: string | null; o
               </button>
             </div>
             {id && <p className="hint">Tiến độ của người học được giữ theo số câu. Đổi số của một câu thì tiến độ của câu đó bắt đầu lại.</p>}
+          </div>
+          <div className="field">
+            <span className="label">Ai được xem</span>
+            <VisibilityFields value={visibility} onChange={setVisibility} kind="deck" itemId={id} />
           </div>
 
           <details className="dke-guide">

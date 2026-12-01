@@ -496,6 +496,8 @@ export const documents = pgTable(
     allowDownload: boolean('allow_download').notNull().default(true),
     /** With internal: may viewers use the share button. */
     allowShare: boolean('allow_share').notNull().default(true),
+    /** public: listed everywhere · unlisted: only with the link · private: only people added (content_viewers). */
+    visibility: varchar('visibility', { length: 10 }).notNull().default('public'),
 
     year: integer('year').notNull(),
     semester: semesterEnum('semester').notNull(),
@@ -687,6 +689,8 @@ export const decks = pgTable(
     description: text('description'),
     /** PUBLISHED | DRAFT */
     status: varchar('status', { length: 12 }).notNull().default('PUBLISHED'),
+    /** public · unlisted (link only) · private (people added in content_viewers). */
+    visibility: varchar('visibility', { length: 10 }).notNull().default('public'),
     source: text('source').notNull(),
     content: jsonb('content').$type<DeckContent>().notNull(),
     questionCount: integer('question_count').notNull().default(0),
@@ -1378,5 +1382,24 @@ export const meetParticipants = pgTable(
   (t) => ({
     nameIdx: uniqueIndex('meet_participants_name_idx').on(t.eventId, t.nameKey),
     tokenIdx: index('meet_participants_token_idx').on(t.tokenHash),
+  }),
+);
+
+/** People allowed to open a private document or deck. */
+export const contentViewers = pgTable(
+  'content_viewers',
+  {
+    /** document | deck */
+    kind: varchar('kind', { length: 8 }).notNull(),
+    itemId: text('item_id').notNull(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    addedBy: text('added_by'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => ({
+    pk: primaryKey({ columns: [t.kind, t.itemId, t.userId] }),
+    userIdx: index('content_viewers_user_idx').on(t.userId),
   }),
 );

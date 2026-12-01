@@ -101,10 +101,11 @@ export async function getDocument(id: string) {
 
 export async function createDocument(
   actorId: string,
-  input: CreateDocumentInput & { status?: DocumentStatus },
+  input: CreateDocumentInput & { status?: DocumentStatus; visibility?: 'public' | 'unlisted' | 'private' },
 ) {
-  const { status, ...rest } = input;
+  const { status, visibility, ...rest } = input;
   const created = await library.createDocument(actorId, rest, { status: status ?? 'PUBLISHED' });
+  if (visibility && visibility !== 'public') await db.update(documents).set({ visibility }).where(eq(documents.id, created.id));
   await logActivity(
     actorId,
     'create',
@@ -125,7 +126,8 @@ const STATUS_ACTION: Record<DocumentStatus, ActivityAction> = {
 export async function updateDocument(actorId: string, role: string, id: string, input: AdminDocumentUpdate) {
   const before = await findOne(id);
   if (!before) notFound('tài liệu');
-  const { status, linkUrl, ...meta } = input;
+  const { status, linkUrl, visibility, ...meta } = input;
+  if (visibility) await db.update(documents).set({ visibility }).where(eq(documents.id, id));
 
   if (Object.keys(meta).length) await library.updateDocument(id, actorId, role, meta);
 

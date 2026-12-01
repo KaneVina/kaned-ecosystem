@@ -14,6 +14,7 @@ import {
   type DeckSummaryDto,
   type DeckUpdate,
 } from '@kaned/shared';
+import { canOpen, sharedWith } from '../../lib/visibility.js';
 import { db } from '../../db/index.js';
 import { deckProgress, decks, subjects, universities, users } from '../../db/schema.js';
 import { ApiError } from '../../lib/errors.js';
@@ -25,6 +26,7 @@ const listColumns = {
   title: decks.title,
   description: decks.description,
   status: decks.status,
+  visibility: decks.visibility,
   questionCount: decks.questionCount,
   tipCount: decks.tipCount,
   chapterCount: decks.chapterCount,
@@ -51,6 +53,7 @@ type ListRow = {
   title: string;
   description: string | null;
   status: string;
+  visibility: string;
   questionCount: number;
   tipCount: number;
   chapterCount: number;
@@ -71,6 +74,7 @@ const summaryOf = (r: ListRow): Omit<DeckSummaryDto, 'progress'> => ({
   title: r.title,
   description: r.description,
   status: r.status as DeckStatus,
+  visibility: (r.visibility ?? 'public') as DeckSummaryDto['visibility'],
   questionCount: r.questionCount,
   tipCount: r.tipCount,
   chapterCount: r.chapterCount,
@@ -130,7 +134,17 @@ export async function listDecks(userId: string, query: DeckListQuery): Promise<D
     .from(decks)
     .innerJoin(subjects, eq(subjects.id, decks.subjectId))
     .innerJoin(universities, eq(universities.id, subjects.universityId))
-    .where(filters(query, true))
+    .where(
+      and(
+        filters(query, true),
+        // Public decks, private ones shared with this person, and unlisted ones they have opened.
+        or(
+          eq(decks.visibility, 'public'),
+          and(eq(decks.visibility, 'private'), sharedWith('deck', decks.id, userId)),
+          and(eq(decks.visibility, 'unlisted'), sql`exists (select 1 from deck_progress dp where dp.deck_id = ${decks.id} and dp.user_id = ${userId})`),
+        ),
+      ),
+    )
     .orderBy(asc(subjects.code), asc(decks.title))) as ListRow[];
   if (!rows.length) return [];
   const mine = await db
@@ -153,6 +167,7 @@ export async function getDeck(userId: string, id: string, isStaff: boolean): Pro
     .where(eq(decks.id, id))
     .limit(1)) as Array<ListRow & { content: DeckDetailDto['content'] }>;
   if (!row || (row.status !== 'PUBLISHED' && !isStaff)) throw ApiError.notFound('Không tìm thấy bộ đề này.');
+  if (!(await canOpen('deck', row, { id: userId, role: isStaff ? 'ADMIN' : 'USER' }))) throw ApiError.forbidden('Bộ đề riêng tư: bạn chưa được thêm vào danh sách xem.');
   const [p] = await db
     .select()
     .from(deckProgress)
@@ -162,8 +177,9 @@ export async function getDeck(userId: string, id: string, isStaff: boolean): Pro
 }
 
 export async function saveProgress(userId: string, id: string, state: DeckProgress, isStaff: boolean): Promise<DeckProgressSummary> {
-  const [deck] = await db.select({ status: decks.status }).from(decks).where(eq(decks.id, id)).limit(1);
+  const [deck] = await db.select({ id: decks.id, status: decks.status, visibility: decks.visibility }).from(decks).where(eq(decks.id, id)).limit(1);
   if (!deck || (deck.status !== 'PUBLISHED' && !isStaff)) throw ApiError.notFound('Không tìm thấy bộ đề này.');
+  if (!(await canOpen('deck', deck, { id: userId, role: isStaff ? 'ADMIN' : 'USER' }))) throw ApiError.forbidden('Bộ đề riêng tư.');
   const marks = Object.values(state.st);
   const counts = {
     seen: marks.length,
@@ -307,6 +323,7 @@ export async function createDeck(actorId: string, input: DeckInput): Promise<Adm
       title: input.title,
       description: input.description?.trim() || null,
       status: input.status,
+      visibility: input.visibility ?? 'public',
       source: input.source,
       content,
       ...countsOf(content),
@@ -329,6 +346,7 @@ export async function updateDeck(actorId: string, id: string, input: DeckUpdate)
       ...(input.title !== undefined ? { title: input.title } : {}),
       ...(input.description !== undefined ? { description: input.description?.trim() || null } : {}),
       ...(input.status ? { status: input.status } : {}),
+      ...(input.visibility ? { visibility: input.visibility } : {}),
       ...(content ? { source: input.source!, content, ...countsOf(content) } : {}),
       updatedAt: new Date(),
     })

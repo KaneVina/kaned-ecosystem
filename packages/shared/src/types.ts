@@ -202,6 +202,8 @@ export interface DocumentSummaryDto {
    * the original link of an embedded video or design is never sent to viewers.
    */
   internal: boolean;
+  /** public · unlisted (link only) · private (people added). */
+  visibility?: 'public' | 'unlisted' | 'private';
   /** Viewers may download the file or open the original link (always true unless internal). */
   allowDownload: boolean;
   /** Viewers may use the share button (always true unless internal). */

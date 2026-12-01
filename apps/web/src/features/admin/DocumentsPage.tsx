@@ -1,3 +1,4 @@
+import { VisibilityBadge } from '@/components/library/VisibilityBadge';
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Check, ExternalLink, EyeOff, FilePlus2, Files, Pencil, RotateCcw, SearchX, Trash2, X } from 'lucide-react';
@@ -309,6 +310,7 @@ export function DocumentsPage() {
                         <div>
                           <span className="cell-title" title={d.title}>
                             {d.title}
+                            <VisibilityBadge value={d.visibility} />
                           </span>
                           <span className="cell-sub">
                             <b>{d.subject.code}</b> · {d.university.code}

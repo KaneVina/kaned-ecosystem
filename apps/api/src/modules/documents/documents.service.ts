@@ -8,6 +8,7 @@ import type {
   ReviewInput,
   UpdateDocumentInput,
 } from '@kaned/shared';
+import { canOpen } from '../../lib/visibility.js';
 import { db } from '../../db/index.js';
 import {
   academicTerms,
@@ -34,7 +35,8 @@ export type Viewer = { id: string; role: string } | undefined;
 const manages = (viewer: Viewer, uploaderId: string) => Boolean(viewer && (viewer.id === uploaderId || viewer.role === 'ADMIN'));
 
 function buildFilters(query: DocumentQuery): SQL[] {
-  const filters: SQL[] = [eq(documents.status, 'PUBLISHED')];
+  // Only public documents are listed; unlisted and private ones open by link.
+  const filters: SQL[] = [eq(documents.status, 'PUBLISHED'), eq(documents.visibility, 'public')];
 
   if (query.universityId?.length) filters.push(inArray(documents.universityId, query.universityId));
   if (query.subjectId?.length) filters.push(inArray(documents.subjectId, query.subjectId));
@@ -184,6 +186,9 @@ export async function getDocument(id: string, viewer?: Viewer): Promise<Document
   });
   if (!row || row.status === 'REMOVED') throw ApiError.notFound('That document is no longer here.');
   if (row.internal && !viewer) throw ApiError.unauthorized('Tài liệu lưu hành nội bộ: đăng nhập để xem.');
+  if (!(await canOpen('document', row, viewer))) {
+    throw viewer ? ApiError.forbidden('Tài liệu riêng tư: bạn chưa được thêm vào danh sách xem.') : ApiError.unauthorized('Tài liệu riêng tư: đăng nhập để xem.');
+  }
 
   // Fire and forget: counting a view must never slow the response down.
   void db
@@ -202,6 +207,7 @@ export async function getDocument(id: string, viewer?: Viewer): Promise<Document
     db.query.documents.findMany({
       where: and(
         eq(documents.status, 'PUBLISHED'),
+        eq(documents.visibility, 'public'),
         ne(documents.id, id),
         or(eq(documents.subjectId, row.subjectId), eq(documents.type, row.type)),
         viewer ? undefined : eq(documents.internal, false),
@@ -213,6 +219,7 @@ export async function getDocument(id: string, viewer?: Viewer): Promise<Document
     db.query.documents.findMany({
       where: and(
         eq(documents.status, 'PUBLISHED'),
+        eq(documents.visibility, 'public'),
         eq(documents.uploaderId, row.uploaderId),
         ne(documents.id, id),
         viewer ? undefined : eq(documents.internal, false),
@@ -464,10 +471,11 @@ async function lecturerFields(input: { lecturer?: string | null; lecturerId?: st
 export async function registerDownload(id: string, viewer?: Viewer) {
   const doc = await db.query.documents.findFirst({
     where: eq(documents.id, id),
-    columns: { uploaderId: true, format: true, fileUrl: true, internal: true, allowDownload: true, allowShare: true, status: true },
+    columns: { id: true, uploaderId: true, format: true, fileUrl: true, internal: true, allowDownload: true, allowShare: true, status: true, visibility: true },
   });
   if (!doc || doc.status === 'REMOVED') throw ApiError.notFound('That document is no longer here.');
   if (doc.internal && !viewer) throw ApiError.unauthorized('Tài liệu lưu hành nội bộ: đăng nhập để xem.');
+  if (!(await canOpen('document', doc, viewer))) throw ApiError.forbidden('Tài liệu riêng tư: bạn chưa được thêm vào danh sách xem.');
   if (!documentPolicy(doc).allowDownload && !manages(viewer, doc.uploaderId)) {
     throw ApiError.forbidden(
       doc.format === 'LINK' ? 'Tài liệu lưu hành nội bộ: chỉ xem được trong Kaned.' : 'Tài liệu lưu hành nội bộ: không cho phép tải về.',

@@ -49,6 +49,7 @@ import { idempotentWrites } from '../../middleware/idempotency.js';
 import { parsedQuery, validateBody, validateQuery } from '../../middleware/validate.js';
 import * as institutions from './institutions.service.js';
 import * as monitoring from './monitoring.service.js';
+import * as viewers from './viewers.service.js';
 import * as library from './library.service.js';
 import * as gradeAdmin from './grades.service.js';
 import * as subjects from './subjects.service.js';
@@ -92,6 +93,14 @@ adminRouter.post('/activity/clear', adminOnly, async (req, res) => {
   const entity = typeof req.body?.entity === 'string' && req.body.entity ? String(req.body.entity).slice(0, 40) : null;
   res.json(await people.clearActivity({ days, entity }));
 });
+
+/* private documents and decks: who may open them */
+adminRouter.get('/viewers/:kind/:id', async (req, res) => res.json(await viewers.listViewers(req.params.kind, req.params.id)));
+adminRouter.post('/viewers/:kind/:id', async (req, res) => {
+  const emails = Array.isArray(req.body?.emails) ? (req.body.emails as unknown[]).filter((e): e is string => typeof e === 'string') : [];
+  res.json(await viewers.addViewers(actor(req), req.params.kind, req.params.id, emails));
+});
+adminRouter.delete('/viewers/:kind/:id/:userId', async (req, res) => res.json(await viewers.removeViewer(req.params.kind, req.params.id, req.params.userId)));
 
 /* universities */
 adminRouter.get('/universities', async (_req, res) => res.json(await institutions.listUniversities()));
@@ -204,7 +213,7 @@ adminRouter.get('/documents', validateQuery(adminDocumentQuerySchema), async (_r
 adminRouter.get('/documents/:id', async (req, res) => res.json(await docs.getDocument(req.params.id)));
 adminRouter.post(
   '/documents',
-  validateBody(createDocumentSchema.extend({ status: z.enum(DOCUMENT_STATUSES).optional() })),
+  validateBody(createDocumentSchema.extend({ status: z.enum(DOCUMENT_STATUSES).optional(), visibility: z.enum(['public', 'unlisted', 'private']).optional() })),
   async (req, res) => res.status(201).json(await docs.createDocument(actor(req), req.body)),
 );
 adminRouter.post('/documents/bulk', validateBody(documentBulkSchema), async (req, res) =>

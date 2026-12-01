@@ -57,6 +57,7 @@ import type {
   AdminGradesOverviewDto,
   AdminGradesQuery,
   AdminUserGradesDto,
+  ContentViewerDto,
 } from '@kaned/shared';
 import { http, withKey } from '@/lib/api';
 import { useIdempotencyKey } from '@/lib/useIdempotencyKey';
@@ -284,7 +285,7 @@ export const useRemoveFromCurriculum = () =>
   );
 
 export const useCreateDocumentAdmin = () =>
-  useWrite((input: CreateDocumentInput & { status?: DocumentStatus }, key) => send<AdminDocumentDto>('post', '/documents', key, input));
+  useWrite((input: CreateDocumentInput & { status?: DocumentStatus; visibility?: 'public' | 'unlisted' | 'private' }, key) => send<AdminDocumentDto>('post', '/documents', key, input));
 export const useUpdateDocumentAdmin = () =>
   useWrite(({ id, input }: { id: string; input: AdminDocumentUpdate }, key) => send<AdminDocumentDto>('patch', `/documents/${id}`, key, input));
 export const useDeleteDocumentAdmin = () => useWrite((id: string, key) => send<void>('delete', `/documents/${id}`, key));
@@ -337,3 +338,21 @@ export const useSaveLecturer = () =>
   );
 export const useDeleteLecturer = () => useWrite((id: string, key) => send<void>('delete', `/lecturers/${id}`, key));
 export const useImportLecturers = () => useWrite((input: LecturerImport, key) => send<LecturerImportResult>('post', '/lecturers/import', key, input));
+
+/* People allowed to open a private document or deck. */
+export const useViewers = (kind: 'document' | 'deck', id: string | null | undefined) =>
+  useQuery({ queryKey: ['admin', 'viewers', kind, id], queryFn: () => get<ContentViewerDto[]>(`/viewers/${kind}/${id}`), enabled: Boolean(id) });
+export const useAddViewers = (kind: 'document' | 'deck', id: string) => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (emails: string[]) => (await http.post<{ added: number; notFound: string[]; viewers: ContentViewerDto[] }>(`/admin/viewers/${kind}/${id}`, { emails }, { headers: { 'Idempotency-Key': crypto.randomUUID() } })).data,
+    onSuccess: (r) => qc.setQueryData(['admin', 'viewers', kind, id], r.viewers),
+  });
+};
+export const useRemoveViewer = (kind: 'document' | 'deck', id: string) => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (userId: string) => (await http.delete<{ viewers: ContentViewerDto[] }>(`/admin/viewers/${kind}/${id}/${userId}`, { headers: { 'Idempotency-Key': crypto.randomUUID() } })).data,
+    onSuccess: (r) => qc.setQueryData(['admin', 'viewers', kind, id], r.viewers),
+  });
+};

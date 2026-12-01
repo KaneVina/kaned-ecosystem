@@ -246,6 +246,7 @@ export function toDocumentSummary(
     linkUrl: isExternalFormat(row.format) && !policy.hideLink ? row.fileUrl : null,
     linkProvider: isExternalFormat(row.format) ? detectLinkProvider(row.fileUrl).id : null,
     internal: policy.internal,
+    visibility: ((row as { visibility?: string }).visibility ?? 'public') as 'public' | 'unlisted' | 'private',
     allowDownload: policy.allowDownload,
     allowShare: policy.allowShare,
     guide: row.guide ?? null,

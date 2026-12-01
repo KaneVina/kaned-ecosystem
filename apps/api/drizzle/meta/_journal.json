@@ -176,6 +176,13 @@
       "when": 1796688000000,
       "tag": "0024_graduation_options",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796774400000,
+      "tag": "0025_visibility",
+      "breakpoints": true
     }
   ]
 }

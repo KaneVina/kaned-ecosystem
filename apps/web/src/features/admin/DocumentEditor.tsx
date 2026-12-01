@@ -29,6 +29,8 @@ import { toApiError } from '@/lib/api';
 import { fmtBytes } from '@/lib/format';
 import { cn } from '@/lib/cn';
 import { useCreateDocumentAdmin, useUpdateDocumentAdmin } from './api';
+import { VisibilityFields } from './VisibilityFields';
+import type { Visibility } from '@kaned/shared';
 import { Sheet } from './ui';
 
 const EXT: Record<string, FileFormat> = { pdf: 'PDF', docx: 'DOCX', pptx: 'PPTX', xlsx: 'XLSX', html: 'HTML', htm: 'HTML', md: 'MD', markdown: 'MD', drawio: 'DRAWIO', dio: 'DRAWIO' };
@@ -53,6 +55,7 @@ interface Draft {
   period: string;
   status: DocumentStatus;
   internal: boolean;
+  visibility: Visibility;
   allowDownload: boolean;
   allowShare: boolean;
 }
@@ -77,6 +80,7 @@ const blank = (): Draft => ({
   period: '',
   status: 'PUBLISHED',
   internal: false,
+  visibility: 'public',
   allowDownload: true,
   allowShare: true,
 });
@@ -101,6 +105,7 @@ const fromDoc = (d: AdminDocumentDto): Draft => ({
   period: d.period ?? '',
   status: d.status,
   internal: d.internal,
+  visibility: d.visibility ?? 'public',
   allowDownload: d.allowDownload,
   allowShare: d.allowShare,
 });
@@ -202,7 +207,7 @@ export function DocumentEditor({ doc, open, onClose, defaults }: { doc: AdminDoc
         if (doc.format === 'GITHUB' && !githubStatusUsable(ghStatus)) return setErrors({ fileUrl: githubStatusMessage(ghStatus) });
         await update.mutateAsync({
           id: doc.id,
-          input: { ...parsed.data, status: draft.status, ...(isExternalFormat(doc.format) && draft.link.trim() !== doc.fileUrl ? { linkUrl: doc.format === 'GITHUB' ? normalizeGithubInput(draft.link) : draft.link.trim() } : {}) },
+          input: { ...parsed.data, status: draft.status, visibility: draft.visibility, ...(isExternalFormat(doc.format) && draft.link.trim() !== doc.fileUrl ? { linkUrl: doc.format === 'GITHUB' ? normalizeGithubInput(draft.link) : draft.link.trim() } : {}) },
         });
         toast.success('Đã lưu tài liệu', draft.title);
         onClose();
@@ -232,7 +237,7 @@ export function DocumentEditor({ doc, open, onClose, defaults }: { doc: AdminDoc
       }
       const parsed = createDocumentSchema.safeParse({ ...meta, ...source });
       if (!parsed.success) return showIssues(parsed.error.issues);
-      await create.mutateAsync({ ...parsed.data, status: draft.status });
+      await create.mutateAsync({ ...parsed.data, status: draft.status, visibility: draft.visibility });
       toast.success(draft.status === 'PUBLISHED' ? 'Đã đăng lên thư viện' : 'Đã lưu, đang chờ duyệt', draft.title);
       onClose();
     } catch (e) {
@@ -443,6 +448,11 @@ export function DocumentEditor({ doc, open, onClose, defaults }: { doc: AdminDoc
           }}
           errors={{ universityId: Boolean(errors.universityId), subjectId: Boolean(errors.subjectId), semester: Boolean(errors.semester), year: Boolean(errors.year) }}
         />
+      </section>
+
+      <section className="sheet-section">
+        <h3>Ai được xem</h3>
+        <VisibilityFields value={draft.visibility} onChange={(v) => setDraft((d) => ({ ...d, visibility: v }))} kind="document" itemId={editing ? doc?.id : null} />
       </section>
 
       <section className="sheet-section">

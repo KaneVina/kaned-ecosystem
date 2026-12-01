@@ -54,7 +54,7 @@ async function documentCounts(ids: string[]) {
   const rows = await db
     .select({ id: documents.lecturerId, n: count() })
     .from(documents)
-    .where(and(inArray(documents.lecturerId, ids), eq(documents.status, 'PUBLISHED')))
+    .where(and(inArray(documents.lecturerId, ids), and(eq(documents.status, 'PUBLISHED'), eq(documents.visibility, 'public'))))
     .groupBy(documents.lecturerId);
   return new Map(rows.map((r) => [r.id!, r.n]));
 }
@@ -105,7 +105,7 @@ async function findRow(id: string) {
 
 export async function getLecturer(id: string, viewerId?: string): Promise<LecturerDetailDto> {
   const row = await findRow(id);
-  const published = and(eq(documents.lecturerId, id), eq(documents.status, 'PUBLISHED'));
+  const published = and(eq(documents.lecturerId, id), and(eq(documents.status, 'PUBLISHED'), eq(documents.visibility, 'public')));
   const [docs, bySubject, [{ n }]] = await Promise.all([
     db.query.documents.findMany({
       where: viewerId ? published : and(published, eq(documents.internal, false)),

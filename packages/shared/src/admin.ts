@@ -287,6 +287,7 @@ export const adminDocumentUpdateSchema = updateDocumentSchema.extend({
   status: z.enum(DOCUMENT_STATUSES).optional(),
   /** Only for LINK and GITHUB documents: point the document at a new address. */
   linkUrl: z.string().trim().url('Dán một liên kết hợp lệ.').max(2000).optional(),
+  visibility: z.enum(['public', 'unlisted', 'private']).optional(),
 });
 export type AdminDocumentUpdate = z.infer<typeof adminDocumentUpdateSchema>;
 
@@ -574,4 +575,22 @@ export interface AdminUserDeckDto {
   resume: { chapter: number; questionId: string } | null;
   startedAt: string;
   updatedAt: string;
+}
+
+/** Who can open a document or deck. */
+export const VISIBILITIES = ['public', 'unlisted', 'private'] as const;
+export type Visibility = (typeof VISIBILITIES)[number];
+export const VISIBILITY_LABELS: Record<Visibility, { label: string; hint: string }> = {
+  public: { label: 'Công khai', hint: 'Ai cũng thấy: hiện trong thư viện, tìm kiếm, trang môn học.' },
+  unlisted: { label: 'Không công khai', hint: 'Chỉ ai có link mới mở được; không hiện trong danh sách hay tìm kiếm.' },
+  private: { label: 'Riêng tư', hint: 'Chỉ những tài khoản được thêm (cùng quản trị viên, kiểm duyệt viên) mới xem được.' },
+};
+export const visibilitySchema = z.enum(VISIBILITIES);
+
+export interface ContentViewerDto {
+  userId: string;
+  name: string;
+  email: string;
+  avatarUrl: string | null;
+  addedAt: string;
 }

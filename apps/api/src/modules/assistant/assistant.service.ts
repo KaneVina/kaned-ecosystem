@@ -70,7 +70,7 @@ export async function assistantSearch(query: Query, viewerId?: string): Promise<
 }
 
 async function searchDocs(query: Query, tokens: string[], termTok: string | null, subjectIds: string[], viewerId?: string) {
-  const filters: SQL[] = [eq(documents.status, 'PUBLISHED')];
+  const filters: SQL[] = [eq(documents.status, 'PUBLISHED'), eq(documents.visibility, 'public')];
   if (!viewerId) filters.push(eq(documents.internal, false));
   if (subjectIds.length) filters.push(inArray(documents.subjectId, subjectIds));
   if (query.types.length) filters.push(inArray(documents.type, query.types as never[]));

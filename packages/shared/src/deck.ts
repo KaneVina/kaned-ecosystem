@@ -636,6 +636,7 @@ export const deckInputSchema = z.object({
   title: z.string().trim().min(3).max(160),
   description: z.string().trim().max(600).nullish(),
   status: z.enum(DECK_STATUSES).default('PUBLISHED'),
+  visibility: z.enum(['public', 'unlisted', 'private']).default('public'),
 });
 export type DeckInput = z.infer<typeof deckInputSchema>;
 export const deckUpdateSchema = deckInputSchema.partial();
@@ -710,6 +711,8 @@ export interface DeckSummaryDto {
   title: string;
   description: string | null;
   status: DeckStatus;
+  /** public · unlisted (link only) · private (people added). */
+  visibility?: 'public' | 'unlisted' | 'private';
   questionCount: number;
   tipCount: number;
   chapterCount: number;
