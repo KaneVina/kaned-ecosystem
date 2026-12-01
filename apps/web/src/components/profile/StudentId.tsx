@@ -12,7 +12,9 @@ export function StudentIdHint({ code, universityCode, className }: { code: strin
   if (!code?.trim()) {
     return (
       <p className={cn('sid-hint', className)}>
-        Nhập <b>chính xác</b> mã số sinh viên để hệ thống tự xác định khoá và kỳ học. {rule.hint}
+        <span>
+          Nhập <b>chính xác</b> mã số sinh viên để hệ thống tự xác định khoá và kỳ học. {rule.hint}
+        </span>
       </p>
     );
   }
