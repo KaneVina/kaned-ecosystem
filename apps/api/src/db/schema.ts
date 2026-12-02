@@ -1448,3 +1448,28 @@ export const contentViewers = pgTable(
     userIdx: index('content_viewers_user_idx').on(t.userId),
   }),
 );
+
+/** Certificates a learner earned by finishing a study deck (every question right). */
+export const certificates = pgTable(
+  'certificates',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    deckId: text('deck_id').references(() => decks.id, { onDelete: 'set null' }),
+    kind: varchar('kind', { length: 16 }).notNull(),
+    code: varchar('code', { length: 24 }).notNull(),
+    holderName: text('holder_name').notNull(),
+    subjectCode: varchar('subject_code', { length: 32 }).notNull(),
+    subjectName: text('subject_name').notNull(),
+    deckTitle: text('deck_title').notNull(),
+    questionCount: integer('question_count').notNull(),
+    chapterCount: integer('chapter_count').notNull(),
+    issuedAt: timestamp('issued_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({
+    code: uniqueIndex('certificates_code_idx').on(t.code),
+    userDeckKind: uniqueIndex('certificates_user_deck_kind_idx').on(t.userId, t.deckId, t.kind),
+  }),
+);

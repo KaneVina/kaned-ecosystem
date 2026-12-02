@@ -741,7 +741,7 @@ export default function Assistant() {
                   <KaiBot mood={mood === 'idle' ? 'wave' : headMood} size={96} zap />
                 </div>
                 <h2>Chào {firstName || 'bạn'}, mình là Kai</h2>
-                <p>Hỏi cách dùng Kaned, hoặc tìm đề thi, slide, thẻ ghi nhớ, môn học và giảng viên.</p>
+                <p>Hỏi cách dùng Kaned, hoặc tìm đề thi, slide, luyện đề, môn học và giảng viên.</p>
                 <div className="kai-sugg">
                   {suggestionsFor(loc.pathname).map((s, i) => (
                     <button key={s.text} type="button" onClick={() => void send(s.text)} style={{ '--d': `${i * 50}ms` } as CSSProperties}>

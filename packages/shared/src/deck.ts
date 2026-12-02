@@ -803,3 +803,19 @@ export interface DeckInsightsDto {
   hardest: Array<{ q: string; answers: number; wrong: number; avgSec: number | null }>;
   slowest: Array<{ q: string; answers: number; avgSec: number }>;
 }
+
+export const CERTIFICATE_KINDS = ['completion', 'expert'] as const;
+export type CertificateKind = (typeof CERTIFICATE_KINDS)[number];
+export interface CertificateDto {
+  id: string;
+  kind: CertificateKind;
+  code: string;
+  holderName: string;
+  subjectCode: string;
+  subjectName: string;
+  deckId: string | null;
+  deckTitle: string;
+  questionCount: number;
+  chapterCount: number;
+  issuedAt: string;
+}

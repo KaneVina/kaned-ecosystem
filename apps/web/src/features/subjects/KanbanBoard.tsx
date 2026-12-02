@@ -168,7 +168,7 @@ export function KanbanBoard({
                           </span>
                         )}
                         {(deckQuestions?.(s.id) ?? 0) > 0 && (
-                          <span className="kb-chip violet" title="Có bộ thẻ ghi nhớ">
+                          <span className="kb-chip violet" title="Có bộ luyện đề">
                             <Layers className="ic ic-xs" />
                             {deckQuestions!(s.id)} câu
                           </span>

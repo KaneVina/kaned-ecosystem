@@ -98,7 +98,7 @@ export const TOOLS: Tool[] = [
   },
   {
     to: '/app/flashcards',
-    label: 'Thẻ ghi nhớ',
+    label: 'Luyện đề',
     description: 'Luyện trắc nghiệm, lật thẻ và thi thử theo môn',
     icon: Layers,
     tone: 'amber',

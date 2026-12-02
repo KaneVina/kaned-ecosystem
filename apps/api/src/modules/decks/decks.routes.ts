@@ -5,6 +5,7 @@ import { requireAuth } from '../../middleware/auth.js';
 import { parsedQuery, validateBody, validateQuery } from '../../middleware/validate.js';
 import * as service from './decks.service.js';
 import * as events from './events.service.js';
+import * as certs from './certificates.service.js';
 
 /**
  * /api/decks — study decks for learners. Progress saves are plain PUTs of the
@@ -18,6 +19,16 @@ const isStaff = (req: Request) => STAFF_ROLES.includes(req.user!.role);
 
 decksRouter.get('/', validateQuery(deckListQuerySchema), async (req, res) => {
   res.json(await service.listDecks(req.user!.id, parsedQuery<DeckListQuery>(res)));
+});
+
+/** The learner's certificates from finished decks. */
+decksRouter.get('/certificates/mine', async (req, res) => {
+  res.json(await certs.listMine(req.user!.id));
+});
+
+/** Issue what the learner has earned for this deck: completion (all right) and expert (subject passed). */
+decksRouter.post('/:id/certificates', validateBody(z.object({ state: deckProgressSchema.nullable() })), async (req, res) => {
+  res.json(await certs.claim(req.user!.id, req.params.id, req.body.state));
 });
 
 decksRouter.get('/:id', async (req, res) => {

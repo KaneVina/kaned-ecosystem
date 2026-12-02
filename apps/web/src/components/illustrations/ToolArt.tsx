@@ -226,7 +226,7 @@ const SCENES: Record<ToolArtName, { title: string; draw: () => ReactNode }> = {
     ),
   },
   flashcards: {
-    title: 'Thẻ ghi nhớ',
+    title: 'Luyện đề',
     draw: () => (
       <>
         <Ribbon d="M420 220C330 270 280 150 210 190S80 280 20 200-10 60 60 30" />

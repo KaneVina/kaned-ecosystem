@@ -1,10 +1,12 @@
+import { MyCertificates } from '@/features/certificates/MyCertificates';
+import { useMyCertificates } from '@/features/certificates/api';
 import { AccountSettings } from '@/features/settings/SettingsPage';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { BadgeCheck, Bookmark, Building2, CloudUpload, Compass, FileText, IdCard, Pencil, Settings, X } from 'lucide-react';
+import { Award, BadgeCheck, Bookmark, Building2, CloudUpload, Compass, FileText, IdCard, Pencil, Settings, X } from 'lucide-react';
 import { StudentIdHint } from '@/components/profile/StudentId';
 import { ageFrom, parseStudentId, STUDY_YEARS, updateProfileSchema, type DocumentSummaryDto, type UpdateProfileInput } from '@kaned/shared';
 import { Avatar } from '@/components/ui/Avatar';
@@ -21,7 +23,7 @@ import { toApiError } from '@/lib/api';
 import { fmtDuration, avatarColor, fmtDate, fmtInt } from '@/lib/format';
 import { cn } from '@/lib/cn';
 
-type Tab = 'saved' | 'uploads' | 'settings';
+type Tab = 'saved' | 'uploads' | 'settings' | 'certs';
 
 /** Empty selects and inputs mean “not set”, which the API spells null. */
 const emptyToNull = (v: unknown) => (v === '' ? null : v);
@@ -269,7 +271,7 @@ function PersonalInfo({ onEdit }: { onEdit: () => void }) {
 export function ProfilePage({ defaultTab = 'settings' }: { defaultTab?: Tab }) {
   const { user } = useAuth();
   const [params, setParams] = useSearchParams();
-  const tab: Tab = ['saved', 'uploads', 'settings'].includes(params.get('tab') ?? '') ? (params.get('tab') as Tab) : defaultTab;
+  const tab: Tab = ['saved', 'uploads', 'settings', 'certs'].includes(params.get('tab') ?? '') ? (params.get('tab') as Tab) : defaultTab;
   const quest = params.get('quest') === 'profile';
   const [editing, setEditing] = useState(quest);
   const [preview, setPreview] = useState<DocumentSummaryDto | null>(null);
@@ -279,6 +281,7 @@ export function ProfilePage({ defaultTab = 'settings' }: { defaultTab?: Tab }) {
   const { data: saved, isLoading: loadingSaved } = useSavedDocuments();
   const { data: uploads, isLoading: loadingUploads } = useDocuments({ uploaderId: user?.id, sort: 'recent', pageSize: 48 }, { enabled: Boolean(user) });
 
+  const { data: certs } = useMyCertificates(Boolean(user));
   if (!user) return null;
   const list = tab === 'saved' ? (saved ?? []) : (uploads?.items ?? []);
   const loading = tab === 'saved' ? loadingSaved : loadingUploads;
@@ -363,11 +366,17 @@ export function ProfilePage({ defaultTab = 'settings' }: { defaultTab?: Tab }) {
             <FileText className="ic ic-sm" />
             Đã đăng<span className="count">{uploads?.total ?? 0}</span>
           </button>
+          <button type="button" role="tab" aria-selected={tab === 'certs'} onClick={() => setParams({ tab: 'certs' })}>
+            <Award className="ic ic-sm" />
+            Chứng nhận<span className="count">{certs?.length ?? 0}</span>
+          </button>
         </div>
 
         <div className="profile-body">
           {tab === 'settings' ? (
             <AccountSettings />
+          ) : tab === 'certs' ? (
+            <MyCertificates />
           ) : loading ? (
             <div className="grid-docs grid-4">
               {Array.from({ length: 4 }, (_, i) => (

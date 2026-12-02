@@ -193,8 +193,8 @@ export function DecksPage() {
   return (
     <>
       <PageHead
-        crumbs={[{ label: 'Tổng quan', to: '/app' }, { label: 'Thẻ ghi nhớ' }]}
-        title="Thẻ ghi nhớ"
+        crumbs={[{ label: 'Tổng quan', to: '/app' }, { label: 'Luyện đề' }]}
+        title="Luyện đề"
         description="Bộ đề ôn thi theo môn: luyện trắc nghiệm, lật thẻ, thi thử có tính giờ. Tiến độ được lưu vào tài khoản."
         actions={
           staff ? (

@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { CircleCheckBig, Layers, LayoutDashboard, Lightbulb, Search, Settings2, Timer } from 'lucide-react';
-import { STAFF_ROLES, type DeckDetailDto } from '@kaned/shared';
+import { STAFF_ROLES, type CertificateDto, type CertificateKind, type DeckDetailDto } from '@kaned/shared';
+import { CompletionCelebration } from '@/features/certificates/CompletionCelebration';
+import { useCertificateClaims } from '@/features/certificates/api';
 import { PageHead } from '@/components/ui/Panel';
 import { ErrorState, Skeleton } from '@/components/ui/Feedback';
 import { Modal } from '@/components/ui/Modal';
@@ -87,6 +89,13 @@ function DeckStudy({ deck, mode }: { deck: DeckDetailDto; mode: Mode }) {
   useEffect(() => {
     track(deck.id, 'mode', { to: mode });
   }, [deck.id, mode]);
+  // All questions green: the completion certificate, and the expert one once the subject is passed.
+  const finished = useMemo(() => {
+    const k = countsOf(m, state, settings.srs);
+    return k.all > 0 && k.ok === k.all;
+  }, [m, state, settings.srs]);
+  const [won, setWon] = useState<{ created: CertificateKind[]; items: CertificateDto[] } | null>(null);
+  useCertificateClaims(deck.id, finished, state, setWon);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
   const [resetCode, setResetCode] = useState('');
@@ -206,8 +215,9 @@ function DeckStudy({ deck, mode }: { deck: DeckDetailDto; mode: Mode }) {
 
   return (
     <DeckContext.Provider value={ctx}>
+      {won && <CompletionCelebration created={won.created} items={won.items} onClose={() => setWon(null)} />}
       <PageHead
-        crumbs={[{ label: 'Tổng quan', to: '/app' }, { label: 'Thẻ ghi nhớ', to: '/app/flashcards' }, { label: subject.code }]}
+        crumbs={[{ label: 'Tổng quan', to: '/app' }, { label: 'Luyện đề', to: '/app/flashcards' }, { label: subject.code }]}
         title={deck.title}
         description={
           <>

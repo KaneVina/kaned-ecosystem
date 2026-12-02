@@ -249,7 +249,7 @@ export default function CreatePage() {
                   <label className="vec-drop">
                     <FileUp className="ic ic-lg" />
                     <b>{md ? md.name : 'Chọn file .md'}</b>
-                    <small>{md ? `${md.count} câu, ${md.chapters} chương. File chỉ dùng để tạo phiên, không lưu thành bộ đề.` : 'Định dạng giống bộ đề trong Thẻ ghi nhớ'}</small>
+                    <small>{md ? `${md.count} câu, ${md.chapters} chương. File chỉ dùng để tạo phiên, không lưu thành bộ đề.` : 'Định dạng giống bộ đề trong Luyện đề'}</small>
                     <input type="file" accept=".md,text/markdown,text/plain" onChange={(e) => void readFile(e.target.files?.[0])} />
                   </label>
                   {mdErr && <p className="vec-err">{mdErr}</p>}

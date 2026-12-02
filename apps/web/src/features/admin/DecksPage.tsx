@@ -39,7 +39,7 @@ const fileName = (d: Pick<AdminDeckDto, 'subject' | 'title'>) =>
     .slice(0, 50)}.md`;
 
 /**
- * Bộ đề ôn tập: study decks for the "Thẻ ghi nhớ" module, each one a Kaned
+ * Bộ đề ôn tập: study decks for the "Luyện đề" module, each one a Kaned
  * deck file (.md) attached to a subject.
  */
 export function DecksPage() {
@@ -68,7 +68,7 @@ export function DecksPage() {
       <AdminHead
         title="Bộ đề ôn tập"
         count={data.length}
-        description="Bộ đề cho mục Thẻ ghi nhớ. Mỗi bộ đề là một file .md theo định dạng Kaned, gắn với một môn học."
+        description="Bộ đề cho mục Luyện đề. Mỗi bộ đề là một file .md theo định dạng Kaned, gắn với một môn học."
         actions={
           <>
             <button type="button" className="btn btn-secondary btn-sm" onClick={() => download('mau-bo-de-kaned.md', DECK_TEMPLATE)}>
@@ -341,7 +341,7 @@ function DeckEditor({ open, id, onClose }: { open: boolean; id: string | null; o
         toast.success('Đã lưu bộ đề', `${fmtInt(parsed.content.questions.length)} câu, ${fmtInt(parsed.content.tips.length)} mẹo.`);
       } else {
         await create.mutateAsync({ subjectId, source, title: title.trim(), description: description.trim() || null, status, visibility });
-        toast.success('Đã nhập bộ đề', `${fmtInt(parsed.content.questions.length)} câu, ${fmtInt(parsed.content.tips.length)} mẹo — ${status === 'PUBLISHED' ? 'sinh viên đã thấy trong Thẻ ghi nhớ' : 'đang là bản nháp'}.`);
+        toast.success('Đã nhập bộ đề', `${fmtInt(parsed.content.questions.length)} câu, ${fmtInt(parsed.content.tips.length)} mẹo — ${status === 'PUBLISHED' ? 'sinh viên đã thấy trong Luyện đề' : 'đang là bản nháp'}.`);
       }
       onClose();
     } catch (e) {

@@ -429,10 +429,10 @@ export function SubjectDetail({
 
       {/* Flashcards are learning material too: they sit with the documents. */}
       {decks.length > 0 && (
-        <section className="sd-decks sd-decks-after" aria-label="Thẻ ghi nhớ của môn">
+        <section className="sd-decks sd-decks-after" aria-label="Luyện đề của môn">
           <h3 className="sd-decks-h">
             <Layers className="ic ic-sm" />
-            Ôn bằng thẻ ghi nhớ
+            Luyện đề môn này
           </h3>
           {decks.map((d) => {
             const ok = d.progress?.seen ? Math.round((summaryCounts(d.progress, srsOn()).ok / Math.max(1, d.questionCount)) * 100) : null;

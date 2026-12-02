@@ -6,7 +6,7 @@ import { Wordmark } from '@/components/ui/Wordmark';
 const SHORTCUTS = [
   { to: '/app/library', label: 'Thư viện', hint: 'Tìm đề, slide, tài liệu', icon: Library },
   { to: '/app/subjects', label: 'Môn học', hint: 'Theo trường và học kỳ', icon: BookOpen },
-  { to: '/app/flashcards', label: 'Thẻ ghi nhớ', hint: 'Ôn tập và thi thử', icon: Layers },
+  { to: '/app/flashcards', label: 'Luyện đề', hint: 'Ôn tập và thi thử', icon: Layers },
   { to: '/app/saved', label: 'Đã lưu', hint: 'Tài liệu bạn đã đánh dấu', icon: Bookmark },
 ];
 

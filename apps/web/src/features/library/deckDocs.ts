@@ -29,7 +29,7 @@ export function matchDecks(decks: DeckSummaryDto[], filters: LibraryFilters) {
   return decks.filter((d) => {
     if (filters.universityId?.length && !filters.universityId.includes(d.subject.university.id)) return false;
     if (filters.subjectId?.length && !filters.subjectId.includes(d.subject.id)) return false;
-    const hay = foldVi(`${d.title} ${d.subject.code} ${d.subject.nameVi} ${d.description ?? ''} thẻ ghi nhớ flashcard bộ đề ôn thi`);
+    const hay = foldVi(`${d.title} ${d.subject.code} ${d.subject.nameVi} ${d.description ?? ''} luyện đề thẻ ghi nhớ flashcard bộ đề ôn thi`);
     return terms.every((t) => hay.includes(t));
   });
 }

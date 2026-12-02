@@ -238,7 +238,7 @@ export function LibraryPage() {
   for (const id of filters.subjectId ?? [])
     chips.push({ key: `m${id}`, k: 'Môn', label: subjectById.get(id)?.code ?? '…', remove: () => setFilters({ ...filters, subjectId: without(filters.subjectId, id), page: 1 }) });
   for (const t of filters.type ?? [])
-    chips.push({ key: `t${t}`, k: 'Loại', label: t === FLASHCARD ? 'Thẻ ghi nhớ' : DOCUMENT_TYPE_LABELS[t as DocumentType].vi, remove: () => setFilters({ ...filters, type: without(filters.type, t), page: 1 }) });
+    chips.push({ key: `t${t}`, k: 'Loại', label: t === FLASHCARD ? 'Luyện đề' : DOCUMENT_TYPE_LABELS[t as DocumentType].vi, remove: () => setFilters({ ...filters, type: without(filters.type, t), page: 1 }) });
   for (const f of filters.format ?? [])
     chips.push({ key: `f${f}`, k: 'Định dạng', label: f === 'LINK' ? 'Liên kết' : f === 'GITHUB' ? 'GitHub' : f, remove: () => setFilters({ ...filters, format: without(filters.format, f), page: 1 }) });
   if (filters.minRating)
@@ -338,7 +338,7 @@ export function LibraryPage() {
                           <span className="sh-name">
                             <Mark text={x.d.title} needle={needle} />
                           </span>
-                          <em className="sh-hint">Thẻ ghi nhớ · {fmtInt(x.d.questionCount)} câu</em>
+                          <em className="sh-hint">Luyện đề · {fmtInt(x.d.questionCount)} câu</em>
                         </>
                       )}
                     </button>

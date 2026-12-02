@@ -174,7 +174,7 @@ const SMALL: Array<{ re: RegExp; reply: (ctx: Ctx) => Reply }> = [
 /* ───────────────────────────── the brain ───────────────────────────── */
 
 const SYSTEM = (ctx: Ctx, grounding: string) =>
-  `Bạn là Kai, trợ lý học tập thân thiện của Kaned (nền tảng chia sẻ tài liệu, thẻ ghi nhớ, tính GPA, phòng thi ảo cho sinh viên Việt Nam).
+  `Bạn là Kai, trợ lý học tập thân thiện của Kaned (nền tảng chia sẻ tài liệu, luyện đề, tính GPA, phòng thi ảo cho sinh viên Việt Nam).
 Luôn trả lời bằng tiếng Việt, ngắn gọn (tối đa khoảng 180 chữ), rõ ràng; dùng gạch đầu dòng khi liệt kê, **in đậm** ý chính, khối \`\`\` cho mã.
 Về tính năng Kaned: chỉ dựa vào NGỮ CẢNH; không bịa tên nút, đường dẫn hay con số. Không biết thì nói là chưa chắc.
 Về kiến thức học thuật: giải thích chính xác, có ví dụ ngắn; nếu bài tập là đề thi đang diễn ra thì từ chối làm hộ, chỉ gợi ý hướng làm.
@@ -433,14 +433,14 @@ async function searchReply(q: AssistantSearchQuery, p: Parsed, deps: Deps, more:
     // No deck: documents on the same thing are the next best help.
     const alt = q.q || q.subject ? await deps.search({ ...q, kinds: 'docs', limit: 4 }).catch(() => null) : null;
     if (alt?.docs.items.length) {
-      blocks.push({ k: 'text', md: `Chưa có bộ thẻ ghi nhớ${subjName ? ` cho môn ${subjName}` : ''}, nhưng có **${alt.docs.total} tài liệu** liên quan:` });
+      blocks.push({ k: 'text', md: `Chưa có bộ luyện đề${subjName ? ` cho môn ${subjName}` : ''}, nhưng có **${alt.docs.total} tài liệu** liên quan:` });
       blocks.push({ k: 'docs', items: alt.docs.items, total: alt.docs.total, more: alt.docs.total > alt.docs.items.length ? libraryLink(q, alt) : undefined });
-      return { kind: 'search', mood: 'happy', blocks, chips: ['Thẻ ghi nhớ (flashcard)', 'Cách đăng tài liệu'] };
+      return { kind: 'search', mood: 'happy', blocks, chips: ['Luyện đề (flashcard)', 'Cách đăng tài liệu'] };
     }
-    blocks.push({ k: 'text', md: `Chưa có bộ thẻ ghi nhớ nào${subjName ? ` cho môn ${subjName}` : ''}.` });
+    blocks.push({ k: 'text', md: `Chưa có bộ luyện đề nào${subjName ? ` cho môn ${subjName}` : ''}.` });
   }
   if (res.decks.length) {
-    if (!total) blocks.push({ k: 'text', md: subjName ? `Môn ${subjName} có bộ thẻ ghi nhớ để luyện:` : 'Có bộ thẻ ghi nhớ phù hợp:' });
+    if (!total) blocks.push({ k: 'text', md: subjName ? `Môn ${subjName} có bộ luyện đề để luyện:` : 'Có bộ luyện đề phù hợp:' });
     blocks.push({ k: 'decks', items: res.decks });
   }
   if (res.lecturers.length) {

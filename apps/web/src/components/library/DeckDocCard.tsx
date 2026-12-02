@@ -39,7 +39,7 @@ export function DeckDocCard({ d }: { d: DeckSummaryDto }) {
         <DeckThumb d={d} />
         <span className="dd-badge">
           <Layers className="ic ic-xs" />
-          Thẻ ghi nhớ
+          Luyện đề
         </span>
       </div>
       <div className="doc-body">
@@ -54,7 +54,7 @@ export function DeckDocCard({ d }: { d: DeckSummaryDto }) {
         </h3>
         <p className="doc-meta">
           <span className="clamp-1">
-            {d.subject.university.code} <i>/</i> Thẻ ghi nhớ
+            {d.subject.university.code} <i>/</i> Luyện đề
           </span>
         </p>
         <p className="doc-meta2">
@@ -101,7 +101,7 @@ export function DeckDocRow({ d }: { d: DeckSummaryDto }) {
           <span className="row-sep" />
           <span className="row-type dd-type">
             <Layers className="ic ic-xs" />
-            Thẻ ghi nhớ
+            Luyện đề
           </span>
         </div>
         <h3 className="row-title">

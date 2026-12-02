@@ -347,7 +347,7 @@ export function SubjectsWorkspace() {
             {deckCount > 0 && (
               <button type="button" className="pill sw-fc-pill" aria-pressed={withDecks} onClick={() => setWithDecks((v) => !v)}>
                 <Layers className="ic ic-xs" />
-                Có thẻ ghi nhớ
+                Có luyện đề
                 <span className="count">{deckCount}</span>
               </button>
             )}
@@ -452,9 +452,9 @@ export function SubjectsWorkspace() {
                 </button>
               ))}
               {deckCount > 0 && (
-                <button type="button" className="pill sw-fc-pill" aria-pressed={withDecks} onClick={() => setWithDecks((v) => !v)} title="Chỉ hiện môn có bộ thẻ ghi nhớ">
+                <button type="button" className="pill sw-fc-pill" aria-pressed={withDecks} onClick={() => setWithDecks((v) => !v)} title="Chỉ hiện môn có bộ luyện đề">
                   <Layers className="ic ic-xs" />
-                  Có thẻ ghi nhớ
+                  Có luyện đề
                   <span className="count">{deckCount}</span>
                 </button>
               )}
@@ -535,7 +535,7 @@ export function SubjectsWorkspace() {
                                   {s.alternatives?.length > 0 && <span className="sw-tag" title={`Môn thay thế: ${s.alternatives.join(', ')}`}>+{s.alternatives.length} thay thế</span>}
                                   {s.choiceGroup && <span className="sw-tag">chọn 1</span>}
                                   {decksBySubject.has(s.id) && (
-                                    <span className="sw-fc" title={`Có ${decksBySubject.get(s.id)!.length > 1 ? `${decksBySubject.get(s.id)!.length} bộ ` : ''}thẻ ghi nhớ · ${decksBySubject.get(s.id)!.reduce((n, d) => n + d.questionCount, 0)} câu`}>
+                                    <span className="sw-fc" title={`Có ${decksBySubject.get(s.id)!.length > 1 ? `${decksBySubject.get(s.id)!.length} bộ ` : ''}luyện đề · ${decksBySubject.get(s.id)!.reduce((n, d) => n + d.questionCount, 0)} câu`}>
                                       <Layers className="ic ic-xs" />
                                       {decksBySubject.get(s.id)!.reduce((n, d) => n + d.questionCount, 0)} câu
                                     </span>

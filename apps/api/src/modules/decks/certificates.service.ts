@@ -1,0 +1,113 @@
+import { randomBytes, randomUUID } from 'node:crypto';
+import { and, desc, eq } from 'drizzle-orm';
+import { evaluatePassCriteria, type CertificateDto, type CertificateKind, type DeckDetailDto, type DeckProgress } from '@kaned/shared';
+import { db } from '../../db/index.js';
+import { certificates, decks, grades, majors, subjects, users } from '../../db/schema.js';
+import { ApiError } from '../../lib/errors.js';
+
+type Row = typeof certificates.$inferSelect;
+const toDto = (r: Row): CertificateDto => ({
+  id: r.id,
+  kind: r.kind as CertificateKind,
+  code: r.code,
+  holderName: r.holderName,
+  subjectCode: r.subjectCode,
+  subjectName: r.subjectName,
+  deckId: r.deckId,
+  deckTitle: r.deckTitle,
+  questionCount: r.questionCount,
+  chapterCount: r.chapterCount,
+  issuedAt: r.issuedAt.toISOString(),
+});
+
+/** KND-C-7F3A9Q: kind letter and six characters that are hard to misread. */
+const makeCode = (kind: CertificateKind) => {
+  const abc = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  const b = randomBytes(6);
+  return `KND-${kind === 'expert' ? 'E' : 'C'}-${[...b].map((x) => abc[x % abc.length]).join('')}`;
+};
+
+export async function listMine(userId: string): Promise<CertificateDto[]> {
+  const rows = await db.select().from(certificates).where(eq(certificates.userId, userId)).orderBy(desc(certificates.issuedAt));
+  return rows.map(toDto);
+}
+
+/** The learner passed the subject: score at or above the pass mark and every pass condition met. */
+async function passedSubject(userId: string, subjectId: string): Promise<boolean> {
+  const [row] = await db
+    .select({
+      score10: grades.score10,
+      inProgress: grades.inProgress,
+      values: grades.criteria,
+      criteria: subjects.passCriteria,
+      scheme: subjects.assessmentScheme,
+      passMark: majors.passMark,
+    })
+    .from(grades)
+    .innerJoin(subjects, eq(subjects.id, grades.subjectId))
+    .innerJoin(users, eq(users.id, grades.userId))
+    .leftJoin(majors, eq(majors.id, users.majorId))
+    .where(and(eq(grades.userId, userId), eq(grades.subjectId, subjectId)))
+    .limit(1);
+  if (!row || row.inProgress || row.score10 === null) return false;
+  const mark = row.passMark ?? 5;
+  if (row.score10 < mark) return false;
+  if (!row.criteria?.length) return true;
+  return evaluatePassCriteria(row.criteria, row.score10, row.values, row.scheme, mark).met;
+}
+
+/**
+ * Certificates for a deck, issued once and kept for good, even if the deck
+ * later grows:
+ * - completion: every question of the deck answered right (checked on the state sent);
+ * - expert: the subject itself is passed, from the learner's grades and the subject's pass conditions.
+ * Returns what is held now and which kinds were just issued.
+ */
+export async function claim(userId: string, deckId: string, state: DeckProgress | null): Promise<{ created: CertificateKind[]; items: CertificateDto[]; passed: boolean }> {
+  const [deck] = await db
+    .select({ id: decks.id, title: decks.title, content: decks.content, subjectId: decks.subjectId, code: subjects.code, nameVi: subjects.nameVi })
+    .from(decks)
+    .innerJoin(subjects, eq(subjects.id, decks.subjectId))
+    .where(eq(decks.id, deckId))
+    .limit(1);
+  if (!deck) throw ApiError.notFound('Không tìm thấy bộ đề này.');
+  const content = deck.content as DeckDetailDto['content'];
+  const ids = content.questions.map((q) => String(q.id));
+  const existing = await db.select().from(certificates).where(and(eq(certificates.userId, userId), eq(certificates.deckId, deckId)));
+  const have = new Set(existing.map((r) => r.kind));
+  const finished = Boolean(state) && ids.length > 0 && ids.every((id) => state!.st[id]?.l === 1);
+  const passed = await passedSubject(userId, deck.subjectId);
+  const want: CertificateKind[] = [];
+  if (!have.has('completion') && finished) want.push('completion');
+  // The expert certificate builds on the completion one.
+  if (!have.has('expert') && passed && (have.has('completion') || finished)) want.push('expert');
+  if (!want.length) return { created: [], items: existing.map(toDto), passed };
+  const [user] = await db.select({ name: users.name }).from(users).where(eq(users.id, userId)).limit(1);
+  const chapters = new Set(content.questions.map((q) => q.chapter)).size;
+  const rows: Row[] = [...existing];
+  const created: CertificateKind[] = [];
+  for (const kind of want) {
+    const [row] = await db
+      .insert(certificates)
+      .values({
+        id: randomUUID(),
+        userId,
+        deckId,
+        kind,
+        code: makeCode(kind),
+        holderName: user?.name ?? 'Học viên Kaned',
+        subjectCode: deck.code,
+        subjectName: deck.nameVi,
+        deckTitle: deck.title,
+        questionCount: ids.length,
+        chapterCount: chapters,
+      })
+      .onConflictDoNothing()
+      .returning();
+    if (row) {
+      rows.push(row);
+      created.push(kind);
+    }
+  }
+  return { created, items: rows.map(toDto), passed };
+}

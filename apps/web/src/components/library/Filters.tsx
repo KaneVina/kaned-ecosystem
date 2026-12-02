@@ -216,7 +216,7 @@ export function Filters({
 
           <Group title="Loại tài liệu" count={filters.type?.length}>
             <Checkbox
-              label="Thẻ ghi nhớ"
+              label="Luyện đề"
               count={flashcardCount}
               zero={flashcardCount === 0}
               checked={(filters.type as string[] | undefined)?.includes('FLASHCARD') ?? false}
