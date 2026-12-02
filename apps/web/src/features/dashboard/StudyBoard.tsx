@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Crown, Flame, Medal, Timer, TrendingDown, TrendingUp, Trophy } from 'lucide-react';
+import { Flame, Timer, TrendingDown, TrendingUp, Trophy } from 'lucide-react';
 import { http } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { CountUp } from '@/components/ui/CountUp';
+import { Podium } from './Podium';
 
 /*
  * "Bảng xếp hạng hôm nay": the five people who studied longest today (real
@@ -108,10 +109,13 @@ export function StudyBoard() {
 
       {data.show ? (
         <div className="sb-body">
-          <ol className="sb-list">
-            {data.top.map((r, i) => (
+          <div className="sb-left">
+          <Podium top={data.top.slice(0, 3)} />
+          {data.top.length > 3 && (
+          <ol className="sb-list" start={4}>
+            {data.top.slice(3).map((r, i) => (
               <li key={r.email} className={cn('sb-row', `r${r.rank}`, r.me && 'is-me')} style={{ ['--i' as string]: i, ['--w' as string]: `${Math.max(6, (r.seconds / data.top[0]!.seconds) * 100)}%` }}>
-                <span className="sb-rank">{r.rank === 1 ? <Crown className="ic ic-sm" /> : r.rank <= 3 ? <Medal className="ic ic-sm" /> : r.rank}</span>
+                <span className="sb-rank">{r.rank}</span>
                 <span className="sb-who">
                   <b>{r.email}</b>
                   {r.me && <em>Bạn</em>}
@@ -125,6 +129,8 @@ export function StudyBoard() {
               </li>
             ))}
           </ol>
+          )}
+          </div>
           {meCard}
         </div>
       ) : (
