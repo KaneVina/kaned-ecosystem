@@ -565,6 +565,12 @@ function DeckEditor({ open, id, onClose }: { open: boolean; id: string | null; o
                 <code>## Câu 12.1</code> là kiểu hỏi khác của câu 12.
               </li>
               <li>
+                Câu đúng/sai luôn bắt đầu bằng <code>True or False:</code>, ví dụ <code>True or False: A Project is defined as being unique and temporary, with an undefined start and finish.</code>, hai phương án <code>True</code> và <code>False</code>.
+              </li>
+              <li>
+                Câu điền khuyết: chỗ trống luôn viết là <code>_____</code> (5 dấu gạch dưới), không dùng <code>...</code> hay <code>( )</code>.
+              </li>
+              <li>
                 Dòng bắt đầu bằng <code>&gt;</code>: <code>&gt; Ghi chú:</code>, <code>&gt; Đề khác:</code> (đề khác dùng đáp án khác), <code>&gt; Hỏi cách khác: câu hỏi → đáp án</code>,{' '}
                 <code>&gt; Lưu ý đáp án:</code> (luôn hiện cho người học).
               </li>

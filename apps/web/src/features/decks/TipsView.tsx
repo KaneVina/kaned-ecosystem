@@ -1,13 +1,22 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CircleCheckBig, Lightbulb, TriangleAlert } from 'lucide-react';
+import { Check, CircleCheckBig, Lightbulb, TriangleAlert } from 'lucide-react';
 import { fmtInt } from '@/lib/format';
 import { cn } from '@/lib/cn';
 import { useDeckCtx } from './context';
+import { track } from './track';
 import { QText, TipBody } from './parts';
 
 export function TipsView() {
-  const { m, startPractice, go } = useDeckCtx();
+  const { deck, m, state, progress, startPractice, go } = useDeckCtx();
   const [ch, setCh] = useState(0);
+  const [hideLearned, setHideLearned] = useState(false);
+  const learned = (n: number) => Boolean(state.tl?.[String(n)]);
+  const tipsOf = (chapter?: number) => [...m.tips.values()].filter((t) => chapter == null || t.chapter === chapter);
+  const learnedOf = (chapter?: number) => tipsOf(chapter).filter((t) => learned(t.n)).length;
+  const toggle = (n: number, title: string) => {
+    const on = progress.toggleTip(n);
+    track(deck.id, 'setting', { key: 'tipLearned', value: on, tip: n, title: title.slice(0, 60) });
+  };
   const rail = useRef<HTMLDivElement>(null);
   const chapterCounts = m.chapters
     .map((c) => ({ c, n: [...m.tips.values()].filter((t) => t.chapter === c.n).length + m.warnings.filter((q) => q.chapter === c.n).length }))
@@ -84,6 +93,11 @@ export function TipsView() {
               >
                 <b>{c.pe ? 'PE' : c.n}</b>
                 <small>{n}</small>
+                {tipsOf(c.n).length > 0 && (
+                  <i className="dk-chnav-prog" aria-hidden>
+                    <i style={{ width: `${(learnedOf(c.n) / tipsOf(c.n).length) * 100}%` }} />
+                  </i>
+                )}
               </button>
             ))}
           </div>
@@ -92,15 +106,22 @@ export function TipsView() {
               <>
                 <b>{current.c.pe ? 'PE' : `Chương ${current.c.n}`}</b>
                 {current.c.name && <span> · {current.c.name}</span>}
-                <em>{current.n} mẹo</em>
+                <em>
+                  Đã học {learnedOf(current.c.n)}/{tipsOf(current.c.n).length}
+                </em>
               </>
             ) : (
               <>
                 <b>Tất cả</b>
                 <span> · {chapterCounts.length} chương</span>
-                <em>{fmtInt(total + m.warnings.length)} mẹo</em>
+                <em>
+                  Đã học {fmtInt(learnedOf())}/{fmtInt(tipsOf().length)}
+                </em>
               </>
             )}
+            <button type="button" className={cn('dk-chnav-hide', hideLearned && 'is-on')} aria-pressed={hideLearned} onClick={() => setHideLearned((v) => !v)}>
+              {hideLearned ? 'Hiện cả mẹo đã học' : 'Ẩn mẹo đã học'}
+            </button>
           </p>
           <span className={cn('dk-chrail-fade is-l', fade.l && 'is-on')} aria-hidden />
           <span className={cn('dk-chrail-fade is-r', fade.r && 'is-on')} aria-hidden />
@@ -116,13 +137,24 @@ export function TipsView() {
             </div>
           )}
           <div className="dk-tip-grid">
-            {g.tips.map((t) => {
+            {g.tips.filter((t) => !hideLearned || !learned(t.n)).map((t) => {
               const ids = m.tipQuestions.get(t.n) ?? [];
+              const done = learned(t.n);
               return (
-                <article key={t.n} className="dk-tip-card">
+                <article key={t.n} className={cn('dk-tip-card', done && 'is-learned')}>
                   <h3>
                     <Lightbulb className="ic ic-sm" />
                     <span>{t.title}</span>
+                    <button
+                      type="button"
+                      className={cn('dk-learn', done && 'is-on')}
+                      aria-pressed={done}
+                      onClick={() => toggle(t.n, t.title)}
+                      title={done ? 'Bỏ đánh dấu đã học' : 'Đánh dấu đã học'}
+                    >
+                      <Check className="ic ic-xs" />
+                      {done ? 'Đã học' : 'Đánh dấu đã học'}
+                    </button>
                   </h3>
                   <TipBody body={t.body} />
                   <footer>

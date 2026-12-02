@@ -568,6 +568,16 @@ Vận dụng quy luật để điều chỉnh chính sách → chức năng **th
 > Đề khác: Chức năng khoa học
 Mẹo: 1
 
+## Câu 1.2
+True or False: Kinh tế chính trị Mác – Lênin có 4 chức năng.
+- [x] True
+- [ ] False
+
+## Câu 1.3
+Vận dụng quy luật để điều chỉnh chính sách thể hiện chức năng _____.
+- [x] Thực tiễn
+- [ ] Nhận thức
+
 ## Câu 1.1
 Vận dụng quy luật kinh tế để điều chỉnh hành vi, chính sách là chức năng nào?
 - [ ] Nhận thức
@@ -669,6 +679,8 @@ export const deckProgressSchema = z.object({
   ),
   /** Starred questions. */
   mk: z.record(z.literal(1)),
+  /** Memory tips the learner ticked as learned, by tip number. */
+  tl: z.record(z.literal(1)).optional(),
   streak: z.number().int().min(0),
   best: z.number().int().min(0),
   exams: z

@@ -273,6 +273,21 @@ export function useDeckProgress(deck: DeckDetailDto) {
     [update],
   );
 
+  const toggleTip = useCallback(
+    (n: number) => {
+      const key = String(n);
+      const on = !latest.current.tl?.[key];
+      update((s) => {
+        const tl = { ...(s.tl ?? {}) };
+        if (on) tl[key] = 1;
+        else delete tl[key];
+        return { ...s, tl };
+      });
+      return on;
+    },
+    [update],
+  );
+
   const addExam = useCallback(
     (x: DeckProgress['exams'][number]) => update((s) => ({ ...s, exams: [x, ...s.exams].slice(0, 30) })),
     [update],
@@ -285,7 +300,7 @@ export function useDeckProgress(deck: DeckDetailDto) {
 
   const reset = useCallback(() => update(() => emptyDeckProgress()), [update]);
 
-  return useMemo(() => ({ state, record, toggleMark, addExam, setResume, reset }), [state, record, toggleMark, addExam, setResume, reset]);
+  return useMemo(() => ({ state, record, toggleMark, toggleTip, addExam, setResume, reset }), [state, record, toggleMark, toggleTip, addExam, setResume, reset]);
 }
 
 /* ─────────────────────────────── the deck ─────────────────────────────── */

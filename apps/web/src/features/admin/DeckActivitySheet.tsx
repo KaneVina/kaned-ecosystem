@@ -19,6 +19,7 @@ const SETTING_LABEL: Record<string, string> = {
   autoDelay: 'Chờ khi đúng',
   autoBad: 'Tự chuyển khi sai',
   autoBadDelay: 'Chờ khi sai',
+  tipLearned: 'Đánh dấu mẹo đã học',
 };
 const MODE_LABEL: Record<string, string> = { overview: 'Tổng quan', practice: 'Luyện tập', flip: 'Lật thẻ', exam: 'Thi thử', tips: 'Mẹo nhớ', browse: 'Tra cứu' };
 const SCOPE_LABEL: Record<string, string> = { all: 'Tất cả', new: 'Chưa làm', bad: 'Cần ôn', mk: 'Đánh dấu' };

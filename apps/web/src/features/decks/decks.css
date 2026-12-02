@@ -1263,3 +1263,24 @@ label.dk-set-row:hover { background: var(--paper-2); }
 .dk-chnav-cap span { overflow: hidden; text-overflow: ellipsis; min-width: 0; color: var(--ink-2); font-weight: 600; }
 .dk-chnav-cap em { margin-left: auto; padding-left: 12px; font-style: normal; font-weight: 700; color: var(--ink-3); flex: none; }
 .dk-chnav .dk-chrail-fade { top: 1px; bottom: auto; height: 56px; }
+
+/* Tips marked as learned */
+.dk-learn { margin-left: auto; flex: none; display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px; border-radius: 99px; border: 1px solid var(--line-2); background: var(--paper); font: inherit; font-size: 12px; font-weight: 700; color: var(--ink-3); cursor: pointer; transition: background .15s, color .15s, border-color .15s; }
+.dk-learn .ic { opacity: .5; }
+.dk-learn:hover { border-color: #86D4A8; color: var(--green); }
+.dk-learn:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.dk-learn.is-on { background: var(--green); border-color: var(--green); color: #fff; }
+.dk-learn.is-on .ic { opacity: 1; }
+.dk-tip-card.is-learned { border-top-color: var(--green); }
+.dk-tip-card.is-learned h3 > .ic { color: var(--green); }
+.dk-tip-card.is-learned :is(.dk-tipbody, footer) { opacity: .72; transition: opacity .2s; }
+.dk-tip-card.is-learned:hover :is(.dk-tipbody, footer) { opacity: 1; }
+.dk-chnav-n { position: relative; }
+.dk-chnav-prog { position: absolute; left: 10px; right: 10px; bottom: 4px; height: 3px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.dk-chnav-prog > i { display: block; height: 100%; background: var(--green); transition: width .4s var(--ease-out); }
+.dk-chnav-n.is-on .dk-chnav-prog { background: rgba(255, 255, 255, .3); }
+.dk-chnav-n.is-on .dk-chnav-prog > i { background: #fff; }
+.dk-chnav-hide { all: unset; cursor: pointer; flex: none; margin-left: 10px; padding: 2px 9px; border-radius: 8px; font-size: 12.5px; font-weight: 700; color: var(--brand); }
+.dk-chnav-hide:hover, .dk-chnav-hide.is-on { background: var(--brand-50); }
+.dk-chnav-hide:focus-visible { outline: 2px solid var(--brand); }
+.dk-tip-card h3 .dk-learn .ic { color: inherit; }

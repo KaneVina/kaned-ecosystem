@@ -50,6 +50,26 @@ Dễ nhầm: 8, 9
 
 Code trong câu hỏi đặt giữa hai dòng ```` ``` ```` (ví dụ ```` ```dart ````), thụt lề được giữ nguyên. Trong câu, phương án và giải thích, `` `chữ` `` hiện dạng code.
 
+### Quy ước câu đúng/sai và điền khuyết
+
+- **Câu đúng/sai**: luôn bắt đầu bằng `True or False:`, rồi đến mệnh đề cần xét; hai phương án là `True` và `False`.
+
+  ```
+  ## Câu 15
+  True or False: A Project is defined as being unique and temporary, with an undefined start and finish.
+  - [ ] True
+  - [x] False
+  ```
+
+- **Câu điền khuyết**: chỗ trống luôn viết bằng 5 dấu gạch dưới `_____` (không dùng `...`, `…`, `___` hay `( )`).
+
+  ```
+  ## Câu 16
+  The _____ is the document that formally authorizes a project.
+  - [x] Project charter
+  - [ ] Scope statement
+  ```
+
 Câu có phương án kiểu "Tất cả các phương án trên", "Cả A và B" được giữ nguyên thứ tự khi người học bật xáo đáp án.
 
 ## Mẹo nhớ
