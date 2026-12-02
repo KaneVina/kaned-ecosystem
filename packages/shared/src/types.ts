@@ -140,6 +140,7 @@ export interface UserSummaryDto {
   major?: Pick<MajorDto, 'id' | 'name'> | null;
   year: number | null;
   uploadCount?: number;
+  role?: Role;
 }
 
 export interface CurrentUserDto extends UserSummaryDto {

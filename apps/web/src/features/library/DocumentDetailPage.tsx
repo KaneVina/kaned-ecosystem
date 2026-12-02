@@ -21,7 +21,7 @@ import {
   PanelRightOpen,
   FileText,
 } from 'lucide-react';
-import { DOCUMENT_TYPE_LABELS, type DocumentSummaryDto } from '@kaned/shared';
+import { ROLE_LABELS, DOCUMENT_TYPE_LABELS, type DocumentSummaryDto } from '@kaned/shared';
 import { Avatar } from '@/components/ui/Avatar';
 import { FileBadge, FileIcon } from '@/components/ui/FileBadge';
 import { Stars } from '@/components/ui/Stars';
@@ -625,7 +625,7 @@ export function DocumentDetailPage() {
                 <Avatar name={data.uploader.name} src={data.uploader.avatarUrl} size="lg" />
                 <p className="ct2-label">Người chia sẻ</p>
                 <span className="ct2-name">{data.uploader.name}</span>
-                {data.uploader.university && <span className="ct2-code">{data.uploader.university.code}</span>}
+                <span className={`ct2-role is-${(data.uploader.role ?? 'STUDENT').toLowerCase()}`}>{ROLE_LABELS[data.uploader.role ?? 'STUDENT'].vi}</span>
               </div>
               {(data.uploader.university || data.uploader.major || data.uploader.year) && (
                 <ul className="ct2-facts">

@@ -49,6 +49,7 @@ interface UserLike {
   avatarUrl: string | null;
   year: number | null;
   universityId: string | null;
+  role?: string;
   university?: (UniversityLike & Record<string, unknown>) | null;
   major?: { id: string; name: string } | null;
 }
@@ -145,6 +146,7 @@ export function toUserSummary(row: UserLike, uploadCount?: number): UserSummaryD
     university: row.university ? brief(row.university) : null,
     major: row.major ? { id: row.major.id, name: row.major.name } : null,
     uploadCount,
+    role: row.role as UserSummaryDto['role'],
   };
 }
 
