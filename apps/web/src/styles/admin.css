@@ -69,7 +69,7 @@
 /* ═════════════════════ shell ═════════════════════ */
 .adm { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; background: var(--a-bg); color: var(--a-ink); }
 
-.adm-side { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; padding: 14px 12px 12px; background: var(--a-side); border-right: 1px solid var(--a-border); z-index: 40; }
+.adm-side { position: sticky; top: 0; height: 100vh; height: 100dvh; display: flex; flex-direction: column; padding: 14px 12px 12px; background: var(--a-side); border-right: 1px solid var(--a-border); z-index: 40; }
 .adm-brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 16px; }
 .adm-brand .brand .wm-k { font-size: 18px; }
 .adm-brand .brand .wm-e { font-size: 8.5px; }
@@ -118,7 +118,7 @@
 .adm-scrim { display: none; }
 @media (max-width: 1000px) {
   .adm { grid-template-columns: minmax(0, 1fr); }
-  .adm-side { position: fixed; left: 0; top: 0; bottom: 0; width: 272px; transform: translateX(-102%); transition: transform .28s var(--ease-out); box-shadow: var(--a-sh-pop); }
+  .adm-side { position: fixed; left: 0; top: 0; bottom: 0; width: 272px; transform: translateX(-102%); transition: transform .28s var(--ease-out); box-shadow: var(--a-sh-pop); height: auto; max-height: 100dvh; padding-bottom: max(12px, env(safe-area-inset-bottom)); }
   .adm.nav-open .adm-side { transform: none; }
   .adm-scrim { display: block; position: fixed; inset: 0; z-index: 35; background: rgba(16, 20, 28, .32); opacity: 0; pointer-events: none; transition: opacity .2s; }
   .adm.nav-open .adm-scrim { opacity: 1; pointer-events: auto; }
