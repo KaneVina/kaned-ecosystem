@@ -9,6 +9,10 @@ export function TipsView() {
   const { m, startPractice, go } = useDeckCtx();
   const [ch, setCh] = useState(0);
   const rail = useRef<HTMLDivElement>(null);
+  const chapterCounts = m.chapters
+    .map((c) => ({ c, n: [...m.tips.values()].filter((t) => t.chapter === c.n).length + m.warnings.filter((q) => q.chapter === c.n).length }))
+    .filter((x) => x.n > 0);
+  const current = chapterCounts.find((x) => x.c.n === ch);
   const [fade, setFade] = useState({ l: false, r: false });
   const edges = () => {
     const el = rail.current;
@@ -20,7 +24,7 @@ export function TipsView() {
     setCh(n);
     rail.current?.querySelector<HTMLElement>(`[aria-pressed="true"]`)?.blur();
     requestAnimationFrame(() => {
-      rail.current?.querySelector<HTMLElement>('.dk-chip.is-on')?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+      rail.current?.querySelector<HTMLElement>('.is-on')?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
       const top = rail.current?.closest('nav')?.getBoundingClientRect().top ?? 0;
       if (top < 0) window.scrollBy({ top: top - 90, behavior: 'smooth' });
     });
@@ -60,22 +64,44 @@ export function TipsView() {
         {m.warnings.length > 0 && ` ${m.warnings.length} câu có đáp án khác giáo trình.`}
       </p>
       {m.chapters.length > 1 && (
-        <nav className="dk-chrail" aria-label="Lọc mẹo theo chương">
-          <div className="dk-chrail-track" ref={rail} onScroll={edges}>
-            <button type="button" className={cn('dk-chip', !ch && 'is-on')} aria-pressed={!ch} onClick={() => pick(0)}>
+        <nav className="dk-chnav" aria-label="Lọc mẹo theo chương">
+          <div className="dk-chnav-row" ref={rail} onScroll={edges}>
+            <button type="button" className={cn('dk-chnav-all', !ch && 'is-on')} aria-pressed={!ch} onClick={() => pick(0)}>
               Tất cả
-              <span className="dk-chip-n">{fmtInt(total + m.warnings.length)}</span>
+              <span>{fmtInt(total + m.warnings.length)}</span>
             </button>
-            {m.chapters.map((c) => {
-              const n = [...m.tips.values()].filter((t) => t.chapter === c.n).length + m.warnings.filter((q) => q.chapter === c.n).length;
-              return n ? (
-                <button key={c.n} type="button" className={cn('dk-chip', ch === c.n && 'is-on')} aria-pressed={ch === c.n} title={c.name || undefined} onClick={() => pick(c.n)}>
-                  {c.pe ? 'PE' : `Chương ${c.n}`}
-                  <span className="dk-chip-n">{n}</span>
-                </button>
-              ) : null;
-            })}
+            <span className="dk-chnav-sep" aria-hidden />
+            {chapterCounts.map(({ c, n }) => (
+              <button
+                key={c.n}
+                type="button"
+                className={cn('dk-chnav-n', ch === c.n && 'is-on', c.pe && 'is-pe')}
+                aria-pressed={ch === c.n}
+                aria-label={`${c.pe ? 'PE' : `Chương ${c.n}`}${c.name ? `: ${c.name}` : ''}, ${n} mẹo`}
+                data-tip={c.name ? `${c.pe ? 'PE' : `Chương ${c.n}`} · ${c.name}` : undefined}
+                data-tip-pos="below"
+                onClick={() => pick(c.n)}
+              >
+                <b>{c.pe ? 'PE' : c.n}</b>
+                <small>{n}</small>
+              </button>
+            ))}
           </div>
+          <p className="dk-chnav-cap" aria-live="polite">
+            {current ? (
+              <>
+                <b>{current.c.pe ? 'PE' : `Chương ${current.c.n}`}</b>
+                {current.c.name && <span> · {current.c.name}</span>}
+                <em>{current.n} mẹo</em>
+              </>
+            ) : (
+              <>
+                <b>Tất cả</b>
+                <span> · {chapterCounts.length} chương</span>
+                <em>{fmtInt(total + m.warnings.length)} mẹo</em>
+              </>
+            )}
+          </p>
           <span className={cn('dk-chrail-fade is-l', fade.l && 'is-on')} aria-hidden />
           <span className={cn('dk-chrail-fade is-r', fade.r && 'is-on')} aria-hidden />
         </nav>
