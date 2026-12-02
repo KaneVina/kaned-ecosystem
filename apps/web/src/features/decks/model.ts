@@ -109,31 +109,38 @@ export interface StudySettings {
 }
 
 const SETTINGS_KEY = 'kaned.decks.settings';
-const DEFAULT_SETTINGS: StudySettings = { tips: true, sim: true, shuf: false, auto: false, sound: false, srs: true, look: 'minimal', autoDelay: 1, autoBad: false, autoBadDelay: 4 };
+const DEFAULT_SETTINGS: StudySettings = { tips: true, sim: true, shuf: false, auto: false, sound: false, srs: true, look: 'minimal', autoDelay: 3, autoBad: false, autoBadDelay: 6 };
 
-/** The saved settings, read once (for pages outside a deck). */
-export function readStudySettings(): StudySettings {
+/**
+ * Saved settings merged over the defaults. Delays saved before the defaults
+ * changed (no `delays` mark) move to the new defaults once.
+ */
+function loadSettings(): StudySettings {
   try {
-    return { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}') };
+    const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}') as Partial<StudySettings> & { delays?: number };
+    if (saved.delays !== 2) {
+      delete saved.autoDelay;
+      delete saved.autoBadDelay;
+    }
+    return { ...DEFAULT_SETTINGS, ...saved };
   } catch {
     return DEFAULT_SETTINGS;
   }
 }
+
+/** The saved settings, read once (for pages outside a deck). */
+export function readStudySettings(): StudySettings {
+  return loadSettings();
+}
 export const srsOn = () => readStudySettings().srs;
 
 export function useStudySettings() {
-  const [settings, setSettings] = useState<StudySettings>(() => {
-    try {
-      return { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}') };
-    } catch {
-      return DEFAULT_SETTINGS;
-    }
-  });
+  const [settings, setSettings] = useState<StudySettings>(loadSettings);
   const set = useCallback(<K extends keyof StudySettings>(k: K, v: StudySettings[K]) => {
     setSettings((s) => {
       const next = { ...s, [k]: v };
       try {
-        localStorage.setItem(SETTINGS_KEY, JSON.stringify(next));
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...next, delays: 2 }));
       } catch {
         /* private mode: settings last for this visit */
       }
