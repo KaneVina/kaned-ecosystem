@@ -568,6 +568,9 @@ function DeckEditor({ open, id, onClose }: { open: boolean; id: string | null; o
                 Câu đúng/sai luôn bắt đầu bằng <code>True or False:</code>, ví dụ <code>True or False: A Project is defined as being unique and temporary, with an undefined start and finish.</code>, hai phương án <code>True</code> và <code>False</code>.
               </li>
               <li>
+                Câu có bảng số liệu: chép đủ bảng vào câu hỏi bằng bảng markdown, đặt giữa câu hỏi và phương án. Mỗi hàng một dòng dạng <code>| Define | 8/1 | $1,000 |</code>, hàng thứ hai là <code>|---|---|---|</code>. Không bỏ sót hàng, cột hay con số; sơ đồ thì chuyển thành bảng đủ dữ liệu để tự tính.
+              </li>
+              <li>
                 Câu điền khuyết: chỗ trống luôn viết là <code>_____</code> (5 dấu gạch dưới), không dùng <code>...</code> hay <code>( )</code>.
               </li>
               <li>

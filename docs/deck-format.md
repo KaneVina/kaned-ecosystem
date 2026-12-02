@@ -70,6 +70,28 @@ Code trong câu hỏi đặt giữa hai dòng ```` ``` ```` (ví dụ ```` ```da
   - [ ] Scope statement
   ```
 
+### Câu có bảng số liệu
+
+Đề có bảng (bảng trạng thái, danh sách hoạt động, bảng chi phí…) thì **chép đủ bảng vào câu hỏi** dưới dạng bảng markdown, đặt giữa câu hỏi và các phương án. Không bỏ bảng, không nhét bảng vào phương án, không viết bảng thành một dòng chữ.
+
+```
+## Câu 192
+A project manager … Based on the information provided, what is the actual cost of the project?
+
+| Task Name | Start Date | End Date | Planned Value | Actual Cost | Percent Complete |
+|---|---|---|---|---|---|
+| Define | 8/1 | 8/31 | $1,000.00 | $1,200.00 | 100% |
+| Measure | 9/1 | 9/30 | $3,000.00 | $2,900.00 | 100% |
+| Analyze | 10/1 | 10/31 | $5,000.00 | $3,900.00 | 75% |
+- [ ] AC = $9,000
+- [x] AC = $8,000
+```
+
+- Mỗi hàng một dòng, bắt đầu và kết thúc bằng `|`; hàng đầu là tiêu đề cột, hàng thứ hai là `|---|---|…` (số `---` bằng số cột).
+- Chép **mọi** hàng và cột như trong đề, kể cả ô trống (ghi `-` hoặc `$ -`), giữ nguyên đơn vị và con số.
+- Đề là sơ đồ hoặc biểu đồ (network diagram, Gantt) thì chuyển thành bảng có đủ dữ liệu để tự tính: ví dụ `| Activity | Duration | Predecessor |` cho sơ đồ mạng, `| Side | Planned day | Status | Actual cost |` cho biểu đồ tiến độ.
+- Câu tính toán: phần `> Giải thích:` ghi công thức, thế số từ bảng rồi ra kết quả.
+
 Câu có phương án kiểu "Tất cả các phương án trên", "Cả A và B" được giữ nguyên thứ tự khi người học bật xáo đáp án.
 
 ## Mẹo nhớ

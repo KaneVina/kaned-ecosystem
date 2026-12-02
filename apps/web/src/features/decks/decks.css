@@ -1347,3 +1347,9 @@ label.dk-set-row:hover { background: var(--paper-2); }
 .is-t .dk-tf-dot { background: #12B76A; opacity: 1; }
 .is-f .dk-tf-dot { background: #F04438; opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .dk-tf *, .dk-tf-more { transition: none !important; } }
+
+/* Tables inside a question */
+.dk-qtext .dk-qtable { margin: 12px 0 4px; font-size: 14px; font-weight: 400; letter-spacing: 0; line-height: 1.45; }
+.dk-qtext .dk-qtable th { font-weight: 700; color: var(--ink); background: var(--paper-2); white-space: nowrap; }
+.dk-qtext .dk-qtable td { font-variant-numeric: tabular-nums; }
+.dk-qtext .dk-qtable tr:last-child td { border-bottom: 0; }

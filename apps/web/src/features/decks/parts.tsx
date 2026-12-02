@@ -37,7 +37,7 @@ export function Inline({ text, terms }: { text: string; terms?: string[] }) {
 
 /** A question's text: prose lines, and code between ``` lines shown as a block. */
 export function QText({ text, terms, small, as: Tag = 'h2' }: { text: string; terms?: string[]; small?: boolean; as?: 'h2' | 'h3' | 'div' }) {
-  const blocks: Array<{ code: boolean; lines: string[] }> = [];
+  const blocks: Array<{ code: boolean; table?: boolean; lines: string[] }> = [];
   let fence = false;
   for (const line of text.split('\n')) {
     if (/^```/.test(line.trim())) {
@@ -45,17 +45,21 @@ export function QText({ text, terms, small, as: Tag = 'h2' }: { text: string; te
       blocks.push({ code: fence, lines: [] });
       continue;
     }
+    // Lines starting with "|" outside code form a table.
+    const table = !fence && line.trim().startsWith('|');
     const last = blocks[blocks.length - 1];
-    if (last && last.code === fence) last.lines.push(line);
-    else blocks.push({ code: fence, lines: [line] });
+    if (last && last.code === fence && Boolean(last.table) === table) last.lines.push(line);
+    else blocks.push({ code: fence, table, lines: [line] });
   }
-  const parts = blocks.filter((b) => b.lines.length);
-  const hasCode = parts.some((b) => b.code);
+  const parts = blocks.filter((b) => b.lines.some((l) => l.trim()) || b.code);
+  const hasCode = parts.some((b) => b.code || (b.table && b.lines.length >= 2));
   const Outer = hasCode ? 'div' : Tag;
   return (
     <Outer className={cn('dk-qtext', small && 'is-sm', hasCode && 'has-code')} {...(hasCode ? { role: 'heading', 'aria-level': Tag === 'h3' ? 3 : 2 } : {})}>
       {parts.map((b, i) =>
-        b.code ? (
+        b.table && b.lines.length >= 2 ? (
+          <PipeTable key={i} rows={b.lines} terms={terms} />
+        ) : b.code ? (
           <pre key={i} className="dk-codeblock">
             <code>{terms?.length ? <Highlighted text={b.lines.join('\n')} terms={terms} /> : b.lines.join('\n')}</code>
           </pre>
@@ -71,6 +75,28 @@ export function QText({ text, terms, small, as: Tag = 'h2' }: { text: string; te
         ),
       )}
     </Outer>
+  );
+}
+
+/** A markdown pipe table: first row is the header, a "|---|" row is skipped. */
+function PipeTable({ rows, terms }: { rows: string[]; terms?: string[] }) {
+  const cells = rows
+    .filter((r) => !/^\s*\|?\s*:?-{3,}/.test(r))
+    .map((r) => r.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim()));
+  const [head, ...body] = cells;
+  return (
+    <div className="dk-table-wrap dk-qtable">
+      <table className="dk-table">
+        <thead>
+          <tr>{head!.map((c, k) => <th key={k}><Inline text={c.replace(/^\*\*(.*)\*\*$/, '$1')} terms={terms} /></th>)}</tr>
+        </thead>
+        <tbody>
+          {body.map((r, j) => (
+            <tr key={j}>{r.map((c, k) => <td key={k}><Inline text={c} terms={terms} /></td>)}</tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
