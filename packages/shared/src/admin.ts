@@ -132,7 +132,7 @@ export const academicTermUpdateSchema = academicTermInputSchema.omit({ universit
 
 const lines = (max: number) =>
   z
-    .array(z.string().trim().max(240))
+    .array(z.string().trim().max(600, 'Mỗi dòng tối đa 600 ký tự.'))
     .max(max)
     .default([])
     .transform((list) => list.filter(Boolean));
