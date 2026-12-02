@@ -3,6 +3,7 @@ import { Check, RefreshCw, RotateCcw, Shuffle, Star, X } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { buzz } from '@/lib/haptics';
 import { fmtInt } from '@/lib/format';
+import { track } from './track';
 import { useDeckCtx } from './context';
 import { beep, LET, makePerm, qLabel } from './model';
 import { Banner, FilterBar, SeenTags, Inline, Notes, QText, StudyAids, StudyEmpty, HintToggle, Frame, KindTags, PaperCard, QuestionText, Solution } from './parts';
@@ -10,7 +11,7 @@ import { Banner, FilterBar, SeenTags, Inline, Notes, QText, StudyAids, StudyEmpt
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function FlipCards() {
-  const { m, state, settings, flip: F, setFlip, startFlip, progress } = useDeckCtx();
+  const { deck, m, state, settings, flip: F, setFlip, startFlip, progress } = useDeckCtx();
   const [flipped, setFlipped] = useState(false);
   const [leaving, setLeaving] = useState<null | { ok: boolean; from: number }>(null);
   const drag = useRef<HTMLDivElement>(null);
@@ -39,6 +40,7 @@ export function FlipCards() {
     (ok: boolean, from = 0) => {
       if (!q || leaving) return;
       progress.record(q.id, ok, { streak: false });
+      track(deck.id, 'answer', { q: q.id, ok, mode: 'flip' });
       if (settings.sound) beep(ok);
       buzz(ok ? 'ok' : 'bad');
       const finish = () => {

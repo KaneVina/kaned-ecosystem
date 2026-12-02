@@ -754,3 +754,40 @@ export interface DeckLearnerDto {
 export interface AdminDeckDetailDto extends AdminDeckDto {
   source: string;
 }
+
+/* ───────── Learner activity inside a deck (for admins to tune decks) ───────── */
+
+export const DECK_EVENT_KINDS = ['answer', 'confidence', 'setting', 'mode', 'filter', 'auto', 'exam', 'reset'] as const;
+export type DeckEventKind = (typeof DECK_EVENT_KINDS)[number];
+
+export const deckEventSchema = z.object({
+  kind: z.enum(DECK_EVENT_KINDS),
+  /** Small, flat facts: question id, right or wrong, milliseconds, setting key and value… */
+  detail: z.record(z.string().max(24), z.union([z.string().max(80), z.number(), z.boolean(), z.null()])).refine((d) => Object.keys(d).length <= 12, 'Quá nhiều trường.'),
+  /** When it happened on the device, ms since epoch; the server keeps its own clock within a day. */
+  at: z.number().int().optional(),
+});
+export const deckEventsBodySchema = z.object({ events: z.array(deckEventSchema).min(1).max(60) });
+export type DeckEventInput = z.infer<typeof deckEventSchema>;
+
+export interface DeckEventDto {
+  id: number;
+  kind: DeckEventKind;
+  detail: Record<string, string | number | boolean | null>;
+  at: string;
+  user: { id: string; name: string; email: string };
+}
+
+export interface DeckInsightsDto {
+  days: number;
+  learners: number;
+  answers: number;
+  accuracy: number | null;
+  /** Median seconds spent on an answer. */
+  medianSec: number | null;
+  modes: Array<{ mode: string; count: number }>;
+  /** Each learner's latest value for every setting they changed. */
+  settings: Array<{ key: string; value: string; users: number }>;
+  hardest: Array<{ q: string; answers: number; wrong: number; avgSec: number | null }>;
+  slowest: Array<{ q: string; answers: number; avgSec: number }>;
+}

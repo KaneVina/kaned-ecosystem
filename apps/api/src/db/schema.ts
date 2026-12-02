@@ -735,6 +735,30 @@ export const deckProgress = pgTable(
   }),
 );
 
+/**
+ * What learners do inside a deck: answers (with time taken), study settings
+ * they change, modes and filters they use. Read by admins to tune decks.
+ */
+export const deckEvents = pgTable(
+  'deck_events',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    deckId: text('deck_id')
+      .notNull()
+      .references(() => decks.id, { onDelete: 'cascade' }),
+    kind: varchar('kind', { length: 16 }).notNull(),
+    detail: jsonb('detail').$type<Record<string, unknown>>().notNull().default(sql`'{}'::jsonb`),
+    at: timestamp('at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({
+    deckAt: index('deck_events_deck_at_idx').on(t.deckId, t.at),
+    userAt: index('deck_events_user_at_idx').on(t.userId, t.at),
+  }),
+);
+
 /* ─────────────────────────────── admin ──────────────────────────────── */
 
 /** What admins changed and when — the dashboard's activity feed. */

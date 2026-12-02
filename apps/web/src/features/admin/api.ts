@@ -5,6 +5,8 @@ import type {
   UserHistoryKind,
   AdminDeckDetailDto,
   DeckLearnerDto,
+  DeckEventDto,
+  DeckInsightsDto,
   AdminDeckDto,
   DeckInput,
   DeckListQuery,
@@ -324,6 +326,21 @@ export const useDeckAdmin = (id?: string) =>
 
 export const useDeckLearners = (id: string | null) =>
   useQuery({ queryKey: [...adminKeys.all, 'deck-learners', id], enabled: Boolean(id), queryFn: () => get<DeckLearnerDto[]>(`/decks/${id}/learners`) });
+
+export const useDeckInsights = (id: string | null, days: number, user?: string) =>
+  useQuery({
+    queryKey: [...adminKeys.all, 'deck-insights', id, days, user ?? ''],
+    enabled: Boolean(id),
+    queryFn: () => get<DeckInsightsDto>(`/decks/${id}/insights`, { days, ...(user ? { user } : {}) }),
+  });
+
+export const useDeckEvents = (id: string | null, p: { page: number; kind?: string; user?: string }) =>
+  useQuery({
+    queryKey: [...adminKeys.all, 'deck-events', id, p],
+    enabled: Boolean(id),
+    placeholderData: keepPreviousData,
+    queryFn: () => get<{ items: DeckEventDto[]; total: number; page: number; totalPages: number }>(`/decks/${id}/events`, { page: p.page, ...(p.kind ? { kind: p.kind } : {}), ...(p.user ? { user: p.user } : {}) }),
+  });
 
 export const useCreateDeck = () => useWrite((input: DeckInput, key) => send<AdminDeckDto>('post', '/decks', key, input));
 export const useUpdateDeck = () => useWrite(({ id, input }: { id: string; input: DeckUpdate }, key) => send<AdminDeckDto>('patch', `/decks/${id}`, key, input));

@@ -3,6 +3,7 @@ import { Check, ChevronLeft, Info, ChevronRight, Flame, RotateCcw, Star, Timer, 
 import { cn } from '@/lib/cn';
 import { buzz } from '@/lib/haptics';
 import { fmtInt } from '@/lib/format';
+import { track } from './track';
 import { useDeckCtx } from './context';
 import type { Grade } from '@kaned/shared';
 import { beep, CONFIDENCE, fmtWait, LET, makePerm, qLabel, sameSet, type StudyQuestion } from './model';
@@ -10,7 +11,7 @@ import { Banner, FilterBar, SeenTags, Inline, KindTags, Notes, PaperCard, Questi
 import { marksOf, PeQuestion, PeTools, PeWorkspace, splitLang, usePeView, type SelfScale } from './pe';
 
 export function Practice() {
-  const { m, state, settings, practice: P, setPractice, startPractice, progress, go, setExam } = useDeckCtx();
+  const { deck, m, state, settings, practice: P, setPractice, startPractice, progress, go, setExam } = useDeckCtx();
   const [sel, setSel] = useState<number[]>([]);
   const [dir, setDir] = useState(0);
   const autoTimer = useRef<number>();
@@ -61,6 +62,7 @@ export function Practice() {
     [P.idx, setPractice],
   );
   const stay = () => {
+    if (autoNext) track(deck.id, 'auto', { q: autoNext.id, stay: true, ms: autoNext.ms });
     window.clearTimeout(autoTimer.current);
     setAutoNext(null);
   };
@@ -81,6 +83,12 @@ export function Practice() {
     [setPractice],
   );
 
+  // When the current question appeared, for the time-to-answer in the activity log.
+  const shownAt = useRef(Date.now());
+  useEffect(() => {
+    shownAt.current = Date.now();
+  }, [q?.id]);
+
   const grade = useCallback(
     (chosen: number[]) => {
       if (!q || P.res[q.id]) return;
@@ -90,6 +98,7 @@ export function Practice() {
       const base = progress.state.st[q.id] ?? null;
       setPractice((s) => ({ ...s, res: { ...s.res, [q.id]: { sel: chosen, ok, g, base } } }));
       progress.record(q.id, ok, { grade: g });
+      track(deck.id, 'answer', { q: q.id, ok, ms: Date.now() - shownAt.current, mode: 'practice', multi: q.answers.length > 1, look: settings.look });
       if (settings.sound) beep(ok);
       buzz(ok ? 'ok' : 'bad');
       if (ok && settings.auto && !settings.srs) later(q.id, Math.max(0.5, settings.autoDelay) * 1000);
@@ -103,6 +112,7 @@ export function Practice() {
     (g: Grade) => {
       const r = q && P.res[q.id];
       if (!q || !r?.ok) return;
+      track(deck.id, 'confidence', { q: q.id, g });
       if (r.g !== g) {
         setPractice((s) => ({ ...s, res: { ...s.res, [q.id]: { ...r, g } } }));
         progress.record(q.id, true, { grade: g, base: r.base ?? null });
@@ -120,6 +130,7 @@ export function Practice() {
       const base = progress.state.st[q.id] ?? null;
       setPractice((s) => ({ ...s, res: { ...s.res, [q.id]: { sel: [], ok, g, base } } }));
       progress.record(q.id, ok, { grade: g });
+      track(deck.id, 'answer', { q: q.id, ok, g, ms: Date.now() - shownAt.current, mode: 'practice', pe: true });
       if (settings.sound) beep(ok);
       buzz(ok ? 'ok' : 'bad');
     },

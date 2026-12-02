@@ -58,6 +58,7 @@ import * as people from './people.service.js';
 import * as folders from './folders.service.js';
 import { getCurriculum } from '../catalog/catalog.service.js';
 import * as deckAdmin from '../decks/decks.service.js';
+import * as deckEvents from '../decks/events.service.js';
 import * as lecturerAdmin from '../lecturers/lecturers.service.js';
 
 /**
@@ -257,6 +258,16 @@ adminRouter.delete('/lecturers/:id', adminOnly, async (req, res) => {
 /* study decks: anyone on staff reads, admins import and change */
 adminRouter.get('/decks', validateQuery(deckListQuerySchema), async (_req, res) => res.json(await deckAdmin.listDecksAdmin(parsedQuery<DeckListQuery>(res))));
 adminRouter.get('/decks/:id', async (req, res) => res.json(await deckAdmin.getDeckAdmin(req.params.id)));
+adminRouter.get('/decks/:id/insights', async (req, res) => {
+  const days = Math.min(365, Math.max(1, Number(req.query.days) || 30));
+  res.json(await deckEvents.insights(req.params.id, days, typeof req.query.user === 'string' && req.query.user ? req.query.user : undefined));
+});
+adminRouter.get('/decks/:id/events', async (req, res) => {
+  const page = Math.max(1, Number(req.query.page) || 1);
+  const kind = typeof req.query.kind === 'string' && req.query.kind ? req.query.kind : undefined;
+  const userId = typeof req.query.user === 'string' && req.query.user ? req.query.user : undefined;
+  res.json(await deckEvents.listEvents(req.params.id, { page, pageSize: 40, kind, userId }));
+});
 adminRouter.get('/decks/:id/learners', async (req, res) => res.json(await deckAdmin.deckLearners(req.params.id)));
 adminRouter.post('/decks', adminOnly, validateBody(deckInputSchema), async (req, res) => res.status(201).json(await deckAdmin.createDeck(actor(req), req.body)));
 adminRouter.patch('/decks/:id', adminOnly, validateBody(deckUpdateSchema), async (req, res) => res.json(await deckAdmin.updateDeck(actor(req), req.params.id, req.body)));

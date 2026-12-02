@@ -7,6 +7,7 @@ import { ErrorState, Skeleton } from '@/components/ui/Feedback';
 import { Modal } from '@/components/ui/Modal';
 import { useAuth } from '@/providers/AuthProvider';
 import { useCopyGuard } from './copyGuard';
+import { track } from './track';
 import { fmtInt } from '@/lib/format';
 import { cn } from '@/lib/cn';
 import { useSubjectColor } from './colors';
@@ -74,7 +75,18 @@ function DeckStudy({ deck, mode }: { deck: DeckDetailDto; mode: Mode }) {
   const m = useDeckModel(deck);
   const progress = useDeckProgress(deck);
   const state = progress.state;
-  const [settings, setSetting] = useStudySettings();
+  const [settings, setSettingRaw] = useStudySettings();
+  const setSetting: typeof setSettingRaw = useCallback(
+    (k, v) => {
+      setSettingRaw(k, v);
+      track(deck.id, 'setting', { key: k, value: v as string | number | boolean });
+    },
+    [setSettingRaw, deck.id],
+  );
+  // Which modes learners open, in order.
+  useEffect(() => {
+    track(deck.id, 'mode', { to: mode });
+  }, [deck.id, mode]);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
   const [resetCode, setResetCode] = useState('');
@@ -124,7 +136,22 @@ function DeckStudy({ deck, mode }: { deck: DeckDetailDto; mode: Mode }) {
     },
     [navigate, deck.id],
   );
-  const startPractice = useCallback((o?: StartOptions) => setPractice(buildPractice(o)), [buildPractice]);
+  const startPractice = useCallback(
+    (o?: StartOptions) => {
+      const p = buildPractice(o);
+      track(deck.id, 'filter', {
+        ch: p.ch,
+        scope: p.scope,
+        order: p.order,
+        term: p.slice.term ? `${p.slice.term.mode}:${p.slice.term.code}` : null,
+        min: p.slice.min,
+        custom: p.custom ? p.custom.ids.length : null,
+        pool: p.ids.length,
+      });
+      setPractice(p);
+    },
+    [buildPractice, deck.id],
+  );
   const startFlip = useCallback((o?: StartOptions) => setFlip(buildFlip(o)), [buildFlip]);
 
   // An exam in progress survives switching tabs, not closing the page.
@@ -165,6 +192,7 @@ function DeckStudy({ deck, mode }: { deck: DeckDetailDto; mode: Mode }) {
   const subjectTint = useSubjectColor(deck.subject.code);
 
   const doReset = () => {
+    track(deck.id, 'reset');
     progress.reset();
     setPractice(buildPractice());
     setFlip(buildFlip());

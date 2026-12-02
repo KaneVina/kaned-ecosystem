@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { CircleAlert, Download, Users, Eye, EyeOff, FileText, FileUp, Layers, Pencil, Plus, Trash2, TriangleAlert, Upload } from 'lucide-react';
+import { Activity, CircleAlert, Download, Users, Eye, EyeOff, FileText, FileUp, Layers, Pencil, Plus, Trash2, TriangleAlert, Upload } from 'lucide-react';
 import { DECK_TEMPLATE, chapterTag, parseDeck, type AdminDeckDto, type DeckStatus } from '@kaned/shared';
 import PE_GUIDE from '../../../../../docs/deck-format-pe.md?raw';
 import { SearchSelect } from '@/components/ui/SearchSelect';
@@ -9,6 +9,7 @@ import { useAuth } from '@/providers/AuthProvider';
 import { useToast } from '@/providers/ToastProvider';
 import { toApiError } from '@/lib/api';
 import { VisibilityFields } from './VisibilityFields';
+import { DeckActivitySheet } from './DeckActivitySheet';
 import { VisibilityBadge } from '@/components/library/VisibilityBadge';
 import type { Visibility } from '@kaned/shared';
 import { cn } from '@/lib/cn';
@@ -54,6 +55,7 @@ export function DecksPage() {
   const remove = useDeleteDeck();
   const [confirm, setConfirm] = useState<ConfirmState | null>(null);
   const [learnersOf, setLearnersOf] = useState<AdminDeckDto | null>(null);
+  const [activityOf, setActivityOf] = useState<AdminDeckDto | null>(null);
   const editing = params.get('edit');
   const creating = params.get('new') === '1';
   useAdminCrumbs([{ label: 'Bộ đề ôn tập' }]);
@@ -178,6 +180,7 @@ export function DecksPage() {
                       <ActionMenu
                         items={[
                           { label: 'Xem người học', icon: Users, onSelect: () => setLearnersOf(d), hidden: !d.learners },
+                          { label: 'Hoạt động người học', icon: Activity, onSelect: () => setActivityOf(d) },
                           { label: 'Mở như sinh viên', icon: Eye, onSelect: () => navigate(`/app/flashcards/${d.id}`) },
                           { label: 'Sửa / thay file', icon: Pencil, onSelect: () => setParams({ edit: d.id }), hidden: !isAdmin },
                           { label: 'Tải file .md', icon: Download, onSelect: () => void exportDeck(d) },
@@ -219,6 +222,7 @@ export function DecksPage() {
 
       <DeckEditor open={creating || Boolean(editing)} id={editing} onClose={close} />
       <LearnersSheet deck={learnersOf} onClose={() => setLearnersOf(null)} />
+      <DeckActivitySheet deck={activityOf} onClose={() => setActivityOf(null)} />
       <ConfirmDialog state={confirm} onClose={() => setConfirm(null)} />
     </>
   );

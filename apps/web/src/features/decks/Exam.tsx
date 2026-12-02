@@ -6,6 +6,7 @@ import { useAuth } from '@/providers/AuthProvider';
 import { cn } from '@/lib/cn';
 import { fmtInt } from '@/lib/format';
 import { useSubjectColor } from './colors';
+import { track } from './track';
 import { useDeckCtx } from './context';
 import { clock, fmtScore, grade10, LET, makePerm, NO_SLICE, poolOf, qLabel, sameSet, shuffle } from './model';
 import { AnswerSheet } from './Practice';
@@ -753,7 +754,7 @@ function ExamSheet({
 }
 
 function ExamResult() {
-  const { m, exam: E, setExam, progress, startPractice, go, settings } = useDeckCtx();
+  const { deck, m, exam: E, setExam, progress, startPractice, go, settings } = useDeckCtx();
   const r = E.res!;
 
   // Record the attempt the first time this result is shown (once, even when effects run twice).
@@ -763,6 +764,8 @@ function ExamResult() {
     recorded.current = true;
     for (const x of r.items) if (x.sel.length) progress.record(x.id, x.ok, { streak: false });
     progress.addExam({ d: Date.now(), n: r.items.length, ok: r.okN, score: r.score, dur: r.dur, ch: E.ch });
+    track(deck.id, 'exam', { n: r.items.length, ok: r.okN, score: Math.round(r.score * 10) / 10, sec: Math.round(r.dur / 1000), ch: E.ch, blank: r.items.filter((x) => !x.sel.length).length });
+    for (const x of r.items) if (x.sel.length) track(deck.id, 'answer', { q: x.id, ok: x.ok, mode: 'exam' });
     setExam((s) => (s.res ? { ...s, res: { ...s.res, fresh: false } } : s));
     window.scrollTo({ top: 0 });
     if (r.score >= 8) window.setTimeout(confetti, 700);

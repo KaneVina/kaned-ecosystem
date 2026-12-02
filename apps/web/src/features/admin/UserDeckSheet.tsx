@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, ExternalLink, PenLine, Search, Star, X } from 'lucide-react';
-import type { AdminUserDeckDto } from '@kaned/shared';
+import { Activity, Check, ExternalLink, PenLine, Search, Star, X } from 'lucide-react';
+import type { AdminDeckDto, AdminUserDeckDto } from '@kaned/shared';
 import { cn } from '@/lib/cn';
 import { fmtDateTime, fmtInt, fmtRelative } from '@/lib/format';
 import { useUserDeck } from './api';
 import { Sheet } from './ui';
+import { DeckActivitySheet } from './DeckActivitySheet';
 
 /*
  * One person's progress in one deck, for admins: totals, each chapter, the
@@ -32,7 +33,9 @@ const clock = (ms: number) => {
 
 export function UserDeckSheet({ userId, deckId, onClose }: { userId: string; deckId: string | null; onClose: () => void }) {
   const { data, isLoading, isError } = useUserDeck(userId, deckId);
+  const [activity, setActivity] = useState(false);
   return (
+    <>
     <Sheet
       open={Boolean(deckId)}
       onClose={onClose}
@@ -41,10 +44,16 @@ export function UserDeckSheet({ userId, deckId, onClose }: { userId: string; dec
       description={data ? `${data.subjectCode ? `${data.subjectCode} · ` : ''}bắt đầu ${fmtDateTime(data.startedAt)} · ôn gần nhất ${fmtRelative(data.updatedAt)}` : undefined}
       footer={
         deckId && (
-          <Link to={`/app/flashcards/${deckId}`} className="btn btn-outline btn-sm" target="_blank">
-            <ExternalLink className="ic" />
-            Mở bộ thẻ
-          </Link>
+          <>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => setActivity(true)}>
+              <Activity className="ic" />
+              Nhật ký hoạt động
+            </button>
+            <Link to={`/app/flashcards/${deckId}`} className="btn btn-outline btn-sm" target="_blank">
+              <ExternalLink className="ic" />
+              Mở bộ thẻ
+            </Link>
+          </>
         )
       }
     >
@@ -56,6 +65,12 @@ export function UserDeckSheet({ userId, deckId, onClose }: { userId: string; dec
         <DeckBody d={data} />
       )}
     </Sheet>
+    <DeckActivitySheet
+      deck={activity && deckId ? ({ id: deckId, subject: { code: data?.subjectCode ?? '' } } as unknown as AdminDeckDto) : null}
+      user={{ id: userId, name: 'người này' }}
+      onClose={() => setActivity(false)}
+    />
+    </>
   );
 }
 
