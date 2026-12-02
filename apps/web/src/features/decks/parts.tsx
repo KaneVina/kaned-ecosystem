@@ -1,7 +1,7 @@
-import { Fragment, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Search } from 'lucide-react';
 import { Typewriter } from '@/components/ui/Typewriter';
-import { ArrowDownUp, BookOpenCheck, LayoutTemplate, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Copy, FileCode2, Flame, Lightbulb, ListChecks, Maximize2, Minimize2, Shuffle, TriangleAlert } from 'lucide-react';
+import { ArrowDownUp, BookOpenCheck, LayoutTemplate, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Copy, FileCode2, Flame, Lightbulb, ListChecks, Maximize2, Minimize2, Shuffle, SlidersHorizontal, TriangleAlert } from 'lucide-react';
 import type { DeckQuestion } from '@kaned/shared';
 import { cn } from '@/lib/cn';
 import { Pick } from '@/components/ui/Pick';
@@ -140,12 +140,61 @@ export function Notes({ q, compact }: { q: DeckQuestion; compact?: boolean }) {
 }
 
 /** The answer warning (always), the memory tips and the look-alike questions (if turned on). */
-export function StudyAids({ q, sim = true }: { q: DeckQuestion; sim?: boolean }) {
+export function StudyAids({ q, sim = true, compact, openAll }: { q: DeckQuestion; sim?: boolean; compact?: boolean; openAll?: boolean }) {
   const { m, settings } = useDeckCtx();
   // A PE frame usually already holds the tip's template: show it once.
   const tips = settings.tips ? q.tips.map((n) => m.tips.get(n)).filter((t) => t && !tipCoveredBy(t.body, q.frame)) : [];
   const similar = sim && settings.sim ? q.similar.map((id) => m.QI.get(id)).filter((x): x is StudyQuestion => Boolean(x)) : [];
   if (!q.warning && !tips.length && !similar.length) return null;
+  if (compact) {
+    return (
+      <div className="dk-aids is-compact">
+        {q.warning && (
+          <div className="dk-tip is-warn">
+            <div className="dk-tip-h">
+              <TriangleAlert className="ic ic-sm" />
+              Lưu ý về đáp án câu này
+            </div>
+            <TipBody body={q.warning} />
+          </div>
+        )}
+        {tips.map((t) => (
+          <details key={`${q.id}-${t!.n}`} className="dk-acc is-tip" open={openAll}>
+            <summary>
+              <Lightbulb className="ic ic-sm" />
+              <span>Mẹo nhớ: {t!.title}</span>
+              <ChevronDown className="ic ic-sm dk-acc-chev" />
+            </summary>
+            <div className="dk-acc-body">
+              <TipBody body={t!.body} />
+            </div>
+          </details>
+        ))}
+        {similar.length > 0 && (
+          <details key={`${q.id}-sim`} className="dk-acc is-sim" open={openAll}>
+            <summary>
+              <Copy className="ic ic-sm" />
+              <span>{similar.length} câu dễ nhầm</span>
+              <ChevronDown className="ic ic-sm dk-acc-chev" />
+            </summary>
+            <div className="dk-acc-body">
+              {similar.map((r) => (
+                <div key={r.id} className="dk-sim-row">
+                  <span className="dk-sim-n">Câu {r.id}</span>
+                  <span>
+                    <Inline text={r.text.replace(/```\w*\n?/g, '')} />
+                  </span>
+                  <span className="dk-sim-a">
+                    {r.written ? <em>Câu tự luận · xem lời giải ở câu {r.id}</em> : <Inline text={r.answers.map((k) => r.options[k]).join('; ')} />}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </details>
+        )}
+      </div>
+    );
+  }
   return (
     <div className="dk-aids">
       {q.warning && (
@@ -213,8 +262,25 @@ const SCOPES: Array<[Scope, string, keyof ReturnType<typeof countsOf>]> = [
 ];
 
 /** How often a question has been asked and in which terms, from the tags in front of its text. */
-export function SeenTags({ q }: { q: StudyQuestion }) {
+export function SeenTags({ q, compact }: { q: StudyQuestion; compact?: boolean }) {
   if (!q.freq) return null;
+  if (compact) {
+    const labels = q.seen.map((t) => t.label);
+    const span = labels.length > 1 ? `${labels[0]} → ${labels[labels.length - 1]}` : labels[0];
+    return (
+      <span className={cn('dk-tag dk-freq dk-freq-sum', q.freq >= 3 && 'is-hot')} tabIndex={0} aria-label={`Đã ra đề ${q.freq} lần: ${labels.join(', ')}`}>
+        <Flame className="ic ic-sm" />
+        Ra {q.freq} lần{span ? <span className="dk-freq-span"> · {span}</span> : null}
+        {labels.length > 0 && (
+          <span className="dk-freq-pop" role="tooltip">
+            {labels.map((l) => (
+              <i key={l}>{l}</i>
+            ))}
+          </span>
+        )}
+      </span>
+    );
+  }
   return (
     <>
       <span className={cn('dk-tag dk-freq', q.freq >= 3 && 'is-hot')} title={`Đã ra đề ${q.freq} lần`}>
@@ -240,6 +306,7 @@ export function FilterBar({
   order,
   onChange,
   extra,
+  compact,
 }: {
   ch: number;
   scope: Scope;
@@ -248,95 +315,175 @@ export function FilterBar({
   onChange: (next: FilterValue) => void;
   /** Shown at the end of the first row, e.g. the shortcuts button. */
   extra?: ReactNode;
+  /** One row: the less used filters move into a "Bộ lọc" popover. */
+  compact?: boolean;
 }) {
   const { m, state, settings, setSetting } = useDeckCtx();
   const k = countsOf(m, state, settings.srs, ch);
   const set = (patch: Partial<FilterValue>) => onChange({ ch, scope, slice, order, ...patch });
   const inChapter = m.Q.filter((q) => !ch || q.chapter === ch);
   const newestRank = m.terms[0]?.rank;
+  const [open, setOpen] = useState(false);
+  const pop = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => {
+      const t = e.target as HTMLElement;
+      if (!pop.current?.contains(t) && !t.closest('.dd-list')) setOpen(false);
+    };
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    document.addEventListener('pointerdown', away);
+    document.addEventListener('keydown', esc);
+    return () => {
+      document.removeEventListener('pointerdown', away);
+      document.removeEventListener('keydown', esc);
+    };
+  }, [open]);
+
+  const chapterPick = m.chapters.length > 0 && (
+    <Pick
+      className="dk-pick dk-pick-ch"
+      label="Chương"
+      value={String(ch)}
+      onChange={(v) => set({ ch: Number(v) })}
+      options={[
+        { value: '0', label: 'Tất cả chương', count: m.Q.length },
+        ...m.chapters.map((c) => ({ value: String(c.n), label: chapterTitle(c), count: m.Q.filter((q) => q.chapter === c.n).length })),
+      ]}
+    />
+  );
+  const scopeSeg = (
+    <div className="seg dk-seg" role="group" aria-label="Phạm vi câu hỏi">
+      {SCOPES.map(([v, l, key]) => (
+        <button key={v} type="button" aria-pressed={scope === v} onClick={() => set({ scope: v })}>
+          {l}
+          <span className="dk-n">{fmtInt(k[key])}</span>
+        </button>
+      ))}
+    </div>
+  );
+  const shuffleQ = (
+    <button type="button" className={cn('dk-toggle', order === 'rand' && 'is-on')} aria-pressed={order === 'rand'} onClick={() => set({ order: order === 'rand' ? 'seq' : 'rand' })}>
+      <Shuffle className="ic ic-sm" />
+      Xáo câu
+    </button>
+  );
+  const shuffleA = (
+    <button type="button" className={cn('dk-toggle', settings.shuf && 'is-on')} aria-pressed={settings.shuf} onClick={() => setSetting('shuf', !settings.shuf)}>
+      <ArrowDownUp className="ic ic-sm" />
+      Xáo đáp án
+    </button>
+  );
+  const termPick = m.terms.length > 0 && (
+    <Pick
+      className="dk-pick"
+      label="Kỳ thi"
+      value={termFilterKey(slice.term)}
+      onChange={(v) => set({ slice: { ...slice, term: parseTermFilter(v) } })}
+      options={[
+        { value: '', label: 'Mọi kỳ thi' },
+        ...m.terms.map((t, i) => ({
+          value: `only:${t.code}`,
+          label: `Chỉ ${t.code}`,
+          count: inChapter.filter((q) => matchesTermFilter(q.seen, { mode: 'only', code: t.code })).length,
+          group: i === 0 ? 'Một kỳ thi' : undefined,
+        })),
+        ...m.terms
+          .filter((t) => t.rank !== newestRank)
+          .map((t, i) => ({
+            value: `from:${t.code}`,
+            label: `Từ ${t.code} trở đi`,
+            count: inChapter.filter((q) => matchesTermFilter(q.seen, { mode: 'from', code: t.code })).length,
+            group: i === 0 ? 'Từ một kỳ trở đi' : undefined,
+          })),
+      ]}
+    />
+  );
+  const freqPick = m.terms.length > 0 && m.maxFreq > 1 && (
+    <Pick
+      className="dk-pick"
+      label="Tần suất xuất hiện"
+      value={String(slice.min)}
+      onChange={(v) => set({ slice: { ...slice, min: Number(v) } })}
+      options={[
+        { value: '0', label: 'Mọi tần suất' },
+        ...Array.from({ length: m.maxFreq - 1 }, (_, i) => i + 2).map((n) => ({
+          value: String(n),
+          label: `Ra từ ${n} lần trở lên`,
+          count: inChapter.filter((q) => q.freq >= n).length,
+        })),
+      ]}
+    />
+  );
+  const freqOrder = m.terms.length > 0 && (
+    <button type="button" className={cn('dk-toggle', order === 'freq' && 'is-on')} aria-pressed={order === 'freq'} onClick={() => set({ order: order === 'freq' ? 'seq' : 'freq' })}>
+      <Flame className="ic ic-sm" />
+      Hay ra trước
+    </button>
+  );
+  const clearTerms = sliceActive(slice) && (
+    <button type="button" className="dk-toggle" onClick={() => set({ slice: NO_SLICE })}>
+      Bỏ lọc kỳ
+    </button>
+  );
+
+  if (compact) {
+    const active = (slice.term ? 1 : 0) + (slice.min > 0 ? 1 : 0) + (order !== 'seq' ? 1 : 0) + (settings.shuf ? 1 : 0);
+    return (
+      <div className="dk-filters-wrap is-compact">
+        <div className="dk-filters">
+          {chapterPick}
+          {scopeSeg}
+          <div className="dk-more" ref={pop}>
+            <button type="button" className={cn('dk-toggle', (open || active > 0) && 'is-on')} aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen((o) => !o)}>
+              <SlidersHorizontal className="ic ic-sm" />
+              Bộ lọc
+              {active > 0 && <span className="dk-more-n">{active}</span>}
+            </button>
+            {open && (
+              <div className="dk-more-pop" role="dialog" aria-label="Bộ lọc thêm">
+                {m.terms.length > 0 && (
+                  <section>
+                    <b>Kỳ thi và tần suất</b>
+                    {termPick}
+                    {freqPick}
+                    <div className="dk-more-row">
+                      {freqOrder}
+                      {clearTerms}
+                    </div>
+                  </section>
+                )}
+                <section>
+                  <b>Thứ tự</b>
+                  <div className="dk-more-row">
+                    {shuffleQ}
+                    {shuffleA}
+                  </div>
+                </section>
+              </div>
+            )}
+          </div>
+          {extra}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="dk-filters-wrap">
       <div className="dk-filters">
-        {m.chapters.length > 0 && (
-          <Pick
-            className="dk-pick dk-pick-ch"
-            label="Chương"
-            value={String(ch)}
-            onChange={(v) => set({ ch: Number(v) })}
-            options={[
-              { value: '0', label: 'Tất cả chương', count: m.Q.length },
-              ...m.chapters.map((c) => ({ value: String(c.n), label: chapterTitle(c), count: m.Q.filter((q) => q.chapter === c.n).length })),
-            ]}
-          />
-        )}
-        <div className="seg dk-seg" role="group" aria-label="Phạm vi câu hỏi">
-          {SCOPES.map(([v, l, key]) => (
-            <button key={v} type="button" aria-pressed={scope === v} onClick={() => set({ scope: v })}>
-              {l}
-              <span className="dk-n">{fmtInt(k[key])}</span>
-            </button>
-          ))}
-        </div>
-        <button type="button" className={cn('dk-toggle', order === 'rand' && 'is-on')} aria-pressed={order === 'rand'} onClick={() => set({ order: order === 'rand' ? 'seq' : 'rand' })}>
-          <Shuffle className="ic ic-sm" />
-          Xáo câu
-        </button>
-        <button type="button" className={cn('dk-toggle', settings.shuf && 'is-on')} aria-pressed={settings.shuf} onClick={() => setSetting('shuf', !settings.shuf)}>
-          <ArrowDownUp className="ic ic-sm" />
-          Xáo đáp án
-        </button>
+        {chapterPick}
+        {scopeSeg}
+        {shuffleQ}
+        {shuffleA}
         {extra}
       </div>
       {m.terms.length > 0 && (
         <div className="dk-filters dk-filters-terms" role="group" aria-label="Lọc theo kỳ thi và tần suất">
-          <Pick
-            className="dk-pick"
-            label="Kỳ thi"
-            value={termFilterKey(slice.term)}
-            onChange={(v) => set({ slice: { ...slice, term: parseTermFilter(v) } })}
-            options={[
-              { value: '', label: 'Mọi kỳ thi' },
-              ...m.terms.map((t, i) => ({
-                value: `only:${t.code}`,
-                label: `Chỉ ${t.code}`,
-                count: inChapter.filter((q) => matchesTermFilter(q.seen, { mode: 'only', code: t.code })).length,
-                group: i === 0 ? 'Một kỳ thi' : undefined,
-              })),
-              ...m.terms
-                .filter((t) => t.rank !== newestRank)
-                .map((t, i) => ({
-                  value: `from:${t.code}`,
-                  label: `Từ ${t.code} trở đi`,
-                  count: inChapter.filter((q) => matchesTermFilter(q.seen, { mode: 'from', code: t.code })).length,
-                  group: i === 0 ? 'Từ một kỳ trở đi' : undefined,
-                })),
-            ]}
-          />
-          {m.maxFreq > 1 && (
-            <Pick
-              className="dk-pick"
-              label="Tần suất xuất hiện"
-              value={String(slice.min)}
-              onChange={(v) => set({ slice: { ...slice, min: Number(v) } })}
-              options={[
-                { value: '0', label: 'Mọi tần suất' },
-                ...Array.from({ length: m.maxFreq - 1 }, (_, i) => i + 2).map((n) => ({
-                  value: String(n),
-                  label: `Ra từ ${n} lần trở lên`,
-                  count: inChapter.filter((q) => q.freq >= n).length,
-                })),
-              ]}
-            />
-          )}
-          <button type="button" className={cn('dk-toggle', order === 'freq' && 'is-on')} aria-pressed={order === 'freq'} onClick={() => set({ order: order === 'freq' ? 'seq' : 'freq' })}>
-            <Flame className="ic ic-sm" />
-            Hay ra trước
-          </button>
-          {sliceActive(slice) && (
-            <button type="button" className="dk-toggle" onClick={() => set({ slice: NO_SLICE })}>
-              Bỏ lọc kỳ
-            </button>
-          )}
+          {termPick}
+          {freqPick}
+          {freqOrder}
+          {clearTerms}
         </div>
       )}
     </div>

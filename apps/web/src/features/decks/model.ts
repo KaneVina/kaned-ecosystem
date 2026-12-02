@@ -92,16 +92,24 @@ export interface StudySettings {
   shuf: boolean;
   /** Go to the next question after a right answer. */
   auto: boolean;
+  /** Seconds to wait before moving on after a right answer. */
+  autoDelay: number;
+  /** Also move on after a wrong answer. */
+  autoBad: boolean;
+  /** Seconds to wait after a wrong answer, time to read the right one. */
+  autoBadDelay: number;
   sound: boolean;
   /**
    * Spaced repetition: after a right answer the learner says how sure they
    * were, and questions come back for review on a schedule.
    */
   srs: boolean;
+  /** Practice screen: the original layout, or the compact one. */
+  look: 'classic' | 'minimal';
 }
 
 const SETTINGS_KEY = 'kaned.decks.settings';
-const DEFAULT_SETTINGS: StudySettings = { tips: true, sim: true, shuf: false, auto: false, sound: false, srs: true };
+const DEFAULT_SETTINGS: StudySettings = { tips: true, sim: true, shuf: false, auto: false, sound: false, srs: true, look: 'classic', autoDelay: 1, autoBad: false, autoBadDelay: 4 };
 
 /** The saved settings, read once (for pages outside a deck). */
 export function readStudySettings(): StudySettings {

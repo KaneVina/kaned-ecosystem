@@ -8,6 +8,7 @@ import { Modal } from '@/components/ui/Modal';
 import { useAuth } from '@/providers/AuthProvider';
 import { useCopyGuard } from './copyGuard';
 import { fmtInt } from '@/lib/format';
+import { cn } from '@/lib/cn';
 import { useSubjectColor } from './colors';
 import { useDeck } from './api';
 import { DeckContext, MODES, type BrowseState, type DeckCtx, type Mode, type StartOptions } from './context';
@@ -75,6 +76,9 @@ function DeckStudy({ deck, mode }: { deck: DeckDetailDto; mode: Mode }) {
   const state = progress.state;
   const [settings, setSetting] = useStudySettings();
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [resetOpen, setResetOpen] = useState(false);
+  const [resetCode, setResetCode] = useState('');
+  const resetOk = resetCode.trim().toLowerCase() === deck.subject.code.toLowerCase();
 
   const buildPractice = useCallback(
     (o: StartOptions = {}): PracticeSession => {
@@ -160,6 +164,16 @@ function DeckStudy({ deck, mode }: { deck: DeckDetailDto; mode: Mode }) {
   const subject = deck.subject;
   const subjectTint = useSubjectColor(deck.subject.code);
 
+  const doReset = () => {
+    progress.reset();
+    setPractice(buildPractice());
+    setFlip(buildFlip());
+    setExam(newExam());
+    setResetOpen(false);
+    setResetCode('');
+    setSettingsOpen(false);
+  };
+
   return (
     <DeckContext.Provider value={ctx}>
       <PageHead
@@ -223,49 +237,140 @@ function DeckStudy({ deck, mode }: { deck: DeckDetailDto; mode: Mode }) {
         }
       >
         <div className="dk-settings">
-          {(
-            [
-              [
-                'srs',
-                'Ôn lặp ngắt quãng',
-                'Sau mỗi câu đúng, chọn Chắc, Phân vân hoặc Đoán. Câu chắc được hẹn ôn thưa dần, câu đoán hoặc sai quay lại sau 10 phút. Câu tới hạn chuyển sang mục Cần ôn. Khi tắt, câu đúng ở lần làm gần nhất được tính là đã thuộc.',
-              ],
-              ['tips', 'Hiện mẹo nhớ sau đáp án', 'Mẹo ghi nhớ và từ khoá nhận ra đáp án. "Lưu ý đáp án" luôn hiện.'],
-              ['sim', 'Hiện câu dễ nhầm', 'Các câu gần giống kèm đáp án để so sánh.'],
-              ['shuf', 'Xáo thứ tự đáp án', 'Cho luyện tập, lật thẻ và thi thử. Câu có "Tất cả các phương án trên" giữ nguyên.'],
-              ['auto', 'Tự chuyển câu khi trả lời đúng', 'Áp dụng khi luyện tập. Nếu bật ôn lặp ngắt quãng, chuyển câu sau khi chọn độ chắc chắn.'],
-              ['sound', 'Âm thanh khi trả lời', 'Tiếng báo nhỏ khi đúng hoặc sai.'],
-            ] as const
-          ).map(([k, t, d]) => (
-            <label key={k} className="switch-row">
+          <section className="dk-set-group">
+            <h4>Giao diện</h4>
+            <div className="dk-set-row">
               <span>
-                <b>{t}</b>
-                <small>{d}</small>
+                <b>Kiểu màn luyện tập</b>
+                <small>Tối giản gom bộ lọc vào một nút, gộp tiến độ lên một thanh và thu gọn mẹo nhớ.</small>
               </span>
-              <input type="checkbox" className="switch" checked={settings[k]} onChange={(e) => setSetting(k, e.target.checked)} />
-            </label>
-          ))}
-          <div className="switch-row dk-reset">
-            <span>
-              <b>Xoá tiến độ bộ đề này</b>
-              <small>Xoá câu đã làm, câu đánh dấu và lịch sử thi thử của bộ đề.</small>
-            </span>
+              <span className="dk-look-ctl">
+                <span className={settings.look === 'minimal' ? undefined : 'is-on'}>Nguyên bản</span>
+                <input
+                  type="checkbox"
+                  className="switch"
+                  role="switch"
+                  aria-label="Giao diện tối giản"
+                  checked={settings.look === 'minimal'}
+                  onChange={(e) => setSetting('look', e.target.checked ? 'minimal' : 'classic')}
+                />
+                <span className={settings.look === 'minimal' ? 'is-on' : undefined}>Tối giản</span>
+              </span>
+            </div>
+          </section>
+
+          <section className="dk-set-group">
+            <h4>Sau khi trả lời</h4>
+            {(
+              [
+                ['srs', 'Ôn lặp ngắt quãng', 'Chọn Chắc, Phân vân hoặc Đoán sau mỗi câu đúng. Câu chắc được hẹn ôn thưa dần, câu đoán hoặc sai quay lại sau 10 phút.'],
+                ['tips', 'Hiện mẹo nhớ', 'Mẹo ghi nhớ và từ khoá nhận ra đáp án. Lưu ý về đáp án luôn hiện.'],
+                ['sim', 'Hiện câu dễ nhầm', 'Các câu gần giống kèm đáp án để so sánh.'],
+                ['sound', 'Âm thanh', 'Tiếng báo nhỏ khi đúng hoặc sai.'],
+              ] as const
+            ).map(([k, t, d]) => (
+              <label key={k} className="dk-set-row">
+                <span>
+                  <b>{t}</b>
+                  <small>{d}</small>
+                </span>
+                <input type="checkbox" className="switch" checked={settings[k]} onChange={(e) => setSetting(k, e.target.checked)} />
+              </label>
+            ))}
+          </section>
+
+          <section className="dk-set-group">
+            <h4>Tự chuyển câu</h4>
+            {(
+              [
+                ['auto', 'autoDelay', 'Khi trả lời đúng', settings.srs ? 'Chuyển sau khi bạn chọn độ chắc chắn.' : 'Chuyển sang câu tiếp theo sau thời gian đã chọn.', [0.5, 1, 2, 3, 5]],
+                ['autoBad', 'autoBadDelay', 'Khi trả lời sai', 'Để đủ thời gian đọc đáp án đúng trước khi chuyển.', [2, 3, 4, 6, 8, 10]],
+              ] as const
+            ).map(([k, dk, t, d, opts]) => (
+              <div key={k} className={cn('dk-set-row', settings[k] && 'has-extra')}>
+                <span>
+                  <b>{t}</b>
+                  <small>{d}</small>
+                </span>
+                <span className="dk-set-ctl">
+                  {settings[k] && (
+                    <span className="dk-delay" role="radiogroup" aria-label={`Thời gian chờ ${t.toLowerCase()}`}>
+                      {opts.map((n) => (
+                        <button key={n} type="button" role="radio" aria-checked={settings[dk] === n} className={cn(settings[dk] === n && 'is-on')} onClick={() => setSetting(dk, n)}>
+                          {String(n).replace('.', ',')}s
+                        </button>
+                      ))}
+                    </span>
+                  )}
+                  <input type="checkbox" className="switch" aria-label={t} checked={settings[k]} onChange={(e) => setSetting(k, e.target.checked)} />
+                </span>
+              </div>
+            ))}
+            <p className="dk-set-note">Khi đang đếm, bấm Ở lại câu này để dừng.</p>
+          </section>
+
+          <section className="dk-set-group is-danger">
+            <h4>Dữ liệu</h4>
+            <div className="dk-set-row">
+              <span>
+                <b>Xoá tiến độ bộ đề này</b>
+                <small>Xoá câu đã làm, câu đánh dấu và lịch sử thi thử. Không thể hoàn tác.</small>
+              </span>
+              <button type="button" className="btn btn-danger btn-sm" onClick={() => setResetOpen(true)}>
+                Xoá tiến độ
+              </button>
+            </div>
+          </section>
+        </div>
+      </Modal>
+
+      <Modal
+        open={resetOpen}
+        onClose={() => {
+          setResetOpen(false);
+          setResetCode('');
+        }}
+        size="sm"
+        title="Xoá tiến độ bộ đề?"
+        description="Câu đã làm, câu đánh dấu và lịch sử thi thử của bộ đề này sẽ bị xoá. Không thể hoàn tác."
+        footer={
+          <>
             <button
               type="button"
-              className="btn btn-danger btn-sm"
+              className="btn btn-secondary"
               onClick={() => {
-                if (!window.confirm('Xoá toàn bộ tiến độ của bộ đề này? Không thể hoàn tác.')) return;
-                progress.reset();
-                setPractice(buildPractice());
-                setFlip(buildFlip());
-                setExam(newExam());
-                setSettingsOpen(false);
+                setResetOpen(false);
+                setResetCode('');
               }}
             >
+              Huỷ
+            </button>
+            <button type="button" className="btn btn-danger" disabled={!resetOk} onClick={doReset}>
               Xoá tiến độ
             </button>
-          </div>
-        </div>
+          </>
+        }
+      >
+        <form
+          className="dk-reset-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (resetOk) doReset();
+          }}
+        >
+          <label htmlFor="dk-reset-code">
+            Nhập mã môn <b>{deck.subject.code}</b> để xác nhận
+          </label>
+          <input
+            id="dk-reset-code"
+            className="input"
+            autoComplete="off"
+            autoFocus
+            value={resetCode}
+            onChange={(e) => setResetCode(e.target.value)}
+            placeholder={deck.subject.code}
+          />
+        </form>
       </Modal>
     </DeckContext.Provider>
   );

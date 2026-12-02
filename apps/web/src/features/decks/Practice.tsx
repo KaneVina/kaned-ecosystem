@@ -14,6 +14,8 @@ export function Practice() {
   const [sel, setSel] = useState<number[]>([]);
   const [dir, setDir] = useState(0);
   const autoTimer = useRef<number>();
+  /** The pending automatic move, so the card can show it and offer to stay. */
+  const [autoNext, setAutoNext] = useState<{ id: string; ms: number } | null>(null);
   const id = P.ids[P.idx];
   const q = id ? m.QI.get(id) : undefined;
   const res = id ? P.res[id] : undefined;
@@ -44,9 +46,29 @@ export function Practice() {
 
   useEffect(() => () => window.clearTimeout(autoTimer.current), []);
 
+  const later = useCallback(
+    (qid: string, ms: number) => {
+      window.clearTimeout(autoTimer.current);
+      const at = P.idx;
+      setAutoNext({ id: qid, ms });
+      autoTimer.current = window.setTimeout(() => {
+        setAutoNext(null);
+        setPractice((s) => (s.idx === at ? (s.idx + 1 >= s.ids.length ? { ...s, finished: true } : { ...s, idx: s.idx + 1 }) : s));
+        setSel([]);
+        setDir(1);
+      }, ms);
+    },
+    [P.idx, setPractice],
+  );
+  const stay = () => {
+    window.clearTimeout(autoTimer.current);
+    setAutoNext(null);
+  };
+
   const move = useCallback(
     (d: number) => {
       window.clearTimeout(autoTimer.current);
+      setAutoNext(null);
       setSel([]);
       setDir(d);
       setPractice((s) => {
@@ -70,16 +92,10 @@ export function Practice() {
       progress.record(q.id, ok, { grade: g });
       if (settings.sound) beep(ok);
       buzz(ok ? 'ok' : 'bad');
-      if (ok && settings.auto && !settings.srs) {
-        const at = P.idx;
-        autoTimer.current = window.setTimeout(() => {
-          setPractice((s) => (s.idx === at ? (s.idx + 1 >= s.ids.length ? { ...s, finished: true } : { ...s, idx: s.idx + 1 }) : s));
-          setSel([]);
-          setDir(1);
-        }, 1100);
-      }
+      if (ok && settings.auto && !settings.srs) later(q.id, Math.max(0.5, settings.autoDelay) * 1000);
+      if (!ok && settings.autoBad) later(q.id, Math.max(1, settings.autoBadDelay) * 1000);
     },
-    [q, P.res, P.idx, setPractice, progress, settings.sound, settings.auto, settings.srs],
+    [q, P.res, setPractice, progress, settings.sound, settings.auto, settings.srs, settings.autoDelay, settings.autoBad, settings.autoBadDelay, later],
   );
 
   /** How sure the learner was about a right answer: changes when it comes back. */
@@ -91,17 +107,9 @@ export function Practice() {
         setPractice((s) => ({ ...s, res: { ...s.res, [q.id]: { ...r, g } } }));
         progress.record(q.id, true, { grade: g, base: r.base ?? null });
       }
-      if (settings.auto) {
-        window.clearTimeout(autoTimer.current);
-        const at = P.idx;
-        autoTimer.current = window.setTimeout(() => {
-          setPractice((s) => (s.idx === at ? (s.idx + 1 >= s.ids.length ? { ...s, finished: true } : { ...s, idx: s.idx + 1 }) : s));
-          setSel([]);
-          setDir(1);
-        }, 550);
-      }
+      if (settings.auto) later(q.id, Math.max(0.5, settings.autoDelay) * 1000);
     },
-    [q, P.res, P.idx, setPractice, progress, settings.auto],
+    [q, P.res, setPractice, progress, settings.auto, settings.autoDelay, later],
   );
 
   /** A written question, checked by the learner against the model answer. */
@@ -198,12 +206,14 @@ export function Practice() {
     return () => document.removeEventListener('keydown', onKey);
   });
 
+  const minimal = settings.look === 'minimal';
   const done = Object.keys(P.res).length;
   const okN = Object.values(P.res).filter((r) => r.ok).length;
   const header = P.custom ? (
     <Banner label={P.custom.label} exitLabel="Về toàn bộ câu hỏi" onExit={() => startPractice()} />
   ) : (
     <FilterBar
+      compact={minimal}
       ch={P.ch}
       scope={P.scope}
       slice={P.slice}
@@ -315,15 +325,25 @@ export function Practice() {
   return (
     <>
       {header}
-      <div className={cn('dk-study', written && 'is-pe')}>
+      <div className={cn('dk-study', written && 'is-pe', minimal && 'dk-min')}>
         <div className="dk-study-main">
-          <div className={cn('dk-progress', written && 'pe-top')}>
+          <div className={cn('dk-progress', written && 'pe-top', minimal && 'is-sticky')}>
             <span>
               <b>{P.idx + 1}</b> / {fmtInt(P.ids.length)}
             </span>
             <div className="dk-bar">
               <i className="is-ok" style={{ width: `${((P.idx + 1) / P.ids.length) * 100}%` }} />
             </div>
+            {minimal && !written && (
+              <span className="dk-pstats" aria-label="Kết quả lượt này">
+                <span className="is-ok"><Bump value={okN} /> đúng</span>
+                <span className="is-bad"><Bump value={done - okN} /> sai</span>
+                <span className={cn('is-streak', state.streak >= 3 && 'is-hot')}>
+                  <Flame className="ic ic-xs" />
+                  <Bump value={state.streak} />
+                </span>
+              </span>
+            )}
             {written && <PeTools view={view} onChange={setView} canTranslate={bilingual} canFrame={Boolean(q.frame) && !revealed} />}
           </div>
 
@@ -332,7 +352,7 @@ export function Practice() {
             <div className="dk-qhead">
               <span className="dk-qnum">{qLabel(q)}</span>
               <KindTags q={q} />
-              <SeenTags q={q} />
+              <SeenTags q={q} compact={minimal} />
               {q.parent && <span className="dk-tag is-var">Kiểu hỏi khác</span>}
               {multi && <span className="dk-tag is-multi">Chọn {q.answers.length} đáp án</span>}
               {written && marks && <span className="dk-tag pe-marks">{marks} điểm</span>}
@@ -386,7 +406,7 @@ export function Practice() {
 
             {!res && !(written && revealed) && <HintToggle key={q.id} hint={q.hint} />}
             {res && !written && (
-              <div className={cn('dk-fb', res.ok ? 'is-ok' : 'is-bad')}>
+              <div className={cn('dk-fb', res.ok ? 'is-ok' : 'is-bad', minimal && 'is-compact')}>
                 <div className="dk-fb-head">
                   {res.ok ? <Check className="ic" /> : <X className="ic" />}
                   {res.ok ? 'Chính xác' : 'Chưa đúng'}
@@ -406,10 +426,19 @@ export function Practice() {
                   )}
                 </p>
                 {settings.srs && <Confidence res={res} due={state.st[q.id]?.n} onPick={confide} />}
+                {autoNext?.id === q.id && (
+                  <div className="dk-auto" role="status">
+                    <i style={{ animationDuration: `${autoNext.ms}ms` }} aria-hidden />
+                    <span>Tự chuyển sang câu tiếp theo sau {Math.round(autoNext.ms / 100) / 10} giây</span>
+                    <button type="button" onClick={stay}>
+                      Ở lại câu này
+                    </button>
+                  </div>
+                )}
                 <Notes q={q} />
               </div>
             )}
-            {res && <StudyAids q={q} />}
+            {res && <StudyAids q={q} compact={minimal} openAll={minimal && !res.ok} />}
 
             <div className="dk-qfoot">
               <button type="button" className="btn btn-ghost" onClick={() => move(-1)} disabled={P.idx === 0}>
@@ -453,7 +482,22 @@ export function Practice() {
           </article>
         </div>
 
-        {!written && (
+        {!written && minimal && (
+          <aside className="dk-side">
+            <MapSheet
+              ids={P.ids}
+              current={P.idx}
+              state={(x) => (P.res[x] ? (P.res[x].ok ? (settings.srs && P.res[x].g === 1 ? 'is-guess' : 'is-ok') : 'is-bad') : '')}
+              flagged={(x) => Boolean(state.mk[x])}
+              onGo={(i) => {
+                setSel([]);
+                setDir(i > P.idx ? 1 : -1);
+                setPractice((s) => ({ ...s, idx: i }));
+              }}
+            />
+          </aside>
+        )}
+        {!written && !minimal && (
         <aside className="dk-side">
           <div className="panel dk-panel">
             <h3>
@@ -551,6 +595,56 @@ function Confidence({ res, due, onPick }: { res: { ok: boolean; g?: Grade }; due
       <p className="dk-conf-next">
         {res.g === 1 ? `Câu đoán được tính như chưa thuộc, sẽ quay lại sau ${wait}.` : `Hẹn ôn lại sau ${wait}.`} Càng chắc, lịch ôn càng giãn ra.
       </p>
+    </div>
+  );
+}
+
+/** Compact map of every question: one small square each, coloured by result. */
+function MapSheet({
+  ids,
+  current,
+  state,
+  flagged,
+  onGo,
+}: {
+  ids: string[];
+  current: number;
+  state: (id: string) => string;
+  flagged: (id: string) => boolean;
+  onGo: (i: number) => void;
+}) {
+  const [onlyBad, setOnlyBad] = useState(false);
+  const bad = ids.filter((x) => state(x) === 'is-bad').length;
+  const shown = ids.map((x, i) => ({ x, i })).filter(({ x }) => !onlyBad || state(x) === 'is-bad' || state(x) === 'is-guess');
+  return (
+    <div className="panel dk-panel dk-map">
+      <h3>
+        Bản đồ câu <span>{fmtInt(current + 1)} / {fmtInt(ids.length)}</span>
+      </h3>
+      <div className="dk-map-grid" role="list">
+        {shown.map(({ x, i }) => (
+          <button
+            key={x}
+            type="button"
+            role="listitem"
+            className={cn('dk-sq', state(x), flagged(x) && 'is-flag', i === current && 'is-cur')}
+            onClick={() => onGo(i)}
+            aria-label={`Câu ${i + 1}`}
+            title={`Câu ${i + 1}`}
+          />
+        ))}
+        {onlyBad && !shown.length && <p className="dk-map-empty">Chưa có câu sai trong lượt này.</p>}
+      </div>
+      <div className="dk-map-foot">
+        <span className="dk-legend">
+          <span><i className="dk-dot is-ok" />Đúng</span>
+          <span><i className="dk-dot is-bad" />Sai</span>
+          <span><i className="dk-dot is-flag" />Đánh dấu</span>
+        </span>
+        <button type="button" className={cn('dk-map-only', onlyBad && 'is-on')} aria-pressed={onlyBad} onClick={() => setOnlyBad((v) => !v)}>
+          {onlyBad ? 'Xem tất cả' : `Chỉ câu sai (${fmtInt(bad)})`}
+        </button>
+      </div>
     </div>
   );
 }
