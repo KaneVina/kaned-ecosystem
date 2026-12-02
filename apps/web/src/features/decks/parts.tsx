@@ -461,31 +461,34 @@ export function FilterBar({
   ] as const;
   const hasTf = useMemo(() => m.Q.some((q) => tfMatch(q, 'any')), [m]);
   const tfSeg = hasTf && (
-    <div className="dk-tf">
-      <div className="seg dk-seg" role="group" aria-label="Câu Đúng/Sai">
-        {tfOpts.slice(0, 2).map(([v, l, n]) => (
-          <button key={l} type="button" aria-pressed={v === undefined ? !slice.tf : Boolean(slice.tf)} onClick={() => set({ slice: { ...slice, tf: v } })}>
-            {l}
-            <span className="dk-n">{fmtInt(n)}</span>
-          </button>
-        ))}
-      </div>
-      {slice.tf && (
-        <div className="seg dk-seg dk-seg-sm" role="group" aria-label="Lọc theo đáp án đúng">
-          {(
-            [
-              ['any', 'Cả hai', tfCount],
-              ['T', 'Đáp án True', tfN('T')],
-              ['F', 'Đáp án False', tfN('F')],
-            ] as const
-          ).map(([v, l, n]) => (
-            <button key={v} type="button" aria-pressed={slice.tf === v} onClick={() => set({ slice: { ...slice, tf: v } })}>
-              {l}
-              <span className="dk-n">{fmtInt(n)}</span>
-            </button>
-          ))}
+    <div className={cn('dk-tf', slice.tf && 'is-on')}>
+      <button type="button" role="switch" aria-checked={Boolean(slice.tf)} className="dk-tf-switch" onClick={() => set({ slice: { ...slice, tf: slice.tf ? undefined : 'any' } })}>
+        <span className="dk-tf-txt">
+          <b>Chỉ câu Đúng/Sai</b>
+          <small>{fmtInt(tfCount)} / {fmtInt(inChapter.length)} câu</small>
+        </span>
+        <i className="dk-tf-knob" aria-hidden />
+      </button>
+      <div className="dk-tf-more" aria-hidden={!slice.tf}>
+        <div>
+          <div className="dk-tf-opts" role="radiogroup" aria-label="Lọc theo đáp án đúng" style={{ ['--k' as string]: slice.tf === 'T' ? 1 : slice.tf === 'F' ? 2 : 0 }}>
+            <i className="dk-tf-pill" aria-hidden />
+            {(
+              [
+                ['any', 'Cả hai', tfCount, null],
+                ['T', 'True', tfN('T'), 'is-t'],
+                ['F', 'False', tfN('F'), 'is-f'],
+              ] as const
+            ).map(([v, l, n, c]) => (
+              <button key={v} type="button" role="radio" tabIndex={slice.tf ? 0 : -1} aria-checked={slice.tf === v} className={cn(c, slice.tf === v && 'is-on')} onClick={() => set({ slice: { ...slice, tf: v } })}>
+                {c && <span className="dk-tf-dot" aria-hidden />}
+                {c ? `Đáp án ${l}` : l}
+                <span className="dk-n">{fmtInt(n)}</span>
+              </button>
+            ))}
+          </div>
         </div>
-      )}
+      </div>
     </div>
   );
   const tfPick = hasTf && (
@@ -535,7 +538,6 @@ export function FilterBar({
                 </section>
                 {tfSeg && (
                   <section>
-                    <b>Câu Đúng/Sai</b>
                     {tfSeg}
                   </section>
                 )}
