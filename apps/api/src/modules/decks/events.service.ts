@@ -78,7 +78,7 @@ export async function insights(deckId: string, days: number, userId?: string): P
         select distinct on (${deckEvents.userId}, ${deckEvents.detail}->>'key')
           ${deckEvents.detail}->>'key' as key, ${deckEvents.detail}->>'value' as value
         from ${deckEvents}
-        where ${and(base, eq(deckEvents.kind, 'setting'))}
+        where ${and(base, eq(deckEvents.kind, 'setting'))} and ${deckEvents.detail}->>'key' is not null
         order by ${deckEvents.userId}, ${deckEvents.detail}->>'key', ${deckEvents.at} desc
       ) latest group by key, value order by key, users desc`),
     db

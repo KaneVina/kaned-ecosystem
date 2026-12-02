@@ -27,6 +27,7 @@ const ORDER_LABEL: Record<string, string> = { seq: 'theo thứ tự', rand: 'xá
 const CONF = ['', 'Đoán', 'Phân vân', 'Chắc'];
 
 const value = (key: string, v: unknown) => {
+  if (v == null) return '—';
   if (key === 'look') return v === 'minimal' ? 'Tối giản' : 'Nguyên bản';
   if (key.endsWith('Delay')) return `${String(v).replace('.', ',')} giây`;
   if (v === true || v === 'true') return 'Bật';
@@ -42,7 +43,7 @@ function describe(e: DeckEventDto) {
     case 'confidence':
       return `Chọn “${CONF[Number(d.g)] ?? d.g}” cho câu ${d.q}`;
     case 'setting':
-      return `Đổi ${SETTING_LABEL[String(d.key)] ?? d.key} → ${value(String(d.key), d.value)}`;
+      return `Đổi ${SETTING_LABEL[String(d.key)] ?? d.key ?? 'cài đặt'} → ${value(String(d.key ?? ''), d.value)}`;
     case 'mode':
       return `Mở ${MODE_LABEL[String(d.to)] ?? d.to}`;
     case 'filter':
@@ -246,6 +247,6 @@ export function DeckActivitySheet({ deck, onClose, user }: { deck: AdminDeckDto 
 function groupSettings(rows: Array<{ key: string; value: string; users: number }>) {
   const order = Object.keys(SETTING_LABEL);
   const map = new Map<string, Array<{ value: string; users: number }>>();
-  for (const r of rows) map.set(r.key, [...(map.get(r.key) ?? []), { value: r.value, users: r.users }]);
+  for (const r of rows) if (r.key) map.set(r.key, [...(map.get(r.key) ?? []), { value: r.value, users: r.users }]);
   return [...map.entries()].map(([key, values]) => ({ key, values })).sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key));
 }
