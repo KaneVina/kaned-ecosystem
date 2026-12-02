@@ -11,6 +11,9 @@ export interface BrowseState {
   scope: Scope | 'ok' | 'multi';
   hide: boolean;
   limit: number;
+  /** Match case and match whole word, as in a code editor's find box. */
+  cs?: boolean;
+  ww?: boolean;
 }
 
 export interface StartOptions {

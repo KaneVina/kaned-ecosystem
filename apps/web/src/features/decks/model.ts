@@ -326,11 +326,15 @@ export interface DeckModel {
   paperQuestions: Map<number, string[]>;
   base: number;
   search: string[];
+  /** The same text with case and accents kept, for exact search. */
+  raw: string[];
 }
 
 export function useDeckModel(deck: DeckDetailDto): DeckModel {
   return useMemo(() => {
     const { questions: raw, tips: T, chapters, papers: P = [] } = deck.content;
+    const docOf = (q: StudyQuestion) =>
+      `${q.id} ${q.text} ${q.options.join('\n')} ${q.note ?? ''} ${q.explain ?? ''} ${q.solution ?? ''} ${q.frame ?? ''} ${q.paper != null ? `de ${q.paper} ${papers.get(q.paper)?.title ?? ''}` : ''} ${q.seen.map((t) => t.label).join(' ')}`;
     const papers = new Map<number, StudyPaper>(
       P.map((p) => {
         const { tags, text } = splitAskedTags(p.body);
@@ -373,11 +377,8 @@ export function useDeckModel(deck: DeckDetailDto): DeckModel {
       papers,
       paperQuestions,
       base: Q.filter((q) => !q.parent).length,
-      search: Q.map((q) =>
-        foldVi(
-          `${q.id} ${q.text} ${q.options.join(' ')} ${q.note ?? ''} ${q.explain ?? ''} ${q.solution ?? ''} ${q.frame ?? ''} ${q.paper != null ? `de ${q.paper} ${papers.get(q.paper)?.title ?? ''}` : ''} ${q.seen.map((t) => t.label).join(' ')}`,
-        ),
-      ),
+      search: Q.map((q) => foldVi(docOf(q))),
+      raw: Q.map((q) => docOf(q)),
     };
   }, [deck.content]);
 }
@@ -592,9 +593,44 @@ export function matchScore(doc: string, terms: string[]) {
 export const NEAR_MATCH = 0.6;
 export const NEAR_MATCH_WITH_FULL = 0.75;
 
+/** Search words, or one exact pattern when match case or whole word is on. */
+export type Terms = string[] & { re?: RegExp };
+
+/**
+ * The whole query as one literal phrase, like a code editor's find box:
+ * case kept when `cs`, only whole words when `ww`. Spaces match any run of spaces.
+ */
+export function exactPattern(q: string, cs: boolean, ww: boolean): RegExp | null {
+  const t = q.trim();
+  if (!t) return null;
+  let src = t
+    .split(/\s+/)
+    .map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+    .join('\\s+');
+  if (ww) src = `(?<![\\p{L}\\p{N}_])${src}(?![\\p{L}\\p{N}_])`;
+  return new RegExp(src, cs ? 'gu' : 'giu');
+}
+
+/** Terms that mark an exact pattern's matches. */
+export function exactTerms(re: RegExp): Terms {
+  return Object.assign([re.source], { re });
+}
+
 /** Splits text into plain and matched pieces, matching without accents. */
-export function highlight(text: string, terms: string[]): Array<{ t: string; hit: boolean }> {
+export function highlight(text: string, terms: Terms): Array<{ t: string; hit: boolean }> {
   if (!terms.length) return [{ t: text, hit: false }];
+  if (terms.re) {
+    const out: Array<{ t: string; hit: boolean }> = [];
+    let last = 0;
+    for (const x of text.matchAll(new RegExp(terms.re.source, terms.re.flags))) {
+      if (!x[0]) continue;
+      if (x.index > last) out.push({ t: text.slice(last, x.index), hit: false });
+      out.push({ t: x[0], hit: true });
+      last = x.index + x[0].length;
+    }
+    if (last < text.length) out.push({ t: text.slice(last), hit: false });
+    return out;
+  }
   let norm = '';
   const map: number[] = [];
   for (let i = 0; i < text.length; i++) {

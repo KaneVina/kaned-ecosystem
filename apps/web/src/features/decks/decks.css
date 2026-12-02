@@ -1284,3 +1284,12 @@ label.dk-set-row:hover { background: var(--paper-2); }
 .dk-chnav-hide:hover, .dk-chnav-hide.is-on { background: var(--brand-50); }
 .dk-chnav-hide:focus-visible { outline: 2px solid var(--brand); }
 .dk-tip-card h3 .dk-learn .ic { color: inherit; }
+
+/* Match case / whole word toggles in the lookup search */
+.dk-bigsearch .ex-search-box:has(.dk-sopts) .input-lg { padding-right: 96px; }
+.dk-sopts { position: absolute; right: 9px; top: 50%; transform: translateY(-50%); display: flex; gap: 4px; z-index: 2; }
+.dk-sopt { width: 34px; height: 30px; display: grid; place-items: center; border-radius: 7px; border: 1px solid transparent; background: transparent; font: inherit; font-size: 14px; font-weight: 600; color: var(--ink-3); cursor: pointer; transition: background .15s, color .15s, border-color .15s; }
+.dk-sopt.is-ww { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
+.dk-sopt:hover { background: var(--bg-2, #F1F3F7); color: var(--ink); }
+.dk-sopt.is-on { background: var(--brand-50); border-color: var(--brand); color: var(--brand); }
+.dk-sopt:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }

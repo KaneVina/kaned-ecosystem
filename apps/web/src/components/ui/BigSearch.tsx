@@ -1,10 +1,11 @@
+import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { Search } from 'lucide-react';
 import { Typewriter } from '@/components/ui/Typewriter';
 import { cn } from '@/lib/cn';
 
 /** The library's large search box, with example searches typed out while it is empty. */
-export function BigSearch({ id, value, onChange, placeholder, hints, label }: { id: string; value: string; onChange: (v: string) => void; placeholder: string; hints: string[]; label: string }) {
+export function BigSearch({ id, value, onChange, placeholder, hints, label, extra }: { id: string; value: string; onChange: (v: string) => void; placeholder: string; hints: string[]; label: string; extra?: ReactNode }) {
   const [focus, setFocus] = useState(false);
   const typing = !value && !focus && hints.length > 0;
   return (
@@ -30,6 +31,7 @@ export function BigSearch({ id, value, onChange, placeholder, hints, label }: { 
             Thử tìm <Typewriter phrases={hints} typeMs={45} holdMs={1800} />
           </span>
         )}
+        {extra}
       </div>
     </div>
   );

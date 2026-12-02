@@ -5,7 +5,7 @@ import { cn } from '@/lib/cn';
 import { Pick } from '@/components/ui/Pick';
 import { fmtInt } from '@/lib/format';
 import { useDeckCtx, type BrowseState } from './context';
-import { countsOf, fmtWait, LET, makeStatus, markTerms, matchScore, NEAR_MATCH, NEAR_MATCH_WITH_FULL, qLabel, searchTerms, type StudyQuestion } from './model';
+import { countsOf, exactPattern, exactTerms, fmtWait, LET, makeStatus, markTerms, matchScore, NEAR_MATCH, NEAR_MATCH_WITH_FULL, qLabel, searchTerms, type StudyQuestion } from './model';
 import { BigSearch, Frame, Inline, KindTags, Notes, QText, Solution, StudyAids, hasAids, SeenTags } from './parts';
 
 export function Browse() {
@@ -31,8 +31,9 @@ export function Browse() {
     if (m.Q.length > 12) out.push(`“${m.Q[11].id}” để mở câu ${m.Q[11].id}`);
     return out;
   }, [m]);
+  const exact = useMemo(() => (B.cs || B.ww ? exactPattern(B.q, Boolean(B.cs), Boolean(B.ww)) : null), [B.q, B.cs, B.ww]);
   const terms = useMemo(() => searchTerms(B.q), [B.q]);
-  const marks = useMemo(() => markTerms(terms), [terms]);
+  const marks = useMemo(() => (exact ? exactTerms(exact) : markTerms(terms)), [terms, exact]);
   /**
    * Questions with every search word come first, in deck order. When the
    * search has three words or more, questions that differ by a word or two
@@ -54,6 +55,11 @@ export function Browse() {
         if (q.id === nd || m.search[i].includes(nd)) full.push(q);
         return;
       }
+      if (exact) {
+        exact.lastIndex = 0;
+        if (exact.test(m.raw[i])) full.push(q);
+        return;
+      }
       const sc = matchScore(m.search[i], terms);
       if (sc === 1) full.push(q);
       else if (terms.length >= 3 && sc >= NEAR_MATCH) part.push([sc, q]);
@@ -62,7 +68,7 @@ export function Browse() {
     return { list: [...full, ...keep.map((x) => x[1])], near: keep.length };
     // status/marked come from state
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [m, state, B.q, B.ch, B.scope, terms]);
+  }, [m, state, B.q, B.ch, B.scope, terms, exact]);
 
   const k = countsOf(m, state, settings.srs, B.ch);
   const multiN = m.Q.filter((q) => (!B.ch || q.chapter === B.ch) && q.answers.length > 1).length;
@@ -78,7 +84,24 @@ export function Browse() {
 
   return (
     <div className="dk-browse">
-      <BigSearch id="dk-bq" value={text} onChange={setText} label="Tìm câu hỏi" placeholder="Tìm theo từ khoá hoặc số câu" hints={hints} />
+      <BigSearch
+        id="dk-bq"
+        value={text}
+        onChange={setText}
+        label="Tìm câu hỏi"
+        placeholder="Tìm theo từ khoá hoặc số câu"
+        hints={hints}
+        extra={
+          <div className="dk-sopts" role="group" aria-label="Kiểu tìm">
+            <button type="button" className={cn('dk-sopt', B.cs && 'is-on')} aria-pressed={Boolean(B.cs)} onClick={() => setBrowse((b) => ({ ...b, cs: !b.cs, limit: 40 }))} data-tip="Phân biệt hoa thường: Hello khác hello">
+              Aa
+            </button>
+            <button type="button" className={cn('dk-sopt is-ww', B.ww && 'is-on')} aria-pressed={Boolean(B.ww)} onClick={() => setBrowse((b) => ({ ...b, ww: !b.ww, limit: 40 }))} data-tip="Chỉ khớp nguyên từ: cat không khớp category">
+              ab
+            </button>
+          </div>
+        }
+      />
       <div className="dk-filters dk-browse-filters">
         {m.chapters.length > 0 && (
           <Pick
@@ -104,7 +127,8 @@ export function Browse() {
       </div>
       <div className="dk-count">
         <span>
-          {fmtInt(list.length - near)} câu{B.q.trim() ? ` khớp với “${B.q.trim()}”` : ''}
+          {fmtInt(list.length - near)} câu{B.q.trim() ? ` khớp ${exact ? 'chính xác ' : ''}với “${B.q.trim()}”` : ''}
+          {exact && B.q.trim() ? ` (${[B.cs && 'phân biệt hoa thường', B.ww && 'nguyên từ'].filter(Boolean).join(', ')})` : ''}
           {near ? `, thêm ${fmtInt(near)} câu gần giống (khác vài từ)` : ''}
         </span>
         {list.length > 0 && (
