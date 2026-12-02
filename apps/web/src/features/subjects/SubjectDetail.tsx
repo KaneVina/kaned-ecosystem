@@ -25,14 +25,6 @@ function splitTopicLink(t: string): { text: string; url: string | null } {
   const text = t.replace(m[0], '').replace(/\s*[|—–-]\s*$/, '').replace(/^\s*[|—–-]\s*/, '').trim();
   return { text: text || m[0], url: m[0] };
 }
-const hostLabel = (url: string) => {
-  try {
-    const h = new URL(url).hostname.replace(/^www\./, '');
-    return h.includes('coursera') ? 'Coursera' : h;
-  } catch {
-    return 'trang ngoài';
-  }
-};
 
 export function SubjectDetail({
   subject,
@@ -362,7 +354,7 @@ export function SubjectDetail({
                           <span>{text}</span>
                           <small>
                             <ExternalLink className="ic ic-xs" />
-                            Học trên {hostLabel(url)}
+                            Truy cập
                           </small>
                         </a>
                       ) : (
