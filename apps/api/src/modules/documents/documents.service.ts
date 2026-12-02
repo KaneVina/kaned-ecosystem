@@ -234,6 +234,7 @@ export async function getDocument(id: string, viewer?: Viewer): Promise<Document
       .select({
         documents: sql<number>`count(*)::int`,
         downloads: sql<number>`coalesce(sum(${documents.downloads}), 0)::int`,
+        views: sql<number>`coalesce(sum(${documents.views}), 0)::int`,
         ratings: sql<number>`coalesce(sum(${documents.ratingCount}), 0)::int`,
         ratingSum: sql<number>`coalesce(sum(${documents.ratingAvg} * ${documents.ratingCount}), 0)::float`,
       })
@@ -260,6 +261,7 @@ export async function getDocument(id: string, viewer?: Viewer): Promise<Document
     uploaderStats: {
       documents: stats?.documents ?? 0,
       downloads: stats?.downloads ?? 0,
+      views: stats?.views ?? 0,
       ratingAvg: stats?.ratings ? Math.round((stats.ratingSum / stats.ratings) * 10) / 10 : null,
       ratingCount: stats?.ratings ?? 0,
     },

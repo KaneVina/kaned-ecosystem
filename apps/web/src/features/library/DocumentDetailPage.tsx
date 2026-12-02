@@ -19,6 +19,7 @@ import {
   ShieldCheck,
   PanelRightClose,
   PanelRightOpen,
+  FileText,
 } from 'lucide-react';
 import { DOCUMENT_TYPE_LABELS, type DocumentSummaryDto } from '@kaned/shared';
 import { Avatar } from '@/components/ui/Avatar';
@@ -618,49 +619,69 @@ export function DocumentDetailPage() {
               </button>
             </div>
 
-            <div className="panel panel-pad contributor">
-              <p className="ct-label">Người chia sẻ</p>
-              <div className="ct-top">
+            <div className="panel contributor ct2">
+              <div className="ct2-cover" aria-hidden />
+              <div className="ct2-head">
                 <Avatar name={data.uploader.name} src={data.uploader.avatarUrl} size="lg" />
-                <div>
-                  <span className="t-h4">{data.uploader.name}</span>
-                  <span>{data.uploader.university?.code ?? 'Sinh viên'}</span>
-                </div>
+                <p className="ct2-label">Người chia sẻ</p>
+                <span className="ct2-name">{data.uploader.name}</span>
+                {data.uploader.university && <span className="ct2-code">{data.uploader.university.code}</span>}
               </div>
-              <ul className="ct-facts">
-                {data.uploader.university && (
-                  <li>
-                    <Building2 className="ic ic-sm" />
-                    {data.uploader.university.name}
-                  </li>
-                )}
-                {data.uploader.major && (
-                  <li>
-                    <GraduationCap className="ic ic-sm" />
-                    {data.uploader.major.name}
-                  </li>
-                )}
-                {data.uploader.year && (
-                  <li>
-                    <CalendarDays className="ic ic-sm" />
-                    Sinh viên năm {data.uploader.year}
-                  </li>
-                )}
-              </ul>
-              <div className="ct-stats">
+              {(data.uploader.university || data.uploader.major || data.uploader.year) && (
+                <ul className="ct2-facts">
+                  {data.uploader.university && (
+                    <li>
+                      <Building2 className="ic ic-sm" />
+                      <span>{data.uploader.university.name}</span>
+                    </li>
+                  )}
+                  {data.uploader.major && (
+                    <li>
+                      <GraduationCap className="ic ic-sm" />
+                      <span>{data.uploader.major.name}</span>
+                    </li>
+                  )}
+                  {data.uploader.year && (
+                    <li>
+                      <CalendarDays className="ic ic-sm" />
+                      <span>Sinh viên năm {data.uploader.year}</span>
+                    </li>
+                  )}
+                </ul>
+              )}
+              <dl className="ct2-stats">
                 <div>
-                  <b>{fmtInt(data.uploaderStats.documents)}</b>
-                  <span>tài liệu</span>
+                  <dt>
+                    <FileText className="ic ic-xs" />
+                    Tài liệu
+                  </dt>
+                  <dd>{fmtInt(data.uploaderStats.documents)}</dd>
+                </div>
+                <div title="Tổng lượt xem của mọi tài liệu người này chia sẻ">
+                  <dt>
+                    <Eye className="ic ic-xs" />
+                    Lượt xem
+                  </dt>
+                  <dd>{fmtInt(data.uploaderStats.views ?? 0)}</dd>
+                </div>
+                <div>
+                  <dt>
+                    <Download className="ic ic-xs" />
+                    Lượt tải
+                  </dt>
+                  <dd>{fmtInt(data.uploaderStats.downloads)}</dd>
                 </div>
                 <div title={data.uploaderStats.ratingCount ? `${fmtInt(data.uploaderStats.ratingCount)} lượt đánh giá` : 'Chưa có đánh giá'}>
-                  <b>{data.uploaderStats.ratingAvg !== null ? data.uploaderStats.ratingAvg.toFixed(1) : '—'}</b>
-                  <span>điểm TB</span>
+                  <dt>
+                    <Star className="ic ic-xs" />
+                    Điểm TB
+                  </dt>
+                  <dd>
+                    {data.uploaderStats.ratingAvg !== null ? data.uploaderStats.ratingAvg.toFixed(1) : '—'}
+                    {data.uploaderStats.ratingCount > 0 && <small>/5 · {fmtInt(data.uploaderStats.ratingCount)} lượt</small>}
+                  </dd>
                 </div>
-                <div>
-                  <b>{fmtInt(data.uploaderStats.downloads)}</b>
-                  <span>lượt tải</span>
-                </div>
-              </div>
+              </dl>
             </div>
           </aside>
         </div>
