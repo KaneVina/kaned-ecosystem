@@ -5,6 +5,7 @@ import { http } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { CountUp } from '@/components/ui/CountUp';
 import { Podium } from './Podium';
+import { RankOneModal, useRankOne } from './RankOneModal';
 
 /*
  * "Bảng xếp hạng hôm nay": the five people who studied longest today (real
@@ -48,6 +49,7 @@ export function StudyBoard() {
     staleTime: 60_000,
   });
   const left = useCountdown(data?.nextUpdateAt);
+  const r1 = useRankOne(data?.me.rank, Boolean(data?.show));
   if (!data) return <div className="sb sb-skel" aria-hidden />;
   const { me } = data;
   const goal = GOALS.find((g) => g > minutes(me.seconds)) ?? minutes(me.seconds) + 60;
@@ -93,6 +95,13 @@ export function StudyBoard() {
 
   return (
     <section className={cn('sb', !data.show && 'is-solo')} aria-label="Thời gian học hôm nay">
+      {r1.open && (
+        <RankOneModal
+          minutes={minutes(me.seconds)}
+          lead={data.top[1] ? minutes(me.seconds) - minutes(data.top[1].seconds) : null}
+          onClose={r1.close}
+        />
+      )}
       <header className="sb-head">
         <div className="sb-title">
           <span className="sb-ic" aria-hidden><Trophy className="ic ic-sm" /></span>
