@@ -9,7 +9,7 @@ import { fmtInt } from '@/lib/format';
 import { useDeckCtx } from './context';
 import { chapterTitle, matchesTermFilter, parseTermFilter, termFilterKey } from '@kaned/shared';
 import { Bilingual, splitLang, type Lang } from './pe';
-import { countsOf, highlight, tfMatch, makeStatus, NO_SLICE, type Order, type Scope, type Slice, type StudyQuestion } from './model';
+import { briefText, countsOf, highlight, tfMatch, makeStatus, NO_SLICE, type Order, type Scope, type Slice, type StudyQuestion } from './model';
 
 /** Lets long identifiers like `a.b(c(d))` wrap after . ( , ; : and before camelCase humps instead of running off the card. */
 const breakable = (x: string) => x.split(/(?<=[.(,;:\]\[{}<>=+\-/_])|(?<=[a-z])(?=[A-Z])/).flatMap((part, i) => (i ? [<wbr key={i} />, part] : [part]));
@@ -132,7 +132,7 @@ export function extraNotes(q: DeckQuestion, QI: Map<string, DeckQuestion>): Arra
         {a.q} <b>{a.a}</b>
       </Fragment>,
     ]);
-  if (q.parent && QI.get(q.parent)) out.push(['Câu gốc', <>Kiểu hỏi khác của câu {q.parent}: {QI.get(q.parent)!.text}</>]);
+  if (q.parent && QI.get(q.parent)) out.push(['Câu gốc', <>Kiểu hỏi khác của câu {q.parent}: {briefText(QI.get(q.parent)!.text)}</>]);
   return out;
 }
 
@@ -208,7 +208,7 @@ export function StudyAids({ q, sim = true, compact, openAll }: { q: DeckQuestion
                 <div key={r.id} className="dk-sim-row">
                   <span className="dk-sim-n">Câu {r.id}</span>
                   <span>
-                    <Inline text={r.text.replace(/```\w*\n?/g, '')} />
+                    <Inline text={briefText(r.text)} />
                   </span>
                   <span className="dk-sim-a">
                     {r.written ? <em>Câu tự luận · xem lời giải ở câu {r.id}</em> : <Inline text={r.answers.map((k) => r.options[k]).join('; ')} />}
@@ -251,7 +251,7 @@ export function StudyAids({ q, sim = true, compact, openAll }: { q: DeckQuestion
             <div key={r.id} className="dk-sim-row">
               <span className="dk-sim-n">Câu {r.id}</span>
               <span>
-                <Inline text={r.text.replace(/```\w*\n?/g, '')} />
+                <Inline text={briefText(r.text)} />
               </span>
               <span className="dk-sim-a">
                 {r.written ? <em>Câu tự luận · xem lời giải ở câu {r.id}</em> : <Inline text={r.answers.map((k) => r.options[k]).join('; ')} />}

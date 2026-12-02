@@ -710,3 +710,11 @@ export function highlight(text: string, terms: Terms): Array<{ t: string; hit: b
   if (last < text.length) out.push({ t: text.slice(last), hit: false });
   return out;
 }
+
+/** A question's text on one line for lists: code fences and table rows dropped, "(kèm bảng)" when it had a table. */
+export function briefText(text: string): string {
+  const lines = text.replace(/```\w*\n?/g, '').split('\n');
+  const table = lines.some((l) => l.trim().startsWith('|'));
+  const rest = lines.filter((l) => !l.trim().startsWith('|')).join(' ').replace(/\s+/g, ' ').trim();
+  return table ? `${rest} (kèm bảng)` : rest;
+}

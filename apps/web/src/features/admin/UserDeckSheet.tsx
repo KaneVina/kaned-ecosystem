@@ -1,3 +1,4 @@
+import { briefText } from '@/features/decks/model';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Activity, Check, ExternalLink, PenLine, Search, Star, X } from 'lucide-react';
@@ -230,7 +231,7 @@ function DeckBody({ d }: { d: AdminUserDeckDto }) {
                           Tự luận
                         </span>
                       )}
-                      {x.text}
+                      {briefText(x.text)}
                     </span>
                   </td>
                   <td className="num">
