@@ -792,11 +792,6 @@ export function PaperCard({
           <small>Đề {paper.n} · {ids.length} câu</small>
           <b>{paper.title}</b>
         </div>
-        <div className="dk-paper-tags">
-          {paper.seen.map((t) => (
-            <span key={t.code} className="dk-tag dk-term">{t.label}</span>
-          ))}
-        </div>
         {onGo && all.length > 1 && (
           <nav className="dk-paper-nav" aria-label="Chuyển đề">
             <button type="button" className="icon-btn" disabled={at <= 0} onClick={() => goPaper(all[at - 1]!.n)} aria-label="Đề trước" title="Đề trước">
