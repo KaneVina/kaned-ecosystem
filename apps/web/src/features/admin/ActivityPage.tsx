@@ -29,7 +29,7 @@ export function ActivityPage() {
   const clear = useClearActivity();
   const toast = useToast();
   const [confirm, setConfirm] = useState<ConfirmState | null>(null);
-  const [range, setRange] = useState('30');
+  const [range, setRange] = useState('all');
   const kind = ENTITIES.find(([k]) => k === entity)?.[1];
   const ask = () =>
     setConfirm({
@@ -39,7 +39,13 @@ export function ActivityPage() {
       typeToConfirm: 'XOA',
       run: () =>
         clear.mutateAsync({ days: range === 'all' ? null : Number(range), entity: entity || null }).then(
-          (r) => toast.success('Đã xoá nhật ký', `${r.removed} mục đã bị xoá vĩnh viễn.`),
+          (r) =>
+            r.removed > 0
+              ? toast.success('Đã xoá nhật ký', `${r.removed} mục đã bị xoá vĩnh viễn.`)
+              : toast.info(
+                  'Không có mục nào để xoá',
+                  range === 'all' ? 'Nhật ký đang trống.' : `Không có mục nào cũ hơn ${range} ngày. Chọn “Tất cả” để xoá cả các mục gần đây.`,
+                ),
           (e) => {
             toast.error('Không xoá được nhật ký', toApiError(e).message);
             throw e;
@@ -55,10 +61,10 @@ export function ActivityPage() {
         actions={
           <div className="act-clear">
             <select className="select select-sm" value={range} onChange={(e) => setRange(e.target.value)} aria-label="Phạm vi xoá">
-              <option value="30">Cũ hơn 30 ngày</option>
-              <option value="7">Cũ hơn 7 ngày</option>
-              <option value="90">Cũ hơn 90 ngày</option>
               <option value="all">Tất cả</option>
+              <option value="7">Cũ hơn 7 ngày</option>
+              <option value="30">Cũ hơn 30 ngày</option>
+              <option value="90">Cũ hơn 90 ngày</option>
             </select>
             <button type="button" className="btn btn-danger btn-sm" onClick={ask}>
               <Trash2 className="ic ic-sm" />
