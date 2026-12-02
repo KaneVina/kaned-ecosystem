@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Calculator, Check, Clock, BookOpen, ChevronRight, ClipboardList, FileText, KeyRound, Layers, ListChecks, PieChart, Target, X } from 'lucide-react';
+import { Calculator, Check, Clock, BookOpen, ChevronRight, ClipboardList, ExternalLink, FileText, KeyRound, Layers, ListChecks, PieChart, Target, X } from 'lucide-react';
 import { evaluatePassCriteria, gradeBandFor, type CurriculumSubjectDto, type PassCriteriaValues, type PlannerResult, type SubjectStatus } from '@kaned/shared';
 import { Skeleton } from '@/components/ui/Feedback';
 import { subjectTone } from '@/components/paper/profiles';
@@ -17,6 +17,22 @@ import { RichText } from '@/components/ui/RichText';
 import { STATUS } from './status';
 import { SubjectDocuments } from './SubjectDocuments';
 import { AlternativesPanel, CourseraPanel, courseraBonus, Difficulty, parseAssessmentText, studyYear, TraitChips } from './Traits';
+
+/** A topic may carry a link: "MOOC 1: … | https://…" or a URL anywhere in the line. */
+function splitTopicLink(t: string): { text: string; url: string | null } {
+  const m = t.match(/https?:\/\/[^\s|)]+/);
+  if (!m) return { text: t, url: null };
+  const text = t.replace(m[0], '').replace(/\s*[|—–-]\s*$/, '').replace(/^\s*[|—–-]\s*/, '').trim();
+  return { text: text || m[0], url: m[0] };
+}
+const hostLabel = (url: string) => {
+  try {
+    const h = new URL(url).hostname.replace(/^www\./, '');
+    return h.includes('coursera') ? 'Coursera' : h;
+  } catch {
+    return 'trang ngoài';
+  }
+};
 
 export function SubjectDetail({
   subject,
@@ -336,12 +352,25 @@ export function SubjectDetail({
             {detail?.description ? <RichText className="sd-desc" text={detail.description} /> : <p className="sd-empty">Môn chưa có mô tả.</p>}
             {detail?.topics && detail.topics.length > 0 && (
               <ol className="syl-list sd-syl">
-                {detail.topics.map((t, i) => (
-                  <li key={t}>
-                    <span className="syl-n">{i + 1}</span>
-                    <span>{t}</span>
-                  </li>
-                ))}
+                {detail.topics.map((t, i) => {
+                  const { text, url } = splitTopicLink(t);
+                  return (
+                    <li key={t} className={url ? 'has-link' : undefined}>
+                      <span className="syl-n">{i + 1}</span>
+                      {url ? (
+                        <a href={url} target="_blank" rel="noopener noreferrer" className="syl-link">
+                          <span>{text}</span>
+                          <small>
+                            <ExternalLink className="ic ic-xs" />
+                            Học trên {hostLabel(url)}
+                          </small>
+                        </a>
+                      ) : (
+                        <span>{text}</span>
+                      )}
+                    </li>
+                  );
+                })}
               </ol>
             )}
           </>

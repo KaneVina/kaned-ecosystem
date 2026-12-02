@@ -220,9 +220,9 @@ export function Pager({ page, totalPages, total, onPage, unit }: { page: number;
   );
 }
 
-export function TableSkeleton({ rows = 6, cols }: { rows?: number; cols: number }) {
-  return (
-    <tbody>
+export function TableSkeleton({ rows = 6, cols, bare }: { rows?: number; cols: number; /** Rows only, for use inside an existing tbody. */ bare?: boolean }) {
+  const body = (
+    <>
       {Array.from({ length: rows }, (_, r) => (
         <tr key={r}>
           {Array.from({ length: cols }, (_, c) => (
@@ -232,8 +232,9 @@ export function TableSkeleton({ rows = 6, cols }: { rows?: number; cols: number 
           ))}
         </tr>
       ))}
-    </tbody>
+    </>
   );
+  return bare ? body : <tbody>{body}</tbody>;
 }
 
 /* ─────────────────────────────── empty ──────────────────────────────── */

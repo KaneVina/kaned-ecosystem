@@ -570,7 +570,7 @@ export function SubjectEditor({
                 <textarea id="se-desc" className="textarea" rows={4} value={d.description} onChange={(e) => set('description', e.target.value)} />
               </Field>
               <div className="form-grid">
-                <Field label="Nội dung chính" htmlFor="se-topics" optional hint="Mỗi dòng một chủ đề.">
+                <Field label="Nội dung chính" htmlFor="se-topics" optional hint="Mỗi dòng một chủ đề. Thêm liên kết học sau dấu |, vd. MOOC 1: … | https://www.coursera.org/learn/…">
                   <textarea id="se-topics" className="textarea" rows={6} value={d.topics} onChange={(e) => set('topics', e.target.value)} />
                 </Field>
                 <Field label="Chuẩn đầu ra" htmlFor="se-out" optional hint="Mỗi dòng một chuẩn đầu ra.">

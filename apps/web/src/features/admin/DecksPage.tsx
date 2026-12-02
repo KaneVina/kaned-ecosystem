@@ -134,7 +134,7 @@ export function DecksPage() {
             </thead>
             <tbody>
               {isLoading ? (
-                <TableSkeleton cols={8} />
+                <TableSkeleton cols={8} bare />
               ) : !data.length ? (
                 <EmptyRow cols={8}>
                   <EmptyBlock
