@@ -1466,6 +1466,8 @@ export const certificates = pgTable(
     deckTitle: text('deck_title').notNull(),
     questionCount: integer('question_count').notNull(),
     chapterCount: integer('chapter_count').notNull(),
+    /** Subject total when the expert certificate was issued; sets its stars. */
+    score10: doublePrecision('score10'),
     issuedAt: timestamp('issued_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => ({

@@ -817,5 +817,11 @@ export interface CertificateDto {
   deckTitle: string;
   questionCount: number;
   chapterCount: number;
+  /** Subject total score (expert certificate only). */
+  score10: number | null;
   issuedAt: string;
 }
+
+/** Stars on the expert certificate: 5–6 one star … 9–10 five stars. */
+export const certStars = (score: number | null | undefined) =>
+  score == null ? 0 : score >= 9 ? 5 : score >= 8 ? 4 : score >= 7 ? 3 : score >= 6 ? 2 : 1;

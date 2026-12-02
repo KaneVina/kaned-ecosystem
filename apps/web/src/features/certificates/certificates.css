@@ -55,7 +55,7 @@
 .cert-e-glow { position: absolute; inset: 0; background: radial-gradient(60% 50% at 50% 26%, rgba(217, 180, 74, .22), transparent 70%), repeating-linear-gradient(45deg, rgba(217, 180, 74, .035) 0 2px, transparent 2px 12px); }
 .cert-e-frame { position: relative; height: 100%; padding: 40px 120px 0; border: 2px solid #D9B44A; outline: 1px solid rgba(217, 180, 74, .5); outline-offset: -10px; }
 .cert-e .cert-corner { color: #D9B44A; }
-.cert-e-emblem { position: relative; width: 190px; height: 170px; margin: 2px auto 0; }
+.cert-e-emblem { position: relative; width: 164px; height: 150px; margin: 2px auto 0; }
 .cert-e-emblem svg { position: absolute; inset: 0; }
 .cert-e-medal { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); width: 92px; height: 92px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 35% 30%, #FFF1B8, #E3B53C 50%, #A67412); box-shadow: 0 0 0 4px rgba(10, 19, 48, .9), 0 0 0 6px #D9B44A, 0 10px 24px rgba(0, 0, 0, .45); }
 .cert-e-medal span { font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 800; letter-spacing: .02em; color: #3B2604; }
@@ -149,3 +149,21 @@
 @media (max-width: 600px) { .cc-card { padding: 12px 18px 24px; } .cc-title { font-size: 27px; } .cc-stage { height: 180px; } .cc-rays { width: 320px; height: 320px; } }
 @media (prefers-reduced-motion: reduce) { .cc, .cc *, .cv-cert { animation-duration: .01ms !important; animation-iteration-count: 1 !important; } }
 .modal-wrap:has(.cv-modal) { z-index: 1100; }
+
+/* ECOSYSTEM spread letter by letter under the exact width of KANED */
+.cert-brand { align-items: stretch; }
+.cert-brand span { display: flex; justify-content: space-between; letter-spacing: 0; margin-right: 0; padding: 0 .04em 0 .02em; }
+.cert-brand span i { font-style: normal; }
+
+/* Expert stars */
+.cert-stars { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-top: 12px; }
+.cert-stars-row { display: flex; gap: 10px; }
+.cert-stars-row svg { width: 34px; height: 34px; }
+.cert-stars-row svg.is-on { filter: drop-shadow(0 0 6px rgba(242, 198, 77, .55)) drop-shadow(0 2px 2px rgba(0, 0, 0, .4)); }
+.cert-stars-row svg:nth-child(3) { width: 40px; height: 40px; margin-top: -4px; }
+.cert-stars-l { font-family: 'Be Vietnam Pro', sans-serif; font-size: 12.5px; font-weight: 600; letter-spacing: .06em; color: #C9B67A; }
+.cert-e-sub { margin-top: 8px !important; }
+.cert-e-emblem { height: 150px; }
+.cert-e-pre { margin-top: 14px !important; }
+.mc-stars { margin-left: 8px; font-size: 14px; letter-spacing: 1px; color: #E3B53C; vertical-align: -1px; } .mc-stars i { font-style: normal; color: #D0D5DD; }
+.cert-brand b { margin-right: -.04em; }

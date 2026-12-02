@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Award, Layers } from 'lucide-react';
-import type { CertificateDto } from '@kaned/shared';
+import { certStars, type CertificateDto } from '@kaned/shared';
 import { EmptyState } from '@/components/ui/Feedback';
 import { CertificateFrame } from './Certificate';
 import { certTitle, CertificateViewer, DownloadButtons, useExport, useWidth } from './CertificateViewer';
@@ -50,6 +50,12 @@ function CertCard({ c, onOpen }: { c: CertificateDto; onOpen: () => void }) {
           <Award className="ic ic-xs" />
           {c.kind === 'expert' ? 'Chứng chỉ chuyên gia' : 'Giấy chứng nhận hoàn thành'}
         </span>
+        {c.kind === 'expert' && certStars(c.score10) > 0 && (
+          <span className="mc-stars" aria-label={`${certStars(c.score10)} trên 5 sao`}>
+            {'★'.repeat(certStars(c.score10))}
+            <i>{'★'.repeat(5 - certStars(c.score10))}</i>
+          </span>
+        )}
         <h3>
           {c.subjectCode} · {c.subjectName}
         </h3>

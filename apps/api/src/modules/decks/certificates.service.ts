@@ -17,6 +17,7 @@ const toDto = (r: Row): CertificateDto => ({
   deckTitle: r.deckTitle,
   questionCount: r.questionCount,
   chapterCount: r.chapterCount,
+  score10: r.score10 ?? null,
   issuedAt: r.issuedAt.toISOString(),
 });
 
@@ -33,7 +34,7 @@ export async function listMine(userId: string): Promise<CertificateDto[]> {
 }
 
 /** The learner passed the subject: score at or above the pass mark and every pass condition met. */
-async function passedSubject(userId: string, subjectId: string): Promise<boolean> {
+async function passedSubject(userId: string, subjectId: string): Promise<number | null> {
   const [row] = await db
     .select({
       score10: grades.score10,
@@ -49,11 +50,11 @@ async function passedSubject(userId: string, subjectId: string): Promise<boolean
     .leftJoin(majors, eq(majors.id, users.majorId))
     .where(and(eq(grades.userId, userId), eq(grades.subjectId, subjectId)))
     .limit(1);
-  if (!row || row.inProgress || row.score10 === null) return false;
+  if (!row || row.inProgress || row.score10 === null) return null;
   const mark = row.passMark ?? 5;
-  if (row.score10 < mark) return false;
-  if (!row.criteria?.length) return true;
-  return evaluatePassCriteria(row.criteria, row.score10, row.values, row.scheme, mark).met;
+  if (row.score10 < mark) return null;
+  if (row.criteria?.length && !evaluatePassCriteria(row.criteria, row.score10, row.values, row.scheme, mark).met) return null;
+  return row.score10;
 }
 
 /**
@@ -76,7 +77,15 @@ export async function claim(userId: string, deckId: string, state: DeckProgress 
   const existing = await db.select().from(certificates).where(and(eq(certificates.userId, userId), eq(certificates.deckId, deckId)));
   const have = new Set(existing.map((r) => r.kind));
   const finished = Boolean(state) && ids.length > 0 && ids.every((id) => state!.st[id]?.l === 1);
-  const passed = await passedSubject(userId, deck.subjectId);
+  const score = await passedSubject(userId, deck.subjectId);
+  const passed = score !== null;
+  // Expert certificates issued before stars existed take the current score once.
+  for (const r of existing) {
+    if (r.kind === 'expert' && r.score10 === null && score !== null) {
+      await db.update(certificates).set({ score10: score }).where(eq(certificates.id, r.id));
+      r.score10 = score;
+    }
+  }
   const want: CertificateKind[] = [];
   if (!have.has('completion') && finished) want.push('completion');
   // The expert certificate builds on the completion one.
@@ -101,6 +110,7 @@ export async function claim(userId: string, deckId: string, state: DeckProgress 
         deckTitle: deck.title,
         questionCount: ids.length,
         chapterCount: chapters,
+        score10: kind === 'expert' ? score : null,
       })
       .onConflictDoNothing()
       .returning();

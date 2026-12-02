@@ -1,4 +1,4 @@
-import type { CertificateDto } from '@kaned/shared';
+import { certStars, type CertificateDto } from '@kaned/shared';
 import { cn } from '@/lib/cn';
 import { LEAVES, STEM } from './laurel';
 import './certificates.css';
@@ -37,7 +37,11 @@ function Wordmark({ light }: { light?: boolean }) {
   return (
     <div className={cn('cert-brand', light && 'is-light')}>
       <b>KANED</b>
-      <span>ECOSYSTEM</span>
+      <span>
+        {'ECOSYSTEM'.split('').map((ch, i) => (
+          <i key={i}>{ch}</i>
+        ))}
+      </span>
     </div>
   );
 }
@@ -163,12 +167,13 @@ function ExpertCert({ c, id }: { c: CertificateDto; id?: string }) {
         <Corner className="is-br" />
         <Wordmark light />
         <div className="cert-e-emblem">
-          <Laurel size={190} color="#D9B44A" />
+          <Laurel size={164} color="#D9B44A" />
           <div className="cert-e-medal">
             <span>{c.subjectCode}</span>
           </div>
         </div>
         <h1 className="cert-e-title">Chứng chỉ chuyên gia</h1>
+        <Stars n={certStars(c.score10)} score={c.score10} />
         <p className="cert-e-sub">Môn {c.subjectCode} · {c.subjectName}</p>
         <p className="cert-e-pre">Được cấp cho</p>
         <p className="cert-e-name">{c.holderName}</p>
@@ -190,6 +195,34 @@ function ExpertCert({ c, id }: { c: CertificateDto; id?: string }) {
           Mã chứng chỉ <b>{c.code}</b>
         </p>
       </div>
+    </div>
+  );
+}
+
+/** Five gold stars, the earned ones filled, with the subject total under them. */
+function Stars({ n, score }: { n: number; score: number | null }) {
+  if (!n) return null;
+  const star = 'M12 1.8l3.1 6.4 7 1-5.1 4.9 1.2 7L12 17.8l-6.2 3.3 1.2-7L1.9 9.2l7-1z';
+  return (
+    <div className="cert-stars" aria-label={`${n} trên 5 sao`}>
+      <div className="cert-stars-row">
+        {Array.from({ length: 5 }, (_, i) => (
+          <svg key={i} viewBox="0 0 24 24" className={i < n ? 'is-on' : 'is-off'} aria-hidden>
+            <defs>
+              <linearGradient id={`cs-g${i}`} x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stopColor="#FFF4C2" />
+                <stop offset=".5" stopColor="#F2C64D" />
+                <stop offset="1" stopColor="#B07A12" />
+              </linearGradient>
+            </defs>
+            <path d={star} fill={i < n ? `url(#cs-g${i})` : 'none'} stroke={i < n ? '#8A5E0C' : 'rgba(217,180,74,.55)'} strokeWidth="1" strokeLinejoin="round" />
+            {i < n && <path d="M12 4.6l1.9 3.9" stroke="#FFFBE6" strokeWidth="1.1" strokeLinecap="round" opacity=".8" />}
+          </svg>
+        ))}
+      </div>
+      <span className="cert-stars-l">
+        Hạng {n} sao{score != null ? ` · Điểm tổng kết ${score.toFixed(1).replace('.', ',')}` : ''}
+      </span>
     </div>
   );
 }
