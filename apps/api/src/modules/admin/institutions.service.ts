@@ -336,10 +336,20 @@ function assertDates(startsOn: string | null | undefined, endsOn: string | null 
   }
 }
 
+/** Library semester for a term with none given: from its name or code, else its start month. */
+export function guessSemester(t: { name: string; code: string; startsOn?: string | null }): 'S1' | 'S2' | 'SUMMER' {
+  const s = `${t.name} ${t.code}`.toLowerCase();
+  if (/summer|\bsu\d|hè|he\b/.test(s)) return 'SUMMER';
+  if (/spring|\bsp\d|hk ?2|kỳ 2/.test(s)) return 'S2';
+  if (/fall|autumn|\bfa\d|hk ?1|kỳ 1/.test(s)) return 'S1';
+  const m = t.startsOn ? Number(t.startsOn.slice(5, 7)) : 9;
+  return m <= 4 ? 'S2' : m <= 8 ? 'SUMMER' : 'S1';
+}
+
 export async function createTerm(actorId: string, input: AcademicTermInput) {
   assertDates(input.startsOn, input.endsOn);
   const [row] = await uniqueGuard(
-    db.insert(academicTerms).values(input).returning(),
+    db.insert(academicTerms).values({ ...input, semester: input.semester ?? guessSemester(input) }).returning(),
     'code',
     `Trường này đã có kỳ mã ${input.code}.`,
   );

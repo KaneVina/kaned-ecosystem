@@ -300,7 +300,7 @@ export function TermForm({ open, onClose, universityId, term, suggest }: { open:
     form.reset(
       term
         ? { universityId, code: term.code, name: term.name, schoolYear: term.schoolYear, semester: term.semester, startsOn: term.startsOn ?? '', endsOn: term.endsOn ?? '' }
-        : { universityId, code: '', name: '', schoolYear: '2026–2027', semester: 'S1', startsOn: '', endsOn: '', ...suggest },
+        : { universityId, code: '', name: '', schoolYear: '2026–2027', semester: '' as unknown as 'S1', startsOn: '', endsOn: '', ...suggest },
     );
   }, [open, term, universityId, suggest, form]);
 
@@ -334,8 +334,9 @@ export function TermForm({ open, onClose, universityId, term, suggest }: { open:
           <Field label="Năm học" htmlFor="t-sy" required error={e.schoolYear?.message}>
             <input id="t-sy" className="input" placeholder="2026–2027" {...form.register('schoolYear')} />
           </Field>
-          <Field label="Tương ứng học kỳ" htmlFor="t-sem" required className="span-2">
+          <Field label="Tương ứng học kỳ" htmlFor="t-sem" className="span-2" hint="Trường không chia HK1/HK2 (như FPT) cứ để Tự động: hệ thống đoán theo tên kỳ hoặc ngày bắt đầu để thư viện lọc được.">
             <select id="t-sem" className="select" {...form.register('semester')}>
+              <option value="">Tự động theo tên kỳ hoặc ngày bắt đầu</option>
               {SEMESTERS.map((s) => (
                 <option key={s} value={s}>
                   {SEMESTER_LABELS[s].vi}

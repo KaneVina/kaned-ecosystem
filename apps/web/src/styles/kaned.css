@@ -1939,3 +1939,7 @@ legend.label { padding: 0; margin-bottom: 8px; }
   .ph-term { flex-wrap: nowrap; white-space: nowrap; }
   .ph-term-bar { display: none; }
 }
+.dash-head h1 { margin-top: 14px; }
+.dash-row { margin-top: 0; align-items: center; }
+.dash-head .dash-hi { max-width: none; min-height: 1.15em; margin-bottom: 10px; }
+@media (max-width: 900px) { .dash-head .dash-hi { min-height: 2.3em; } }

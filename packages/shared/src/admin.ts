@@ -121,7 +121,8 @@ export const academicTermInputSchema = z.object({
     .trim()
     .regex(/^\d{4}\s*[–-]\s*\d{4}$/, 'Năm học dạng 2025–2026.')
     .transform((v) => v.replace(/\s*[–-]\s*/, '–')),
-  semester: z.enum(SEMESTERS),
+  /** Optional: schools like FPT have no HK1/HK2; left empty it is guessed from the name or start date. */
+  semester: z.preprocess((v) => (v === '' || v == null ? undefined : v), z.enum(SEMESTERS).optional()),
   startsOn: isoDate,
   endsOn: isoDate,
 });

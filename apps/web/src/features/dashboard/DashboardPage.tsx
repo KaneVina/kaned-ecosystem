@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, BookMarked, Building2, CalendarDays, GraduationCap, ChevronRight, CloudUpload, Library, Lock, Sparkles } from 'lucide-react';
+import { ArrowRight, BookMarked, Building2, CalendarDays, GraduationCap, Layers, ChevronRight, CloudUpload, Library, Lock, Sparkles } from 'lucide-react';
 import type { AcademicTermDto, DocumentSummaryDto } from '@kaned/shared';
 import { DocCard, DocCardSkeleton } from '@/components/library/DocCard';
 import { QuickPreview } from '@/components/library/QuickPreview';
@@ -62,14 +62,14 @@ export function DashboardPage() {
       <div className="page-head dash-head">
         <div className="container">
           <p className="dash-date">{fmtToday()}</p>
-          <div className="ph-row">
-            <div>
-              <h1 className="t-display dash-hi" aria-label={`${hello} ${firstName}, hôm nay học gì?`}>
+          <h1 className="t-display dash-hi" aria-label={`${hello} ${firstName}, hôm nay học gì?`}>
                 <span aria-hidden>
                   {hello} <span className="hi-name">{firstName}</span>,{' '}
                 </span>
                 <Typewriter phrases={GREETINGS} startDelayMs={350} />
               </h1>
+          <div className="ph-row dash-row">
+            <div>
               {user?.major ? (
                 <div className="ph-meta">
                   <span className="ph-meta-i">
@@ -82,7 +82,12 @@ export function DashboardPage() {
                       {user.university.name}
                     </span>
                   )}
-                  {user.year ? <span className="ph-meta-i">Năm {user.year}</span> : null}
+                  {user.year ? (
+                    <span className="ph-meta-i">
+                      <Layers className="ic ic-sm" />
+                      Năm {user.year}
+                    </span>
+                  ) : null}
                   {cur && <TermChip t={cur} />}
                 </div>
               ) : (
