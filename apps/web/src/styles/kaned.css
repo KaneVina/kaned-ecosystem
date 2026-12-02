@@ -1915,3 +1915,27 @@ legend.label { padding: 0; margin-bottom: 8px; }
 .vis-list b { font-size: 13px; }
 .vis-list small { font-size: 12px; color: var(--ink-4); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 640px) { .vis-opts { grid-template-columns: 1fr; } }
+
+/* Greeting meta: programme, school, year and the current term */
+.ph-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 0; margin-top: 12px; font-size: 14.5px; color: var(--ink-2); }
+.ph-meta-i { display: inline-flex; align-items: center; gap: 7px; font-weight: 500; }
+.ph-meta-i .ic { color: var(--ink-3); }
+.ph-meta > * + *::before { content: ''; width: 1px; height: 16px; margin: 0 14px; background: var(--line-2, #D0D5DD); }
+.ph-meta > .ph-meta-i + .ph-meta-i::before, .ph-meta > .ph-meta-i + .ph-term::before { display: inline-block; flex: none; }
+.ph-term { display: inline-flex; align-items: center; gap: 8px; }
+.ph-term::before { display: none !important; }
+.ph-meta > .ph-meta-i + .ph-term { margin-left: 14px; }
+.ph-term { padding: 5px 12px 5px 10px; border-radius: 99px; background: var(--paper); border: 1px solid var(--line); box-shadow: 0 1px 2px rgba(16, 24, 40, .04); font-size: 13.5px; color: var(--ink-2); }
+.ph-term .ic { color: var(--brand); }
+.ph-term b { font-weight: 700; color: var(--ink); }
+.ph-term-dates { font-variant-numeric: tabular-nums; color: var(--ink-3); }
+.ph-term-bar { width: 54px; height: 5px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.ph-term-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #4F6EF7, var(--brand)); }
+.ph-term small { font-size: 12.5px; font-weight: 600; color: var(--brand); white-space: nowrap; }
+@media (max-width: 640px) {
+  .ph-meta { font-size: 13.5px; gap: 6px 14px; }
+  .ph-meta > * + *::before, .ph-meta > .ph-meta-i + .ph-meta-i::before { display: none; }
+  .ph-meta > .ph-meta-i + .ph-term { margin-left: 0; }
+  .ph-term { flex-wrap: nowrap; white-space: nowrap; }
+  .ph-term-bar { display: none; }
+}

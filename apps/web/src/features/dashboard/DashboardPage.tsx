@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, BookMarked, ChevronRight, CloudUpload, Library, Lock, Sparkles } from 'lucide-react';
-import type { DocumentSummaryDto } from '@kaned/shared';
+import { ArrowRight, BookMarked, Building2, CalendarDays, GraduationCap, ChevronRight, CloudUpload, Library, Lock, Sparkles } from 'lucide-react';
+import type { AcademicTermDto, DocumentSummaryDto } from '@kaned/shared';
 import { DocCard, DocCardSkeleton } from '@/components/library/DocCard';
 import { QuickPreview } from '@/components/library/QuickPreview';
 import { SectionHead } from '@/components/ui/Panel';
@@ -36,10 +36,6 @@ export function DashboardPage() {
   const { user } = useAuth();
   const { data: terms } = useTerms(user?.university?.id);
   const cur = terms?.find((t) => t.current);
-  const dm = (d: string) => { const [y, m, dd] = d.split('-'); return { y, s: `${dd}/${m}` }; };
-  const termLine = cur
-    ? `Kỳ ${cur.code}${cur.startsOn && cur.endsOn ? ` (${dm(cur.startsOn).s}${dm(cur.startsOn).y !== dm(cur.endsOn).y ? `/${dm(cur.startsOn).y}` : ''} – ${dm(cur.endsOn).s}/${dm(cur.endsOn).y})` : ''}`
-    : null;
   const { data: gpa } = useGradeSummary();
   const { data: plan } = usePlanner(user?.majorId ?? undefined);
   const { data: saved } = useSavedDocuments();
@@ -74,11 +70,24 @@ export function DashboardPage() {
                 </span>
                 <Typewriter phrases={GREETINGS} startDelayMs={350} />
               </h1>
-              <p className="ph-desc">
-                {user?.major
-                  ? [user.major.name, user.university?.name, user.year ? `Năm ${user.year}` : null, termLine].filter(Boolean).join(' | ')
-                  : 'Thêm trường và ngành vào hồ sơ để nhận gợi ý môn học.'}
-              </p>
+              {user?.major ? (
+                <div className="ph-meta">
+                  <span className="ph-meta-i">
+                    <GraduationCap className="ic ic-sm" />
+                    {user.major.name}
+                  </span>
+                  {user.university && (
+                    <span className="ph-meta-i">
+                      <Building2 className="ic ic-sm" />
+                      {user.university.name}
+                    </span>
+                  )}
+                  {user.year ? <span className="ph-meta-i">Năm {user.year}</span> : null}
+                  {cur && <TermChip t={cur} />}
+                </div>
+              ) : (
+                <p className="ph-desc">Thêm trường và ngành vào hồ sơ để nhận gợi ý môn học.</p>
+              )}
             </div>
             <div className="ph-actions">
               <Link to="/app/subjects" className="btn btn-secondary">
@@ -324,5 +333,36 @@ export function DashboardPage() {
         downloading={download.isPending}
       />
     </>
+  );
+}
+
+/** The school's current term with its dates and how far through it we are. */
+function TermChip({ t }: { t: AcademicTermDto }) {
+  const fmt = (d: string, year: boolean) => {
+    const [y, m, dd] = d.split('-');
+    return year ? `${dd}/${m}/${y}` : `${dd}/${m}`;
+  };
+  const dated = t.startsOn && t.endsOn;
+  const start = dated ? new Date(`${t.startsOn}T00:00:00`).getTime() : 0;
+  const end = dated ? new Date(`${t.endsOn}T23:59:59`).getTime() : 0;
+  const pct = dated ? Math.min(100, Math.max(0, ((Date.now() - start) / (end - start)) * 100)) : 0;
+  const left = dated ? Math.max(0, Math.ceil((end - Date.now()) / 86_400_000)) : 0;
+  const crossYear = dated && t.startsOn!.slice(0, 4) !== t.endsOn!.slice(0, 4);
+  return (
+    <span className="ph-term" title={dated ? `${t.name}: đã qua ${Math.round(pct)}% kỳ, còn ${left} ngày` : t.name}>
+      <CalendarDays className="ic ic-sm" />
+      <b>Kỳ {t.code}</b>
+      {dated && (
+        <>
+          <span className="ph-term-dates">
+            {fmt(t.startsOn!, Boolean(crossYear))} – {fmt(t.endsOn!, true)}
+          </span>
+          <span className="ph-term-bar" aria-hidden>
+            <i style={{ width: `${pct}%` }} />
+          </span>
+          <small>còn {left} ngày</small>
+        </>
+      )}
+    </span>
   );
 }
