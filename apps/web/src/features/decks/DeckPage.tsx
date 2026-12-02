@@ -6,6 +6,7 @@ import { PageHead } from '@/components/ui/Panel';
 import { ErrorState, Skeleton } from '@/components/ui/Feedback';
 import { Modal } from '@/components/ui/Modal';
 import { useAuth } from '@/providers/AuthProvider';
+import { useCopyGuard } from './copyGuard';
 import { fmtInt } from '@/lib/format';
 import { useSubjectColor } from './colors';
 import { useDeck } from './api';
@@ -68,6 +69,7 @@ export function DeckPage() {
 function DeckStudy({ deck, mode }: { deck: DeckDetailDto; mode: Mode }) {
   const navigate = useNavigate();
   const { user } = useAuth();
+  useCopyGuard('.dk-page, main', user?.role !== 'ADMIN' && user?.role !== 'MODERATOR');
   const m = useDeckModel(deck);
   const progress = useDeckProgress(deck);
   const state = progress.state;
