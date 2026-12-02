@@ -19,7 +19,7 @@ import {
   type UserViewsQuery,
 } from '@kaned/shared';
 import { db } from '../../db/index.js';
-import { activitySessions, deckProgress, documents, grades, pageViews, refreshTokens, userEvents, users } from '../../db/schema.js';
+import { deckEvents, eyeBreaks, activitySessions, deckProgress, documents, grades, pageViews, refreshTokens, userEvents, users } from '../../db/schema.js';
 import { ApiError } from '../../lib/errors.js';
 import { forgetBans } from '../../lib/banned.js';
 import { logActivity } from '../../lib/activity.js';
@@ -388,6 +388,8 @@ export async function clearHistory(actorId: string | undefined, userId: string, 
   }
   if (kinds.includes('events')) removed.events = await n(db.delete(userEvents).where(eq(userEvents.userId, userId)).returning({ id: userEvents.id }));
   if (kinds.includes('decks')) removed.decks = await n(db.delete(deckProgress).where(eq(deckProgress.userId, userId)).returning({ id: deckProgress.deckId }));
+  if (kinds.includes('deckEvents')) removed.deckEvents = await n(db.delete(deckEvents).where(eq(deckEvents.userId, userId)).returning({ id: deckEvents.id }));
+  if (kinds.includes('eyeBreaks')) removed.eyeBreaks = await n(db.delete(eyeBreaks).where(eq(eyeBreaks.userId, userId)).returning({ id: eyeBreaks.id }));
   if (kinds.includes('grades')) removed.grades = await n(db.delete(grades).where(eq(grades.userId, userId)).returning({ id: grades.userId }));
   const what = kinds.map((k) => USER_HISTORY_LABELS[k].label.toLowerCase()).join(', ');
   await logActivity(actorId, 'delete', 'user', userId, `Xoá ${what} của ${user.name} (${user.email})`);
