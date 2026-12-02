@@ -227,7 +227,7 @@ export default function CreatePePage() {
             </section>
 
             <section className="vec-card">
-              <h2><span className="vec-n">3</span> Tài liệu kèm theo <small className="pe-opt">không bắt buộc</small></h2>
+              <h2><span className="vec-n">3</span> Tài liệu kèm theo</h2>
               <p className="vec-fine pe-sub">Thư mục mã nguồn mẫu, cơ sở dữ liệu, ảnh… Sinh viên tải về bằng nút <b>Download given materials</b>. Nhiều tệp hoặc cả thư mục thì nên nén thành .zip.</p>
               <ItemPicker role="MATERIAL" items={materials} onChange={setMaterials} max={PE_MAX_MATERIAL_ITEMS} />
             </section>

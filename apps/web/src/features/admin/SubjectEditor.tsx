@@ -42,6 +42,7 @@ interface Draft {
   name: string;
   difficulty: number;
   coursera: '' | 'required' | 'bonus';
+  courseraUrl: string;
   hardPass: boolean;
   block3Rare: boolean;
   description: string;
@@ -111,7 +112,7 @@ export function SubjectEditor({
     setActive('info');
     setMajorId(initialMajor);
     if (!editing) {
-      setD({ universityId: universityId ?? '', facultyId: '', code: '', credits: '3', nameVi: '', name: '', difficulty: 0, coursera: '', hardPass: false, block3Rare: false, description: '', topics: '', outcomes: '', assessment: '' });
+      setD({ universityId: universityId ?? '', facultyId: '', code: '', credits: '3', nameVi: '', name: '', difficulty: 0, coursera: '', courseraUrl: '', hardPass: false, block3Rare: false, description: '', topics: '', outcomes: '', assessment: '' });
       setCrit([]);
       setScheme([]);
       return;
@@ -130,6 +131,7 @@ export function SubjectEditor({
       name: subject.name,
       difficulty: subject.difficulty ?? 0,
       coursera: subject.coursera ?? '',
+      courseraUrl: subject.courseraUrl ?? '',
       hardPass: Boolean(subject.hardPass),
       block3Rare: Boolean(subject.block3Rare),
       description: subject.description ?? '',
@@ -219,6 +221,7 @@ export function SubjectEditor({
       name: d.name,
       difficulty: d.difficulty || null,
       coursera: d.coursera || null,
+      courseraUrl: d.coursera ? d.courseraUrl.trim() || null : null,
       hardPass: d.hardPass,
       block3Rare: d.block3Rare,
       description: d.description,
@@ -414,6 +417,20 @@ export function SubjectEditor({
                     ? 'Sinh viên học lần đầu, có chứng chỉ trước hạn được cộng 1 điểm vào điểm tổng. Không có chứng chỉ thì không được thi.'
                     : 'Chứng chỉ chỉ là điều kiện được thi cuối kỳ, không cộng điểm.'}
                 </p>
+              )}
+              {d.coursera && (
+                <div className="se-row">
+                  <label className="se-k" htmlFor="se-coursera-url">Khoá học</label>
+                  <input
+                    id="se-coursera-url"
+                    className="input"
+                    type="url"
+                    inputMode="url"
+                    placeholder="https://www.coursera.org/learn/…"
+                    value={d.courseraUrl}
+                    onChange={(e) => set('courseraUrl', e.target.value)}
+                  />
+                </div>
               )}
               <div className="se-row">
                 <span className="se-k">Ghi chú</span>

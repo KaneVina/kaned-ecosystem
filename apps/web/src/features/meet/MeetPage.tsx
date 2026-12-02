@@ -720,7 +720,7 @@ function JoinGate({ slug, defaultName, ev, onJoined }: { slug: string; defaultNa
           <>
             <label className="mt-check">
               <input type="checkbox" checked={wantPin} onChange={(e) => setWantPin(e.target.checked)} />
-              <span>Đặt mã PIN để sửa lịch trên máy khác <small>(không bắt buộc)</small></span>
+              <span>Đặt mã PIN để sửa lịch trên máy khác</span>
             </label>
             {wantPin && <Input icon={<KeyRound className="ic" />} value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))} inputMode="numeric" placeholder="4 chữ số" aria-label="Mã PIN mới" />}
           </>

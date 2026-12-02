@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CalendarRange, Award, BadgeCheck, CalendarX2, Flame, Info, Shuffle, TriangleAlert } from 'lucide-react';
+import { CalendarRange, Award, BadgeCheck, CalendarX2, Flame, Info, Shuffle, TriangleAlert, ExternalLink } from 'lucide-react';
 import { parseStudentId, type CurriculumSubjectDto, PassCriteriaValues, SubjectSummaryDto } from '@kaned/shared';
 import { cn } from '@/lib/cn';
 
@@ -71,6 +71,12 @@ export function CourseraPanel({ s, values, onChange }: { s: CurriculumSubjectDto
         <Award className="ic ic-sm" />
         Chứng chỉ Coursera
         <span className={cn('st-chip', s.coursera === 'bonus' ? 'is-bonus' : 'is-cert')}>{s.coursera === 'bonus' ? 'Có +1 điểm thưởng' : 'Không có điểm thưởng'}</span>
+        {s.courseraUrl && (
+          <a className="st-cert-link" href={s.courseraUrl} target="_blank" rel="noopener noreferrer">
+            <ExternalLink className="ic ic-xs" />
+            Truy cập khoá học
+          </a>
+        )}
       </h3>
       {!has ? (
         <p className="st-cert-warn" role="alert">

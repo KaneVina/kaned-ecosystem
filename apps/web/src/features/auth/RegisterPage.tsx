@@ -256,7 +256,7 @@ export function RegisterPage() {
                 ))}
               </div>
               <details className="sid-more">
-                <summary>Thông tin thêm (không bắt buộc)</summary>
+                <summary>Thông tin thêm</summary>
                 <div className="auth-fields">
                   <FloatField id="secondaryEmail" type="email" label="Email phụ" autoComplete="email" error={errors.secondaryEmail?.message} {...form.register('secondaryEmail')} />
                   <FloatField id="birthDate" type="date" label="Ngày sinh" error={errors.birthDate?.message} {...form.register('birthDate')} />

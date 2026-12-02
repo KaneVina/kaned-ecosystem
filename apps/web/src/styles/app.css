@@ -2186,3 +2186,6 @@ body:has(.drawer-wrap.open) :is(.kai-launcher, .to-top) { visibility: hidden; }
 .syl-link small { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 600; color: var(--brand); }
 .syl-link:hover > span { color: var(--brand); text-decoration: underline; text-underline-offset: 3px; }
 .syl-link:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; border-radius: 6px; }
+.st-cert-link { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; padding: 4px 11px; border-radius: 99px; background: var(--brand); color: #fff; font-size: 12.5px; font-weight: 700; text-decoration: none; white-space: nowrap; }
+.st-cert-link:hover { filter: brightness(1.08); }
+.st-cert-link:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }

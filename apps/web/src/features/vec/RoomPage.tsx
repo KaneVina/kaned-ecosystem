@@ -215,7 +215,7 @@ function LockedScreen({ a, onChange }: { a: AttemptStateDto; onChange: () => voi
             <p className="vec-ok"><ShieldCheck className="ic" /> Đã gửi yêu cầu. Giữ trang này mở và chờ giảng viên.</p>
           ) : (
             <>
-              <Field label="Nhắn cho giảng viên (không bắt buộc)">
+              <Field label="Nhắn cho giảng viên">
                 <textarea className="textarea" rows={3} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Ví dụ: Em lỡ bấm phím Esc." />
               </Field>
               <Button onClick={send} loading={busy} icon={<Send className="ic" />}>Xin giảng viên mở khóa</Button>

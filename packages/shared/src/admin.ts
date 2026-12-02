@@ -171,6 +171,10 @@ export const subjectInputSchema = z.object({
     .enum(['required', 'bonus', ''])
     .nullish()
     .transform((v) => (v ? v : null)),
+  courseraUrl: z
+    .union([z.literal(''), z.string().trim().url('Liên kết không hợp lệ').max(500)])
+    .nullish()
+    .transform((v) => (v ? v : null)),
   block3Rare: z.boolean().optional(),
   hardPass: z.boolean().optional(),
 });

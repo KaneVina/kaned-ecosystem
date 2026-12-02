@@ -94,6 +94,14 @@ export function SubjectDialog({ code, onClose }: { code: string | null; onClose:
             {data.coursera && (
               <li>
                 <b>Coursera:</b> cần chứng chỉ để thi{data.coursera === 'bonus' ? '; xong đúng hạn lần đầu được +1 điểm' : ''}
+                {data.courseraUrl && (
+                  <>
+                    {' '}
+                    <a href={data.courseraUrl} target="_blank" rel="noopener noreferrer">
+                      Truy cập khoá học
+                    </a>
+                  </>
+                )}
               </li>
             )}
             {data.block3Rare && <li>Ít hoặc không có lớp block 3.</li>}

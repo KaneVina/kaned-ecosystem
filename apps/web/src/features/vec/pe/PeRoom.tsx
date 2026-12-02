@@ -358,7 +358,7 @@ function PeClient({ a, room, onChange }: { a: AttemptStateDto; room: PeRoomDto; 
                 </div>
               )}
               <label className="pe-note">
-                <span>Ghi chú cho giám khảo <small>không bắt buộc</small></span>
+                <span>Ghi chú cho giám khảo</span>
                 <textarea className="textarea" rows={2} maxLength={PE_NOTE_MAX} value={note} onChange={(e) => setNote(e.target.value)} disabled={!canSubmit || busy} placeholder="Ví dụ: câu 3 chạy bằng lệnh npm start" />
                 <small className="pe-count">{note.length}/{PE_NOTE_MAX}</small>
               </label>

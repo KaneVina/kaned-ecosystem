@@ -84,6 +84,8 @@ export interface SubjectSummaryDto {
   coursera?: 'required' | 'bonus' | null;
   /** Few or no classes in block 3. */
   block3Rare?: boolean;
+  /** Link to the Coursera course, when the subject needs a certificate. */
+  courseraUrl?: string | null;
   hardPass?: boolean;
   /** When the subject's information last changed (ISO). */
   updatedAt?: string;

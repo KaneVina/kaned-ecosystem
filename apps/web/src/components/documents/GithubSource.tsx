@@ -235,7 +235,7 @@ export function GithubSource({
 
       <div className="field gh-guide">
         <label className="label" htmlFor={`${id}-guide`}>
-          Cách tải & sử dụng <span className="opt">(không bắt buộc)</span>
+          Cách tải & sử dụng
         </label>
         <textarea
           id={`${id}-guide`}

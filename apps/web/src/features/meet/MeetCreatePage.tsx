@@ -267,7 +267,7 @@ function Editor({ existing }: { existing?: MeetEventDto }) {
                 </div>
                 {days.length > 0 && (
                   <details className="mt-perday" open={Object.keys(d.custom).length > 0}>
-                    <summary>Mỗi ngày một khung giờ khác <small>{Object.keys(d.custom).length ? `${Object.keys(d.custom).length} ngày đặt riêng` : 'không bắt buộc'}</small></summary>
+                    <summary>Mỗi ngày một khung giờ khác {Object.keys(d.custom).length > 0 && <small>{Object.keys(d.custom).length} ngày đặt riêng</small>}</summary>
                     <ul>
                       {days.map((x) => {
                         const l = dayLabel(x.key);
@@ -295,7 +295,7 @@ function Editor({ existing }: { existing?: MeetEventDto }) {
               </section>
 
               <section className="mt-card">
-                <h2><span className="mt-n">4</span> Giờ tuyệt đối không họp được <small className="mt-opt">không bắt buộc</small></h2>
+                <h2><span className="mt-n">4</span> Giờ tuyệt đối không họp được</h2>
                 <p className="mt-sub">Đánh dấu giờ cả nhóm có lịch học. Các ô này bị khoá và không được đề xuất.</p>
                 <div className="mt-quick">
                   <Field label="Nhãn"><Input value={d.blockedLabel} onChange={(e) => patch({ blockedLabel: e.target.value })} maxLength={60} placeholder="Lịch học" /></Field>

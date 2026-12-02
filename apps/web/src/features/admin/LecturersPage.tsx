@@ -332,7 +332,7 @@ function LecturerForm({
               ))}
             </select>
           </Field>
-          <Field label="Ngày sinh" htmlFor="lf-birth" error={errors.birthDate} hint={ageFrom(d.birthDate) != null ? `${ageFrom(d.birthDate)} tuổi tính đến hôm nay.` : 'Không bắt buộc. Tuổi tự tính theo ngày hiện tại.'}>
+          <Field label="Ngày sinh" htmlFor="lf-birth" error={errors.birthDate} hint={ageFrom(d.birthDate) != null ? `${ageFrom(d.birthDate)} tuổi tính đến hôm nay.` : 'Tuổi tự tính theo ngày hiện tại.'}>
             <input id="lf-birth" className="input" type="date" min="1900-01-01" max={new Date().toISOString().slice(0, 10)} value={d.birthDate} onChange={(e) => set('birthDate', e.target.value)} />
           </Field>
           <Field label={d.kind === 'STAFF' ? 'Đơn vị / phòng ban' : 'Bộ môn'} htmlFor="lf-dept" error={errors.department} className="span-2">
@@ -390,7 +390,7 @@ function LecturerForm({
           </div>
         </div>
 
-        <Field label="Mô tả" htmlFor="lf-desc" error={errors.description} hint="Không bắt buộc. Ví dụ: môn đang dạy, giờ tiếp sinh viên, phòng làm việc.">
+        <Field label="Mô tả" htmlFor="lf-desc" error={errors.description} hint="Ví dụ: môn đang dạy, giờ tiếp sinh viên, phòng làm việc.">
           <textarea id="lf-desc" className="textarea" rows={4} maxLength={2000} value={d.description} onChange={(e) => set('description', e.target.value)} />
         </Field>
       </form>

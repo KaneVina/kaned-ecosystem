@@ -66,6 +66,7 @@ interface SubjectLike {
   difficulty?: number | null;
   coursera?: string | null;
   block3Rare?: boolean;
+  courseraUrl?: string | null;
   hardPass?: boolean;
   updatedAt?: Date | null;
 }
@@ -206,6 +207,7 @@ export function toSubjectSummary(
     difficulty: row.difficulty ?? null,
     coursera: (row.coursera as SubjectSummaryDto['coursera']) ?? null,
     block3Rare: row.block3Rare ?? false,
+    courseraUrl: (row as { courseraUrl?: string | null }).courseraUrl ?? null,
     hardPass: row.hardPass ?? false,
     updatedAt: row.updatedAt ? row.updatedAt.toISOString() : undefined,
   };

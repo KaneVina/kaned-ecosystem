@@ -416,7 +416,7 @@ function Dialogs({ dialog, s, close, act, onDeleted }: { dialog: Dialog; s: VecS
       return (
         <Modal open onClose={close} title={`Cho ${row!.fullName} làm lại bằng đề mới?`} description="Lượt hiện tại bị hủy và không tính điểm. Thí sinh nhận đề mới ngay trong phòng." size="sm" footer={footer('Cho làm lại', () => void act('Chưa cho làm lại được', () => vec.redo(row!.attemptId, counts, reason), 'Đã tạo lượt mới'))}>
           <label className="vec-check"><input type="checkbox" checked={counts} onChange={(e) => setCounts(e.target.checked)} /> Tính vào số lần làm lại của thí sinh</label>
-          <Field label="Ghi chú (không bắt buộc)"><Input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} /></Field>
+          <Field label="Ghi chú"><Input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} /></Field>
         </Modal>
       );
     case 'remove':

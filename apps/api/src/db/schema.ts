@@ -216,6 +216,8 @@ export const subjects = pgTable(
     difficulty: smallint('difficulty'),
     /** A Coursera certificate: 'required' to sit the final, 'bonus' when it also adds a point. */
     coursera: varchar('coursera', { length: 8 }),
+    /** Where students take the Coursera course. */
+    courseraUrl: text('coursera_url'),
     /** Few or no classes in block 3. */
     block3Rare: boolean('block3_rare').notNull().default(false),
     hardPass: boolean('hard_pass').notNull().default(false),
