@@ -162,6 +162,7 @@ export async function userDetail(userId: string): Promise<AdminUserDetailDto> {
       activeSeconds7d: num(views?.week),
       activeSeconds30d: num(views?.month),
       activeSecondsAll: num(views?.all),
+      archivedSeconds: user.archivedSeconds ?? 0,
       sessions30d: num(visits?.n),
       avgSessionSeconds30d: num(visits?.avg),
       documentsViewed30d: num(views?.docs),
@@ -379,6 +380,9 @@ export async function clearHistory(actorId: string | undefined, userId: string, 
   const removed: Partial<Record<UserHistoryKind, number>> = {};
   const n = async (q: Promise<unknown[]>) => (await q).length;
   if (kinds.includes('views')) {
+    // Keep the study time: clearing the history must not reset the lifetime total.
+    const [t] = await db.select({ s: sql<number>`coalesce(sum(${pageViews.seconds}), 0)::int` }).from(pageViews).where(eq(pageViews.userId, userId));
+    if (t?.s) await db.update(users).set({ archivedSeconds: sql`${users.archivedSeconds} + ${t.s}` }).where(eq(users.id, userId));
     removed.views = await n(db.delete(pageViews).where(eq(pageViews.userId, userId)).returning({ id: pageViews.id }));
     await db.delete(activitySessions).where(eq(activitySessions.userId, userId));
   }

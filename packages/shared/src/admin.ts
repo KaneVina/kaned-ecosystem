@@ -413,7 +413,7 @@ export interface AdminUserDto {
 export const USER_HISTORY_KINDS = ['views', 'events', 'decks', 'grades'] as const;
 export type UserHistoryKind = (typeof USER_HISTORY_KINDS)[number];
 export const USER_HISTORY_LABELS: Record<UserHistoryKind, { label: string; hint: string }> = {
-  views: { label: 'Lịch sử truy cập', hint: 'Phiên dùng, trang đã xem, thời gian dùng' },
+  views: { label: 'Lịch sử truy cập', hint: 'Phiên dùng, trang đã xem, thời gian dùng (thời gian tích lũy vẫn được giữ)' },
   events: { label: 'Nhật ký hoạt động', hint: 'Đăng nhập, tải xuống, lưu, tìm kiếm…' },
   decks: { label: 'Tiến độ thẻ ôn tập', hint: 'Câu đã làm, đánh dấu, lịch ôn, thi thử' },
   grades: { label: 'Điểm đã nhập', hint: 'Điểm tổng và điểm thành phần các môn' },

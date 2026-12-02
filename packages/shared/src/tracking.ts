@@ -163,6 +163,8 @@ export interface UserActivityStatsDto {
   activeSeconds7d: number;
   activeSeconds30d: number;
   activeSecondsAll: number;
+  /** Time kept from cleared history; lifetime total = this + activeSecondsAll. */
+  archivedSeconds: number;
   sessions30d: number;
   avgSessionSeconds30d: number;
   documentsViewed30d: number;

@@ -1856,7 +1856,7 @@ legend.label { padding: 0; margin-bottom: 8px; }
 }
 .pf-me { flex-direction: column; align-items: stretch; gap: 18px; }
 .pf-me-top { display: flex; gap: 20px; align-items: flex-start; }
-.pf-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: auto 0 0; border-top: 1px solid var(--line); padding-top: 14px; }
+.pf-stats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin: auto 0 0; border-top: 1px solid var(--line); padding-top: 14px; }
 .pf-stats > div { padding: 0 12px; min-width: 0; }
 .pf-stats > div + div { border-left: 1px solid var(--line); }
 .pf-stats > div:first-child { padding-left: 0; }

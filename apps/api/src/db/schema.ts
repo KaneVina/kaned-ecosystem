@@ -339,6 +339,8 @@ export const users = pgTable(
     /** Blocked by an admin: no sign-in, and live tokens stop working within a minute. */
     bannedAt: timestamp('banned_at', { withTimezone: true }),
     bannedReason: text('banned_reason'),
+    /** Study time kept from page views an admin cleared; added to the live total. */
+    archivedSeconds: integer('archived_seconds').notNull().default(0),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

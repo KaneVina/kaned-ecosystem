@@ -18,7 +18,7 @@ import { useMajors, useUniversities } from '@/features/catalog/queries';
 import { useAuth } from '@/providers/AuthProvider';
 import { useToast } from '@/providers/ToastProvider';
 import { toApiError } from '@/lib/api';
-import { avatarColor, fmtDate, fmtInt } from '@/lib/format';
+import { fmtDuration, avatarColor, fmtDate, fmtInt } from '@/lib/format';
 import { cn } from '@/lib/cn';
 
 type Tab = 'saved' | 'uploads' | 'settings';
@@ -316,6 +316,10 @@ export function ProfilePage({ defaultTab = 'settings' }: { defaultTab?: Tab }) {
             </div>
             </div>
               <dl className="pf-stats">
+                <div>
+                  <dt>Thời gian học tích lũy</dt>
+                  <dd>{fmtDuration(user.stats?.studySeconds ?? 0, { short: true })}</dd>
+                </div>
                 <div>
                   <dt>Tài liệu đã đăng</dt>
                   <dd>{user.stats?.uploads ?? uploads?.total ?? 0}</dd>

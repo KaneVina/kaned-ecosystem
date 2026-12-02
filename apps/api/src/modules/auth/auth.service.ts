@@ -2,7 +2,7 @@ import bcrypt from 'bcryptjs';
 import { and, count, eq, isNull, sql } from 'drizzle-orm';
 import type { CurrentUserDto, RegisterInput, SetPasswordInput } from '@kaned/shared';
 import { db } from '../../db/index.js';
-import { bookmarks, documents, majors, refreshTokens, reviews, users } from '../../db/schema.js';
+import { bookmarks, documents, majors, pageViews, refreshTokens, reviews, users } from '../../db/schema.js';
 import { checkStudentCode, contactFields } from '../../lib/studentCode.js';
 import { readSignupToken } from './otp.service.js';
 import { emailOtpOn } from './oauth/oauth.service.js';
@@ -18,7 +18,7 @@ async function findUser(userId: string) {
 }
 
 async function statsFor(userId: string): Promise<CurrentUserDto['stats']> {
-  const [[uploads], [bookmarkCount], [reviewCount], [downloadSum]] = await Promise.all([
+  const [[uploads], [bookmarkCount], [reviewCount], [downloadSum], [study]] = await Promise.all([
     db.select({ value: count() }).from(documents).where(eq(documents.uploaderId, userId)),
     db.select({ value: count() }).from(bookmarks).where(eq(bookmarks.userId, userId)),
     db.select({ value: count() }).from(reviews).where(eq(reviews.userId, userId)),
@@ -26,6 +26,13 @@ async function statsFor(userId: string): Promise<CurrentUserDto['stats']> {
       .select({ value: sql<number>`coalesce(sum(${documents.downloads}), 0)::int` })
       .from(documents)
       .where(eq(documents.uploaderId, userId)),
+    db
+      .select({
+        live: sql<number>`(select coalesce(sum(${pageViews.seconds}), 0)::int from ${pageViews} where ${pageViews.userId} = ${userId})`,
+        kept: users.archivedSeconds,
+      })
+      .from(users)
+      .where(eq(users.id, userId)),
   ]);
 
   return {
@@ -33,6 +40,7 @@ async function statsFor(userId: string): Promise<CurrentUserDto['stats']> {
     bookmarks: bookmarkCount?.value ?? 0,
     reviews: reviewCount?.value ?? 0,
     downloadsReceived: downloadSum?.value ?? 0,
+    studySeconds: (study?.live ?? 0) + (study?.kept ?? 0),
   };
 }
 

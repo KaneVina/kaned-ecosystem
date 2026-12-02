@@ -204,6 +204,13 @@
       "when": 1797033600000,
       "tag": "0028_eye_breaks",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1797037200000,
+      "tag": "0029_archived_seconds",
+      "breakpoints": true
     }
   ]
 }

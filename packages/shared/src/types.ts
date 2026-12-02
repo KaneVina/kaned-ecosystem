@@ -165,6 +165,8 @@ export interface CurrentUserDto extends UserSummaryDto {
     bookmarks: number;
     downloadsReceived: number;
     reviews: number;
+    /** Lifetime study time in seconds, kept across cleared history. */
+    studySeconds?: number;
   };
 }
 

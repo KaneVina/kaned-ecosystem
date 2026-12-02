@@ -704,7 +704,7 @@ export function UserDetailPage() {
           icon={LogIn}
           label="Đăng nhập gần nhất"
           value={s ? (s.lastSignInAt ? fmtRelative(s.lastSignInAt) : '—') : '…'}
-          sub={s ? `Tổng thời gian dùng: ${fmtDuration(s.activeSecondsAll)} · ${s.uploads} tài liệu đã đăng` : undefined}
+          sub={s ? `Tích lũy: ${fmtDuration(s.activeSecondsAll + (s.archivedSeconds ?? 0))}${s.archivedSeconds ? ` (gồm ${fmtDuration(s.archivedSeconds)} trước khi xoá lịch sử)` : ''} · ${s.uploads} tài liệu đã đăng` : undefined}
         />
       </div>
 
