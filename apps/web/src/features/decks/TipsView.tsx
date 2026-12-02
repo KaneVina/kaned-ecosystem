@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { CircleCheckBig, Lightbulb, TriangleAlert } from 'lucide-react';
 import { fmtInt } from '@/lib/format';
 import { cn } from '@/lib/cn';
@@ -8,6 +8,23 @@ import { QText, TipBody } from './parts';
 export function TipsView() {
   const { m, startPractice, go } = useDeckCtx();
   const [ch, setCh] = useState(0);
+  const rail = useRef<HTMLDivElement>(null);
+  const [fade, setFade] = useState({ l: false, r: false });
+  const edges = () => {
+    const el = rail.current;
+    if (el) setFade({ l: el.scrollLeft > 4, r: el.scrollLeft + el.clientWidth < el.scrollWidth - 4 });
+  };
+  useEffect(edges, []);
+  // Picking a chapter keeps the chip in view and brings the list back to its start.
+  const pick = (n: number) => {
+    setCh(n);
+    rail.current?.querySelector<HTMLElement>(`[aria-pressed="true"]`)?.blur();
+    requestAnimationFrame(() => {
+      rail.current?.querySelector<HTMLElement>('.dk-chip.is-on')?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+      const top = rail.current?.closest('nav')?.getBoundingClientRect().top ?? 0;
+      if (top < 0) window.scrollBy({ top: top - 90, behavior: 'smooth' });
+    });
+  };
   const covered = useMemo(() => m.Q.filter((q) => q.tips.length).length, [m]);
   const total = m.tips.size;
   const groups = useMemo(() => {
@@ -43,22 +60,25 @@ export function TipsView() {
         {m.warnings.length > 0 && ` ${m.warnings.length} câu có đáp án khác giáo trình.`}
       </p>
       {m.chapters.length > 1 && (
-        <div className="dk-filters">
-          <div className="seg dk-seg" role="group" aria-label="Lọc theo chương">
-            <button type="button" aria-pressed={!ch} onClick={() => setCh(0)}>
-              Tất cả<span className="dk-n">{fmtInt(total + m.warnings.length)}</span>
+        <nav className="dk-chrail" aria-label="Lọc mẹo theo chương">
+          <div className="dk-chrail-track" ref={rail} onScroll={edges}>
+            <button type="button" className={cn('dk-chip', !ch && 'is-on')} aria-pressed={!ch} onClick={() => pick(0)}>
+              Tất cả
+              <span className="dk-chip-n">{fmtInt(total + m.warnings.length)}</span>
             </button>
             {m.chapters.map((c) => {
               const n = [...m.tips.values()].filter((t) => t.chapter === c.n).length + m.warnings.filter((q) => q.chapter === c.n).length;
               return n ? (
-                <button key={c.n} type="button" aria-pressed={ch === c.n} onClick={() => setCh(c.n)}>
+                <button key={c.n} type="button" className={cn('dk-chip', ch === c.n && 'is-on')} aria-pressed={ch === c.n} title={c.name || undefined} onClick={() => pick(c.n)}>
                   {c.pe ? 'PE' : `Chương ${c.n}`}
-                  <span className="dk-n">{n}</span>
+                  <span className="dk-chip-n">{n}</span>
                 </button>
               ) : null;
             })}
           </div>
-        </div>
+          <span className={cn('dk-chrail-fade is-l', fade.l && 'is-on')} aria-hidden />
+          <span className={cn('dk-chrail-fade is-r', fade.r && 'is-on')} aria-hidden />
+        </nav>
       )}
 
       {groups.map((g) => (

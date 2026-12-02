@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { CircleCheckBig, Eye, EyeOff, Lightbulb, Search, Star } from 'lucide-react';
 import { chapterTitle, foldVi } from '@kaned/shared';
 import { cn } from '@/lib/cn';
+import { Pick } from '@/components/ui/Pick';
 import { fmtInt } from '@/lib/format';
 import { useDeckCtx, type BrowseState } from './context';
 import { countsOf, fmtWait, LET, makeStatus, markTerms, matchScore, NEAR_MATCH, NEAR_MATCH_WITH_FULL, qLabel, searchTerms, type StudyQuestion } from './model';
@@ -78,16 +79,15 @@ export function Browse() {
   return (
     <div className="dk-browse">
       <BigSearch id="dk-bq" value={text} onChange={setText} label="Tìm câu hỏi" placeholder="Tìm theo từ khoá hoặc số câu" hints={hints} />
-      <div className="dk-filters">
+      <div className="dk-filters dk-browse-filters">
         {m.chapters.length > 0 && (
-          <select className="select" value={B.ch} onChange={(e) => set({ ch: Number(e.target.value) })} aria-label="Chương">
-            <option value={0}>Tất cả chương</option>
-            {m.chapters.map((c) => (
-              <option key={c.n} value={c.n}>
-                {chapterTitle(c)}
-              </option>
-            ))}
-          </select>
+          <Pick
+            className="dk-pick dk-pick-ch"
+            label="Chương"
+            value={String(B.ch)}
+            onChange={(v) => set({ ch: Number(v) })}
+            options={[{ value: '0', label: 'Tất cả chương', count: m.Q.length }, ...m.chapters.map((c) => ({ value: String(c.n), label: chapterTitle(c), count: m.Q.filter((q) => q.chapter === c.n).length }))]}
+          />
         )}
         <div className="seg dk-seg" role="group" aria-label="Lọc theo trạng thái">
           {scopes.map(([v, l, n]) => (

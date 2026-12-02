@@ -1219,3 +1219,25 @@ label.dk-set-row:hover { background: var(--paper-2); }
 .dk-more-pop::before { content: ''; position: absolute; left: 0; right: 0; top: -10px; height: 10px; }
 /* Written (PE) questions have no side column: use the full width in both layouts */
 .dk-study.dk-min.is-pe { grid-template-columns: minmax(0, 1fr); }
+
+/* Tips: one scrollable row of chapter chips, kept at the top while reading */
+.dk-chrail { position: sticky; top: calc(var(--nav-h) + 8px); z-index: 12; margin: 4px 0 18px; padding: 6px; border-radius: 14px; background: color-mix(in srgb, var(--paper) 90%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border: 1px solid var(--line); box-shadow: 0 6px 18px -12px rgba(16, 24, 40, .25); }
+.dk-chrail-track { display: flex; gap: 6px; overflow-x: auto; scroll-behavior: smooth; scrollbar-width: none; scroll-padding-inline: 24px; }
+.dk-chrail-track::-webkit-scrollbar { display: none; }
+.dk-chip { flex: none; display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 8px 0 12px; border-radius: 10px; border: 0; background: transparent; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--ink-3); cursor: pointer; white-space: nowrap; transition: background .15s, color .15s; }
+.dk-chip:hover { background: var(--paper-2); color: var(--ink); }
+.dk-chip:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+.dk-chip-n { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 99px; background: var(--paper-2); color: var(--ink-3); font-size: 11.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.dk-chip.is-on { background: var(--brand); color: #fff; box-shadow: 0 4px 12px -4px rgba(37, 71, 208, .45); }
+.dk-chip.is-on .dk-chip-n { background: rgba(255, 255, 255, .22); color: #fff; }
+.dk-chrail-fade { position: absolute; top: 1px; bottom: 1px; width: 40px; pointer-events: none; opacity: 0; transition: opacity .2s; }
+.dk-chrail-fade.is-l { left: 1px; border-radius: 14px 0 0 14px; background: linear-gradient(90deg, var(--paper), transparent); }
+.dk-chrail-fade.is-r { right: 1px; border-radius: 0 14px 14px 0; background: linear-gradient(270deg, var(--paper), transparent); }
+.dk-chrail-fade.is-on { opacity: 1; }
+/* Browse: chapter, status and 'Che đáp án' share one row */
+.dk-browse-filters { flex-wrap: nowrap; }
+.dk-browse-filters .dk-pick-ch { flex: 1 1 200px; min-width: 160px; }
+.dk-browse-filters .dk-pick-ch .dd-btn { height: 40px; }
+.dk-browse-filters .dk-seg { flex: none; }
+.dk-browse-filters .dk-toggle { flex: none; height: 40px; }
+@media (max-width: 1100px) { .dk-browse-filters { flex-wrap: wrap; } }
