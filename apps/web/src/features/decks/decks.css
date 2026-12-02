@@ -1299,3 +1299,15 @@ label.dk-set-row:hover { background: var(--paper-2); }
 .dk-kw .dk-sopts { right: 5px; }
 .dk-kw .dk-sopt { width: 32px; height: 28px; font-size: 13px; }
 .dk-more-pop .dk-kw { flex: none; width: 100%; }
+
+/* Bigger filter popover; true/false and keyword target segments */
+.dk-more-pop { width: min(500px, calc(100vw - 32px)); gap: 18px; padding: 20px; border-radius: 16px; }
+.dk-more-pop section { gap: 10px; }
+.dk-more-pop section > b { font-size: 13px; }
+.dk-more-pop .dk-toggle { height: 42px; padding: 0 16px; font-size: 14px; }
+.dk-more-pop .dk-kw .input { height: 46px; font-size: 15px; }
+.dk-more-pop .dk-kw .dk-sopt { width: 36px; height: 32px; font-size: 14px; }
+.dk-more-pop .seg.dk-seg { width: 100%; display: flex; }
+.dk-more-pop .seg.dk-seg > button { flex: 1; justify-content: center; min-height: 38px; font-size: 13.5px; }
+.dk-tf { display: grid; gap: 8px; }
+.dk-seg-sm > button { min-height: 32px; font-size: 13px; }

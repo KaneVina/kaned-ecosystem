@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Search } from 'lucide-react';
 import { Typewriter } from '@/components/ui/Typewriter';
 import { ArrowDownUp, BookOpenCheck, LayoutTemplate, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Copy, FileCode2, Flame, Lightbulb, ListChecks, Maximize2, Minimize2, Shuffle, SlidersHorizontal, TriangleAlert } from 'lucide-react';
@@ -9,7 +9,7 @@ import { fmtInt } from '@/lib/format';
 import { useDeckCtx } from './context';
 import { chapterTitle, matchesTermFilter, parseTermFilter, termFilterKey } from '@kaned/shared';
 import { Bilingual, splitLang, type Lang } from './pe';
-import { countsOf, highlight, makeStatus, NO_SLICE, type Order, type Scope, type Slice, type StudyQuestion } from './model';
+import { countsOf, highlight, tfMatch, makeStatus, NO_SLICE, type Order, type Scope, type Slice, type StudyQuestion } from './model';
 
 /** Lets long identifiers like `a.b(c(d))` wrap after . ( , ; : and before camelCase humps instead of running off the card. */
 const breakable = (x: string) => x.split(/(?<=[.(,;:\]\[{}<>=+\-/_])|(?<=[a-z])(?=[A-Z])/).flatMap((part, i) => (i ? [<wbr key={i} />, part] : [part]));
@@ -436,9 +436,70 @@ export function FilterBar({
   );
 
   const keyword = <KeywordFilter slice={slice} onChange={(s) => set({ slice: s })} />;
+  const kwTarget = (
+    <div className="seg dk-seg dk-seg-sm" role="group" aria-label="Tìm từ khoá trong">
+      {(
+        [
+          ['all', 'Cả câu'],
+          ['q', 'Đề bài'],
+          ['a', 'Đáp án đúng'],
+        ] as const
+      ).map(([v, l]) => (
+        <button key={v} type="button" aria-pressed={(slice.kwIn ?? 'all') === v} onClick={() => set({ slice: { ...slice, kwIn: v === 'all' ? undefined : v } })}>
+          {l}
+        </button>
+      ))}
+    </div>
+  );
+  const tfN = (tf: NonNullable<Slice['tf']>) => inChapter.filter((q) => tfMatch(q, tf)).length;
+  const tfCount = tfN('any');
+  const tfOpts = [
+    [undefined, 'Mọi câu', inChapter.length],
+    ['any', 'Chỉ câu Đúng/Sai', tfCount],
+    ['T', 'Đáp án True', tfN('T')],
+    ['F', 'Đáp án False', tfN('F')],
+  ] as const;
+  const hasTf = useMemo(() => m.Q.some((q) => tfMatch(q, 'any')), [m]);
+  const tfSeg = hasTf && (
+    <div className="dk-tf">
+      <div className="seg dk-seg" role="group" aria-label="Câu Đúng/Sai">
+        {tfOpts.slice(0, 2).map(([v, l, n]) => (
+          <button key={l} type="button" aria-pressed={v === undefined ? !slice.tf : Boolean(slice.tf)} onClick={() => set({ slice: { ...slice, tf: v } })}>
+            {l}
+            <span className="dk-n">{fmtInt(n)}</span>
+          </button>
+        ))}
+      </div>
+      {slice.tf && (
+        <div className="seg dk-seg dk-seg-sm" role="group" aria-label="Lọc theo đáp án đúng">
+          {(
+            [
+              ['any', 'Cả hai', tfCount],
+              ['T', 'Đáp án True', tfN('T')],
+              ['F', 'Đáp án False', tfN('F')],
+            ] as const
+          ).map(([v, l, n]) => (
+            <button key={v} type="button" aria-pressed={slice.tf === v} onClick={() => set({ slice: { ...slice, tf: v } })}>
+              {l}
+              <span className="dk-n">{fmtInt(n)}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+  const tfPick = hasTf && (
+    <Pick
+      className="dk-pick"
+      label="Câu Đúng/Sai"
+      value={slice.tf ?? ''}
+      onChange={(v) => set({ slice: { ...slice, tf: (v || undefined) as Slice['tf'] } })}
+      options={tfOpts.map(([v, l, n]) => ({ value: v ?? '', label: v === 'T' || v === 'F' ? `Đúng/Sai – ${l.toLowerCase().replace('true', 'True').replace('false', 'False')}` : l, count: n }))}
+    />
+  );
 
   if (compact) {
-    const active = (slice.term ? 1 : 0) + (slice.min > 0 ? 1 : 0) + (slice.kw?.trim() ? 1 : 0) + (order !== 'seq' ? 1 : 0) + (settings.shuf ? 1 : 0);
+    const active = (slice.term ? 1 : 0) + (slice.min > 0 ? 1 : 0) + (slice.kw?.trim() ? 1 : 0) + (slice.tf ? 1 : 0) + (order !== 'seq' ? 1 : 0) + (settings.shuf ? 1 : 0);
     return (
       <div className="dk-filters-wrap is-compact">
         <div className="dk-filters">
@@ -470,7 +531,14 @@ export function FilterBar({
                 <section>
                   <b>Từ khoá</b>
                   {keyword}
+                  {slice.kw?.trim() && kwTarget}
                 </section>
+                {tfSeg && (
+                  <section>
+                    <b>Câu Đúng/Sai</b>
+                    {tfSeg}
+                  </section>
+                )}
                 {m.terms.length > 0 && (
                   <section>
                     <b>Kỳ thi và tần suất</b>
@@ -509,6 +577,7 @@ export function FilterBar({
       </div>
       <div className="dk-filters dk-filters-terms" role="group" aria-label="Lọc theo từ khoá, kỳ thi và tần suất">
         {keyword}
+        {tfPick}
         {termPick}
         {freqPick}
         {freqOrder}

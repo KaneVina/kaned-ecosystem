@@ -46,7 +46,7 @@ function describe(e: DeckEventDto) {
     case 'mode':
       return `Mở ${MODE_LABEL[String(d.to)] ?? d.to}`;
     case 'filter':
-      return `Lọc ${d.ch ? `chương ${d.ch}` : 'mọi chương'}, ${SCOPE_LABEL[String(d.scope)] ?? d.scope}, ${ORDER_LABEL[String(d.order)] ?? d.order}${d.term ? `, kỳ ${String(d.term).replace(/^\w+:/, '')}` : ''}${d.min ? `, ra ≥ ${d.min} lần` : ''}${d.kw ? `, từ khoá “${d.kw}”` : ''}${d.custom ? `, danh sách ${d.custom} câu` : ''} · ${fmtInt(Number(d.pool) || 0)} câu`;
+      return `Lọc ${d.ch ? `chương ${d.ch}` : 'mọi chương'}, ${SCOPE_LABEL[String(d.scope)] ?? d.scope}, ${ORDER_LABEL[String(d.order)] ?? d.order}${d.term ? `, kỳ ${String(d.term).replace(/^\w+:/, '')}` : ''}${d.min ? `, ra ≥ ${d.min} lần` : ''}${d.kw ? `, từ khoá “${d.kw}”` : ''}${d.tf ? `, câu Đúng/Sai${d.tf === 'T' ? ' đáp án True' : d.tf === 'F' ? ' đáp án False' : ''}` : ''}${d.custom ? `, danh sách ${d.custom} câu` : ''} · ${fmtInt(Number(d.pool) || 0)} câu`;
     case 'auto':
       return `Bấm “Ở lại câu này” ở câu ${d.q}`;
     case 'exam':

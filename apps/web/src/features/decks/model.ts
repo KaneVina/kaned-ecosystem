@@ -56,21 +56,49 @@ export interface Slice {
   kw?: string;
   cs?: boolean;
   ww?: boolean;
+  /** Where the keyword is looked for: the whole question (default), the question text, or the right answers. */
+  kwIn?: 'all' | 'q' | 'a';
+  /** Only true/false questions; 'T' or 'F' also by their right answer. */
+  tf?: 'any' | 'T' | 'F';
 }
+
+const TF_PREFIX = /^\s*(\*\*)?\s*(true\s*(or|\/)\s*false|đúng\s*(hay|hoặc|\/)\s*sai)\b/i;
+const tfWord = (s: string) => {
+  const w = s.trim().replace(/[.:!]+$/, '').toLowerCase();
+  return w === 'true' || w === 'đúng' ? 'T' : w === 'false' || w === 'sai' ? 'F' : null;
+};
+/** A true/false question: 'T' or 'F' for its right answer, '?' when that is not one word, null otherwise. */
+export function tfOf(q: Pick<DeckQuestion, 'text' | 'options' | 'answers'>): 'T' | 'F' | '?' | null {
+  const words = q.options.map(tfWord);
+  const byOptions = q.options.length === 2 && words.includes('T') && words.includes('F');
+  if (!byOptions && !TF_PREFIX.test(q.text)) return null;
+  if (q.answers.length !== 1) return '?';
+  return words[q.answers[0]] ?? '?';
+}
+export const tfMatch = (q: Pick<DeckQuestion, 'text' | 'options' | 'answers'>, tf: Slice['tf']) => {
+  if (!tf) return true;
+  const v = tfOf(q);
+  return tf === 'any' ? v != null : v === tf;
+};
 export const NO_SLICE: Slice = { term: null, min: 0 };
-export const sliceActive = (s: Slice) => Boolean(s.term) || s.min > 1 || Boolean(s.kw?.trim());
+export const sliceActive = (s: Slice) => Boolean(s.term) || s.min > 1 || Boolean(s.kw?.trim()) || Boolean(s.tf);
 
 /** Which questions (by index) contain the slice's keyword; null when there is none. */
 function keywordHits(m: DeckModel, s: Slice): ((i: number) => boolean) | null {
   const kw = s.kw?.trim();
   if (!kw) return null;
+  const part = (i: number) => {
+    const q = m.Q[i];
+    return s.kwIn === 'q' ? q.text : q.answers.map((a) => q.options[a]).join('\n');
+  };
+  const doc = (i: number, fold: boolean) => (!s.kwIn || s.kwIn === 'all' ? (fold ? m.search[i] : m.raw[i]) : fold ? foldVi(part(i)) : part(i));
   if (s.cs || s.ww) {
     const re = exactPattern(kw, Boolean(s.cs), Boolean(s.ww));
     if (!re) return null;
-    return (i) => ((re.lastIndex = 0), re.test(m.raw[i]));
+    return (i) => ((re.lastIndex = 0), re.test(doc(i, false)));
   }
   const terms = searchTerms(kw);
-  return (i) => matchScore(m.search[i], terms) === 1;
+  return (i) => matchScore(doc(i, true), terms) === 1;
 }
 
 export const shuffle = <T,>(a: T[]) => {
@@ -430,6 +458,7 @@ export function poolOf(m: DeckModel, state: DeckProgress, ch: number, scope: Sco
   const ids = m.Q.filter(
     (q, i) =>
       (!hit || hit(i)) &&
+      tfMatch(q, slice.tf) &&
       (!ch || q.chapter === ch) &&
       (!choiceOnly || !q.written) &&
       matchesTermFilter(q.seen, slice.term) &&

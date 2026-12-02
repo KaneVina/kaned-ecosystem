@@ -145,7 +145,8 @@ function DeckStudy({ deck, mode }: { deck: DeckDetailDto; mode: Mode }) {
         order: p.order,
         term: p.slice.term ? `${p.slice.term.mode}:${p.slice.term.code}` : null,
         min: p.slice.min,
-        kw: p.slice.kw?.trim() ? `${p.slice.kw.trim().slice(0, 60)}${p.slice.cs ? ' [Aa]' : ''}${p.slice.ww ? ' [ab]' : ''}` : null,
+        kw: p.slice.kw?.trim() ? `${p.slice.kw.trim().slice(0, 60)}${p.slice.cs ? ' [Aa]' : ''}${p.slice.ww ? ' [ab]' : ''}${p.slice.kwIn === 'q' ? ' [đề bài]' : p.slice.kwIn === 'a' ? ' [đáp án]' : ''}` : null,
+        tf: p.slice.tf ?? null,
         custom: p.custom ? p.custom.ids.length : null,
         pool: p.ids.length,
       });
