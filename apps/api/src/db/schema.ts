@@ -759,6 +759,20 @@ export const deckEvents = pgTable(
   }),
 );
 
+/** Eye-break reminders: shown, then rested (took the 20 s break) or snoozed. */
+export const eyeBreaks = pgTable(
+  'eye_breaks',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    kind: varchar('kind', { length: 12 }).notNull(),
+    at: timestamp('at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({ userAt: index('eye_breaks_user_at_idx').on(t.userId, t.at) }),
+);
+
 /* ─────────────────────────────── admin ──────────────────────────────── */
 
 /** What admins changed and when — the dashboard's activity feed. */

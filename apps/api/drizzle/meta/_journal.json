@@ -197,6 +197,13 @@
       "when": 1796947200000,
       "tag": "0027_deck_events",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1797033600000,
+      "tag": "0028_eye_breaks",
+      "breakpoints": true
     }
   ]
 }

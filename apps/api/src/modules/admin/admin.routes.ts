@@ -59,6 +59,7 @@ import * as folders from './folders.service.js';
 import { getCurriculum } from '../catalog/catalog.service.js';
 import * as deckAdmin from '../decks/decks.service.js';
 import * as deckEvents from '../decks/events.service.js';
+import * as eyeActivity from '../activity/activity.service.js';
 import * as lecturerAdmin from '../lecturers/lecturers.service.js';
 
 /**
@@ -291,6 +292,10 @@ const sessionPage = z.object({
   pageSize: z.coerce.number().int().min(1).max(100).default(20),
 });
 adminRouter.get('/online', adminOnly, async (_req, res) => res.json(await monitoring.onlineUsers()));
+adminRouter.get('/users/:id/eye-breaks', adminOnly, async (req, res) => {
+  const days = Math.min(365, Math.max(1, Number(req.query.days) || 30));
+  res.json(await eyeActivity.eyeHistory(String(req.params.id), days));
+});
 adminRouter.get('/users/:id/activity', adminOnly, async (req, res) => res.json(await monitoring.userDetail(req.params.id)));
 adminRouter.get('/users/:id/sessions', adminOnly, validateQuery(sessionPage), async (req, res) => {
   const q = parsedQuery<z.infer<typeof sessionPage>>(res);

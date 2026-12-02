@@ -2,7 +2,7 @@ import type { Request } from 'express';
 import { and, desc, eq, gt, ilike, isNull, lt, sql } from 'drizzle-orm';
 import type { StartViewDto, StartViewInput, TrackedKind } from '@kaned/shared';
 import { db } from '../../db/index.js';
-import { activitySessions, documents, pageViews, subjects, userEvents, users } from '../../db/schema.js';
+import { activitySessions, documents, eyeBreaks, pageViews, subjects, userEvents, users } from '../../db/schema.js';
 import { seal, unseal } from '../../lib/seal.js';
 import { parseUserAgent } from '../../lib/userAgent.js';
 import { clientIp } from '../../lib/track.js';
@@ -214,4 +214,20 @@ export async function leaderboard(userId: string) {
       streak,
     },
   };
+}
+
+export async function logEye(userId: string, kind: 'shown' | 'rested' | 'snoozed') {
+  await db.insert(eyeBreaks).values({ userId, kind });
+}
+
+/** A user's eye-break reminders in the last `days` days, newest first (at most 2000). */
+export async function eyeHistory(userId: string, days: number) {
+  const since = new Date(Date.now() - days * 86_400_000);
+  const rows = await db
+    .select({ kind: eyeBreaks.kind, at: eyeBreaks.at })
+    .from(eyeBreaks)
+    .where(and(eq(eyeBreaks.userId, userId), gt(eyeBreaks.at, since)))
+    .orderBy(desc(eyeBreaks.at))
+    .limit(2000);
+  return { days, items: rows.map((r) => ({ kind: r.kind, at: r.at.toISOString() })) };
 }

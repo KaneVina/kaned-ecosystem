@@ -26,6 +26,13 @@ activityRouter.post('/ping', express.text({ type: () => true, limit: '4kb' }), a
   res.status(204).end();
 });
 
+/** An eye-break reminder was shown, taken or snoozed. */
+activityRouter.post('/eye', requireAuth, async (req, res) => {
+  const kind = (req.body as { kind?: unknown })?.kind;
+  if (kind === 'shown' || kind === 'rested' || kind === 'snoozed') await service.logEye(req.user!.id, kind);
+  res.status(204).end();
+});
+
 /** Today's study-time leaderboard (real learners only; masked emails). */
 activityRouter.get('/leaderboard', requireAuth, async (req, res) => {
   res.json(await service.leaderboard(req.user!.id));

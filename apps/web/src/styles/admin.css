@@ -1092,3 +1092,20 @@ p.pce-sub { margin: 0; }
 .dka-feed time { flex: none; font-size: 12px; color: var(--ink-4); white-space: nowrap; }
 .dka-pager { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; font-size: 12.5px; color: var(--ink-3); }
 @media (max-width: 720px) { .dka-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .dka-grid { grid-template-columns: 1fr; } }
+
+/* User eye-break tab */
+.eyeb { display: grid; gap: 14px; }
+.eyeb-hours { display: grid; grid-template-columns: repeat(24, 1fr); gap: 4px; height: 140px; align-items: end; padding-top: 6px; }
+.eyeb-h { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; }
+.eyeb-h span { display: block; min-height: 2px; border-radius: 4px 4px 0 0; background: var(--a-border, #E4E7EC); }
+.eyeb-h span.has { background: var(--brand); }
+.eyeb-h small { height: 16px; margin-top: 4px; font-size: 11px; color: var(--ink-3); text-align: center; white-space: nowrap; }
+.eyeb-days { display: grid; gap: 14px; max-height: 520px; overflow: auto; }
+.eyeb-days h5 { margin: 0 0 6px; font-size: 13px; font-weight: 700; text-transform: capitalize; }
+.eyeb-days h5 em { font-style: normal; font-weight: 500; color: var(--ink-3); margin-left: 6px; text-transform: none; }
+.eyeb-days ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.eyeb-days li { display: flex; gap: 12px; align-items: center; padding: 6px 10px; border-radius: 8px; font-size: 13.5px; }
+.eyeb-days li time { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--ink); width: 44px; }
+.eyeb-days li.is-shown { background: var(--a-sunk, #F5F7FA); }
+.eyeb-days li.is-rested { color: var(--green, #079455); }
+.eyeb-days li.is-snoozed { color: var(--ink-3); }

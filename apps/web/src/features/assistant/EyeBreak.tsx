@@ -4,6 +4,7 @@ import { AlarmClock, Eye, RotateCcw, X, Zap } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { KaiBot } from './KaiBot';
 import { forks, jag, reducedMotion, rnd, strike, type Pt } from './bolt';
+import { http } from '@/lib/api';
 import { EYE_MAX, EYE_MIN, EYE_PRESETS, SNOOZE_MIN, clock, eyeStore, limitMs } from './eyeBreak';
 
 const useEye = () => useSyncExternalStore(eyeStore.subscribe, eyeStore.get);
@@ -210,8 +211,15 @@ function Storm({ minutes, onZap }: { minutes: number; onZap?: () => void }) {
     setLeaving(true);
     setTimeout(then, 320);
   };
-  const snooze = () => leave(() => eyeStore.snooze());
-  const finish = () => leave(() => eyeStore.rested());
+  const snooze = () => {
+    logEye('snoozed');
+    leave(() => eyeStore.snooze());
+  };
+  const finish = () => {
+    logEye('rested');
+    leave(() => eyeStore.rested());
+  };
+  useEffect(() => logEye('shown'), []);
 
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === 'Escape' && (phase === 'done' ? finish() : snooze());
@@ -289,4 +297,13 @@ function Storm({ minutes, onZap }: { minutes: number; onZap?: () => void }) {
       </div>
     </div>
   );
+}
+
+/** Tells the server about a reminder so admins can see it; a failed send is dropped. */
+let lastEye = '';
+function logEye(kind: 'shown' | 'rested' | 'snoozed') {
+  const key = `${kind}:${Math.floor(Date.now() / 3000)}`;
+  if (key === lastEye) return;
+  lastEye = key;
+  void http.post('/activity/eye', { kind }).catch(() => undefined);
 }

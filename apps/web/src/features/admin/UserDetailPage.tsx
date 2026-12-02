@@ -1,6 +1,6 @@
 import { Fragment, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Activity, CalendarClock, ChevronRight, Clock, Download, Eye, FileText, History, KeyRound, Link2, LogIn, LogOut, Ban, Eraser, Trash2, UnlockKeyhole, MonitorSmartphone, Search, ShieldOff, Star, Bookmark, Upload, UserPlus, type LucideIcon, GraduationCap, FolderOpen } from 'lucide-react';
+import { Activity, CalendarClock, EyeOff, ChevronRight, Clock, Download, Eye, FileText, History, KeyRound, Link2, LogIn, LogOut, Ban, Eraser, Trash2, UnlockKeyhole, MonitorSmartphone, Search, ShieldOff, Star, Bookmark, Upload, UserPlus, type LucideIcon, GraduationCap, FolderOpen } from 'lucide-react';
 import {
   OAUTH_PROVIDER_LABELS,
   ROLE_LABELS,
@@ -26,10 +26,11 @@ import { ActionMenu, ConfirmDialog, EmptyBlock, EmptyRow, Pager, RoleBadge, Tabl
 import { DeviceLine, KIND_LABEL, KindIcon, methodLabel, Presence } from './presence';
 import { UserGradesTab } from './UserGradesTab';
 import { UserLibraryTab } from './UserLibraryTab';
+import { UserEyeTab } from './UserEyeTab';
 import { USER_HISTORY_KINDS, USER_HISTORY_LABELS, ageFrom, parseStudentId, type UserHistoryKind } from '@kaned/shared';
 import type { ReactNode } from 'react';
 
-type Tab = 'library' | 'grades' | 'sessions' | 'views' | 'documents' | 'events';
+type Tab = 'library' | 'grades' | 'sessions' | 'views' | 'documents' | 'events' | 'eye';
 const TABS: Array<{ id: Tab; label: string; icon: LucideIcon }> = [
   { id: 'library', label: 'File & dữ liệu', icon: FolderOpen },
   { id: 'grades', label: 'Điểm số', icon: GraduationCap },
@@ -37,6 +38,7 @@ const TABS: Array<{ id: Tab; label: string; icon: LucideIcon }> = [
   { id: 'views', label: 'Lịch sử xem', icon: Eye },
   { id: 'documents', label: 'Tài liệu xem nhiều', icon: FileText },
   { id: 'events', label: 'Hoạt động', icon: History },
+  { id: 'eye', label: 'Nghỉ mắt', icon: EyeOff },
 ];
 
 /** Where a viewed item leads inside the console, when it has a page of its own. */
@@ -762,6 +764,7 @@ export function UserDetailPage() {
             {tab === 'views' && <ViewsTab userId={id} />}
             {tab === 'documents' && <DocumentsTab userId={id} />}
             {tab === 'events' && <EventsTab userId={id} />}
+            {tab === 'eye' && <UserEyeTab userId={id} />}
           </>
         )}
       </section>
