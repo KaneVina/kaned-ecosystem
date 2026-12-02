@@ -277,6 +277,9 @@ export function toTerm(row: AcademicTermRow, documentCount?: number): AcademicTe
 const SEMESTER_ORDER = { S1: 0, S2: 1, SUMMER: 2 } as const;
 
 /** Newest school year first, and within a year the order the semesters run. */
+const isoDay = (d: unknown): string | null =>
+  d == null ? null : d instanceof Date ? d.toISOString().slice(0, 10) : String(d).slice(0, 10);
+
 /**
  * The current term: the one an admin picked, until a later term's start date
  * arrives; then the term whose dates cover today. A stale pick is cleared.
@@ -286,7 +289,7 @@ export async function currentTerm(universityId: string, rows: AcademicTermRow[])
   const on = today();
   const pin = uni?.currentTermId ? rows.find((r) => r.id === uni.currentTermId) : undefined;
   if (pin) {
-    const since = uni!.currentTermPinnedOn ?? on;
+    const since = isoDay(uni!.currentTermPinnedOn) ?? on;
     const newer = rows.some((r) => r.id !== pin.id && r.startsOn && r.startsOn > since && r.startsOn <= on);
     if (!newer) return { id: pin.id, by: 'pin' };
     await db.update(universities).set({ currentTermId: null, currentTermPinnedOn: null }).where(eq(universities.id, universityId));
@@ -310,7 +313,12 @@ export async function setCurrentTerm(actorId: string | undefined, universityId: 
 }
 
 export async function listTerms(universityId: string): Promise<AcademicTermDto[]> {
-  const rows = await db.query.academicTerms.findMany({ where: eq(academicTerms.universityId, universityId) });
+  // Some drivers hand back date columns as Date objects; work with 'YYYY-MM-DD'.
+  const rows = (await db.query.academicTerms.findMany({ where: eq(academicTerms.universityId, universityId) })).map((r) => ({
+    ...r,
+    startsOn: isoDay(r.startsOn),
+    endsOn: isoDay(r.endsOn),
+  }));
   const cur = await currentTerm(universityId, rows);
   const counts = rows.length
     ? await db
