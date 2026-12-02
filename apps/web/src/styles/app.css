@@ -2166,7 +2166,7 @@ html.hide-scores :is(.sd-scale, .sd-pill, .sd-letter, .sd-gpa4) { filter: blur(7
 }
 /* Mobile menu sits above Kai and the back-to-top button */
 .drawer-wrap { z-index: 120; }
-body:has(.drawer-wrap) :is(.kai-launcher, .to-top) { visibility: hidden; }
+body:has(.drawer-wrap.open) :is(.kai-launcher, .to-top) { visibility: hidden; }
 /* Paper switcher never runs past the card edge */
 .dk-paper-nav, .dk-paper-nav .select { min-width: 0; max-width: 100%; }
 .dk-paper-nav .select { text-overflow: ellipsis; }
