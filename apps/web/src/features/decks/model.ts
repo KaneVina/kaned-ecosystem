@@ -109,7 +109,7 @@ export interface StudySettings {
 }
 
 const SETTINGS_KEY = 'kaned.decks.settings';
-const DEFAULT_SETTINGS: StudySettings = { tips: true, sim: true, shuf: false, auto: false, sound: false, srs: true, look: 'classic', autoDelay: 1, autoBad: false, autoBadDelay: 4 };
+const DEFAULT_SETTINGS: StudySettings = { tips: true, sim: true, shuf: false, auto: false, sound: false, srs: true, look: 'minimal', autoDelay: 1, autoBad: false, autoBadDelay: 4 };
 
 /** The saved settings, read once (for pages outside a deck). */
 export function readStudySettings(): StudySettings {

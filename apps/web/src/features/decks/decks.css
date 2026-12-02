@@ -1197,3 +1197,23 @@ label.dk-set-row:hover { background: var(--paper-2); }
 .dk-auto button { all: unset; cursor: pointer; font-weight: 700; color: var(--brand); padding: 2px 8px; border-radius: 6px; }
 .dk-auto button:hover { background: var(--brand-50); }
 .dk-auto button:focus-visible { outline: 2px solid var(--brand); }
+
+/* Settings in two columns so everything fits on one screen */
+.modal.dk-set-modal { height: auto; max-height: calc(100vh - 48px); max-width: 1040px; }
+.dk-settings { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 16px; }
+.dk-set-col { display: grid; gap: 16px; align-content: start; }
+.dk-set-row { padding: 10px 16px; }
+@media (max-width: 860px) { .dk-settings { grid-template-columns: 1fr; } .modal.dk-set-modal { height: 92vh; } }
+
+/* Filter row: same height and baseline for every control */
+.dk-more { display: flex; align-self: center; }
+.dk-filters-wrap.is-compact .dk-filters { align-items: center; }
+.dk-filters-wrap.is-compact .dk-pick .dd-btn { height: 38px; }
+
+/* Question map: room for the current square's ring */
+.dk-map-grid { padding: 5px; margin: -3px; }
+.dk-sq.is-cur { position: relative; z-index: 1; }
+/* Bộ lọc: same box as its neighbours; the popover hangs from it with no gap to cross */
+.dk-filters-wrap.is-compact .dk-more { align-self: center; height: 38px; margin-top: 0; margin-bottom: 0; }
+.dk-filters-wrap.is-compact .dk-more > .dk-toggle { height: 38px; margin: 0; }
+.dk-more-pop::before { content: ''; position: absolute; left: 0; right: 0; top: -10px; height: 10px; }

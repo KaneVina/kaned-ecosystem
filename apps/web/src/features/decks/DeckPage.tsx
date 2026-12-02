@@ -228,6 +228,8 @@ function DeckStudy({ deck, mode }: { deck: DeckDetailDto; mode: Mode }) {
       <Modal
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}
+        size="xl"
+        className="dk-set-modal"
         title="Cài đặt học"
         description="Áp dụng cho mọi bộ đề trên thiết bị này."
         footer={
@@ -237,6 +239,7 @@ function DeckStudy({ deck, mode }: { deck: DeckDetailDto; mode: Mode }) {
         }
       >
         <div className="dk-settings">
+          <div className="dk-set-col">
           <section className="dk-set-group">
             <h4>Giao diện</h4>
             <div className="dk-set-row">
@@ -279,6 +282,8 @@ function DeckStudy({ deck, mode }: { deck: DeckDetailDto; mode: Mode }) {
             ))}
           </section>
 
+          </div>
+          <div className="dk-set-col">
           <section className="dk-set-group">
             <h4>Tự chuyển câu</h4>
             {(
@@ -321,6 +326,7 @@ function DeckStudy({ deck, mode }: { deck: DeckDetailDto; mode: Mode }) {
               </button>
             </div>
           </section>
+          </div>
         </div>
       </Modal>
 

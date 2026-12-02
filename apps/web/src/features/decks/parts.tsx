@@ -283,9 +283,16 @@ export function SeenTags({ q, compact }: { q: StudyQuestion; compact?: boolean }
   }
   return (
     <>
-      <span className={cn('dk-tag dk-freq', q.freq >= 3 && 'is-hot')} title={`Đã ra đề ${q.freq} lần`}>
+      <span className={cn('dk-tag dk-freq dk-freq-sum', q.freq >= 3 && 'is-hot')} tabIndex={0} aria-label={`Đã ra đề ${q.freq} lần: ${q.seen.map((t) => t.label).join(', ')}`}>
         <Flame className="ic ic-sm" />
         Ra {q.freq} lần
+        {q.seen.length > 0 && (
+          <span className="dk-freq-pop" role="tooltip">
+            {q.seen.map((t) => (
+              <i key={t.label}>{t.label}</i>
+            ))}
+          </span>
+        )}
       </span>
       {q.seen.map((t) => (
         <span key={t.label} className="dk-tag dk-term" title={`Kỳ ${t.term}${t.block ? `, block ${t.block} tuần` : ''}${t.retake ? ', thi lại' : ''}`}>
@@ -325,6 +332,7 @@ export function FilterBar({
   const newestRank = m.terms[0]?.rank;
   const [open, setOpen] = useState(false);
   const pop = useRef<HTMLDivElement>(null);
+  const hoverOff = useRef<number>();
   useEffect(() => {
     if (!open) return;
     const away = (e: PointerEvent) => {
@@ -434,7 +442,22 @@ export function FilterBar({
         <div className="dk-filters">
           {chapterPick}
           {scopeSeg}
-          <div className="dk-more" ref={pop}>
+          <div
+            className="dk-more"
+            ref={pop}
+            onPointerEnter={(e) => {
+              if (e.pointerType !== 'mouse') return;
+              window.clearTimeout(hoverOff.current);
+              setOpen(true);
+            }}
+            onPointerLeave={(e) => {
+              if (e.pointerType !== 'mouse') return;
+              // A short grace so the pointer can cross the gap, and a dropdown inside can stay open.
+              hoverOff.current = window.setTimeout(() => {
+                if (!document.querySelector('.dk-more-pop .dd.is-open')) setOpen(false);
+              }, 250);
+            }}
+          >
             <button type="button" className={cn('dk-toggle', (open || active > 0) && 'is-on')} aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen((o) => !o)}>
               <SlidersHorizontal className="ic ic-sm" />
               Bộ lọc
