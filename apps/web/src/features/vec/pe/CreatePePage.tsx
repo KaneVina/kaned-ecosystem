@@ -235,9 +235,9 @@ export default function CreatePePage() {
             <section className="vec-card">
               <h2><span className="vec-n">4</span> Thời gian</h2>
               <div className="vec-form3">
-                <Field label="Ngày thi (GMT+7)" error={fieldErr.startsAt || startErr}><Input type="date" value={st.date} onChange={(e) => setSt({ ...st, date: e.target.value })} /></Field>
-                <Field label="Giờ bắt đầu (GMT+7)"><Input type="time" value={st.time} onChange={(e) => setSt({ ...st, time: e.target.value })} /></Field>
-                <Field label="Thời gian làm bài"><NumberBox value={duration} min={MIN_DURATION_MIN} max={MAX_DURATION_MIN} onChange={setDuration} suffix="phút" /></Field>
+                <Field label="Ngày thi (GMT+7)" required error={fieldErr.startsAt || startErr}><Input type="date" value={st.date} onChange={(e) => setSt({ ...st, date: e.target.value })} /></Field>
+                <Field label="Giờ bắt đầu (GMT+7)" required><Input type="time" value={st.time} onChange={(e) => setSt({ ...st, time: e.target.value })} /></Field>
+                <Field label="Thời gian làm bài" required><NumberBox value={duration} min={MIN_DURATION_MIN} max={MAX_DURATION_MIN} onChange={setDuration} suffix="phút" /></Field>
                 <Field label="Phòng chờ mở trước"><NumberBox value={s.timing.lobbyOpenMin} min={0} max={60} onChange={(n) => patch('timing', { lobbyOpenMin: n })} suffix="phút" /></Field>
                 <Field label="Cho vào muộn tối đa"><NumberBox value={s.timing.lateJoinMin} min={0} max={MAX_DURATION_MIN} onChange={(n) => patch('timing', { lateJoinMin: n })} suffix="phút" /></Field>
               </div>

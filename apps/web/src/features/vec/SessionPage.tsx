@@ -426,7 +426,7 @@ function Dialogs({ dialog, s, close, act, onDeleted }: { dialog: Dialog; s: VecS
             <label><input type="radio" checked={mode === 'GRADE_SAVED'} onChange={() => setMode('GRADE_SAVED')} /> Chấm phần đã làm và giữ điểm</label>
             <label><input type="radio" checked={mode === 'VOID'} onChange={() => setMode('VOID')} /> Hủy bài, không có điểm</label>
           </div>
-          <Field label="Lý do (bắt buộc)"><Input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} /></Field>
+          <Field label="Lý do" required><Input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} /></Field>
         </Modal>
       );
     case 'force':
@@ -459,7 +459,7 @@ function Dialogs({ dialog, s, close, act, onDeleted }: { dialog: Dialog; s: VecS
     case 'delete':
       return (
         <Modal open onClose={close} title="Xóa phiên thi?" description={s.kind === 'PE' ? `Xóa vĩnh viễn phiên, mọi bài nộp của ${s.counts.joined} thí sinh, điểm, ghi chú, đề và tài liệu đã tải lên cho phiên này. Không khôi phục được. Hãy tải bài và xuất CSV trước nếu cần.` : `Xóa vĩnh viễn phiên, bài làm và kết quả của ${s.counts.joined} thí sinh. Hãy xuất CSV trước nếu cần.`} size="sm" footer={footer('Xóa vĩnh viễn', () => void act('Chưa xóa được', async () => { await vec.remove(s.id, confirm); onDeleted(); }, 'Đã xóa phiên'), { danger: true, disabled: confirm.replace(/\D/g, '') !== s.roomCode })}>
-          <Field label={`Nhập mã phòng ${formatRoomCode(s.roomCode)} để xác nhận`}><Input value={confirm} onChange={(e) => setConfirm(e.target.value)} inputMode="numeric" /></Field>
+          <Field label={`Nhập mã phòng ${formatRoomCode(s.roomCode)} để xác nhận`} required><Input value={confirm} onChange={(e) => setConfirm(e.target.value)} inputMode="numeric" /></Field>
         </Modal>
       );
   }

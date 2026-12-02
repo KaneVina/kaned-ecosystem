@@ -58,6 +58,7 @@ export function LoginPage() {
           <div className="auth-fields">
             <FloatField
               id="email"
+              required
               type="email"
               label="Email sinh viên"
               autoComplete="email"
@@ -67,6 +68,7 @@ export function LoginPage() {
             />
             <FloatField
               id="password"
+              required
               type={showPassword ? 'text' : 'password'}
               label="Mật khẩu"
               autoComplete="current-password"

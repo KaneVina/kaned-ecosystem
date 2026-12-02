@@ -156,7 +156,10 @@ export const FloatField = forwardRef<HTMLInputElement, FloatFieldProps>(function
   return (
     <div className={cn('ffield', error && 'invalid', valid && !error && 'valid', className)}>
       <input ref={ref} id={id} className="finput" placeholder=" " aria-invalid={Boolean(error) || undefined} {...rest} />
-      <label htmlFor={id}>{label}</label>
+      <label htmlFor={id}>
+        {label}
+        {rest.required && <span className="req">*</span>}
+      </label>
       {action}
       {!action && <CircleCheck className="ic ic-sm f-ok" aria-hidden />}
       <span className="err" role={error ? 'alert' : undefined}>
@@ -182,7 +185,10 @@ export const FloatSelect = forwardRef<HTMLSelectElement, FloatSelectProps>(funct
       <select ref={ref} id={id} className="finput" {...rest}>
         {children}
       </select>
-      <label htmlFor={id}>{label}</label>
+      <label htmlFor={id}>
+        {label}
+        {rest.required && <span className="req">*</span>}
+      </label>
       <span className="err">
         <CircleAlert className="ic ic-xs" />
         <span>{error}</span>

@@ -123,15 +123,15 @@ function PasswordPanel({ security }: { security: AccountSecurityDto }) {
           }}
         >
           {security.hasPassword && (
-            <Field label="Mật khẩu hiện tại" htmlFor="pw-current" error={errors.current}>
+            <Field label="Mật khẩu hiện tại" required htmlFor="pw-current" error={errors.current}>
               <Input id="pw-current" type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} autoFocus />
             </Field>
           )}
           <div className="form-grid">
-            <Field label="Mật khẩu mới" htmlFor="pw-new" error={errors.next} hint={errors.next ? undefined : 'Ít nhất 8 ký tự.'}>
+            <Field label="Mật khẩu mới" required htmlFor="pw-new" error={errors.next} hint={errors.next ? undefined : 'Ít nhất 8 ký tự.'}>
               <Input id="pw-new" type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} autoFocus={!security.hasPassword} />
             </Field>
-            <Field label="Nhập lại mật khẩu mới" htmlFor="pw-confirm" error={errors.confirm}>
+            <Field label="Nhập lại mật khẩu mới" required htmlFor="pw-confirm" error={errors.confirm}>
               <Input id="pw-confirm" type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
             </Field>
           </div>

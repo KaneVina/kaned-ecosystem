@@ -199,7 +199,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .label { font-size: 13.5px; font-weight: 600; color: var(--ink); display: flex; align-items: center; gap: 6px; }
 .label .opt { font-weight: 400; color: var(--ink-3); }
-.req { color: var(--margin); }
+.req { color: var(--red, #DC2626); margin-left: 2px; font-weight: 700; }
 .input, .select, .textarea {
   width: 100%; height: 42px; padding: 0 12px; border-radius: var(--r);
   background: var(--paper); border: 1px solid var(--line-2); color: var(--ink);

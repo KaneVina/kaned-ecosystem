@@ -108,7 +108,7 @@ function EditProfile({ open, onClose, quest = false }: { open: boolean; onClose:
       }
     >
       <form id="edit-profile" onSubmit={onSubmit} className="stack-form" noValidate>
-        <Field label="Họ và tên" htmlFor="pf-name" error={form.formState.errors.name?.message}>
+        <Field label="Họ và tên" required htmlFor="pf-name" error={form.formState.errors.name?.message}>
           <Input id="pf-name" {...form.register('name')} />
         </Field>
         <Field label="Giới thiệu" htmlFor="pf-bio" optional hint="Vài dòng giới thiệu ngắn về bạn.">
@@ -149,7 +149,7 @@ function EditProfile({ open, onClose, quest = false }: { open: boolean; onClose:
             </Select>
           </Field>
         </div>
-        <Field label="Mã số sinh viên" htmlFor="pf-sid" optional={!universityId} error={form.formState.errors.studentCode?.message}>
+        <Field label="Mã số sinh viên" htmlFor="pf-sid" error={form.formState.errors.studentCode?.message}>
           <Input id="pf-sid" autoComplete="off" placeholder="CE181515" {...form.register('studentCode', { setValueAs: (v: string) => (v ?? '').replace(/\s+/g, '').toUpperCase() })} />
           <StudentIdHint code={studentCode} universityCode={uniCode} />
         </Field>

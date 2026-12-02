@@ -144,8 +144,8 @@ export function RegisterPage() {
         {step === 1 ? (
           <div className={cn('step-pane', back && 'back')} key="s1">
             <div className="auth-fields">
-              <FloatField id="name" label="Họ và tên" autoComplete="name" error={errors.name?.message} valid={(name ?? '').trim().length >= 2} {...form.register('name')} />
-              <FloatField id="email" type="email" label="Email sinh viên" autoComplete="email" error={errors.email?.message} valid={EMAIL_RE.test(email ?? '')} {...form.register('email')} />
+              <FloatField id="name" required label="Họ và tên" autoComplete="name" error={errors.name?.message} valid={(name ?? '').trim().length >= 2} {...form.register('name')} />
+              <FloatField id="email" required type="email" label="Email sinh viên" autoComplete="email" error={errors.email?.message} valid={EMAIL_RE.test(email ?? '')} {...form.register('email')} />
 
             </div>
             <div className="auth-actions">
@@ -178,6 +178,7 @@ export function RegisterPage() {
             <div className="auth-fields">
               <FloatField
                 id="password"
+                required
                 type={showPassword ? 'text' : 'password'}
                 label="Mật khẩu (ít nhất 8 ký tự)"
                 autoComplete="new-password"
