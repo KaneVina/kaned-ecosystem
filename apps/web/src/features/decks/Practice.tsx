@@ -273,7 +273,7 @@ export function Practice() {
     return (
       <>
         {header}
-        <StudyEmpty scope={P.scope} custom={Boolean(P.custom)} onAll={() => startPractice()} />
+        <StudyEmpty scope={P.scope} custom={Boolean(P.custom)} onAll={() => startPractice()} kw={P.slice.kw} onClearKw={() => startPractice({ ch: P.ch, scope: P.scope, order: P.order, slice: { ...P.slice, kw: '' } })} />
       </>
     );
   }

@@ -52,9 +52,26 @@ export interface Slice {
   term: TermFilter | null;
   /** Asked at least this many times (0 = no limit). */
   min: number;
+  /** Keyword the question must contain; `cs` match case, `ww` whole word only. */
+  kw?: string;
+  cs?: boolean;
+  ww?: boolean;
 }
 export const NO_SLICE: Slice = { term: null, min: 0 };
-export const sliceActive = (s: Slice) => Boolean(s.term) || s.min > 1;
+export const sliceActive = (s: Slice) => Boolean(s.term) || s.min > 1 || Boolean(s.kw?.trim());
+
+/** Which questions (by index) contain the slice's keyword; null when there is none. */
+function keywordHits(m: DeckModel, s: Slice): ((i: number) => boolean) | null {
+  const kw = s.kw?.trim();
+  if (!kw) return null;
+  if (s.cs || s.ww) {
+    const re = exactPattern(kw, Boolean(s.cs), Boolean(s.ww));
+    if (!re) return null;
+    return (i) => ((re.lastIndex = 0), re.test(m.raw[i]));
+  }
+  const terms = searchTerms(kw);
+  return (i) => matchScore(m.search[i], terms) === 1;
+}
 
 export const shuffle = <T,>(a: T[]) => {
   for (let i = a.length - 1; i > 0; i--) {
@@ -409,8 +426,10 @@ export function countsOf(m: DeckModel, state: DeckProgress, srs: boolean, ch = 0
 export function poolOf(m: DeckModel, state: DeckProgress, ch: number, scope: Scope, srs: boolean, slice: Slice = NO_SLICE, choiceOnly = false) {
   const now = Date.now();
   const { status, marked } = makeStatus(state, srs, now);
+  const hit = keywordHits(m, slice);
   const ids = m.Q.filter(
-    (q) =>
+    (q, i) =>
+      (!hit || hit(i)) &&
       (!ch || q.chapter === ch) &&
       (!choiceOnly || !q.written) &&
       matchesTermFilter(q.seen, slice.term) &&

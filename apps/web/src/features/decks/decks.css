@@ -1293,3 +1293,9 @@ label.dk-set-row:hover { background: var(--paper-2); }
 .dk-sopt:hover { background: var(--bg-2, #F1F3F7); color: var(--ink); }
 .dk-sopt.is-on { background: var(--brand-50); border-color: var(--brand); color: var(--brand); }
 .dk-sopt:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+.dk-kw { position: relative; flex: 1 1 260px; min-width: 220px; }
+.dk-kw > .ic { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--ink-4, #98A2B3); pointer-events: none; }
+.dk-kw .input { width: 100%; height: 40px; padding-left: 34px; padding-right: 84px; }
+.dk-kw .dk-sopts { right: 5px; }
+.dk-kw .dk-sopt { width: 32px; height: 28px; font-size: 13px; }
+.dk-more-pop .dk-kw { flex: none; width: 100%; }

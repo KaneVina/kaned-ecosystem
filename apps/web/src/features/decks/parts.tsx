@@ -9,7 +9,7 @@ import { fmtInt } from '@/lib/format';
 import { useDeckCtx } from './context';
 import { chapterTitle, matchesTermFilter, parseTermFilter, termFilterKey } from '@kaned/shared';
 import { Bilingual, splitLang, type Lang } from './pe';
-import { countsOf, highlight, makeStatus, NO_SLICE, sliceActive, type Order, type Scope, type Slice, type StudyQuestion } from './model';
+import { countsOf, highlight, makeStatus, NO_SLICE, type Order, type Scope, type Slice, type StudyQuestion } from './model';
 
 /** Lets long identifiers like `a.b(c(d))` wrap after . ( , ; : and before camelCase humps instead of running off the card. */
 const breakable = (x: string) => x.split(/(?<=[.(,;:\]\[{}<>=+\-/_])|(?<=[a-z])(?=[A-Z])/).flatMap((part, i) => (i ? [<wbr key={i} />, part] : [part]));
@@ -429,14 +429,16 @@ export function FilterBar({
       Hay ra trước
     </button>
   );
-  const clearTerms = sliceActive(slice) && (
-    <button type="button" className="dk-toggle" onClick={() => set({ slice: NO_SLICE })}>
+  const clearTerms = (Boolean(slice.term) || slice.min > 1) && (
+    <button type="button" className="dk-toggle" onClick={() => set({ slice: { ...slice, term: null, min: 0 } })}>
       Bỏ lọc kỳ
     </button>
   );
 
+  const keyword = <KeywordFilter slice={slice} onChange={(s) => set({ slice: s })} />;
+
   if (compact) {
-    const active = (slice.term ? 1 : 0) + (slice.min > 0 ? 1 : 0) + (order !== 'seq' ? 1 : 0) + (settings.shuf ? 1 : 0);
+    const active = (slice.term ? 1 : 0) + (slice.min > 0 ? 1 : 0) + (slice.kw?.trim() ? 1 : 0) + (order !== 'seq' ? 1 : 0) + (settings.shuf ? 1 : 0);
     return (
       <div className="dk-filters-wrap is-compact">
         <div className="dk-filters">
@@ -465,6 +467,10 @@ export function FilterBar({
             </button>
             {open && (
               <div className="dk-more-pop" role="dialog" aria-label="Bộ lọc thêm">
+                <section>
+                  <b>Từ khoá</b>
+                  {keyword}
+                </section>
                 {m.terms.length > 0 && (
                   <section>
                     <b>Kỳ thi và tần suất</b>
@@ -501,19 +507,58 @@ export function FilterBar({
         {shuffleA}
         {extra}
       </div>
-      {m.terms.length > 0 && (
-        <div className="dk-filters dk-filters-terms" role="group" aria-label="Lọc theo kỳ thi và tần suất">
-          {termPick}
-          {freqPick}
-          {freqOrder}
-          {clearTerms}
-        </div>
-      )}
+      <div className="dk-filters dk-filters-terms" role="group" aria-label="Lọc theo từ khoá, kỳ thi và tần suất">
+        {keyword}
+        {termPick}
+        {freqPick}
+        {freqOrder}
+        {clearTerms}
+      </div>
     </div>
   );
 }
 
-export function StudyEmpty({ scope, onAll, custom }: { scope: Scope; onAll: () => void; custom?: boolean }) {
+/** Keyword box with match case (Aa) and whole word (ab), like the lookup search. */
+function KeywordFilter({ slice, onChange }: { slice: Slice; onChange: (s: Slice) => void }) {
+  const [text, setText] = useState(slice.kw ?? '');
+  const latest = useRef({ slice, onChange });
+  latest.current = { slice, onChange };
+  useEffect(() => setText(slice.kw ?? ''), [slice.kw]);
+  useEffect(() => {
+    if (text === (latest.current.slice.kw ?? '')) return;
+    const t = window.setTimeout(() => latest.current.onChange({ ...latest.current.slice, kw: text }), 400);
+    return () => window.clearTimeout(t);
+  }, [text]);
+  const flip = (k: 'cs' | 'ww') => onChange({ ...slice, kw: text, [k]: !slice[k] });
+  return (
+    <div className="dk-kw">
+      <Search className="ic ic-sm" />
+      <input
+        type="search"
+        className="input"
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => {
+          e.stopPropagation();
+          if (e.key === 'Enter') onChange({ ...slice, kw: text });
+        }}
+        placeholder="Lọc câu theo từ khoá"
+        aria-label="Lọc câu theo từ khoá"
+        autoComplete="off"
+      />
+      <div className="dk-sopts" role="group" aria-label="Kiểu tìm">
+        <button type="button" className={cn('dk-sopt', slice.cs && 'is-on')} aria-pressed={Boolean(slice.cs)} onClick={() => flip('cs')} data-tip="Phân biệt hoa thường: Hello khác hello">
+          Aa
+        </button>
+        <button type="button" className={cn('dk-sopt is-ww', slice.ww && 'is-on')} aria-pressed={Boolean(slice.ww)} onClick={() => flip('ww')} data-tip="Chỉ khớp nguyên từ: cat không khớp category">
+          ab
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export function StudyEmpty({ scope, onAll, custom, kw, onClearKw }: { scope: Scope; onAll: () => void; custom?: boolean; kw?: string; onClearKw?: () => void }) {
   const { settings } = useDeckCtx();
   const msg: Record<Scope, [string, string]> = {
     new: ['Bạn đã làm hết câu ở mục này', 'Chọn Cần ôn để luyện lại câu sai, hoặc Tất cả để làm lại từ đầu.'],
@@ -523,13 +568,14 @@ export function StudyEmpty({ scope, onAll, custom }: { scope: Scope; onAll: () =
     mk: ['Chưa có câu đánh dấu', 'Bấm ngôi sao trên câu hỏi để lưu câu khó.'],
     all: ['Không có câu hỏi', 'Thử chọn chương khác.'],
   };
-  const [title, text] = custom ? ['Không có câu nào', 'Danh sách này đang trống.'] : msg[scope];
+  const k = kw?.trim();
+  const [title, text] = custom ? ['Không có câu nào', 'Danh sách này đang trống.'] : k ? [`Không có câu nào khớp “${k}”`, 'Thử từ khoá khác, tắt Aa hoặc ab, hoặc chọn chương và mục khác.'] : msg[scope];
   return (
     <div className="dk-empty">
       <h3>{title}</h3>
       <p>{text}</p>
-      <button type="button" className="btn btn-primary" onClick={onAll}>
-        Xem tất cả câu
+      <button type="button" className="btn btn-primary" onClick={k && onClearKw ? onClearKw : onAll}>
+        {k && onClearKw ? 'Bỏ từ khoá' : 'Xem tất cả câu'}
       </button>
     </div>
   );
