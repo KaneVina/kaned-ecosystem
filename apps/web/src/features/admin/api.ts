@@ -265,6 +265,8 @@ export const useSaveTerm = () =>
   useWrite(({ id, input }: { id?: string; input: Partial<AcademicTermInput> }, key) =>
     id ? send<AcademicTermDto>('patch', `/terms/${id}`, key, input) : send<AcademicTermDto>('post', '/terms', key, input),
   );
+export const useSetCurrentTerm = () =>
+  useWrite(({ universityId, termId }: { universityId: string; termId: string | null }, key) => send<AcademicTermDto[]>('post', `/universities/${universityId}/current-term`, key, { termId }));
 export const useDeleteTerm = () => useWrite((id: string, key) => send<void>('delete', `/terms/${id}`, key));
 
 export const useSaveSubject = () =>

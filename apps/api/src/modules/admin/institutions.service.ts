@@ -277,8 +277,41 @@ export function toTerm(row: AcademicTermRow, documentCount?: number): AcademicTe
 const SEMESTER_ORDER = { S1: 0, S2: 1, SUMMER: 2 } as const;
 
 /** Newest school year first, and within a year the order the semesters run. */
+/**
+ * The current term: the one an admin picked, until a later term's start date
+ * arrives; then the term whose dates cover today. A stale pick is cleared.
+ */
+export async function currentTerm(universityId: string, rows: AcademicTermRow[]): Promise<{ id: string; by: 'pin' | 'date' } | null> {
+  const uni = await db.query.universities.findFirst({ where: eq(universities.id, universityId), columns: { currentTermId: true, currentTermPinnedOn: true } });
+  const on = today();
+  const pin = uni?.currentTermId ? rows.find((r) => r.id === uni.currentTermId) : undefined;
+  if (pin) {
+    const since = uni!.currentTermPinnedOn ?? on;
+    const newer = rows.some((r) => r.id !== pin.id && r.startsOn && r.startsOn > since && r.startsOn <= on);
+    if (!newer) return { id: pin.id, by: 'pin' };
+    await db.update(universities).set({ currentTermId: null, currentTermPinnedOn: null }).where(eq(universities.id, universityId));
+  }
+  const live = rows.filter((r) => termState(r, on) === 'current').sort((a, b) => (b.startsOn ?? '').localeCompare(a.startsOn ?? ''))[0];
+  return live ? { id: live.id, by: 'date' } : null;
+}
+
+export async function setCurrentTerm(actorId: string | undefined, universityId: string, termId: string | null) {
+  const uni = await db.query.universities.findFirst({ where: eq(universities.id, universityId), columns: { id: true, name: true } });
+  if (!uni) notFound('Trường');
+  let label = 'tự động theo ngày';
+  if (termId) {
+    const t = await db.query.academicTerms.findFirst({ where: and(eq(academicTerms.id, termId), eq(academicTerms.universityId, universityId)) });
+    if (!t) notFound('Kỳ học');
+    label = t.name;
+  }
+  await db.update(universities).set({ currentTermId: termId, currentTermPinnedOn: termId ? today() : null }).where(eq(universities.id, universityId));
+  await logActivity(actorId, 'update', 'university', universityId, `Đặt kỳ hiện tại của ${uni.name}: ${label}`);
+  return listTerms(universityId);
+}
+
 export async function listTerms(universityId: string): Promise<AcademicTermDto[]> {
   const rows = await db.query.academicTerms.findMany({ where: eq(academicTerms.universityId, universityId) });
+  const cur = await currentTerm(universityId, rows);
   const counts = rows.length
     ? await db
         .select({ termId: documents.academicTermId, value: count() })
@@ -294,7 +327,7 @@ export async function listTerms(universityId: string): Promise<AcademicTermDto[]
         SEMESTER_ORDER[b.semester] - SEMESTER_ORDER[a.semester] ||
         a.code.localeCompare(b.code),
     )
-    .map((r) => toTerm(r, by.get(r.id) ?? 0));
+    .map((r) => ({ ...toTerm(r, by.get(r.id) ?? 0), current: cur?.id === r.id ? cur.by : null }));
 }
 
 function assertDates(startsOn: string | null | undefined, endsOn: string | null | undefined) {

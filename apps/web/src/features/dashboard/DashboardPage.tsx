@@ -14,6 +14,7 @@ import { subjectTone } from '@/components/paper/profiles';
 import { useDocuments, useDownload, useSavedDocuments, useToggleBookmark } from '@/features/library/queries';
 import { useGradeSummary, usePlanner } from '@/features/grades/queries';
 import { useAuth } from '@/providers/AuthProvider';
+import { useTerms } from '@/features/catalog/queries';
 import { fmtToday, timeAgo } from '@/lib/format';
 import { cn } from '@/lib/cn';
 import { ToolArt } from '@/components/illustrations/ToolArt';
@@ -33,6 +34,12 @@ function dayGreeting(h = new Date().getHours()) {
 
 export function DashboardPage() {
   const { user } = useAuth();
+  const { data: terms } = useTerms(user?.university?.id);
+  const cur = terms?.find((t) => t.current);
+  const dm = (d: string) => { const [y, m, dd] = d.split('-'); return { y, s: `${dd}/${m}` }; };
+  const termLine = cur
+    ? `Kỳ ${cur.code}${cur.startsOn && cur.endsOn ? ` (${dm(cur.startsOn).s}${dm(cur.startsOn).y !== dm(cur.endsOn).y ? `/${dm(cur.startsOn).y}` : ''} – ${dm(cur.endsOn).s}/${dm(cur.endsOn).y})` : ''}`
+    : null;
   const { data: gpa } = useGradeSummary();
   const { data: plan } = usePlanner(user?.majorId ?? undefined);
   const { data: saved } = useSavedDocuments();
@@ -69,7 +76,7 @@ export function DashboardPage() {
               </h1>
               <p className="ph-desc">
                 {user?.major
-                  ? `${user.major.name}${user.university ? ` · ${user.university.name}` : ''}${user.year ? ` · năm ${user.year}` : ''}`
+                  ? [user.major.name, user.university?.name, user.year ? `Năm ${user.year}` : null, termLine].filter(Boolean).join(' | ')
                   : 'Thêm trường và ngành vào hồ sơ để nhận gợi ý môn học.'}
               </p>
             </div>

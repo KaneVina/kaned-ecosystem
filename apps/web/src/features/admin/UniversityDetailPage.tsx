@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { BookOpen, CalendarPlus, CalendarRange, Landmark, Pencil, Plus, Route as RouteIcon, Trash2 } from 'lucide-react';
+import { BookOpen, CalendarPlus, CalendarRange, Landmark, Pencil, Plus, Route as RouteIcon, Trash2, Pin, Sparkles } from 'lucide-react';
 import { ActionMenu, EmptyBlock } from './ui';
 import { SEMESTER_LABELS, type AcademicTermDto, type AdminFacultyDto, type AdminMajorDto, type TermState } from '@kaned/shared';
 
@@ -8,7 +8,7 @@ import { useToast } from '@/providers/ToastProvider';
 import { toApiError } from '@/lib/api';
 import { fmtDate, fmtInt } from '@/lib/format';
 import { cn } from '@/lib/cn';
-import { useDeleteFaculty, useDeleteMajor, useDeleteTerm, useFacultiesAdmin, useTermsAdmin, useUniversityAdmin } from './api';
+import { useDeleteFaculty, useDeleteMajor, useDeleteTerm, useSetCurrentTerm, useFacultiesAdmin, useTermsAdmin, useUniversityAdmin } from './api';
 import { ConfirmDialog, type ConfirmState } from './ui';
 import { FacultyForm, MajorForm, TermForm, UniversityForm } from './forms';
 import { UniMark } from './ui';
@@ -56,6 +56,7 @@ export function UniversityDetailPage() {
   const delFac = useDeleteFaculty();
   const delMaj = useDeleteMajor();
   const delTerm = useDeleteTerm();
+  const setCurrent = useSetCurrentTerm();
   useAdminCrumbs([{ label: 'Trường học', to: '/admin/universities' }, { label: uni?.code ?? '…' }], [uni?.code]);
   const suggest = useMemo(() => nextTermSuggestion(terms), [terms]);
 
@@ -280,6 +281,29 @@ export function UniversityDetailPage() {
           />
         ) : (
           <div className="adm-table-wrap">
+            {(() => {
+              const cur = terms.find((t) => t.current);
+              const next = terms
+                .filter((t) => t.startsOn && t.startsOn > new Date().toLocaleDateString('sv-SE') && t.id !== cur?.id)
+                .sort((x, y) => x.startsOn!.localeCompare(y.startsOn!))[0];
+              return (
+                <p className="term-now">
+                  {cur ? (
+                    <>
+                      Kỳ hiện tại: <b>{cur.name}</b> {cur.current === 'pin' ? '(admin chọn)' : '(tự động theo ngày)'}.
+                    </>
+                  ) : (
+                    <>Chưa có kỳ hiện tại: chưa kỳ nào có ngày bao trùm hôm nay. Bấm ⋯ ở một kỳ để đặt làm kỳ hiện tại.</>
+                  )}
+                  {next && (
+                    <>
+                      {' '}Từ <b>{fmtDate(next.startsOn!)}</b> hệ thống tự chuyển sang <b>{next.name}</b>
+                      {cur?.current === 'pin' ? ', kể cả khi bạn không chỉnh lại.' : '.'}
+                    </>
+                  )}
+                </p>
+              );
+            })()}
             <table className="adm-table">
               <thead>
                 <tr>
@@ -296,7 +320,15 @@ export function UniversityDetailPage() {
                 {terms.map((t) => (
                   <tr key={t.id}>
                     <td>
-                      <span className="cell-title">{t.name}</span>
+                      <span className="cell-title">
+                        {t.name}
+                        {t.current && (
+                          <span className={cn('term-cur', t.current === 'pin' && 'is-pin')} title={t.current === 'pin' ? 'Admin đã chọn. Tự chuyển khi kỳ sau bắt đầu.' : 'Tự động theo ngày bắt đầu và kết thúc'}>
+                            {t.current === 'pin' ? <Pin className="ic ic-xs" /> : <Sparkles className="ic ic-xs" />}
+                            Kỳ hiện tại
+                          </span>
+                        )}
+                      </span>
                       <span className="cell-sub cell-code">{t.code}</span>
                     </td>
                     <td>{t.schoolYear}</td>
@@ -319,6 +351,9 @@ export function UniversityDetailPage() {
                         label={`Thao tác cho ${t.name}`}
                         items={[
                           { label: 'Sửa kỳ học', icon: Pencil, onSelect: () => setTermForm({ term: t }) },
+                          t.current === 'pin'
+                            ? { label: 'Bỏ chọn, để tự động theo ngày', icon: Sparkles, onSelect: () => setCurrent.mutateAsync({ universityId: id, termId: null }).then(() => toast.success('Kỳ hiện tại sẽ tự động theo ngày'), fail('kỳ hiện tại')) }
+                            : { label: 'Đặt làm kỳ hiện tại', icon: Pin, onSelect: () => setCurrent.mutateAsync({ universityId: id, termId: t.id }).then(() => toast.success('Đã đặt kỳ hiện tại', `${t.name}. Hệ thống tự chuyển khi kỳ sau bắt đầu.`), fail('kỳ hiện tại')) },
                           'separator',
                           {
                             label: 'Xoá kỳ học',

@@ -165,6 +165,10 @@ adminRouter.delete('/majors/:id/curriculum/:subjectId', adminOnly, async (req, r
 
 /* academic terms */
 adminRouter.get('/universities/:id/terms', async (req, res) => res.json(await institutions.listTerms(req.params.id)));
+adminRouter.post('/universities/:id/current-term', adminOnly, async (req, res) => {
+  const termId = (req.body as { termId?: unknown })?.termId;
+  res.json(await institutions.setCurrentTerm(actor(req), String(req.params.id), typeof termId === 'string' && termId ? termId : null));
+});
 adminRouter.post('/terms', adminOnly, validateBody(academicTermInputSchema), async (req, res) =>
   res.status(201).json(await institutions.createTerm(actor(req), req.body)),
 );

@@ -338,6 +338,8 @@ export interface AcademicTermDto {
   endsOn: string | null;
   state: TermState;
   documentCount?: number;
+  /** The school's current term: chosen by an admin ('pin') or by today's date ('date'). */
+  current?: 'pin' | 'date' | null;
 }
 
 export interface AdminUniversityDto extends UniversityDto {

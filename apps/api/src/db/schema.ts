@@ -86,6 +86,9 @@ export const universities = pgTable('universities', {
   description: text('description'),
   /** Teaching periods inside a term, e.g. FPT blocks; shown on the upload form. */
   periods: jsonb('periods').$type<string[]>(),
+  /** Term an admin marked as current; replaced by the dates once a later term starts. */
+  currentTermId: text('current_term_id').references((): AnyPgColumn => academicTerms.id, { onDelete: 'set null' }),
+  currentTermPinnedOn: date('current_term_pinned_on'),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
