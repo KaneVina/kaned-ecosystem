@@ -234,23 +234,30 @@ export function SubjectEditor({
     const parsed = subjectInputSchema.safeParse(input);
     if (!parsed.success) {
       const next: Record<string, string> = {};
-      for (const i of parsed.error.issues) next[String(i.path[0])] ??= i.message;
+      for (const i of parsed.error.issues) {
+        const key = String(i.path[0]);
+        const section = SECTION_OF[key];
+        if (section) next[section] ??= describeIssue(i.path, i.message);
+        else next[key] ??= i.message;
+      }
       setErrors(next);
-      go(next.code || next.nameVi || next.name || next.credits || next.universityId ? 'info' : 'scores');
+      const first = ['info', 'traits', 'programme', 'scores', 'syllabus'].find((sec) => next[sec] || (sec === 'info' && (next.code || next.nameVi || next.name || next.credits || next.universityId)));
+      go(first ?? 'info');
+      toast.error('Chưa lưu được', Object.values(next)[0] ?? 'Kiểm tra lại các ô được đánh dấu.');
       return;
     }
     for (const it of scheme) {
       const r = assessmentItemSchema.safeParse(it);
-      if (!r.success) return void (setErrors({ scores: `Cơ cấu điểm: ${r.error.issues[0]?.message}` }), go('scores'));
+      if (!r.success) return void (setErrors({ scores: `Cơ cấu điểm, cột ${scheme.indexOf(it) + 1}: ${r.error.issues[0]?.message}` }), go('scores'), toast.error('Chưa lưu được', `Cơ cấu điểm, cột ${scheme.indexOf(it) + 1}: ${r.error.issues[0]?.message}`));
     }
     for (const c of crit) {
       const r = passCriterionSchema.safeParse(c);
-      if (!r.success) return void (setErrors({ scores: `Điều kiện qua môn: ${r.error.issues[0]?.message}` }), go('scores'));
+      if (!r.success) return void (setErrors({ scores: `Điều kiện qua môn: ${r.error.issues[0]?.message}` }), go('scores'), toast.error('Chưa lưu được', `Điều kiện qua môn: ${r.error.issues[0]?.message}`));
     }
     if (entry) {
       for (const r of entry.requirements) {
         const p = requirementSchema.safeParse(r);
-        if (!p.success) return void (setErrors({ programme: `“${describeRequirement(r, passMark)}”: ${p.error.issues[0]?.message}` }), go('programme'));
+        if (!p.success) return void (setErrors({ programme: `“${describeRequirement(r, passMark)}”: ${p.error.issues[0]?.message}` }), go('programme'), toast.error('Chưa lưu được', `“${describeRequirement(r, passMark)}”: ${p.error.issues[0]?.message}`));
       }
     }
     setErrors({});
@@ -380,7 +387,7 @@ export function SubjectEditor({
               </div>
             </Section>
 
-            <Section id="traits" title="Đặc điểm" icon={Flame} note="Hiện cho sinh viên ở danh sách môn và trang môn.">
+            <Section id="traits" title="Đặc điểm" icon={Flame} error={errors.traits} note="Hiện cho sinh viên ở danh sách môn và trang môn.">
               <div className="se-row">
                 <span className="se-k">Độ khó</span>
                 <div className="se-seg" role="radiogroup" aria-label="Độ khó">
@@ -582,7 +589,7 @@ export function SubjectEditor({
               </div>
             </Section>
 
-            <Section id="syllabus" title="Đề cương" icon={ClipboardList} note="Hiện ở mục “Môn này học gì” cho sinh viên.">
+            <Section id="syllabus" title="Đề cương" icon={ClipboardList} error={errors.syllabus} note="Hiện ở mục “Môn này học gì” cho sinh viên.">
               <Field label="Mô tả" htmlFor="se-desc" optional error={errors.description}>
                 <textarea id="se-desc" className="textarea" rows={4} value={d.description} onChange={(e) => set('description', e.target.value)} />
               </Field>
@@ -605,6 +612,40 @@ export function SubjectEditor({
     <ConfirmDialog state={confirm} onClose={() => setConfirm(null)} />
     </>
   );
+}
+
+/** Which section shows a validation message for each field without its own input error. */
+const SECTION_OF: Record<string, string> = {
+  facultyId: 'info',
+  difficulty: 'traits',
+  coursera: 'traits',
+  courseraUrl: 'traits',
+  block3Rare: 'traits',
+  hardPass: 'traits',
+  assessmentScheme: 'scores',
+  passCriteria: 'scores',
+  description: 'syllabus',
+  topics: 'syllabus',
+  outcomes: 'syllabus',
+  assessment: 'syllabus',
+};
+const FIELD_LABEL: Record<string, string> = {
+  courseraUrl: 'Liên kết khoá học',
+  assessmentScheme: 'Cơ cấu điểm',
+  passCriteria: 'Điều kiện qua môn',
+  topics: 'Nội dung chính',
+  outcomes: 'Chuẩn đầu ra',
+  description: 'Mô tả',
+  assessment: 'Cách đánh giá',
+  difficulty: 'Độ khó',
+};
+const PART_LABEL: Record<string, string> = { name: 'tên', parts: 'số phần', weight: 'tỉ trọng', min: 'điểm tối thiểu', extras: 'phần kèm theo', group: 'cột cha' };
+function describeIssue(path: (string | number)[], message: string) {
+  const [field, index, part] = path;
+  let where = FIELD_LABEL[String(field)] ?? String(field);
+  if (typeof index === 'number') where += field === 'assessmentScheme' || field === 'passCriteria' ? `, cột ${index + 1}` : `, dòng ${index + 1}`;
+  if (typeof part === 'string') where += ` (${PART_LABEL[part] ?? part})`;
+  return `${where}: ${message}`;
 }
 
 function Section({ id, title, icon: Icon, note, error, children }: { id: string; title: string; icon: typeof Info; note?: string; error?: string; children: ReactNode }) {
