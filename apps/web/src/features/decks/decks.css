@@ -1311,3 +1311,9 @@ label.dk-set-row:hover { background: var(--paper-2); }
 .dk-more-pop .seg.dk-seg > button { flex: 1; justify-content: center; min-height: 38px; font-size: 13.5px; }
 .dk-tf { display: grid; gap: 8px; }
 .dk-seg-sm > button { min-height: 32px; font-size: 13px; }
+/* Hidden hover lists must not widen the page on phones */
+.dk-freq-pop { visibility: hidden; max-width: min(320px, calc(100vw - 32px)); }
+.dk-freq-sum:hover .dk-freq-pop, .dk-freq-sum:focus-visible .dk-freq-pop { visibility: visible; }
+.dk-freq-pop:not(:is(.dk-freq-sum:hover, .dk-freq-sum:focus-visible) *) { display: none; }
+.dk-study, .dk-filters-wrap { min-width: 0; }
+.dk-kw { min-width: 0; }
