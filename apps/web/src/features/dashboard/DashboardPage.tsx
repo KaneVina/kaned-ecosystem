@@ -115,7 +115,7 @@ export function DashboardPage() {
       </div>
 
       <div className="container">
-        <NoticeBoard term={cur} />
+        <NoticeBoard term={cur} terms={terms} />
         <StudyBoard />
 
         {/* What to study next */}

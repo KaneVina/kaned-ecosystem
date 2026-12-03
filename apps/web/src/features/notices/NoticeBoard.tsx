@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CalendarDays, Check, ChevronDown, ExternalLink, Pin } from 'lucide-react';
 import { NOTICE_KIND_LABELS, type AcademicTermDto, type NoticeDto } from '@kaned/shared';
@@ -19,7 +19,7 @@ export const noticesQuery = {
 };
 
 /** Dashboard: academic notices with a countdown to each deadline; learners mark them read. */
-export function NoticeBoard({ term }: { term?: AcademicTermDto }) {
+export function NoticeBoard({ term, terms }: { term?: AcademicTermDto; terms?: AcademicTermDto[] }) {
   const qc = useQueryClient();
   const { data } = useQuery(noticesQuery);
   const [filter, setFilter] = useState<'unread' | 'all'>('all');
@@ -45,7 +45,7 @@ export function NoticeBoard({ term }: { term?: AcademicTermDto }) {
 
   return (
     <section className="nb" aria-labelledby="nt-board-title">
-      {term && <TermPill t={term} />}
+      {term && <TermPill t={term} terms={terms ?? [term]} />}
       <header className="nb-head">
         <div>
           <h2 id="nt-board-title">Bảng tin học vụ</h2>
@@ -79,37 +79,159 @@ export function NoticeBoard({ term }: { term?: AcademicTermDto }) {
   );
 }
 
-/** The school's current term, set into the frame's top edge. */
-function TermPill({ t }: { t: AcademicTermDto }) {
-  const fmt = (d: string) => d.split('-').reverse().join('/');
+const DAY = 86_400_000;
+const dayStart = (d: string) => new Date(`${d}T00:00:00`).getTime();
+const dayEnd = (d: string) => new Date(`${d}T23:59:59`).getTime();
+const fmtD = (d: string) => d.split('-').reverse().join('/');
+function span(days: number) {
+  if (days < 45) return `${days} ngày`;
+  const m = Math.round(days / 30);
+  return m < 12 ? `${m} tháng` : `${Math.round(days / 365)} năm`;
+}
+
+/** The school's current term, set into the frame's top edge; hovering it shows the terms either side. */
+function TermPill({ t, terms }: { t: AcademicTermDto; terms: AcademicTermDto[] }) {
+  const [open, setOpen] = useState(false);
+  const closeT = useRef<number>();
+  const openedAt = useRef(0);
+  const show = () => {
+    window.clearTimeout(closeT.current);
+    setOpen((v) => {
+      if (!v) openedAt.current = Date.now();
+      return true;
+    });
+  };
+  const hide = () => {
+    window.clearTimeout(closeT.current);
+    closeT.current = window.setTimeout(() => setOpen(false), 120);
+  };
+  useEffect(() => () => window.clearTimeout(closeT.current), []);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open]);
+
   const dated = Boolean(t.startsOn && t.endsOn);
-  const start = dated ? new Date(`${t.startsOn}T00:00:00`).getTime() : 0;
-  const end = dated ? new Date(`${t.endsOn}T23:59:59`).getTime() : 0;
+  const start = dated ? dayStart(t.startsOn!) : 0;
+  const end = dated ? dayEnd(t.endsOn!) : 0;
   const pct = dated ? Math.min(100, Math.max(0, ((Date.now() - start) / (end - start)) * 100)) : 0;
-  const left = dated ? Math.max(0, Math.ceil((end - Date.now()) / 86_400_000)) : 0;
+  const left = dated ? Math.max(0, Math.ceil((end - Date.now()) / DAY)) : 0;
+
+  const ordered = useMemo(
+    () => [...terms].filter((x) => x.startsOn).sort((a, b) => a.startsOn!.localeCompare(b.startsOn!)),
+    [terms],
+  );
+  const i = ordered.findIndex((x) => x.id === t.id);
+  const prev = i > 0 ? ordered[i - 1] : undefined;
+  const next = i >= 0 ? ordered[i + 1] : undefined;
+  const hasMore = Boolean(prev || next);
+
   return (
-    <div className="nb-term" title={dated ? `${t.name}: đã qua ${Math.round(pct)}% kỳ` : t.name}>
-      <span className="nb-term-code">
-        <CalendarDays className="ic ic-sm" />
-        Kỳ {t.code}
+    <div className={cn('nb-term-wrap', open && 'is-open')} onMouseEnter={show} onMouseLeave={hide} onFocus={show} onBlur={hide}>
+      <button
+        type="button"
+        className="nb-term"
+        aria-expanded={hasMore ? open : undefined}
+        aria-haspopup={hasMore ? 'dialog' : undefined}
+        // A tap fires focus (opens) then click; don't let the click close it again.
+        onClick={() => (Date.now() - openedAt.current < 400 ? setOpen(true) : setOpen((v) => !v))}
+      >
+        <span className="nb-term-code">
+          <CalendarDays className="ic ic-sm" />
+          Kỳ {t.code}
+        </span>
+        {dated && (
+          <>
+            <span className="nb-term-dates">
+              <span className="nb-d-long">
+                {fmtD(t.startsOn!)} – {fmtD(t.endsOn!)}
+              </span>
+              <span className="nb-d-short">
+                {fmtD(t.startsOn!).slice(0, 5)} – {fmtD(t.endsOn!).slice(0, 5)}
+              </span>
+            </span>
+            <span className="nb-term-left">
+              <span className="nb-term-bar" aria-hidden>
+                <i style={{ width: `${pct}%` }} />
+              </span>
+              <span>
+                còn <b>{left}</b> ngày
+              </span>
+            </span>
+          </>
+        )}
+      </button>
+      {hasMore && (
+        <div className="nb-tl" role="dialog" aria-label="Các kỳ học">
+          <p className="nb-tl-head">
+            <span>Lịch các kỳ</span>
+            <span>Hôm nay {fmtD(new Date().toLocaleDateString('sv-SE')).slice(0, 5)}</span>
+          </p>
+          <ol>
+            {prev && <TermRow x={prev} />}
+            <TermRow x={t} current />
+            {next && t.endsOn && next.startsOn && <Gap from={t.endsOn} to={next.startsOn} />}
+            {next && <TermRow x={next} />}
+          </ol>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Gap({ from, to }: { from: string; to: string }) {
+  const days = Math.round((dayStart(to) - dayEnd(from)) / DAY);
+  if (days < 1) return null;
+  return (
+    <li className="nb-tl-gap">
+      <span>Nghỉ giữa kỳ {days} ngày</span>
+    </li>
+  );
+}
+
+function TermRow({ x, current }: { x: AcademicTermDto; current?: boolean }) {
+  const now = Date.now();
+  const s = x.startsOn ? dayStart(x.startsOn) : null;
+  const e = x.endsOn ? dayEnd(x.endsOn) : null;
+  const state: 'past' | 'now' | 'next' = current ? 'now' : e && e < now ? 'past' : 'next';
+  const weeks = s && e ? Math.ceil((e - s) / (7 * DAY)) : 0;
+  const week = s ? Math.min(weeks, Math.max(1, Math.floor((now - s) / (7 * DAY)) + 1)) : 0;
+  const pct = s && e ? Math.min(100, Math.max(0, ((now - s) / (e - s)) * 100)) : 0;
+  const label = state === 'past' ? 'Đã kết thúc' : state === 'now' ? 'Đang học' : 'Sắp tới';
+  let note = '';
+  if (state === 'past' && e) note = `Kết thúc ${span(Math.max(1, Math.round((now - e) / DAY)))} trước`;
+  if (state === 'next') note = s ? (s > now ? `Bắt đầu sau ${span(Math.ceil((s - now) / DAY))}` : 'Đã bắt đầu') : 'Chưa có lịch';
+  return (
+    <li className={cn('nb-tl-row', `is-${state}`)}>
+      <span className="nb-tl-dot" aria-hidden>
+        {state === 'past' && <Check className="ic" />}
       </span>
-      {dated && (
-        <>
-          <span className="nb-term-dates">
-            <span className="nb-d-long">{fmt(t.startsOn!)} – {fmt(t.endsOn!)}</span>
-            <span className="nb-d-short">{fmt(t.startsOn!).slice(0, 5)} – {fmt(t.endsOn!).slice(0, 5)}</span>
-          </span>
-          <span className="nb-term-left">
-            <span className="nb-term-bar" aria-hidden>
+      <div className="nb-tl-main">
+        <p className="nb-tl-top">
+          <b>{x.code}</b>
+          <span className="nb-tl-name">{x.name}</span>
+          <span className="nb-tl-state">{label}</span>
+        </p>
+        <p className="nb-tl-dates">
+          {x.startsOn && x.endsOn ? `${fmtD(x.startsOn)} – ${fmtD(x.endsOn)}` : 'Chưa có ngày'}
+          {weeks > 0 && <span> · {weeks} tuần</span>}
+        </p>
+        {state === 'now' && weeks > 0 ? (
+          <div className="nb-tl-prog">
+            <span className="nb-tl-bar" aria-hidden>
               <i style={{ width: `${pct}%` }} />
             </span>
             <span>
-              còn <b>{left}</b> ngày
+              Tuần {week}/{weeks} · {Math.round(pct)}%
             </span>
-          </span>
-        </>
-      )}
-    </div>
+          </div>
+        ) : (
+          note && <p className="nb-tl-note">{note}</p>
+        )}
+      </div>
+    </li>
   );
 }
 
