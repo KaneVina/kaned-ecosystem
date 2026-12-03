@@ -2351,3 +2351,11 @@ a.dash-tool:hover .dash-tool-art svg { transform: scale(1.05); }
   .dash-cr { grid-column: 4; grid-row: 1; width: auto; padding-top: 2px; }
 }
 .dash-plan .subj-chip { min-width: 74px; justify-content: center; text-align: center; }
+
+/* Header page changes: the new page grows from the click (see useRevealNav). */
+.vt-reveal::view-transition-old(root), .vt-reveal::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+.vt-reveal::view-transition-old(root) { z-index: 1; transform-origin: 50% 30%; }
+.vt-reveal::view-transition-new(root) { z-index: 2; }
+.vt-reveal header.nav { view-transition-name: app-nav; }
+.vt-reveal::view-transition-group(app-nav) { z-index: 3; animation-duration: .2s; }
+.vt-reveal #app.page-in { animation: none !important; }
