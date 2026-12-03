@@ -42,14 +42,14 @@ export function Countdown({ deadline, compact }: { deadline: string; compact?: b
   const u = urgencyOf(deadline, now);
   if (ms <= 0) {
     const ago = Math.floor(-ms / 86_400_000);
-    return <span className="nt-cd is-past">{ago >= 1 ? `Đã hết hạn ${ago} ngày trước` : 'Đã hết hạn'}</span>;
+    return <span className="nt-cd is-past">{ago >= 1 ? `Hết hạn ${ago} ngày trước` : 'Đã hết hạn'}</span>;
   }
   const s = Math.floor(ms / 1000);
   const d = Math.floor(s / 86_400);
   const h = Math.floor((s % 86_400) / 3600);
   const m = Math.floor((s % 3600) / 60);
   const sec = s % 60;
-  if (compact) return <span className={cn('nt-cd', `is-${u}`)}>{d > 0 ? `Còn ${d} ngày ${h} giờ` : `Còn ${two(h)}:${two(m)}:${two(sec)}`}</span>;
+  if (compact) return <span className={cn('nt-cd', `is-${u}`)}>{d > 0 ? `${d} ngày ${two(h)}:${two(m)}:${two(sec)}` : `${two(h)}:${two(m)}:${two(sec)}`}</span>;
   return (
     <span className={cn('nt-cd is-full', `is-${u}`)} role="timer" aria-label={`Còn ${d} ngày ${h} giờ ${m} phút`}>
       {[
