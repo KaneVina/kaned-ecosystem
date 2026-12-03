@@ -169,7 +169,7 @@ function ExpertCert({ c, id }: { c: CertificateDto; id?: string }) {
         <div className="cert-e-emblem">
           <Laurel size={164} color="#D9B44A" />
           <div className="cert-e-medal">
-            <span>{c.subjectCode}</span>
+            <span className={c.subjectCode.length > 8 ? 'is-xlong' : c.subjectCode.length > 6 ? 'is-long' : undefined}>{c.subjectCode}</span>
           </div>
         </div>
         <h1 className="cert-e-title">Chứng chỉ chuyên gia</h1>
