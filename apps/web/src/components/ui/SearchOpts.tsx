@@ -11,7 +11,7 @@ export function SearchOpts({ cs, ww, onChange, size = 'md' }: { cs: boolean; ww:
         aria-pressed={cs}
         onMouseDown={(e) => e.preventDefault()}
         onClick={() => onChange({ cs: !cs, ww })}
-        data-tip="Phân biệt hoa thường: PM khác pm"
+        data-hint="Phân biệt hoa thường: PM khác pm"
         aria-label="Phân biệt hoa thường"
       >
         Aa
@@ -22,7 +22,7 @@ export function SearchOpts({ cs, ww, onChange, size = 'md' }: { cs: boolean; ww:
         aria-pressed={ww}
         onMouseDown={(e) => e.preventDefault()}
         onClick={() => onChange({ cs, ww: !ww })}
-        data-tip="Chỉ khớp nguyên từ: pm không khớp npm"
+        data-hint="Chỉ khớp nguyên từ: pm không khớp npm"
         aria-label="Chỉ khớp nguyên từ"
       >
         ab

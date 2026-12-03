@@ -1431,3 +1431,5 @@ label.dk-set-row:hover { background: var(--paper-2); }
   .dk-searchrow .ex-search-box .input-lg { font-size: 15px; }
   .dk-quick a { font-size: 12.5px; gap: 4px; }
 }
+.dk-deck-top { position: relative; z-index: 3; }
+.dk-drow-tags { position: relative; z-index: 3; }

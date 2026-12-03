@@ -4,7 +4,7 @@
 .sopt:hover { background: var(--paper-2, #F1F3F7); color: var(--ink); }
 .sopt.is-on { background: var(--brand-50); border-color: var(--brand); color: var(--brand); }
 .sopt:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
-.sopt[data-tip]:hover::after { content: attr(data-tip); position: absolute; bottom: calc(100% + 8px); right: 0; z-index: 30; padding: 6px 9px; border-radius: 7px; background: var(--ink); color: #fff; font-size: 12px; font-weight: 500; white-space: nowrap; pointer-events: none; text-decoration: none; }
+.sopt[data-hint]:hover::after { content: attr(data-hint); position: absolute; bottom: calc(100% + 8px); right: 0; z-index: 30; padding: 6px 9px; border-radius: 7px; background: var(--ink); color: #fff; font-size: 12px; font-weight: 500; white-space: nowrap; pointer-events: none; text-decoration: none; }
 .sopts.is-sm .sopt { width: 30px; height: 26px; font-size: 13px; }
 /* Inputs that carry the options keep room for them */
 .input-group:has(> .sopts) > .input { padding-right: 92px !important; }
