@@ -1,6 +1,6 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { and, desc, eq } from 'drizzle-orm';
-import { evaluatePassCriteria, type CertificateDto, type CertificateKind, type DeckDetailDto, type DeckProgress } from '@kaned/shared';
+import { certStars, evaluatePassCriteria, type RibbonDto, type CertificateDto, type CertificateKind, type DeckDetailDto, type DeckProgress } from '@kaned/shared';
 import { db } from '../../db/index.js';
 import { certificates, decks, grades, majors, subjects, users } from '../../db/schema.js';
 import { ApiError } from '../../lib/errors.js';
@@ -136,4 +136,26 @@ export async function sync(userId: string): Promise<{ created: CertificateKind[]
     if (r?.created.length) return { created: r.created, items: r.items };
   }
   return { created: [], items: [] };
+}
+
+/** A learner's ribbon rack: one entry per subject, expert ribbons first (most stars), then completions. */
+export async function ribbonsOf(userId: string): Promise<RibbonDto[]> {
+  const rows = await db
+    .select({ code: certificates.subjectCode, name: certificates.subjectName, kind: certificates.kind, score10: certificates.score10, issuedAt: certificates.issuedAt })
+    .from(certificates)
+    .where(eq(certificates.userId, userId));
+  // Public: the score itself stays private, only the star tier is shown.
+  const by = new Map<string, RibbonDto>();
+  for (const r of rows) {
+    const x = by.get(r.code) ?? { subjectCode: r.code, subjectName: r.name, completionAt: null, expertAt: null, stars: 0 };
+    const at = r.issuedAt.toISOString();
+    if (r.kind === 'expert') {
+      if (!x.expertAt || at < x.expertAt) x.expertAt = at;
+      x.stars = Math.max(x.stars, certStars(r.score10) || 1);
+    } else if (!x.completionAt || at < x.completionAt) x.completionAt = at;
+    by.set(r.code, x);
+  }
+  return [...by.values()].sort(
+    (a, b) => Number(Boolean(b.expertAt)) - Number(Boolean(a.expertAt)) || b.stars - a.stars || (a.completionAt ?? a.expertAt ?? '').localeCompare(b.completionAt ?? b.expertAt ?? ''),
+  );
 }

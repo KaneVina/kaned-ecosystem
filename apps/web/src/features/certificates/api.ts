@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import type { CertificateDto, CertificateKind, DeckProgress } from '@kaned/shared';
+import type { CertificateDto, CertificateKind, DeckProgress, RibbonDto } from '@kaned/shared';
 import { http } from '@/lib/api';
 
 export const certKeys = { mine: ['certificates', 'mine'] as const };
@@ -10,6 +10,15 @@ export const useMyCertificates = (enabled = true) =>
     queryKey: certKeys.mine,
     enabled,
     queryFn: async () => (await http.get<CertificateDto[]>('/decks/certificates/mine')).data,
+    staleTime: 5 * 60_000,
+  });
+
+/** Someone's ribbon rack (subjects and certificate kind). */
+export const useRibbons = (userId: string | undefined) =>
+  useQuery({
+    queryKey: ['ribbons', userId ?? ''],
+    enabled: Boolean(userId),
+    queryFn: async () => (await http.get<RibbonDto[]>(`/users/${userId}/ribbons`)).data,
     staleTime: 5 * 60_000,
   });
 
@@ -36,6 +45,7 @@ export function useCertificateClaims(deckId: string, finished: boolean, state: D
           .then((r) => {
             if (!r.created.length) return;
             void qc.invalidateQueries({ queryKey: certKeys.mine });
+          void qc.invalidateQueries({ queryKey: ['ribbons'] });
             latest.current.onNew(r);
           })
           .catch(() => undefined),
@@ -64,6 +74,7 @@ export function useGlobalCertificates(onNew: (r: { created: CertificateKind[]; i
         .then(({ data }) => {
           if (!data.created.length) return;
           void qc.invalidateQueries({ queryKey: certKeys.mine });
+          void qc.invalidateQueries({ queryKey: ['ribbons'] });
           cb.current(data);
         })
         .catch(() => undefined);

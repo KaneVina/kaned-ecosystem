@@ -822,6 +822,18 @@ export interface CertificateDto {
   issuedAt: string;
 }
 
+/** One subject on a learner's ribbon rack: the best certificate held for it. */
+export interface RibbonDto {
+  subjectCode: string;
+  subjectName: string;
+  /** When the completion certificate was issued. */
+  completionAt: string | null;
+  /** When the expert certificate was issued, if any. */
+  expertAt: string | null;
+  /** 1–5 on expert ribbons (from the subject total), 0 otherwise. */
+  stars: number;
+}
+
 /** Stars on the expert certificate: 5–6 one star … 9–10 five stars. */
 export const certStars = (score: number | null | undefined) =>
   score == null ? 0 : score >= 9 ? 5 : score >= 8 ? 4 : score >= 7 ? 3 : score >= 6 ? 2 : 1;

@@ -10,6 +10,7 @@ import { Award, BadgeCheck, Bookmark, Building2, CloudUpload, Compass, FileText,
 import { StudentIdHint } from '@/components/profile/StudentId';
 import { ageFrom, parseStudentId, STUDY_YEARS, updateProfileSchema, type DocumentSummaryDto, type UpdateProfileInput } from '@kaned/shared';
 import { Avatar } from '@/components/ui/Avatar';
+import { RibbonPin } from '@/features/certificates/Ribbons';
 import { Modal } from '@/components/ui/Modal';
 import { Field, Input, Select, Textarea } from '@/components/ui/Field';
 import { EmptyState } from '@/components/ui/Feedback';
@@ -293,7 +294,9 @@ export function ProfilePage({ defaultTab = 'settings' }: { defaultTab?: Tab }) {
         <section className="pf-hero" style={{ ['--uc' as string]: user.university?.color ?? avatarColor(user.name) }}>
           <div className="pf-me">
             <div className="pf-me-top">
-            <Avatar name={user.name} src={user.avatarUrl} size="xl" />
+            <RibbonPin user={user}>
+              <Avatar name={user.name} src={user.avatarUrl} size="xl" />
+            </RibbonPin>
             <div className="pf-me-text">
               <h1>{user.name}</h1>
               <p className="pf-mail">

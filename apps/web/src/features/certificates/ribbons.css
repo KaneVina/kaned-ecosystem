@@ -1,0 +1,84 @@
+/* ── Ribbon rack ──────────────────────────────────────────────────
+   Each row is its own gold-framed bar; rows overlap by one frame so they
+   read as one mounted rack, with a short top row centred like on a uniform. */
+.rk { --rw: 15px; --rh: 5.5px; --g: 1px; --rr: 1.5px; all: unset; box-sizing: border-box; display: inline-flex; flex-direction: column; align-items: center; flex: none; vertical-align: middle; filter: drop-shadow(0 1px 1.5px rgba(16, 24, 40, .35)); }
+button.rk { cursor: pointer; transition: transform .2s cubic-bezier(.2, .8, .2, 1), filter .2s; }
+button.rk:hover { transform: translateY(-1px) scale(1.06); filter: drop-shadow(0 3px 5px rgba(16, 24, 40, .35)) brightness(1.05); }
+button.rk:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; border-radius: 3px; }
+.rk-row { display: flex; gap: var(--g); padding: var(--g); border-radius: var(--rr); background: linear-gradient(180deg, #F6DE92 0%, #D9B24C 45%, #A57A22 100%); }
+.rk-row + .rk-row { margin-top: calc(var(--g) * -1); }
+.rk-cell { all: unset; box-sizing: border-box; display: block; width: var(--rw); height: var(--rh); overflow: hidden; }
+.rk-cell svg { display: block; width: 100%; height: 100%; }
+.rk-xs { --rw: 12px; --rh: 4.4px; }
+.rk-sm { --rw: 15px; --rh: 5.5px; }
+.rk-lg { --rw: 88px; --rh: 32px; --g: 3px; --rr: 4px; filter: drop-shadow(0 10px 18px rgba(0, 0, 0, .55)); }
+.rk-lg .rk-row { background: linear-gradient(180deg, #FBE7A6 0%, #D9B24C 40%, #8F6516 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5); }
+
+/* Avatar corner */
+.rk-pin { position: relative; display: inline-flex; flex: none; }
+.rk-pin-at { position: absolute; right: -10px; bottom: 4px; z-index: 2; line-height: 0; }
+.rk-pin-at .rk { filter: drop-shadow(0 0 0 #fff) drop-shadow(1px 0 0 #fff) drop-shadow(-1px 0 0 #fff) drop-shadow(0 1px 0 #fff) drop-shadow(0 -1px 0 #fff) drop-shadow(0 3px 4px rgba(16, 24, 40, .3)); }
+
+/* Lg cells are buttons in the hall */
+.rk-lg .rk-cell { cursor: pointer; position: relative; animation: rk-pin-in .55s cubic-bezier(.2, 1.3, .35, 1) both; animation-delay: calc(.25s + var(--i, 0) * 55ms); transition: transform .2s, filter .2s; }
+.rk-lg .rk-cell::after { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0 0 0 rgba(255, 236, 170, 0); transition: box-shadow .2s; }
+.rk-lg .rk-cell:hover, .rk-lg .rk-cell.is-on { filter: brightness(1.12) saturate(1.1); }
+.rk-lg .rk-cell.is-on::after { box-shadow: inset 0 0 0 2px rgba(255, 236, 170, .95); }
+.rk-lg .rk-cell:focus-visible { outline: 2px solid #FCD34D; outline-offset: 2px; }
+@keyframes rk-pin-in { from { opacity: 0; transform: translateY(-10px) scale(1.25); } to { opacity: 1; transform: none; } }
+
+/* ── Hall of fame ─────────────────────────────────────────────── */
+.hof { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 20px; overflow-y: auto; background: radial-gradient(80% 70% at 50% 35%, rgba(26, 38, 82, .55), rgba(6, 10, 24, .82)); backdrop-filter: blur(8px) saturate(120%); -webkit-backdrop-filter: blur(8px) saturate(120%); animation: hof-fade .3s ease both; }
+.hof.is-leaving { animation: hof-fade .22s ease reverse both; }
+.hof-card { position: relative; width: min(600px, 100%); padding: 26px 30px 24px; text-align: center; border-radius: 26px; color: #E8ECF8; background: radial-gradient(100% 55% at 50% 0%, rgba(252, 211, 77, .16), rgba(252, 211, 77, 0) 60%), linear-gradient(170deg, #1B2547 0%, #0C1229 100%); box-shadow: 0 0 0 1px rgba(252, 211, 77, .32), 0 40px 90px -30px rgba(0, 0, 0, .75), inset 0 1px 0 rgba(255, 255, 255, .08); animation: hof-in .45s cubic-bezier(.2, 1.1, .35, 1) both; }
+.hof.is-leaving .hof-card { animation: hof-in .22s ease reverse both; }
+.hof-x { all: unset; position: absolute; top: 12px; right: 12px; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; color: rgba(232, 236, 248, .7); cursor: pointer; transition: background .2s, color .2s; }
+.hof-x:hover { background: rgba(255, 255, 255, .08); color: #fff; }
+.hof-x:focus-visible { outline: 2px solid #FCD34D; }
+.hof-kicker { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: .14em; color: #FCD34D; }
+.hof-who { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 10px; }
+.hof-who .avatar { box-shadow: 0 0 0 2px #0C1229, 0 0 0 3.5px #D9B24C; }
+.hof-who h2 { margin: 0; font-family: 'Tinos', serif; font-size: 28px; font-weight: 700; color: #FFF4CF; letter-spacing: .01em; }
+.hof-sum { display: flex; justify-content: center; gap: 8px; margin: 8px 0 0; font-size: 13.5px; color: rgba(232, 236, 248, .72); }
+.hof-sum b { color: #FCD34D; font-weight: 700; }
+
+.hof-plaque { position: relative; display: grid; place-items: center; min-height: 150px; margin: 22px 0 0; padding: 34px 20px; border-radius: 16px; background: radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, .06), transparent 60%), repeating-linear-gradient(135deg, rgba(255, 255, 255, .022) 0 2px, transparent 2px 5px), linear-gradient(180deg, #121B3D, #0A1027); box-shadow: inset 0 2px 10px rgba(0, 0, 0, .55), inset 0 0 0 1px rgba(252, 211, 77, .14); }
+.hof-hint { margin: 10px 0 0; font-size: 12.5px; color: rgba(232, 236, 248, .5); }
+
+.hof-tip { position: absolute; z-index: 3; width: 240px; white-space: normal; padding: 12px 14px; transform: translate(-50%, calc(-100% - 12px)); text-align: left; border-radius: 12px; background: #FFFBEF; color: #1B2340; box-shadow: 0 14px 30px -8px rgba(0, 0, 0, .55), 0 0 0 1px rgba(217, 178, 76, .6); pointer-events: none; animation: hof-tip .18s ease both; }
+.hof-tip::after { content: ''; position: absolute; left: calc(50% + var(--ax, 0px)); bottom: -6px; width: 12px; height: 12px; background: #FFFBEF; transform: translateX(-50%) rotate(45deg); box-shadow: 1px 1px 0 rgba(217, 178, 76, .6); }
+.hof-tip p { margin: 0; }
+.hof-tip-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.hof-tip-top b { font-size: 13px; font-weight: 800; letter-spacing: .02em; color: #8F6516; }
+.hof-tip-kind { padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 700; color: #1E2C6E; background: #EFE3C2; }
+.hof-tip-kind.is-expert { color: #FCE7A0; background: #18245A; }
+.hof-tip-name { margin-top: 4px !important; font-family: 'Tinos', serif; font-size: 16px; font-weight: 700; line-height: 1.3; }
+.hof-tip-stars { margin-top: 2px !important; font-size: 14px; letter-spacing: 2px; color: #D9A21B; }
+.hof-tip-stars span { color: #E3DCC8; }
+.hof-tip dl { display: grid; gap: 3px; margin: 8px 0 0; padding-top: 8px; border-top: 1px dashed #E6D9B5; font-size: 12px; }
+.hof-tip dl div { display: flex; justify-content: space-between; gap: 10px; }
+.hof-tip dt { color: #667085; white-space: nowrap; }
+.hof-tip dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.hof-legend { display: grid; grid-template-columns: repeat(2, auto); justify-content: center; gap: 12px 28px; margin: 18px 0 0; padding: 16px 0 0; list-style: none; border-top: 1px solid rgba(252, 211, 77, .16); text-align: left; }
+.hof-legend li { display: flex; align-items: center; gap: 10px; }
+.hof-legend b { display: block; font-size: 13px; font-weight: 700; color: #F3E6C0; }
+.hof-legend small { display: block; font-size: 12px; color: rgba(232, 236, 248, .6); }
+.hof-swatch { display: block; flex: none; width: 48px; height: 17.5px; padding: 1.5px; border-radius: 2px; background: linear-gradient(180deg, #F6DE92, #A57A22); }
+.hof-swatch svg { display: block; width: 100%; height: 100%; }
+
+@keyframes hof-fade { from { opacity: 0; } }
+@keyframes hof-in { from { opacity: 0; transform: translateY(18px) scale(.97); } }
+@keyframes hof-tip { from { opacity: 0; transform: translate(-50%, calc(-100% - 6px)); } }
+
+@media (max-width: 560px) {
+  .hof-card { padding: 22px 16px 18px; }
+  .hof-who h2 { font-size: 23px; }
+  .rk-lg { --rw: 64px; --rh: 23px; --g: 2px; }
+  .hof-plaque { padding: 26px 10px; }
+  .hof-tip { width: 210px; }
+  .hof-legend { grid-template-columns: auto; gap: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rk-lg .rk-cell, .hof, .hof-card, .hof-tip { animation: none !important; }
+}

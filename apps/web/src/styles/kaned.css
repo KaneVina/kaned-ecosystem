@@ -1970,3 +1970,4 @@ legend.label { padding: 0; margin-bottom: 8px; }
 .ct2-stats > div { display: flex; flex-direction: column; align-items: center; text-align: center; }
 .ct2-stats dt { justify-content: center; }
 .ct2-stats dd small { display: block; margin: 2px 0 0; }
+.ct2-name-row { display: inline-flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; }
