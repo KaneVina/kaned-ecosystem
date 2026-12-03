@@ -1,7 +1,9 @@
 /* ── Date line: flag, date, live clock ───────────────────────────── */
 .dash-head .dash-date { display: flex; align-items: center; gap: 4px 8px; flex-wrap: wrap; font-size: 13.5px; color: var(--ink-3); }
 .vn-flag { width: 21px; height: 14px; flex: none; border-radius: 2px; box-shadow: 0 0 0 1px rgba(16, 24, 40, .08); }
-.dash-clock { display: inline-block; min-width: 0; font-variant-numeric: tabular-nums; font-feature-settings: 'tnum' 1; white-space: nowrap; }
+.dash-clock { display: inline-flex; white-space: nowrap; }
+.dc-d { display: inline-block; width: 1ch; text-align: center; }
+.dc-colon { display: inline-block; padding: 0 .5px; }
 .dash-sep { color: var(--line-2); }
 
 /* ── Sky behind the dashboard greeting ──────────────────────────── */

@@ -101,7 +101,10 @@ export function DateClock() {
     <p className="dash-date">
       <VnFlag />
       <span className="dash-clock">
-        {two(now.getHours())}:{two(now.getMinutes())}:{two(now.getSeconds())}
+        {`${two(now.getHours())}:${two(now.getMinutes())}:${two(now.getSeconds())}`.split('').map((c, i) =>
+          // Each digit gets the same box, so a ticking second never nudges the rest of the line.
+          c === ':' ? <span key={i} className="dc-colon">:</span> : <span key={i} className="dc-d">{c}</span>,
+        )}
       </span>
       <span>{fmtToday(now)}</span>
       {place && (
