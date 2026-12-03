@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { fmtToday } from '@/lib/format';
 import { cn } from '@/lib/cn';
 import { reportPlace } from '@/lib/activity';
@@ -289,5 +289,41 @@ function Cloud({ className }: { className?: string }) {
     <svg className={cn('sky-cloud', className)} viewBox="0 0 120 56">
       <path d="M26 50a18 18 0 0 1-2-35.9A24 24 0 0 1 69 9.5 19 19 0 0 1 99 22a14 14 0 0 1-3 28z" />
     </svg>
+  );
+}
+
+/**
+ * The dashboard's time-of-day sky without the sun and moon: tint, drifting clouds, night stars.
+ * Other page heads put their own living scene on top of it.
+ */
+export function SkyBackdrop({ children, className }: { children?: ReactNode; className?: string }) {
+  const now = useNow(60_000);
+  const o = useMemo(override, []);
+  const h = o.h ?? now.getHours() + now.getMinutes() / 60;
+  const phase = phaseOf(h);
+  return (
+    <div className={cn('sky sky-backdrop', `is-${phase}`, className)} style={{ ['--stars' as string]: starLevel(h) }} aria-hidden>
+      {(['dawn', 'day', 'dusk', 'night'] as const).map((p) => (
+        <div key={p} className={cn('sky-tint', `t-${p}`, phase === p && 'is-on')} />
+      ))}
+      <div className="sky-stars">
+        {STARS.map((s, i) => (
+          <i
+            key={i}
+            className={cn(s.warm && 'is-warm', s.faint && 'is-faint')}
+            style={{ left: `${s.x}%`, top: `${s.y}%`, width: s.s * 2, height: s.s * 2, animationDelay: `${s.d}s` }}
+          />
+        ))}
+      </div>
+      <div className="sky-clouds">
+        <Cloud className="c1" />
+        <Cloud className="c2" />
+      </div>
+      {children && (
+        <div className="container sky-stage">
+          <div className="sky-art">{children}</div>
+        </div>
+      )}
+    </div>
   );
 }

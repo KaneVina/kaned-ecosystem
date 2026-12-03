@@ -21,6 +21,7 @@ import { cn } from '@/lib/cn';
 import { Difficulty, studyYear, TermRules, useHideScores } from './Traits';
 import { SubjectDetail } from './SubjectDetail';
 import { KanbanBoard } from './KanbanBoard';
+import { SubjectsScene } from '@/components/scenes/HeadScenes';
 import { STATUS, STATUS_ORDER } from './status';
 
 type Filter = 'all' | SubjectStatus;
@@ -266,6 +267,7 @@ export function SubjectsWorkspace() {
   return (
     <>
       <PageHead
+        scene={<SubjectsScene />}
         crumbs={[{ label: 'Tổng quan', to: '/app' }, { label: 'Môn học' }]}
         title="Môn học & điều kiện"
         description={

@@ -34,7 +34,9 @@ export function PageHead({
   description,
   actions,
   children,
+  scene,
 }: {
+  scene?: ReactNode;
   crumbs?: Crumb[];
   title: ReactNode;
   description?: ReactNode;
@@ -42,7 +44,8 @@ export function PageHead({
   children?: ReactNode;
 }) {
   return (
-    <div className="page-head">
+    <div className={scene ? 'page-head has-scene' : 'page-head'}>
+      {scene}
       <div className="container">
         {crumbs && crumbs.length > 0 && (
           <nav className="crumbs" aria-label="Breadcrumb">

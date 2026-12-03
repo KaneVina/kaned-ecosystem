@@ -32,6 +32,7 @@ import { useToast } from '@/providers/ToastProvider';
 import { toApiError } from '@/lib/api';
 import { fmtInt } from '@/lib/format';
 import { cn } from '@/lib/cn';
+import { LibraryScene } from '@/components/scenes/HeadScenes';
 import { Typewriter } from '@/components/ui/Typewriter';
 
 type View = 'grid' | 'list';
@@ -256,6 +257,7 @@ export function LibraryPage() {
   return (
     <>
       <PageHead
+        scene={<LibraryScene />}
         crumbs={[{ label: 'Tổng quan', to: '/app' }, { label: 'Thư viện' }]}
         title="Thư viện học liệu"
         description={`Ghi chép, slide, đề thi và báo cáo từ ${universities.length || 'nhiều'} trường.`}
