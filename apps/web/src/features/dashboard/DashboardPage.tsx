@@ -13,12 +13,13 @@ import { useDocuments, useDownload, useSavedDocuments, useToggleBookmark } from 
 import { usePlanner } from '@/features/grades/queries';
 import { useAuth } from '@/providers/AuthProvider';
 import { useTerms } from '@/features/catalog/queries';
-import { fmtToday, timeAgo } from '@/lib/format';
+import { timeAgo } from '@/lib/format';
 import { cn } from '@/lib/cn';
 import { ToolArt } from '@/components/illustrations/ToolArt';
 import { ProfileQuest } from '@/components/profile/ProfileQuest';
 import { NoticeBoard } from '@/features/notices/NoticeBoard';
 import { StudyBoard } from './StudyBoard';
+import { DateClock, SkyScene } from './Sky';
 
 const GREETINGS = ['hôm nay học gì?', 'ôn môn nào trước?', 'tìm đề thi cũ nhé?', 'GPA kỳ này lên nào!'];
 
@@ -65,8 +66,9 @@ export function DashboardPage() {
   return (
     <>
       <div className="page-head dash-head">
+        <SkyScene />
         <div className="container">
-          <p className="dash-date">{fmtToday()}</p>
+          <DateClock />
           <h1 className="t-display dash-hi" aria-label={`${hello} ${firstName}, hôm nay học gì?`}>
                 <span aria-hidden>
                   {hello} <span className="hi-name">{firstName}</span>,{' '}
