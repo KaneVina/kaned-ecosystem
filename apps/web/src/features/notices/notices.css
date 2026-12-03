@@ -270,3 +270,13 @@
 @keyframes nb-pulse { 50% { transform: scale(.7); opacity: .7; } }
 @media (prefers-reduced-motion: reduce) { .nb-tl { transition: none; } .is-now .nb-tl-dot::after { animation: none; } }
 @media (max-width: 560px) { .nb-term-wrap .nb-term { font-size: 12px; } }
+
+/* Term pill in brand blue; the timeline drops down at the pill's own width. */
+.nb-term-wrap { --nb-edge: color-mix(in srgb, var(--brand) 32%, #fff); }
+.nb-term-wrap .nb-term { border-color: var(--nb-edge); }
+.nb-term-wrap .nb-term > span + span { border-left-color: color-mix(in srgb, var(--brand) 20%, #fff); }
+.nb-term-wrap .nb-term-code { background: var(--brand); }
+.nb-term-wrap .nb-term-code .ic { color: rgba(255, 255, 255, .8); }
+.nb-term-wrap .nb-term:hover, .nb-term-wrap.is-open .nb-term { border-color: color-mix(in srgb, var(--brand) 55%, #fff); box-shadow: 0 0 0 6px var(--paper), 0 6px 16px rgba(36, 72, 216, .14); }
+.nb-tl { left: 0; right: 0; width: auto; max-width: none; transform: translateY(-6px); border-color: var(--nb-edge); box-shadow: 0 18px 40px -12px rgba(36, 72, 216, .2), 0 2px 6px rgba(16, 24, 40, .05); }
+.nb-term-wrap.is-open .nb-tl { transform: none; }
