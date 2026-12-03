@@ -20,18 +20,117 @@ function useNow(ms: number) {
 
 const two = (n: number) => String(n).padStart(2, '0');
 
-/** Today's date with a live clock and a small waving flag. */
+type Place = { label: string; precise: boolean; at: number };
+const PLACE_KEY = 'kaned.place';
+const PLACE_TTL = 6 * 3_600_000;
+
+function readPlace(): Place | null {
+  try {
+    const p = JSON.parse(localStorage.getItem(PLACE_KEY) ?? 'null') as Place | null;
+    return p && Date.now() - p.at < PLACE_TTL ? p : null;
+  } catch {
+    return null;
+  }
+}
+
+const clean = (s?: string) => (s ?? '').replace(/^(Thành phố|Tỉnh|TP\.?)\s+/i, '').trim();
+
+/** City from the browser: exact if the person has allowed location, otherwise approximate from the network. */
+async function lookupPlace(coords?: GeolocationCoordinates): Promise<Place | null> {
+  const q = new URLSearchParams({ localityLanguage: 'vi' });
+  if (coords) {
+    q.set('latitude', String(coords.latitude));
+    q.set('longitude', String(coords.longitude));
+  }
+  const res = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?${q}`);
+  if (!res.ok) return null;
+  const d = (await res.json()) as { city?: string; locality?: string; principalSubdivision?: string; countryName?: string; countryCode?: string };
+  const city = clean(d.city) || clean(d.principalSubdivision) || clean(d.locality);
+  const country = d.countryCode === 'VN' ? 'Việt Nam' : d.countryName ?? '';
+  const label = [city, country].filter(Boolean).join(', ');
+  return label ? { label, precise: Boolean(coords), at: Date.now() } : null;
+}
+
+function usePlace() {
+  const [place, setPlace] = useState<Place | null>(() => readPlace());
+  const save = (p: Place | null) => {
+    if (!p) return;
+    setPlace(p);
+    try {
+      localStorage.setItem(PLACE_KEY, JSON.stringify(p));
+    } catch {
+      /* private mode */
+    }
+  };
+  const precise = () =>
+    new Promise<void>((resolve) => {
+      if (!navigator.geolocation) return resolve();
+      navigator.geolocation.getCurrentPosition(
+        (pos) => void lookupPlace(pos.coords).then(save).finally(resolve),
+        () => resolve(),
+        { maximumAge: 30 * 60_000, timeout: 10_000 },
+      );
+    });
+  useEffect(() => {
+    if (place?.precise) return;
+    let alive = true;
+    (async () => {
+      // Only use exact location if it was already allowed; never prompt on page load.
+      const state = await navigator.permissions?.query({ name: 'geolocation' }).then((r) => r.state).catch(() => 'prompt');
+      if (!alive) return;
+      if (state === 'granted') await precise();
+      else if (!place) save(await lookupPlace().catch(() => null));
+    })();
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return { place, precise };
+}
+
+/** Flag, live clock, date and the city, all in one quiet line. */
 export function DateClock() {
   const now = useNow(1000);
+  const { place, precise } = usePlace();
+  const [busy, setBusy] = useState(false);
   return (
     <p className="dash-date">
       <VnFlag />
-      <span>{fmtToday(now)}</span>
-      <span className="dash-clock" aria-hidden>
-        {two(now.getHours())}:{two(now.getMinutes())}
-        <span className="dash-sec">:{two(now.getSeconds())}</span>
+      <span className="dash-clock">
+        {two(now.getHours())}:{two(now.getMinutes())}:{two(now.getSeconds())}
       </span>
+      <span>{fmtToday(now)}</span>
+      {place && (
+        <>
+          <span className="dash-sep" aria-hidden>
+            |
+          </span>
+          <button
+            type="button"
+            className={cn('dash-place', busy && 'is-busy')}
+            title={place.precise ? 'Vị trí theo trình duyệt' : 'Vị trí ước lượng theo mạng. Bấm để dùng vị trí chính xác'}
+            onClick={() => {
+              if (place.precise || busy) return;
+              setBusy(true);
+              void precise().finally(() => setBusy(false));
+            }}
+          >
+            {place.label}
+          </button>
+        </>
+      )}
     </p>
+  );
+}
+
+function VnFlag() {
+  const star = useMemo(() => starPoints(15, 10, 6, 2.4), []);
+  return (
+    <svg className="vn-flag" viewBox="0 0 30 20" role="img" aria-label="Cờ Việt Nam">
+      <rect width="30" height="20" rx="2.5" fill="#DA251D" />
+      <polygon points={star} fill="#FFDD00" />
+    </svg>
   );
 }
 
@@ -41,36 +140,6 @@ function starPoints(cx: number, cy: number, R: number, r: number) {
     const d = i % 2 ? r : R;
     return `${(cx + d * Math.cos(a)).toFixed(2)},${(cy + d * Math.sin(a)).toFixed(2)}`;
   }).join(' ');
-}
-
-const FLAG_A = 'M3 1.5C10 0 14 3 21 1.5S30 0.3 33 1.7L33 19.7C30 18.5 28 20.9 21 19.5S10 18 3 19.5Z';
-const FLAG_B = 'M3 1.5C10 3 14 0 21 1.5S30 2.7 33 1.3L33 19.3C30 20.7 28 18.1 21 19.5S10 21 3 19.5Z';
-
-function VnFlag() {
-  const star = useMemo(() => starPoints(17.5, 10.5, 5.4, 2.15), []);
-  return (
-    <svg className="vn-flag" viewBox="0 0 34 26" role="img" aria-label="Cờ Việt Nam">
-      <defs>
-        <linearGradient id="vnf-sheen" x1="0" x2="1" spreadMethod="repeat" gradientUnits="objectBoundingBox">
-          <stop offset="0" stopColor="#000" stopOpacity=".14" />
-          <stop offset=".5" stopColor="#fff" stopOpacity=".16" />
-          <stop offset="1" stopColor="#000" stopOpacity=".14" />
-          <animateTransform attributeName="gradientTransform" type="translate" values="0 0;-1 0" dur="2.4s" repeatCount="indefinite" />
-        </linearGradient>
-      </defs>
-      <rect x="0.6" y="0.5" width="1.6" height="25" rx=".8" fill="#98A2B3" />
-      <circle cx="1.4" cy="1" r="1.3" fill="#F2B13B" />
-      <path d={FLAG_A} fill="#DA251D">
-        <animate attributeName="d" values={`${FLAG_A};${FLAG_B};${FLAG_A}`} dur="2.4s" repeatCount="indefinite" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1" />
-      </path>
-      <polygon points={star} fill="#FFDD00">
-        <animateTransform attributeName="transform" type="translate" values="0 0;0 .5;0 0" dur="2.4s" repeatCount="indefinite" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1" />
-      </polygon>
-      <path d={FLAG_A} fill="url(#vnf-sheen)">
-        <animate attributeName="d" values={`${FLAG_A};${FLAG_B};${FLAG_A}`} dur="2.4s" repeatCount="indefinite" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1" />
-      </path>
-    </svg>
-  );
 }
 
 /* ── Sky ─────────────────────────────────────────────────────────── */
