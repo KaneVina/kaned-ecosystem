@@ -10,10 +10,18 @@ import { Countdown, urgencyOf } from './parts';
 
 const KEY = ['notices'] as const;
 
+/** Shared by the board and the browser-tab badge, so both read one cache. */
+export const noticesQuery = {
+  queryKey: KEY,
+  queryFn: async () => (await http.get<NoticeDto[]>('/notices')).data,
+  staleTime: 60_000,
+  refetchInterval: 5 * 60_000,
+};
+
 /** Dashboard: academic notices with a countdown to each deadline; learners mark them read. */
 export function NoticeBoard({ term }: { term?: AcademicTermDto }) {
   const qc = useQueryClient();
-  const { data } = useQuery({ queryKey: KEY, queryFn: async () => (await http.get<NoticeDto[]>('/notices')).data, staleTime: 60_000 });
+  const { data } = useQuery(noticesQuery);
   const [filter, setFilter] = useState<'unread' | 'all'>('all');
   const mark = useMutation({
     mutationFn: ({ id, read }: { id: string; read: boolean }) => http.put(`/notices/${id}/read`, { read }),

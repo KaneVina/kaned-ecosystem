@@ -41,6 +41,7 @@ import { StarDefs } from '@/components/ui/Stars';
 import { SearchPalette } from './SearchPalette';
 import { useSavedDocuments } from '@/features/library/queries';
 import { cn } from '@/lib/cn';
+import { useTabBadge } from '@/features/notices/useTabBadge';
 import { ToolArt, type ToolArtName } from '@/components/illustrations/ToolArt';
 
 const Assistant = lazy(() => import('@/features/assistant/Assistant'));
@@ -192,6 +193,7 @@ function ToolsMenu() {
 export function AppShell() {
   const { user, logout } = useAuth();
   useActivityTracker();
+  useTabBadge();
   const toast = useToast();
   const navigate = useNavigate();
   const location = useLocation();
