@@ -94,7 +94,7 @@ export const TOOLS: Tool[] = [
     description: 'Xếp các môn còn lại theo từng kỳ để tốt nghiệp đúng hạn',
     icon: Route,
     tone: 'violet',
-    art: 'subjects',
+    art: 'roadmap',
   },
   {
     to: '/app/flashcards',

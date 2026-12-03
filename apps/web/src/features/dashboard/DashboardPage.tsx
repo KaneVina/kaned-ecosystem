@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, BookMarked, Building2, GraduationCap, Layers, ChevronRight, CloudUpload, Library, Lock, Sparkles } from 'lucide-react';
+import { ArrowRight, BookMarked, Building2, GraduationCap, Layers, ChevronRight, Library, Lock, Sparkles } from 'lucide-react';
 import type { DocumentSummaryDto } from '@kaned/shared';
 import { DocCard, DocCardSkeleton } from '@/components/library/DocCard';
 import { QuickPreview } from '@/components/library/QuickPreview';
@@ -47,7 +47,14 @@ export function DashboardPage() {
     { enabled: nextIds.length > 0 },
   );
   const { data: trending, isLoading: loadingTrending } = useDocuments({ sort: 'downloads', pageSize: 8 });
-  const docs = (nextIds.length && forNext?.items.length ? forNext.items : trending?.items) ?? [];
+  const docs = useMemo(() => {
+    const forNextItems = nextIds.length ? (forNext?.items ?? []) : [];
+    // Too few for the next subjects leaves a gap in the row; top up with what's popular.
+    const seen = new Set(forNextItems.map((d) => d.id));
+    const extra = (trending?.items ?? []).filter((d) => !seen.has(d.id));
+    const want = forNextItems.length > 4 ? 8 : 4;
+    return [...forNextItems, ...extra].slice(0, Math.max(want, forNextItems.length));
+  }, [nextIds.length, forNext, trending]);
   const docsLoading = nextIds.length ? loadingNext : loadingTrending;
 
   const firstName = user?.name.trim().split(/\s+/).slice(-1)[0] ?? 'bạn';
@@ -116,7 +123,7 @@ export function DashboardPage() {
           <section className="section dash-next">
             <SectionHead
               title="Kỳ tới bạn học được"
-              description="Dựa trên điểm đã nhập và điều kiện tiên quyết. Ưu tiên môn học lại, rồi đến môn mở khoá nhiều môn sau."
+              description="Theo điểm đã nhập và điều kiện tiên quyết. Môn học lại và môn mở khoá nhiều môn được xếp trước."
               link={
                 <Link className="link" to="/app/subjects">
                   Xem cả lộ trình
@@ -248,7 +255,7 @@ export function DashboardPage() {
 
         {/* Saved */}
         <section className="section dash-saved-sec">
-          <div className="dash-two">
+          <div>
             <div className="panel">
               <div className="panel-head">
                 <h2 className="t-h4">
@@ -261,7 +268,7 @@ export function DashboardPage() {
               </div>
               {saved?.length ? (
                 <ul className="dash-saved">
-                  {saved.slice(0, 5).map((d) => (
+                  {saved.slice(0, 6).map((d) => (
                     <li key={d.id}>
                       <Link to={`/app/library/${d.id}`}>
                         <FileIcon format={d.format} size="sm" />
@@ -280,16 +287,6 @@ export function DashboardPage() {
                   Bấm biểu tượng đánh dấu trên tài liệu để dành đọc lại ở đây.
                 </p>
               )}
-            </div>
-            <div className="panel panel-pad dash-share">
-              <span className="tool-ic tone-violet">
-                <CloudUpload className="ic" />
-              </span>
-              <h2 className="t-h3">Có tài liệu hay?</h2>
-              <p>Chia sẻ để các bạn khác cùng ôn tập. Chỉ mất khoảng hai phút.</p>
-              <Link to="/app/upload" className="btn btn-primary">
-                Chia sẻ tài liệu
-              </Link>
             </div>
           </div>
         </section>

@@ -25,7 +25,7 @@ const C = {
   line: '#D4DDF3',
 };
 
-export type ToolArtName = 'library' | 'gpa' | 'subjects' | 'flashcards' | 'lecturers' | 'vec' | 'timetable' | 'meet' | 'empty' | 'error' | 'student' | 'lecturer' | 'fe' | 'pe';
+export type ToolArtName = 'library' | 'gpa' | 'subjects' | 'roadmap' | 'flashcards' | 'lecturers' | 'vec' | 'timetable' | 'meet' | 'empty' | 'error' | 'student' | 'lecturer' | 'fe' | 'pe';
 
 /* ── shared pieces ─────────────────────────────────────────────── */
 
@@ -222,6 +222,45 @@ const SCENES: Record<ToolArtName, { title: string; draw: () => ReactNode }> = {
         <Books x={262} y={258} colors={[C.cobalt, C.amber, C.leafDark]} />
         <Leaf x={250} y={270} s={0.9} r={-22} />
         <Sparks x={60} y={44} r={-30} />
+      </>
+    ),
+  },
+  roadmap: {
+    title: 'Lộ trình tốt nghiệp',
+    draw: () => (
+      <>
+        <Ribbon d="M-20 210C60 150 110 250 200 200S330 120 420 170" />
+        <circle cx="46" cy="52" r="13" fill={C.coral} />
+        <circle cx="360" cy="236" r="14" fill={C.leaf} />
+        <Window x={56} y={34} w={288} h={150} tilt={-1.5}>
+          {[0, 1, 2, 3].map((k) => {
+            const x = 22 + k * 64;
+            const done = k < 2;
+            const now = k === 2;
+            const fill = done ? C.green : now ? C.cobalt : C.mist;
+            return (
+              <g key={k}>
+                {[0, 1, 2].slice(0, k === 3 ? 2 : 3).map((r) => (
+                  <rect key={r} x={x} y={14 + r * 20} width="50" height="14" rx="5" fill={fill} opacity={done ? 0.9 - r * 0.15 : 1} />
+                ))}
+                <circle cx={x + 25} cy="100" r="9" fill={done ? C.green : now ? C.paper : C.paper} stroke={done ? C.green : now ? C.cobalt : C.sky} strokeWidth="3.5" />
+                {done && <path d={`M${x + 20.5} 100.5l3 3 5.5-6`} stroke={C.paper} strokeWidth="2.4" fill="none" strokeLinecap="round" strokeLinejoin="round" />}
+                {now && <circle cx={x + 25} cy="100" r="3.5" fill={C.cobalt} />}
+              </g>
+            );
+          })}
+          <path d="M56 100h30M120 100h30" stroke={C.green} strokeWidth="4" strokeLinecap="round" />
+          <path d="M184 100h30" stroke={C.sky} strokeWidth="4" strokeLinecap="round" strokeDasharray="2 7" />
+        </Window>
+        <g transform="translate(292 206) rotate(-8)">
+          <path d="M-22 6v15c0 7 44 7 44 0V6" fill={C.navy} />
+          <path d="M0-16L44 2 0 20-44 2z" fill={C.ink} />
+          <path d="M0 2l30 10v18" stroke={C.amber} strokeWidth="3" fill="none" strokeLinecap="round" />
+          <circle cx="30" cy="32" r="4.5" fill={C.amber} />
+        </g>
+        <Books x={56} y={262} colors={[C.leafDark, C.amber, C.cobalt]} />
+        <Leaf x={366} y={272} s={0.8} r={16} dark />
+        <Sparks x={340} y={160} r={30} />
       </>
     ),
   },
