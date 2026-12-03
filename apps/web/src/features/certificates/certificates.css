@@ -167,3 +167,23 @@
 .cert-e-pre { margin-top: 14px !important; }
 .mc-stars { margin-left: 8px; font-size: 14px; letter-spacing: 1px; color: #E3B53C; vertical-align: -1px; } .mc-stars i { font-style: normal; color: #D0D5DD; }
 .cert-brand b { margin-right: -.04em; }
+
+/* Short screens: everything shrinks so the card fits without scrolling. */
+@media (max-height: 860px) {
+  .cc { padding: 12px; }
+  .cc-card { padding: 8px 28px 20px; }
+  .cc-stage { height: 150px; }
+  .cc-rays { width: 320px; height: 320px; }
+  .cc-ring { width: 140px; height: 140px; }
+  .cc-laurel { width: 160px; height: 146px; }
+  .cc-medal { width: 82px; height: 82px; }
+  .cc-medal-ic { width: 26px; height: 26px; }
+  .cc-title { font-size: 30px; }
+  .cc-text { margin-top: 8px; font-size: 14px; line-height: 1.5; }
+  .cc-certs { margin: 14px 0 4px; }
+  .cc-cert { gap: 6px; }
+  .cc-note { margin-top: 8px; padding: 8px 12px; font-size: 12.5px; }
+  .cc-actions { margin-top: 12px; gap: 6px; }
+  .cc-btn { height: 44px; }
+}
+@media (max-height: 640px) { .cc-stage { height: 110px; } .cc-medal { width: 66px; height: 66px; } .cc-laurel { width: 130px; height: 118px; } .cc-title { font-size: 26px; } }

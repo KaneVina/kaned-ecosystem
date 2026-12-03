@@ -121,3 +121,19 @@ export async function claim(userId: string, deckId: string, state: DeckProgress 
   }
   return { created, items: rows.map(toDto), passed };
 }
+
+/**
+ * Expert certificates the learner earned elsewhere (grades entered on the Subjects page): every deck
+ * with a completion certificate and no expert one yet is checked. Called by the app shell from any page.
+ */
+export async function sync(userId: string): Promise<{ created: CertificateKind[]; items: CertificateDto[] }> {
+  const mine = await db.select({ deckId: certificates.deckId, kind: certificates.kind }).from(certificates).where(eq(certificates.userId, userId));
+  const done = new Set(mine.filter((r) => r.kind === 'completion').map((r) => r.deckId));
+  const expert = new Set(mine.filter((r) => r.kind === 'expert').map((r) => r.deckId));
+  for (const deckId of done) {
+    if (!deckId || expert.has(deckId)) continue;
+    const r = await claim(userId, deckId, null).catch(() => null);
+    if (r?.created.length) return { created: r.created, items: r.items };
+  }
+  return { created: [], items: [] };
+}

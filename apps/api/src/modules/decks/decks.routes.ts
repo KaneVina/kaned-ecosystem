@@ -26,6 +26,11 @@ decksRouter.get('/certificates/mine', async (req, res) => {
   res.json(await certs.listMine(req.user!.id));
 });
 
+/** Issue expert certificates earned outside a deck (subject passed); one new deck at a time. */
+decksRouter.post('/certificates/sync', async (req, res) => {
+  res.json(await certs.sync(req.user!.id));
+});
+
 /** Issue what the learner has earned for this deck: completion (all right) and expert (subject passed). */
 decksRouter.post('/:id/certificates', validateBody(z.object({ state: deckProgressSchema.nullable() })), async (req, res) => {
   res.json(await certs.claim(req.user!.id, req.params.id, req.body.state));

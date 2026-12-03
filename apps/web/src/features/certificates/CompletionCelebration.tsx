@@ -35,11 +35,46 @@ export function CompletionCelebration({ created, items, onClose }: { created: Ce
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view]);
   useShow(canvas);
+  // Fit the whole card in one screen: the certificate preview gives up height first.
+  const [vh, setVh] = useState(() => window.innerHeight);
+  useEffect(() => {
+    const on = () => setVh(window.innerHeight);
+    window.addEventListener('resize', on);
+    return () => window.removeEventListener('resize', on);
+  }, []);
+  // Whatever is left over is closed by zooming the card out a little.
+  const cardRef = useRef<HTMLDivElement>(null);
+  const [fit, setFit] = useState(1);
+  const fitRef = useRef(1);
+  useEffect(() => {
+    const el = cardRef.current;
+    if (!el) return;
+    const measure = () => {
+      const natural = el.getBoundingClientRect().height / fitRef.current;
+      const next = Math.min(1, Math.max(0.6, (window.innerHeight - 24) / natural));
+      if (Math.abs(next - fitRef.current) > 0.01) {
+        fitRef.current = next;
+        setFit(next);
+      }
+    };
+    measure();
+    // Measure again once the entrance animation (which scales the card) has finished.
+    const late = window.setTimeout(measure, 950);
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    window.addEventListener('resize', measure);
+    return () => {
+      ro.disconnect();
+      window.clearTimeout(late);
+      window.removeEventListener('resize', measure);
+    };
+  }, []);
+  const certW = Math.round(Math.max(140, Math.min(260, (vh - (vh < 860 ? 540 : 680)) / 0.707)));
 
   return createPortal(
     <div className={`cc ${leaving ? 'is-leaving' : ''}`} role="dialog" aria-modal="true" aria-labelledby="cc-title">
       <canvas ref={canvas} className="cc-sky" aria-hidden />
-      <div className="cc-card">
+      <div className="cc-card" ref={cardRef} style={{ zoom: fit }}>
         <button type="button" className="cc-x" aria-label="Đóng" onClick={done}>
           <X className="ic ic-sm" />
         </button>
@@ -87,7 +122,7 @@ export function CompletionCelebration({ created, items, onClose }: { created: Ce
         <div className="cc-certs">
           {ordered.map((c, k) => (
             <button key={c.id} type="button" className="cc-cert" style={{ animationDelay: `${1 + k * 0.18}s` }} onClick={() => setView(k)}>
-              <CertificateFrame c={c} width={260} />
+              <CertificateFrame c={c} width={certW} />
               <span>{c.kind === 'expert' ? 'Chứng chỉ chuyên gia' : 'Giấy chứng nhận hoàn thành'}</span>
             </button>
           ))}

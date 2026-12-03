@@ -43,6 +43,9 @@ import { useSavedDocuments } from '@/features/library/queries';
 import { cn } from '@/lib/cn';
 import { useTabBadge } from '@/features/notices/useTabBadge';
 import { useRevealNav } from '@/lib/useRevealNav';
+import { useGlobalCertificates } from '@/features/certificates/api';
+import { CompletionCelebration } from '@/features/certificates/CompletionCelebration';
+import type { CertificateDto, CertificateKind } from '@kaned/shared';
 import { ToolArt, type ToolArtName } from '@/components/illustrations/ToolArt';
 
 const Assistant = lazy(() => import('@/features/assistant/Assistant'));
@@ -196,6 +199,8 @@ export function AppShell() {
   useActivityTracker();
   useTabBadge();
   useRevealNav();
+  const [won, setWon] = useState<{ created: CertificateKind[]; items: CertificateDto[] } | null>(null);
+  useGlobalCertificates(setWon);
   const toast = useToast();
   const navigate = useNavigate();
   const location = useLocation();
@@ -415,6 +420,7 @@ export function AppShell() {
         </aside>
       </div>
 
+      {won && <CompletionCelebration created={won.created} items={won.items} onClose={() => setWon(null)} />}
       <main id="app" tabIndex={-1} className="page-in">
         <Outlet />
       </main>

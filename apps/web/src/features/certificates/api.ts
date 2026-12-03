@@ -44,3 +44,47 @@ export function useCertificateClaims(deckId: string, finished: boolean, state: D
     return () => window.clearTimeout(t);
   }, [deckId, finished, qc]);
 }
+
+/**
+ * From any page: asks whether passing a subject has earned an expert certificate. Runs on load,
+ * after any successful change (e.g. grades saved) and when the tab regains focus, at most every 20 s.
+ */
+export function useGlobalCertificates(onNew: (r: { created: CertificateKind[]; items: CertificateDto[] }) => void) {
+  const qc = useQueryClient();
+  const cb = useRef(onNew);
+  cb.current = onNew;
+  useEffect(() => {
+    let last = 0;
+    let timer = 0;
+    const run = () => {
+      if (Date.now() - last < 20_000) return;
+      last = Date.now();
+      void http
+        .post<{ created: CertificateKind[]; items: CertificateDto[] }>('/decks/certificates/sync')
+        .then(({ data }) => {
+          if (!data.created.length) return;
+          void qc.invalidateQueries({ queryKey: certKeys.mine });
+          cb.current(data);
+        })
+        .catch(() => undefined);
+    };
+    const soon = (ms: number) => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(run, ms);
+    };
+    soon(2500);
+    const unsub = qc.getMutationCache().subscribe((e) => {
+      if (e.type === 'updated' && e.mutation.state.status === 'success') {
+        last = 0;
+        soon(1200);
+      }
+    });
+    const onFocus = () => soon(500);
+    window.addEventListener('focus', onFocus);
+    return () => {
+      unsub();
+      window.clearTimeout(timer);
+      window.removeEventListener('focus', onFocus);
+    };
+  }, [qc]);
+}
