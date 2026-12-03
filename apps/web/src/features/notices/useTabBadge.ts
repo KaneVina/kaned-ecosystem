@@ -8,11 +8,13 @@ const PREFIX = /^\(\d+\+?\)\s/;
 function badgeIcon(n: number) {
   const label = n > 9 ? '9+' : String(n);
   const size = label.length > 1 ? 13 : 15;
+  // The badge is cut out of the tile instead of outlined in white; a white ring smears into a pale blob at 16 px.
   const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'>
-<rect width='32' height='32' rx='8' fill='#2448D8'/>
-<text x='13' y='22' font-family='Syne,Verdana,sans-serif' font-size='17' font-weight='800' fill='#fff' text-anchor='middle'>K</text>
-<circle cx='23' cy='9' r='9' fill='#F04438' stroke='#fff' stroke-width='2'/>
-<text x='23' y='${size === 15 ? 14.2 : 13.6}' font-family='Verdana,sans-serif' font-size='${size === 15 ? 12 : 9.5}' font-weight='700' fill='#fff' text-anchor='middle'>${label}</text>
+<defs><mask id='m'><rect width='32' height='32' fill='#fff'/><circle cx='23' cy='9' r='11' fill='#000'/></mask></defs>
+<rect width='32' height='32' rx='8' fill='#2448D8' mask='url(#m)'/>
+<text x='12' y='24' font-family='Syne,Verdana,sans-serif' font-size='17' font-weight='800' fill='#fff' text-anchor='middle' mask='url(#m)'>K</text>
+<circle cx='23' cy='9' r='9' fill='#F04438'/>
+<text x='23' y='${size === 15 ? 13.4 : 12.6}' font-family='Verdana,sans-serif' font-size='${size === 15 ? 12 : 9.5}' font-weight='700' fill='#fff' text-anchor='middle'>${label}</text>
 </svg>`;
   return `data:image/svg+xml,${encodeURIComponent(svg)}`;
 }
