@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { GithubPreview, previewKind } from './GithubPreview';
 import {
   Archive,
   ChevronRight,
@@ -102,7 +103,7 @@ function fileIconFor(name: string) {
 
 const SHOW_PER_FOLDER = 120;
 
-function Rows({ nodes, depth, gh, more }: { nodes: Node[]; depth: number; gh: GithubDocument; more: string }) {
+function Rows({ nodes, depth, gh, more, onPreview }: { nodes: Node[]; depth: number; gh: GithubDocument; more: string; onPreview: (f: { path: string; size?: number }) => void }) {
   const [open, setOpen] = useState<Set<string>>(() => new Set(depth === 0 && nodes.length === 1 && nodes[0].dir ? [nodes[0].path] : []));
   const shown = nodes.slice(0, SHOW_PER_FOLDER);
   const toggle = (path: string) =>
@@ -143,7 +144,7 @@ function Rows({ nodes, depth, gh, more }: { nodes: Node[]; depth: number; gh: Gi
               </div>
               {isOpen && (
                 <ul className="ghv-sub">
-                  <Rows nodes={n.children} depth={depth + 1} gh={gh} more={more} />
+                  <Rows nodes={n.children} depth={depth + 1} gh={gh} more={more} onPreview={onPreview} />
                 </ul>
               )}
             </li>
@@ -153,11 +154,19 @@ function Rows({ nodes, depth, gh, more }: { nodes: Node[]; depth: number; gh: Gi
         return (
           <li key={n.path} className="ghv-row" style={{ ['--d' as string]: depth }}>
             <div className="ghv-line">
-              <a className="ghv-name" href={githubPageUrl({ ...gh.target!, kind: 'file', path: n.path }, gh.ref)} target="_blank" rel="noopener noreferrer">
-                <span className="ghv-chev-space" />
-                <Icon className="ic ghv-fi" />
-                <span className="clamp-1">{n.name}</span>
-              </a>
+              {previewKind(n.name, n.size) ? (
+                <button type="button" className="ghv-name" onClick={() => onPreview({ path: n.path, size: n.size })} title={`Xem ${n.name}`}>
+                  <span className="ghv-chev-space" />
+                  <Icon className="ic ghv-fi" />
+                  <span className="clamp-1">{n.name}</span>
+                </button>
+              ) : (
+                <a className="ghv-name" href={githubPageUrl({ ...gh.target!, kind: 'file', path: n.path }, gh.ref)} target="_blank" rel="noopener noreferrer">
+                  <span className="ghv-chev-space" />
+                  <Icon className="ic ghv-fi" />
+                  <span className="clamp-1">{n.name}</span>
+                </a>
+              )}
               <span className="ghv-size">{fmtBytes(n.size)}</span>
               <button
                 type="button"
@@ -187,6 +196,7 @@ function Rows({ nodes, depth, gh, more }: { nodes: Node[]; depth: number; gh: Gi
 
 /** The repository, folder, file or release behind a GitHub document, browsable and downloadable. */
 export function GithubViewer({ gh }: { gh: GithubDocument }) {
+  const [preview, setPreview] = useState<{ path: string; size?: number } | null>(null);
   const { target, repo, ref, tree, release, files } = gh;
   const nodes = useMemo(() => (files && target ? buildTree(files, target.path) : []), [files, target]);
   if (!target) return null;
@@ -328,7 +338,10 @@ export function GithubViewer({ gh }: { gh: GithubDocument }) {
         </div>
       ) : (
         <ul className="ghv-list">
-          <Rows nodes={nodes} depth={0} gh={gh} more={page} />
+          <Rows nodes={nodes} depth={0} gh={gh} more={page} onPreview={setPreview} />
+          {preview && gh.target && (
+            <GithubPreview target={gh.target} gitRef={gh.ref} path={preview.path} size={preview.size} onDownload={() => gh.downloadFile(preview.path)} onClose={() => setPreview(null)} />
+          )}
         </ul>
       )}
 
