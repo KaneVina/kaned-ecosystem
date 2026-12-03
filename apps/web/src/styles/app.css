@@ -2359,3 +2359,7 @@ a.dash-tool:hover .dash-tool-art svg { transform: scale(1.05); }
 .vt-reveal header.nav { view-transition-name: app-nav; }
 .vt-reveal::view-transition-group(app-nav) { z-index: 3; animation-duration: .2s; }
 .vt-reveal #app.page-in { animation: none !important; }
+
+/* Short pages: footer sits on the bottom edge, no blank strip under it. */
+.landing { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
+.landing > .sf { margin-top: auto; }
