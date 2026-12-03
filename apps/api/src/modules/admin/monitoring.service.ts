@@ -197,6 +197,8 @@ export async function userSessions(userId: string, page: number, pageSize: numbe
       activeSeconds: s.activeSeconds,
       pageCount: s.pageCount,
       ip: s.ip,
+      place: s.place,
+      placePrecise: s.placePrecise,
       browser: s.browser,
       os: s.os,
       device: s.device,

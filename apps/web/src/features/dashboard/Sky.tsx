@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { fmtToday } from '@/lib/format';
 import { cn } from '@/lib/cn';
+import { reportPlace } from '@/lib/activity';
 import './sky.css';
 
 function useNow(ms: number) {
@@ -59,6 +60,7 @@ function usePlace() {
     setPlace(p);
     try {
       localStorage.setItem(PLACE_KEY, JSON.stringify(p));
+      reportPlace();
     } catch {
       /* private mode */
     }

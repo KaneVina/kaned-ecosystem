@@ -1,6 +1,6 @@
 import { Fragment, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Activity, CalendarClock, EyeOff, ChevronRight, Clock, Download, Eye, FileText, History, KeyRound, Link2, LogIn, LogOut, Ban, Eraser, Trash2, UnlockKeyhole, MonitorSmartphone, Search, ShieldOff, Star, Bookmark, Upload, UserPlus, type LucideIcon, GraduationCap, FolderOpen } from 'lucide-react';
+import { Activity, CalendarClock, EyeOff, ChevronRight, Clock, Download, Eye, FileText, History, KeyRound, Link2, LogIn, LogOut, Ban, Eraser, Trash2, UnlockKeyhole, MonitorSmartphone, Search, ShieldOff, Star, Bookmark, Upload, UserPlus, type LucideIcon, GraduationCap, FolderOpen, MapPin } from 'lucide-react';
 import {
   OAUTH_PROVIDER_LABELS,
   ROLE_LABELS,
@@ -201,7 +201,7 @@ function SessionsTab({ userId }: { userId: string }) {
               <th className="num">Thời gian dùng</th>
               <th className="num">Trang</th>
               <th>Thiết bị</th>
-              <th>IP</th>
+              <th>IP · Vị trí</th>
             </tr>
           </thead>
           {isLoading ? (
@@ -239,7 +239,16 @@ function SessionsTab({ userId }: { userId: string }) {
                       <td>
                         <DeviceLine d={s} />
                       </td>
-                      <td className="w-date ip-text">{s.ip ?? '—'}</td>
+                      <td className="w-date ip-text">
+                        {s.ip ?? '—'}
+                        {s.place && (
+                          <span className="cell-sub ses-place" title={s.placePrecise ? 'Theo vị trí trình duyệt (người dùng cho phép)' : 'Ước lượng theo mạng'}>
+                            <MapPin className="ic ic-xs" />
+                            {s.place}
+                            {!s.placePrecise && <em> · ước lượng</em>}
+                          </span>
+                        )}
+                      </td>
                     </tr>
                     {expanded && (
                       <tr className="tl-row">

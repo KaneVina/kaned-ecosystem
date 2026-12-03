@@ -84,6 +84,7 @@ async function open(path: string) {
   try {
     const { data } = await http.post<StartViewDto>('/activity/views', { clientId: tabId(), path: path.slice(0, 300), kind, entityId });
     if (seq === openSeq) token = data.token;
+    reportPlace();
   } catch {
     /* tracking never gets in the way */
   }
@@ -152,4 +153,20 @@ export function useActivityTracker() {
 /** True while the signed-in app is open, visible and in use: the same clock the study time uses. */
 export function isStudying() {
   return mounted && isActive();
+}
+
+/** Tell the server which city this tab is in (from the cached browser lookup). Once per tab per place. */
+export function reportPlace() {
+  try {
+    const p = JSON.parse(localStorage.getItem('kaned.place.v2') ?? 'null') as { label?: string; precise?: boolean } | null;
+    if (!p?.label) return;
+    const sig = `${p.label}|${p.precise ? 1 : 0}`;
+    if (sessionStorage.getItem('kaned.place.sent') === sig) return;
+    void http
+      .put('/activity/place', { clientId: tabId(), place: p.label, precise: Boolean(p.precise) })
+      .then(() => sessionStorage.setItem('kaned.place.sent', sig))
+      .catch(() => undefined);
+  } catch {
+    /* tracking never gets in the way */
+  }
 }

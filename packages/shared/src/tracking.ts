@@ -27,6 +27,13 @@ export const startViewSchema = z.object({
 });
 export type StartViewInput = z.infer<typeof startViewSchema>;
 
+/** The tab's city, as the browser reported it (city level only). */
+export const sessionPlaceSchema = z.object({
+  clientId: z.string().regex(/^[A-Za-z0-9_-]{8,64}$/),
+  place: z.string().trim().min(2).max(120),
+  precise: z.boolean(),
+});
+
 export interface StartViewDto {
   viewId: string;
   /** Sealed; sent back with every check-in so a beacon needs no auth header. */
@@ -109,6 +116,8 @@ export interface ActivitySessionDto extends DeviceDto {
   activeSeconds: number;
   pageCount: number;
   ip: string | null;
+  place: string | null;
+  placePrecise: boolean;
   online: boolean;
 }
 

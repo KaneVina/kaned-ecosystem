@@ -231,3 +231,14 @@ export async function eyeHistory(userId: string, days: number) {
     .limit(2000);
   return { days, items: rows.map((r) => ({ kind: r.kind, at: r.at.toISOString() })) };
 }
+
+export async function setPlace(userId: string, input: { clientId: string; place: string; precise: boolean }) {
+  const latest = await db.query.activitySessions.findFirst({
+    where: and(eq(activitySessions.userId, userId), eq(activitySessions.clientId, input.clientId)),
+    orderBy: desc(activitySessions.lastSeenAt),
+    columns: { id: true, placePrecise: true },
+  });
+  // An exact fix is never overwritten by a network guess.
+  if (!latest || (latest.placePrecise && !input.precise)) return;
+  await db.update(activitySessions).set({ place: input.place, placePrecise: input.precise }).where(eq(activitySessions.id, latest.id));
+}

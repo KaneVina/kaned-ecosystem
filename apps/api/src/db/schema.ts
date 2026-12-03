@@ -404,6 +404,9 @@ export const activitySessions = pgTable(
     browser: varchar('browser', { length: 40 }),
     os: varchar('os', { length: 40 }),
     device: varchar('device', { length: 20 }),
+    /** City/province the browser reported ('Cần Thơ, Việt Nam'); never coordinates. */
+    place: varchar('place', { length: 120 }),
+    placePrecise: boolean('place_precise').notNull().default(false),
   },
   (t) => ({
     userSeenIdx: index('activity_sessions_user_seen_idx').on(t.userId, t.lastSeenAt),
