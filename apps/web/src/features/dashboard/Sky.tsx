@@ -21,7 +21,7 @@ function useNow(ms: number) {
 const two = (n: number) => String(n).padStart(2, '0');
 
 type Place = { label: string; precise: boolean; at: number };
-const PLACE_KEY = 'kaned.place';
+const PLACE_KEY = 'kaned.place.v2';
 const PLACE_TTL = 6 * 3_600_000;
 
 function readPlace(): Place | null {
@@ -45,7 +45,8 @@ async function lookupPlace(coords?: GeolocationCoordinates): Promise<Place | nul
   const res = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?${q}`);
   if (!res.ok) return null;
   const d = (await res.json()) as { city?: string; locality?: string; principalSubdivision?: string; countryName?: string; countryCode?: string };
-  const city = clean(d.city) || clean(d.principalSubdivision) || clean(d.locality);
+  // Province first: 'city' is often a ward (Hưng Phú, Tân Lộc) for Vietnamese addresses.
+  const city = clean(d.principalSubdivision) || clean(d.city) || clean(d.locality);
   const country = d.countryCode === 'VN' ? 'Việt Nam' : d.countryName ?? '';
   const label = [city, country].filter(Boolean).join(', ');
   return label ? { label, precise: Boolean(coords), at: Date.now() } : null;
@@ -75,11 +76,14 @@ function usePlace() {
     if (place?.precise) return;
     let alive = true;
     (async () => {
-      // Only use exact location if it was already allowed; never prompt on page load.
       const state = await navigator.permissions?.query({ name: 'geolocation' }).then((r) => r.state).catch(() => 'prompt');
       if (!alive) return;
-      if (state === 'granted') await precise();
-      else if (!place) save(await lookupPlace().catch(() => null));
+      // Ask the browser for location as the page opens; if it's refused, fall back to the network's city.
+      if (state !== 'denied' && navigator.geolocation) {
+        await precise();
+        if (!alive) return;
+      }
+      if (!readPlace()) save(await lookupPlace().catch(() => null));
     })();
     return () => {
       alive = false;
@@ -92,8 +96,7 @@ function usePlace() {
 /** Flag, live clock, date and the city, all in one quiet line. */
 export function DateClock() {
   const now = useNow(1000);
-  const { place, precise } = usePlace();
-  const [busy, setBusy] = useState(false);
+  const { place } = usePlace();
   return (
     <p className="dash-date">
       <VnFlag />
@@ -106,18 +109,9 @@ export function DateClock() {
           <span className="dash-sep" aria-hidden>
             |
           </span>
-          <button
-            type="button"
-            className={cn('dash-place', busy && 'is-busy')}
-            title={place.precise ? 'Vị trí theo trình duyệt' : 'Vị trí ước lượng theo mạng. Bấm để dùng vị trí chính xác'}
-            onClick={() => {
-              if (place.precise || busy) return;
-              setBusy(true);
-              void precise().finally(() => setBusy(false));
-            }}
-          >
+          <span className="dash-place" title={place.precise ? 'Theo vị trí trình duyệt' : 'Ước lượng theo mạng'}>
             {place.label}
-          </button>
+          </span>
         </>
       )}
     </p>
