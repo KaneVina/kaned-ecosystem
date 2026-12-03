@@ -1475,3 +1475,37 @@ export const certificates = pgTable(
     userDeckKind: uniqueIndex('certificates_user_deck_kind_idx').on(t.userId, t.deckId, t.kind),
   }),
 );
+
+/** Academic notices on the learner dashboard (exams, registration, fees…). */
+export const notices = pgTable(
+  'notices',
+  {
+    id: text('id').primaryKey(),
+    title: varchar('title', { length: 160 }).notNull(),
+    body: text('body').notNull(),
+    link: text('link'),
+    deadline: timestamp('deadline', { withTimezone: true }).notNull(),
+    kind: varchar('kind', { length: 16 }).notNull(),
+    pinned: boolean('pinned').notNull().default(false),
+    universityId: text('university_id').references(() => universities.id, { onDelete: 'cascade' }),
+    authorId: text('author_id').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({ deadline: index('notices_deadline_idx').on(t.deadline) }),
+);
+
+/** Who marked which notice as read, and when. */
+export const noticeReads = pgTable(
+  'notice_reads',
+  {
+    noticeId: text('notice_id')
+      .notNull()
+      .references(() => notices.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    readAt: timestamp('read_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({ pk: primaryKey({ columns: [t.noticeId, t.userId] }) }),
+);

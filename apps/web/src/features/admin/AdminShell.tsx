@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import {
+import { Megaphone,
   ArrowLeft,
   BookOpen,
   Building2,
@@ -65,6 +65,7 @@ const NAV: Array<{ title: string; items: Item[] }> = [
       { to: '/admin/documents', label: 'Tài liệu', icon: Files, count: 'pending' },
       { to: '/admin/decks', label: 'Bộ đề ôn tập', icon: Layers },
       { to: '/admin/lecturers', label: 'Giảng viên & cán bộ', icon: UsersRound },
+      { to: '/admin/notices', label: 'Bảng tin học vụ', icon: Megaphone },
     ],
   },
   {

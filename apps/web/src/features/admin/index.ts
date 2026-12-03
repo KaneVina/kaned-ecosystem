@@ -12,3 +12,4 @@ export { UserDetailPage } from './UserDetailPage';
 export { GradesPage } from './GradesPage';
 export { DecksPage } from './DecksPage';
 export { LecturersPage } from './LecturersPage';
+export { NoticesPage } from './NoticesPage';

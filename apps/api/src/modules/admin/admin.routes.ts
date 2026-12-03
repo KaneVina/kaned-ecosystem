@@ -1,6 +1,7 @@
 import { Router, type Request } from 'express';
 import { z } from 'zod';
 import {
+  noticeInputSchema,
   userBanSchema,
   userHistoryClearSchema,
   academicTermInputSchema,
@@ -61,6 +62,7 @@ import * as deckAdmin from '../decks/decks.service.js';
 import * as deckEvents from '../decks/events.service.js';
 import * as eyeActivity from '../activity/activity.service.js';
 import * as lecturerAdmin from '../lecturers/lecturers.service.js';
+import * as noticeAdmin from '../notices/notices.service.js';
 
 /**
  * /api/admin — the dashboard's API.
@@ -242,6 +244,16 @@ adminRouter.patch('/users/:id/role', adminOnly, validateBody(userRoleSchema), as
 );
 
 /* lecturer directory: anyone on staff reads, admins change and import */
+/* Academic notice board. */
+adminRouter.get('/notices', async (_req, res) => res.json(await noticeAdmin.listAdmin()));
+adminRouter.get('/notices/:id/readers', async (req, res) => res.json(await noticeAdmin.readers(String(req.params.id))));
+adminRouter.post('/notices', validateBody(noticeInputSchema), async (req, res) => res.status(201).json({ id: await noticeAdmin.create(actor(req)!, req.body) }));
+adminRouter.patch('/notices/:id', validateBody(noticeInputSchema), async (req, res) => res.json({ id: await noticeAdmin.update(actor(req)!, String(req.params.id), req.body) }));
+adminRouter.delete('/notices/:id', async (req, res) => {
+  await noticeAdmin.remove(actor(req)!, String(req.params.id));
+  res.status(204).end();
+});
+
 adminRouter.get('/lecturers', validateQuery(lecturerQuerySchema), async (_req, res) =>
   res.json(await lecturerAdmin.listLecturers(parsedQuery<Parameters<typeof lecturerAdmin.listLecturers>[0]>(res))),
 );

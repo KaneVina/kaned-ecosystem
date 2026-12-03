@@ -57,6 +57,7 @@ const GradesPage = lazy(() => admin().then((m) => ({ default: m.GradesPage })));
 const ActivityPage = lazy(() => admin().then((m) => ({ default: m.ActivityPage })));
 const AdminDecksPage = lazy(() => admin().then((m) => ({ default: m.DecksPage })));
 const AdminLecturersPage = lazy(() => admin().then((m) => ({ default: m.LecturersPage })));
+const AdminNoticesPage = lazy(() => admin().then((m) => ({ default: m.NoticesPage })));
 
 /** Shown while the refresh cookie is exchanged for a session. */
 function Booting() {
@@ -178,6 +179,7 @@ export default function App() {
         <Route path="activity" element={<ActivityPage />} />
         <Route path="decks" element={<AdminDecksPage />} />
         <Route path="lecturers" element={<AdminLecturersPage />} />
+        <Route path="notices" element={<AdminNoticesPage />} />
         <Route path="*" element={<NotFoundPage inShell />} />
       </Route>
 

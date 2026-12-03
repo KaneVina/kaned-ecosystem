@@ -12,6 +12,9 @@ import type {
   DeckListQuery,
   DeckUpdate,
   LecturerDetailDto,
+  NoticeDto,
+  NoticeInput,
+  NoticeReaderDto,
   LecturerDto,
   LecturerImport,
   LecturerImportResult,
@@ -375,3 +378,13 @@ export const useRemoveViewer = (kind: 'document' | 'deck', id: string) => {
     onSuccess: (r) => qc.setQueryData(['admin', 'viewers', kind, id], r.viewers),
   });
 };
+
+/* Academic notice board. */
+export const useNoticesAdmin = () => useQuery({ queryKey: [...adminKeys.all, 'notices'], queryFn: () => get<NoticeDto[]>('/notices') });
+export const useNoticeReaders = (id: string | null) =>
+  useQuery({ queryKey: [...adminKeys.all, 'notice-readers', id], queryFn: () => get<NoticeReaderDto[]>(`/notices/${id}/readers`), enabled: Boolean(id) });
+export const useSaveNotice = () =>
+  useWrite(({ id, input }: { id?: string; input: NoticeInput }, key) =>
+    id ? send<{ id: string }>('patch', `/notices/${id}`, key, input) : send<{ id: string }>('post', '/notices', key, input),
+  );
+export const useDeleteNotice = () => useWrite((id: string, key) => send<void>('delete', `/notices/${id}`, key));
