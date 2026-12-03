@@ -1,18 +1,16 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, BookMarked, Building2, CalendarDays, GraduationCap, Layers, ChevronRight, CloudUpload, Library, Lock, Sparkles } from 'lucide-react';
-import type { AcademicTermDto, DocumentSummaryDto } from '@kaned/shared';
+import { ArrowRight, BookMarked, Building2, GraduationCap, Layers, ChevronRight, CloudUpload, Library, Lock, Sparkles } from 'lucide-react';
+import type { DocumentSummaryDto } from '@kaned/shared';
 import { DocCard, DocCardSkeleton } from '@/components/library/DocCard';
 import { QuickPreview } from '@/components/library/QuickPreview';
 import { SectionHead } from '@/components/ui/Panel';
 import { Typewriter } from '@/components/ui/Typewriter';
-import { CountUp } from '@/components/ui/CountUp';
-import { Progress } from '@/components/ui/Feedback';
 import { FileIcon } from '@/components/ui/FileBadge';
 import { TOOLS } from '@/components/layout/AppShell';
 import { subjectTone } from '@/components/paper/profiles';
 import { useDocuments, useDownload, useSavedDocuments, useToggleBookmark } from '@/features/library/queries';
-import { useGradeSummary, usePlanner } from '@/features/grades/queries';
+import { usePlanner } from '@/features/grades/queries';
 import { useAuth } from '@/providers/AuthProvider';
 import { useTerms } from '@/features/catalog/queries';
 import { fmtToday, timeAgo } from '@/lib/format';
@@ -37,7 +35,6 @@ export function DashboardPage() {
   const { user } = useAuth();
   const { data: terms } = useTerms(user?.university?.id);
   const cur = terms?.find((t) => t.current);
-  const { data: gpa } = useGradeSummary();
   const { data: plan } = usePlanner(user?.majorId ?? undefined);
   const { data: saved } = useSavedDocuments();
   const toggleBookmark = useToggleBookmark();
@@ -89,7 +86,6 @@ export function DashboardPage() {
                       Năm {user.year}
                     </span>
                   ) : null}
-                  {cur && <TermChip t={cur} />}
                 </div>
               ) : (
                 <p className="ph-desc">Thêm trường và ngành vào hồ sơ để nhận gợi ý môn học.</p>
@@ -108,44 +104,11 @@ export function DashboardPage() {
 
           <ProfileQuest />
 
-          <div className="sw-stats dash-stats">
-            <div className="sw-stat sw-progress">
-              <span className="sw-stat-l">Tiến độ chương trình</span>
-              <b>
-                <CountUp value={summary?.progressPercent ?? 0} />
-                <small>%</small>
-              </b>
-              <Progress value={summary?.progressPercent ?? 0} tone="green" />
-              <span className="sw-stat-s">
-                {summary ? `${summary.earnedCredits}/${summary.totalCredits} tín chỉ đã qua` : 'Chọn ngành để xem tiến độ'}
-              </span>
-            </div>
-            <Link to="/app/tools/gpa" className="sw-stat sw-stat-btn st-available">
-              <span className="sw-stat-l">GPA hệ 4</span>
-              <b>{gpa?.gradedCount ? <CountUp value={gpa.gpa4} decimals={2} /> : '—'}</b>
-              <span className="sw-stat-s">{gpa?.gradedCount ? gpa.classification.vi : 'Chưa có điểm'}</span>
-            </Link>
-            <Link to="/app/subjects" className="sw-stat sw-stat-btn st-passed">
-              <span className="sw-stat-l">Học được kỳ tới</span>
-              <b>{summary ? <CountUp value={summary.available.length} /> : '—'}</b>
-              <span className="sw-stat-s">{summary ? `${summary.availableCredits} tín chỉ đủ điều kiện` : '—'}</span>
-            </Link>
-            <Link to="/app/subjects" className="sw-stat sw-stat-btn st-blocked">
-              <span className="sw-stat-l">Đang bị chặn</span>
-              <b>{summary ? <CountUp value={summary.blocked.length} /> : '—'}</b>
-              <span className="sw-stat-s">Thiếu điều kiện tiên quyết</span>
-            </Link>
-            <Link to="/app/saved" className="sw-stat sw-stat-btn st-in_progress">
-              <span className="sw-stat-l">Đã lưu</span>
-              <b><CountUp value={saved?.length ?? 0} /></b>
-              <span className="sw-stat-s">tài liệu để đọc lại</span>
-            </Link>
-          </div>
         </div>
       </div>
 
       <div className="container">
-        <NoticeBoard />
+        <NoticeBoard term={cur} />
         <StudyBoard />
 
         {/* What to study next */}
@@ -340,36 +303,5 @@ export function DashboardPage() {
         downloading={download.isPending}
       />
     </>
-  );
-}
-
-/** The school's current term with its dates and how far through it we are. */
-function TermChip({ t }: { t: AcademicTermDto }) {
-  const fmt = (d: string, year: boolean) => {
-    const [y, m, dd] = d.split('-');
-    return year ? `${dd}/${m}/${y}` : `${dd}/${m}`;
-  };
-  const dated = t.startsOn && t.endsOn;
-  const start = dated ? new Date(`${t.startsOn}T00:00:00`).getTime() : 0;
-  const end = dated ? new Date(`${t.endsOn}T23:59:59`).getTime() : 0;
-  const pct = dated ? Math.min(100, Math.max(0, ((Date.now() - start) / (end - start)) * 100)) : 0;
-  const left = dated ? Math.max(0, Math.ceil((end - Date.now()) / 86_400_000)) : 0;
-  const crossYear = dated && t.startsOn!.slice(0, 4) !== t.endsOn!.slice(0, 4);
-  return (
-    <span className="ph-term" title={dated ? `${t.name}: đã qua ${Math.round(pct)}% kỳ, còn ${left} ngày` : t.name}>
-      <CalendarDays className="ic ic-sm" />
-      <b>Kỳ {t.code}</b>
-      {dated && (
-        <>
-          <span className="ph-term-dates">
-            {fmt(t.startsOn!, Boolean(crossYear))} – {fmt(t.endsOn!, true)}
-          </span>
-          <span className="ph-term-bar" aria-hidden>
-            <i style={{ width: `${pct}%` }} />
-          </span>
-          <small>còn {left} ngày</small>
-        </>
-      )}
-    </span>
   );
 }

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, ChevronDown, ExternalLink, Pin } from 'lucide-react';
-import { NOTICE_KIND_LABELS, type NoticeDto } from '@kaned/shared';
+import { CalendarDays, Check, ChevronDown, ExternalLink, Pin } from 'lucide-react';
+import { NOTICE_KIND_LABELS, type AcademicTermDto, type NoticeDto } from '@kaned/shared';
 import { http } from '@/lib/api';
 import { Avatar } from '@/components/ui/Avatar';
 import { fmtRelative } from '@/lib/format';
@@ -11,7 +11,7 @@ import { Countdown, urgencyOf } from './parts';
 const KEY = ['notices'] as const;
 
 /** Dashboard: academic notices with a countdown to each deadline; learners mark them read. */
-export function NoticeBoard() {
+export function NoticeBoard({ term }: { term?: AcademicTermDto }) {
   const qc = useQueryClient();
   const { data } = useQuery({ queryKey: KEY, queryFn: async () => (await http.get<NoticeDto[]>('/notices')).data, staleTime: 60_000 });
   const [filter, setFilter] = useState<'unread' | 'all'>('all');
@@ -32,25 +32,33 @@ export function NoticeBoard() {
     const ordered = [...live, ...past];
     return filter === 'unread' ? ordered.filter((n) => !n.readAt) : ordered;
   }, [data, filter]);
-  if (!data?.length) return null;
+  if (!data?.length && !term) return null;
+  const total = data?.length ?? 0;
 
   return (
-    <section className="section nb" aria-labelledby="nt-board-title">
+    <section className="nb" aria-labelledby="nt-board-title">
+      {term && <TermPill t={term} />}
       <header className="nb-head">
         <div>
           <h2 id="nt-board-title">Bảng tin học vụ</h2>
-          <p>{unread > 0 ? `${unread} thông báo chưa đọc` : 'Bạn đã đọc hết thông báo còn hạn'}</p>
+          <p>
+            {!total ? 'Chưa có thông báo nào trong kỳ này' : unread > 0 ? `${unread} thông báo chưa đọc` : 'Bạn đã đọc hết thông báo còn hạn'}
+          </p>
         </div>
-        <div className="nb-tabs" role="tablist" aria-label="Lọc thông báo">
-          <button type="button" role="tab" aria-selected={filter === 'all'} onClick={() => setFilter('all')}>
-            Tất cả <span>{data.length}</span>
-          </button>
-          <button type="button" role="tab" aria-selected={filter === 'unread'} onClick={() => setFilter('unread')}>
-            Chưa đọc <span>{(data ?? []).filter((n) => !n.readAt).length}</span>
-          </button>
-        </div>
+        {total > 0 && (
+          <div className="nb-tabs" role="tablist" aria-label="Lọc thông báo">
+            <button type="button" role="tab" aria-selected={filter === 'all'} onClick={() => setFilter('all')}>
+              Tất cả <span>{total}</span>
+            </button>
+            <button type="button" role="tab" aria-selected={filter === 'unread'} onClick={() => setFilter('unread')}>
+              Chưa đọc <span>{(data ?? []).filter((n) => !n.readAt).length}</span>
+            </button>
+          </div>
+        )}
       </header>
-      {!list.length ? (
+      {!total ? (
+        <p className="nb-empty">Lịch thi, hạn đăng ký môn, học phí… sẽ hiện ở đây khi trường có thông báo mới.</p>
+      ) : !list.length ? (
         <p className="nb-empty">Không còn thông báo nào chưa đọc.</p>
       ) : (
         <ul className="nb-list">
@@ -60,6 +68,40 @@ export function NoticeBoard() {
         </ul>
       )}
     </section>
+  );
+}
+
+/** The school's current term, set into the frame's top edge. */
+function TermPill({ t }: { t: AcademicTermDto }) {
+  const fmt = (d: string) => d.split('-').reverse().join('/');
+  const dated = Boolean(t.startsOn && t.endsOn);
+  const start = dated ? new Date(`${t.startsOn}T00:00:00`).getTime() : 0;
+  const end = dated ? new Date(`${t.endsOn}T23:59:59`).getTime() : 0;
+  const pct = dated ? Math.min(100, Math.max(0, ((Date.now() - start) / (end - start)) * 100)) : 0;
+  const left = dated ? Math.max(0, Math.ceil((end - Date.now()) / 86_400_000)) : 0;
+  return (
+    <div className="nb-term" title={dated ? `${t.name}: đã qua ${Math.round(pct)}% kỳ` : t.name}>
+      <span className="nb-term-code">
+        <CalendarDays className="ic ic-sm" />
+        Kỳ {t.code}
+      </span>
+      {dated && (
+        <>
+          <span className="nb-term-dates">
+            <span className="nb-d-long">{fmt(t.startsOn!)} – {fmt(t.endsOn!)}</span>
+            <span className="nb-d-short">{fmt(t.startsOn!).slice(0, 5)} – {fmt(t.endsOn!).slice(0, 5)}</span>
+          </span>
+          <span className="nb-term-left">
+            <span className="nb-term-bar" aria-hidden>
+              <i style={{ width: `${pct}%` }} />
+            </span>
+            <span>
+              còn <b>{left}</b> ngày
+            </span>
+          </span>
+        </>
+      )}
+    </div>
   );
 }
 
