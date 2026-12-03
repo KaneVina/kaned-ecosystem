@@ -1,7 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
+  BookOpen,
+  Check,
+  Search,
+  SlidersHorizontal,
+  Star,
   CalendarCheck,
   CircleCheckBig,
   Clock,
@@ -22,13 +27,15 @@ import { CountUp } from '@/components/ui/CountUp';
 import { useAuth } from '@/providers/AuthProvider';
 import { cn } from '@/lib/cn';
 import { fmtDateTime, fmtInt, fmtRelative, timeAgo } from '@/lib/format';
-import { useDecks } from './api';
+import { useDecks, useStarDeck } from './api';
+import { useUniversities } from '@/features/catalog/queries';
 import { useSubjectColor } from './colors';
-import { fmtScore, summaryCounts, useStudySettings } from './model';
-import { BigSearch } from './parts';
+import { exactPattern, exactTerms, fmtScore, highlight, summaryCounts, useStudySettings, type Terms } from './model';
+import { SearchOpts } from '@/components/ui/SearchOpts';
+import { Typewriter } from '@/components/ui/Typewriter';
 import './decks.css';
 
-type Show = 'all' | 'studying' | 'new' | 'due';
+type Show = 'all' | 'studying' | 'new' | 'due' | 'done';
 type Sort = 'recent' | 'progress' | 'due' | 'size' | 'updated' | 'name';
 type View = 'grid' | 'list';
 
@@ -66,9 +73,14 @@ function usePrefs() {
 const DAY = 86_400_000;
 const vnDay = (ms: number) => new Date(ms + 7 * 3600_000).toISOString().slice(0, 10);
 const studied = (d: DeckSummaryDto) => Boolean(d.progress && d.progress.seen > 0);
+/** Started, or starred to study: the "Đang học" list. */
+const inProgress = (d: DeckSummaryDto) => studied(d) || Boolean(d.starred);
+const notStarted = (d: DeckSummaryDto) => !studied(d) && !d.starred;
 /** Questions to go over again: wrong, guessed or forgotten, plus reviews falling due today. */
 const dueOf = (d: DeckSummaryDto, srs: boolean) => (d.progress ? summaryCounts(d.progress, srs).bad + (srs ? (d.progress.dueToday ?? 0) : 0) : 0);
 const knownPct = (d: DeckSummaryDto, srs: boolean) => (d.progress && d.questionCount ? (summaryCounts(d.progress, srs).ok / d.questionCount) * 100 : 0);
+/** Every question known: the "Hoàn thành" tab. */
+const isDone = (d: DeckSummaryDto, srs: boolean) => d.questionCount > 0 && knownPct(d, srs) >= 100;
 /** Changed since the learner last studied it, or published in the last week and not opened yet. */
 const isFresh = (d: DeckSummaryDto) => {
   const upd = new Date(d.updatedAt).getTime();
@@ -88,73 +100,79 @@ function streakOf(days: Set<string>) {
   return n;
 }
 
-/** Wraps the parts of `text` that match the search words in <mark>, ignoring accents. */
-function Hl({ text, terms }: { text: string; terms: string[] }) {
+/** Wraps the parts of `text` that match the search in <mark>: without accents, or exactly with Aa/ab. */
+function Hl({ text, terms }: { text: string; terms: Terms }) {
   if (!terms.length) return <>{text}</>;
-  const chars = [...text];
-  const folded = chars.map((c) => foldVi(c)[0] ?? c).join('');
-  const on = new Array(chars.length).fill(false);
-  for (const t of terms) {
-    let i = folded.indexOf(t);
-    while (i >= 0) {
-      for (let k = i; k < i + t.length; k++) on[k] = true;
-      i = folded.indexOf(t, i + t.length);
-    }
-  }
-  const out: ReactNode[] = [];
-  let i = 0;
-  while (i < chars.length) {
-    let j = i;
-    while (j < chars.length && on[j] === on[i]) j++;
-    const s = chars.slice(i, j).join('');
-    out.push(on[i] ? <mark key={i}>{s}</mark> : s);
-    i = j;
-  }
-  return <>{out}</>;
+  return (
+    <>
+      {highlight(text, terms).map((x, i) => (x.hit ? <mark key={i}>{x.t}</mark> : <span key={i}>{x.t}</span>))}
+    </>
+  );
 }
+
+type SubjectHit = { code: string; name: string; uni: string; decks: number };
 
 export function DecksPage() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const { data = [], isLoading, isError, refetch } = useDecks();
   const [settings] = useStudySettings();
   const srs = settings.srs;
   const [q, setQ] = useState('');
-  const [uni, setUni] = useState('');
+  const [opt, setOpt] = useState({ cs: false, ww: false });
+  const [unis, setUnis] = useState<string[]>([]);
+  const [peOnly, setPeOnly] = useState(false);
   const [show, setShow] = useState<Show>('all');
   const [prefs, setPrefs] = usePrefs();
   const staff = user && STAFF_ROLES.includes(user.role);
   const hints = useMemo(() => [...new Set(data.map((d) => `“${d.subject.code}”`))].slice(0, 4).concat('“ôn thi cuối kỳ”'), [data]);
-  const terms = useMemo(() => foldVi(q.trim()).split(/\s+/).filter(Boolean), [q]);
+  const exact = useMemo(() => (opt.cs || opt.ww ? exactPattern(q, opt.cs, opt.ww) : null), [q, opt]);
+  const terms = useMemo<Terms>(() => (exact ? exactTerms(exact) : foldVi(q.trim()).split(/\s+/).filter(Boolean)), [q, exact]);
 
   const universities = useMemo(() => {
-    const map = new Map<string, DeckSummaryDto['subject']['university']>();
-    for (const d of data) map.set(d.subject.university.id, d.subject.university);
+    const map = new Map<string, DeckSummaryDto['subject']['university'] & { n: number }>();
+    for (const d of data) {
+      const u = d.subject.university;
+      map.set(u.id, { ...u, n: (map.get(u.id)?.n ?? 0) + 1 });
+    }
     return [...map.values()];
   }, [data]);
 
   const matched = useMemo(
     () =>
       data.filter((d) => {
-        if (uni && d.subject.university.id !== uni) return false;
-        const hay = foldVi(`${d.title} ${d.subject.code} ${d.subject.nameVi} ${d.description ?? ''}`);
+        if (unis.length && !unis.includes(d.subject.university.id)) return false;
+        if (peOnly && !(d.peCount ?? 0)) return false;
+        const text = `${d.title} ${d.subject.code} ${d.subject.nameVi} ${d.description ?? ''}`;
+        if (exact) return new RegExp(exact.source, exact.flags.replace('g', '')).test(text);
+        const hay = foldVi(text);
         return terms.every((t) => hay.includes(t));
       }),
-    [data, terms, uni],
+    [data, terms, exact, unis, peOnly],
   );
 
   const counts = useMemo(
     () => ({
       all: matched.length,
-      studying: matched.filter(studied).length,
-      new: matched.filter((d) => !studied(d)).length,
+      studying: matched.filter((d) => inProgress(d) && !isDone(d, srs)).length,
       due: matched.filter((d) => dueOf(d, srs) > 0).length,
+      new: matched.filter(notStarted).length,
+      done: matched.filter((d) => isDone(d, srs)).length,
     }),
     [matched, srs],
   );
 
   const list = useMemo(() => {
     const keep = matched.filter((d) =>
-      show === 'studying' ? studied(d) : show === 'new' ? !studied(d) : show === 'due' ? dueOf(d, srs) > 0 : true,
+      show === 'studying'
+        ? inProgress(d) && !isDone(d, srs)
+        : show === 'new'
+          ? notStarted(d)
+          : show === 'due'
+            ? dueOf(d, srs) > 0
+            : show === 'done'
+              ? isDone(d, srs)
+              : true,
     );
     const by: Record<Sort, (a: DeckSummaryDto, b: DeckSummaryDto) => number> = {
       recent: (a, b) => (b.progress?.updatedAt ?? '').localeCompare(a.progress?.updatedAt ?? '') || a.subject.code.localeCompare(b.subject.code),
@@ -168,15 +186,27 @@ export function DecksPage() {
   }, [matched, show, prefs.sort, srs]);
 
   const grouped = show === 'all' && !q && prefs.sort === 'recent';
-  const studying = grouped ? list.filter(studied) : [];
-  const others = grouped ? list.filter((d) => !studied(d)) : list;
+  const studying = grouped ? list.filter((d) => inProgress(d) && !isDone(d, srs)) : [];
+  const done = grouped ? list.filter((d) => isDone(d, srs)) : [];
+  const others = grouped ? list.filter((d) => !(inProgress(d) || isDone(d, srs))) : list;
 
   const filterChips: Array<{ v: Show; label: string }> = [
     { v: 'all', label: 'Tất cả' },
     { v: 'studying', label: 'Đang học' },
     { v: 'due', label: 'Cần ôn' },
     { v: 'new', label: 'Chưa học' },
+    { v: 'done', label: 'Hoàn thành' },
   ];
+
+  // Subjects for the search suggestions, from the decks themselves.
+  const subjects = useMemo(() => {
+    const m = new Map<string, SubjectHit>();
+    for (const d of data) {
+      const k = d.subject.code;
+      m.set(k, { code: k, name: d.subject.nameVi, uni: d.subject.university.code, decks: (m.get(k)?.decks ?? 0) + 1 });
+    }
+    return [...m.values()];
+  }, [data]);
 
   const grid = (items: DeckSummaryDto[], offset = 0) => (
     <div className={prefs.view === 'grid' ? 'dk-deck-grid' : 'dk-deck-rows'}>
@@ -189,6 +219,13 @@ export function DecksPage() {
       )}
     </div>
   );
+  const filterCount = unis.length + (peOnly ? 1 : 0);
+  const clearAll = () => {
+    setQ('');
+    setShow('all');
+    setUnis([]);
+    setPeOnly(false);
+  };
 
   return (
     <>
@@ -203,9 +240,7 @@ export function DecksPage() {
             </Link>
           ) : undefined
         }
-      >
-        <BigSearch id="dk-q" value={q} onChange={setQ} label="Tìm bộ đề" placeholder="Tìm theo mã môn, tên môn hoặc tên bộ đề" hints={hints} />
-      </PageHead>
+      />
       <div className="container dk-body">
         {isLoading ? (
           <>
@@ -234,6 +269,28 @@ export function DecksPage() {
           <>
             <Today decks={data} srs={srs} name={user?.name ?? ''} onShowDue={() => setShow('due')} />
 
+            <div className="dk-searchrow">
+              <DeckSearch
+                value={q}
+                onChange={setQ}
+                opt={opt}
+                onOpt={setOpt}
+                hints={hints}
+                subjects={subjects}
+                decks={data}
+                onDeck={(d) => navigate(`/app/flashcards/${d.id}`)}
+              />
+              <DeckFilter
+                universities={universities}
+                unis={unis}
+                onUnis={setUnis}
+                peOnly={peOnly}
+                onPeOnly={setPeOnly}
+                count={filterCount}
+                peTotal={data.filter((d) => (d.peCount ?? 0) > 0).length}
+              />
+            </div>
+
             <div className="dk-toolbar" role="toolbar" aria-label="Lọc và sắp xếp bộ đề">
               <div className="dk-chips" role="radiogroup" aria-label="Hiện">
                 {filterChips.map((c) => (
@@ -242,7 +299,7 @@ export function DecksPage() {
                     type="button"
                     role="radio"
                     aria-checked={show === c.v}
-                    className={cn('dk-chip', show === c.v && 'is-on', c.v === 'due' && counts.due > 0 && 'is-due')}
+                    className={cn('dk-chip', show === c.v && 'is-on', c.v === 'due' && counts.due > 0 && 'is-due', c.v === 'done' && counts.done > 0 && 'is-done')}
                     onClick={() => setShow(c.v)}
                   >
                     {c.label}
@@ -251,20 +308,10 @@ export function DecksPage() {
                 ))}
               </div>
               <span className="spacer" />
-              {universities.length > 1 && (
-                <select className="select select-sm" value={uni} onChange={(e) => setUni(e.target.value)} aria-label="Trường">
-                  <option value="">Mọi trường</option>
-                  {universities.map((u) => (
-                    <option key={u.id} value={u.id}>
-                      {u.code}
-                    </option>
-                  ))}
-                </select>
-              )}
               <select className="select select-sm" value={prefs.sort} onChange={(e) => setPrefs({ sort: e.target.value as Sort })} aria-label="Sắp xếp">
-                {SORTS.map((s) => (
-                  <option key={s.v} value={s.v}>
-                    {s.label}
+                {SORTS.map((x) => (
+                  <option key={x.v} value={x.v}>
+                    {x.label}
                   </option>
                 ))}
               </select>
@@ -286,19 +333,13 @@ export function DecksPage() {
                     : show === 'due'
                       ? 'Không còn câu nào cần ôn.'
                       : show === 'studying'
-                        ? 'Bạn chưa bắt đầu bộ đề nào.'
-                        : 'Bạn đã mở hết các bộ đề.'}
+                        ? 'Bạn chưa bắt đầu bộ đề nào. Bấm ngôi sao trên một bộ đề để đưa vào mục Đang học.'
+                        : show === 'done'
+                          ? 'Chưa có bộ đề nào thuộc hết 100%.'
+                          : 'Bạn đã mở hết các bộ đề.'}
                 </p>
-                {(q || show !== 'all' || uni) && (
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-sm"
-                    onClick={() => {
-                      setQ('');
-                      setShow('all');
-                      setUni('');
-                    }}
-                  >
+                {(q || show !== 'all' || filterCount > 0) && (
+                  <button type="button" className="btn btn-secondary btn-sm" onClick={clearAll}>
                     Bỏ lọc
                   </button>
                 )}
@@ -311,10 +352,16 @@ export function DecksPage() {
                     {grid(studying)}
                   </section>
                 )}
-                {others.length > 0 && (
+                {done.length > 0 && (
                   <section className={cn('dk-section', !studying.length && 'dk-section-first')}>
-                    <h2 className="t-h3 dk-list-h">{studying.length ? 'Bộ đề khác' : 'Tất cả bộ đề'}</h2>
-                    {grid(others, studying.length)}
+                    <h2 className="t-h3 dk-list-h">Đã hoàn thành</h2>
+                    {grid(done, studying.length)}
+                  </section>
+                )}
+                {others.length > 0 && (
+                  <section className={cn('dk-section', !studying.length && !done.length && 'dk-section-first')}>
+                    <h2 className="t-h3 dk-list-h">{studying.length || done.length ? 'Bộ đề khác' : 'Tất cả bộ đề'}</h2>
+                    {grid(others, studying.length + done.length)}
                   </section>
                 )}
               </>
@@ -328,6 +375,256 @@ export function DecksPage() {
         )}
       </div>
     </>
+  );
+}
+
+/* ─────────────────────────────── search & filter ─────────────────────────────── */
+
+function MarkHit({ text, needle }: { text: string; needle: string }) {
+  if (!needle) return <>{text}</>;
+  const folded = [...text].map((c) => foldVi(c)[0] ?? c).join('').toLowerCase();
+  const i = folded.indexOf(foldVi(needle).toLowerCase());
+  if (i < 0) return <>{text}</>;
+  const chars = [...text];
+  const n = [...foldVi(needle)].length;
+  return (
+    <>
+      {chars.slice(0, i).join('')}
+      <mark className="sh-mark">{chars.slice(i, i + n).join('')}</mark>
+      {chars.slice(i + n).join('')}
+    </>
+  );
+}
+
+/** The deck search: subject suggestions while typing (like the library), Aa and ab. */
+function DeckSearch({
+  value,
+  onChange,
+  opt,
+  onOpt,
+  hints,
+  subjects,
+  decks,
+  onDeck,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  opt: { cs: boolean; ww: boolean };
+  onOpt: (o: { cs: boolean; ww: boolean }) => void;
+  hints: string[];
+  subjects: SubjectHit[];
+  decks: DeckSummaryDto[];
+  onDeck: (d: DeckSummaryDto) => void;
+}) {
+  const [focus, setFocus] = useState(false);
+  const [hi, setHi] = useState(-1);
+  const needle = value.trim();
+  type Sug = { kind: 'subject'; key: string; s: SubjectHit } | { kind: 'deck'; key: string; d: DeckSummaryDto };
+  const sugs = useMemo<Sug[]>(() => {
+    if (!needle) return [];
+    const n = foldVi(needle).toLowerCase();
+    const subj = subjects
+      .map((s) => {
+        const code = foldVi(s.code).toLowerCase();
+        const words = foldVi(s.name).toLowerCase().split(/[^a-z0-9]+/);
+        const rank = code.startsWith(n) ? 0 : code.includes(n) ? 1 : words.some((w) => w.startsWith(n)) || foldVi(s.name).toLowerCase().includes(n) ? 2 : 3;
+        return { s, rank };
+      })
+      .filter((x) => x.rank < 3 && x.s.code.toLowerCase() !== needle.toLowerCase())
+      .sort((a, b) => a.rank - b.rank || a.s.code.localeCompare(b.s.code))
+      .slice(0, 6)
+      .map(({ s }) => ({ kind: 'subject' as const, key: `s${s.code}`, s }));
+    const dk = decks
+      .filter((d) => foldVi(d.title).toLowerCase().includes(n))
+      .slice(0, 3)
+      .map((d) => ({ kind: 'deck' as const, key: `d${d.id}`, d }));
+    return [...subj, ...dk];
+  }, [needle, subjects, decks]);
+  const open = focus && sugs.length > 0;
+  const choose = (x: Sug) => {
+    setHi(-1);
+    if (x.kind === 'deck') return onDeck(x.d);
+    onChange(x.s.code);
+    (document.activeElement as HTMLElement | null)?.blur();
+  };
+  const typing = !value && !focus && hints.length > 0;
+  return (
+    <div className="ex-search dk-bigsearch dk-search">
+      <div className="input-group ex-search-box">
+        <Search className="ic" />
+        <label htmlFor="dk-q" className="sr-only">
+          Tìm bộ đề
+        </label>
+        <input
+          id="dk-q"
+          type="search"
+          className={cn('input input-lg', typing && 'has-tw')}
+          placeholder="Tìm theo mã môn, tên môn hoặc tên bộ đề"
+          value={value}
+          onFocus={() => setFocus(true)}
+          onBlur={() => {
+            setFocus(false);
+            setHi(-1);
+          }}
+          onChange={(e) => {
+            onChange(e.target.value);
+            setHi(-1);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && open && hi >= 0) {
+              e.preventDefault();
+              choose(sugs[hi]);
+            } else if (open && e.key === 'ArrowDown') {
+              e.preventDefault();
+              setHi((i) => (i + 1) % sugs.length);
+            } else if (open && e.key === 'ArrowUp') {
+              e.preventDefault();
+              setHi((i) => (i <= 0 ? sugs.length - 1 : i - 1));
+            } else if (e.key === 'Escape') (e.target as HTMLInputElement).blur();
+          }}
+          autoComplete="off"
+          role="combobox"
+          aria-expanded={open}
+          aria-controls="dk-q-sug"
+          aria-autocomplete="list"
+        />
+        {typing && (
+          <span className="ex-tw" aria-hidden>
+            Thử tìm <Typewriter phrases={hints} typeMs={45} holdMs={1800} />
+          </span>
+        )}
+        <SearchOpts cs={opt.cs} ww={opt.ww} onChange={onOpt} />
+      </div>
+      {open && (
+        <div className="sh-panel" id="dk-q-sug" onMouseDown={(e) => e.preventDefault()}>
+          <ul role="listbox" aria-label="Gợi ý">
+            {sugs.map((x, i) => (
+              <li key={x.key} role="option" aria-selected={i === hi} className={cn(i === hi && 'is-hi', `sh-${x.kind}`)}>
+                <button type="button" className="sh-item" onClick={() => choose(x)} onMouseEnter={() => setHi(i)}>
+                  {x.kind === 'subject' ? (
+                    <>
+                      <BookOpen className="ic ic-sm" aria-hidden />
+                      <b className="sh-code">
+                        <MarkHit text={x.s.code} needle={needle} />
+                      </b>
+                      <span className="sh-name">
+                        <MarkHit text={x.s.name} needle={needle} />
+                      </span>
+                      <em className="sh-hint">
+                        {x.s.uni} · {fmtInt(x.s.decks)} bộ đề
+                      </em>
+                    </>
+                  ) : (
+                    <>
+                      <Layers className="ic ic-sm sh-deck-ic" aria-hidden />
+                      <span className="sh-name">
+                        <MarkHit text={x.d.title} needle={needle} />
+                      </span>
+                      <em className="sh-hint">{fmtInt(x.d.questionCount)} câu</em>
+                    </>
+                  )}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Filter button beside the search: school and practical exam (PE). */
+function DeckFilter({
+  universities,
+  unis,
+  onUnis,
+  peOnly,
+  onPeOnly,
+  count,
+  peTotal,
+}: {
+  universities: Array<{ id: string; code: string; n: number }>;
+  unis: string[];
+  onUnis: (v: string[]) => void;
+  peOnly: boolean;
+  onPeOnly: (v: boolean) => void;
+  count: number;
+  peTotal: number;
+}) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const { data: allUnis } = useUniversities();
+  const nameOf = (id: string) => allUnis?.find((u) => u.id === id)?.name ?? '';
+  useEffect(() => {
+    if (!open) return;
+    const down = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
+    const key = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    document.addEventListener('mousedown', down);
+    document.addEventListener('keydown', key);
+    return () => {
+      document.removeEventListener('mousedown', down);
+      document.removeEventListener('keydown', key);
+    };
+  }, [open]);
+  return (
+    <div className="dk-filter" ref={ref}>
+      <button type="button" className={cn('dk-filter-btn', (open || count > 0) && 'is-on')} aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen((v) => !v)}>
+        <SlidersHorizontal className="ic ic-sm" />
+        <span>Bộ lọc</span>
+        {count > 0 && <b>{count}</b>}
+      </button>
+      {open && (
+        <div className="dk-filter-pop" role="dialog" aria-label="Bộ lọc bộ đề">
+          <div className="dk-filter-head">
+            <b>Bộ lọc</b>
+            {count > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  onUnis([]);
+                  onPeOnly(false);
+                }}
+              >
+                Xoá lọc
+              </button>
+            )}
+          </div>
+          <p className="dk-filter-label">Trường</p>
+          <ul className="dk-filter-list">
+            {universities.map((u) => {
+              const on = unis.includes(u.id);
+              return (
+                <li key={u.id}>
+                  <label className={cn('dk-filter-opt', on && 'is-on')}>
+                    <input type="checkbox" checked={on} onChange={() => onUnis(on ? unis.filter((x) => x !== u.id) : [...unis, u.id])} />
+                    <span className="dk-filter-box" aria-hidden>
+                      <Check className="ic" />
+                    </span>
+                    <span className="dk-filter-name">
+                      <b>{u.code}</b>
+                      {nameOf(u.id) && <small>{nameOf(u.id)}</small>}
+                    </span>
+                    <em>{fmtInt(u.n)}</em>
+                  </label>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="dk-filter-label">Kỳ thi</p>
+          <label className={cn('dk-filter-opt', peOnly && 'is-on')}>
+            <input type="checkbox" checked={peOnly} onChange={() => onPeOnly(!peOnly)} />
+            <span className="dk-filter-box" aria-hidden>
+              <Check className="ic" />
+            </span>
+            <span className="dk-filter-name">
+              <b>Có đề thực hành (PE)</b>
+              <small>Có câu thi thực hành ngoài trắc nghiệm</small>
+            </span>
+            <em>{fmtInt(peTotal)}</em>
+          </label>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -468,13 +765,37 @@ function useCardFacts(d: DeckSummaryDto, srs: boolean) {
     bad: k.bad,
     fresh: isFresh(d),
     started: studied(d),
+    done: isDone(d, srs),
   };
 }
 
+/** Star: keeps the deck under "Đang học" before you start. */
+function StarBtn({ d }: { d: DeckSummaryDto }) {
+  const star = useStarDeck();
+  const on = Boolean(d.starred);
+  return (
+    <button
+      type="button"
+      className={cn('dk-star', on && 'is-on')}
+      aria-pressed={on}
+      aria-label={on ? `Bỏ ${d.subject.code} khỏi Đang học` : `Đưa ${d.subject.code} vào Đang học`}
+      title={on ? 'Bỏ khỏi Đang học' : 'Đánh dấu Đang học'}
+      onClick={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        star.mutate({ id: d.id, on: !on });
+      }}
+    >
+      <Star className="ic ic-sm" />
+    </button>
+  );
+}
+
+/** The three ways to study a subject, always side by side on the card. */
 const QUICK = [
-  { mode: 'practice', label: 'Luyện tập', Icon: CircleCheckBig },
-  { mode: 'flip', label: 'Lật thẻ', Icon: Layers },
-  { mode: 'exam', label: 'Thi thử', Icon: Timer },
+  { mode: 'practice', label: 'Trắc nghiệm', hint: 'Luyện trắc nghiệm từng câu, có giải thích', Icon: CircleCheckBig },
+  { mode: 'flip', label: 'Lật thẻ', hint: 'Flashcard: lật thẻ, tự chấm nhớ hay chưa', Icon: Layers },
+  { mode: 'exam', label: 'Thi thử', hint: 'Thi thử tính giờ như đề thật, chấm điểm', Icon: Timer },
 ] as const;
 
 /**
@@ -487,14 +808,16 @@ function ExamTags({ d }: { d: DeckSummaryDto }) {
   const fe = Math.max(0, d.questionCount - pe);
   if (!fe && !pe) return null;
   const label = `${fe ? `${fmtInt(fe)} câu trắc nghiệm FE` : 'Chưa có câu FE'}, ${pe ? `${fmtInt(pe)} câu thi thực hành PE` : 'chưa có câu PE'}`;
-  // Always both halves, so every card has the same ticket; a missing kind is a faded stub.
+  // One quiet capsule, two halves; a kind with no questions stays as a faded half so every card lines up.
   return (
-    <span className="dk-ticket" title={label} aria-label={label}>
-      <span className={cn('dk-stub is-fe', !fe && 'is-none')}>
-        FE<small>{fe ? fmtInt(fe) : '–'}</small>
+    <span className="dk-exams" title={label} aria-label={label}>
+      <span className={cn('dk-exam is-fe', !fe && 'is-none')}>
+        <i aria-hidden />
+        FE<b>{fe ? fmtInt(fe) : '–'}</b>
       </span>
-      <span className={cn('dk-stub is-pe', !pe && 'is-none')}>
-        PE<small>{pe ? fmtInt(pe) : '–'}</small>
+      <span className={cn('dk-exam is-pe', !pe && 'is-none')}>
+        <i aria-hidden />
+        PE<b>{pe ? fmtInt(pe) : '–'}</b>
       </span>
     </span>
   );
@@ -561,6 +884,7 @@ function DeckCard({ d, srs, terms, i }: { d: DeckSummaryDto; srs: boolean; terms
         <span className="dk-uni">{d.subject.university.code}</span>
         {d.status === 'DRAFT' && <span className="badge badge-amber">Bản nháp</span>}
         <ExamTags d={d} />
+        <StarBtn d={d} />
       </div>
       <h3>
         <Link to={`/app/flashcards/${d.id}`} className="dk-deck-link">
@@ -598,18 +922,27 @@ function DeckCard({ d, srs, terms, i }: { d: DeckSummaryDto; srs: boolean; terms
         )}
         <GrowBar ok={f.okp} bad={f.badp} />
         <div className="dk-deck-foot">
-          <span>{f.started ? `${Math.round(f.okp)}% đã thuộc${f.bad ? ` · ${fmtInt(f.bad)} sai` : ''}` : 'Chưa học'}</span>
-          <Link to={`/app/flashcards/${d.id}`} className="dk-deck-go" tabIndex={-1}>
-            {f.started ? 'Học tiếp' : 'Bắt đầu'}
-            <ArrowRight className="ic ic-xs dk-go" />
+          <span>{f.started ? `${Math.round(f.okp)}% đã thuộc${f.bad ? ` · ${fmtInt(f.bad)} sai` : ''}` : d.starred ? 'Đã đánh dấu, chưa học' : 'Chưa học'}</span>
+          <Link to={`/app/flashcards/${d.id}`} className={cn('dk-deck-go', f.done && 'is-done')} tabIndex={-1}>
+            {f.done ? (
+              <>
+                <CircleCheckBig className="ic ic-xs" />
+                Đã hoàn thành – Ôn lại
+              </>
+            ) : (
+              <>
+                {f.started ? 'Học tiếp' : 'Bắt đầu'}
+                <ArrowRight className="ic ic-xs dk-go" />
+              </>
+            )}
           </Link>
         </div>
         {f.started && <small className="dk-deck-when">Học lần cuối {timeAgo(f.p!.updatedAt)}</small>}
       </div>
 
-      <nav className="dk-quick" aria-label={`Mở nhanh ${d.subject.code}`}>
+      <nav className="dk-quick" aria-label={`Chế độ học ${d.subject.code}`}>
         {QUICK.map((m) => (
-          <Link key={m.mode} to={`/app/flashcards/${d.id}/${m.mode}`}>
+          <Link key={m.mode} to={`/app/flashcards/${d.id}/${m.mode}`} className={`is-${m.mode}`} title={m.hint}>
             <m.Icon className="ic ic-xs" />
             {m.label}
           </Link>
@@ -639,12 +972,13 @@ function DeckRow({ d, srs, terms, i }: { d: DeckSummaryDto; srs: boolean; terms:
         </small>
       </div>
       <div className="dk-drow-tags">
+        <StarBtn d={d} />
         <ExamTags d={d} />
         {f.due > 0 && <span className="dk-due">{fmtInt(f.due)} cần ôn</span>}
       </div>
       <div className="dk-drow-prog">
         <GrowBar ok={f.okp} bad={f.badp} />
-        <small>{f.started ? `${Math.round(f.okp)}%` : 'Chưa học'}</small>
+        <small>{f.done ? 'Hoàn thành' : f.started ? `${Math.round(f.okp)}%` : 'Chưa học'}</small>
       </div>
       <nav className="dk-drow-quick" aria-label={`Mở nhanh ${d.subject.code}`}>
         {QUICK.map((m) => (

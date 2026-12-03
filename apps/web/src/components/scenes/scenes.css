@@ -1,5 +1,5 @@
 /* Living scenes in page heads, on the dashboard's time-of-day sky. */
-.page-head.has-scene { overflow: hidden; }
+/* The sky clips itself; the head must not, or the search suggestions get cut off. */
 .page-head.has-scene > .container { z-index: 1; }
 .sky-backdrop .sky-clouds .c1 { top: 10%; left: 56%; }
 .sky-backdrop .sky-clouds .c2 { top: 52%; left: 88%; }

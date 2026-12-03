@@ -33,6 +33,8 @@ import { toApiError } from '@/lib/api';
 import { fmtInt } from '@/lib/format';
 import { cn } from '@/lib/cn';
 import { LibraryScene } from '@/components/scenes/HeadScenes';
+import { SearchOpts } from '@/components/ui/SearchOpts';
+import { useStuck } from '@/lib/useStuck';
 import { Typewriter } from '@/components/ui/Typewriter';
 
 type View = 'grid' | 'list';
@@ -72,6 +74,7 @@ export function LibraryPage() {
   const [view, setView] = useState<View>(readView);
   const [search, setSearch] = useState(filters.q ?? '');
   const [searchFocus, setSearchFocus] = useState(false);
+  const stick = useStuck<HTMLDivElement>();
   const history = useSearchHistory();
   const [hi, setHi] = useState(-1);
   const needle = search.trim().toLowerCase();
@@ -262,7 +265,11 @@ export function LibraryPage() {
         title="Thư viện học liệu"
         description={`Ghi chép, slide, đề thi và báo cáo từ ${universities.length || 'nhiều'} trường.`}
       >
-        <div className="ex-search">
+        <div className="ex-search-slot" ref={stick.slot} style={stick.stuck ? { minHeight: stick.stuck.height } : undefined}>
+        <div
+          className={cn('ex-search', stick.stuck && 'is-stuck')}
+          style={stick.stuck ? { top: stick.stuck.top, left: stick.stuck.left, width: stick.stuck.width } : undefined}
+        >
           <div className="input-group ex-search-box">
             <Search className="ic" />
             <label htmlFor="lib-q" className="sr-only">
@@ -297,6 +304,11 @@ export function LibraryPage() {
               </span>
             )}
             <kbd className="ex-kbd">/</kbd>
+            <SearchOpts
+              cs={Boolean(filters.cs)}
+              ww={Boolean(filters.ww)}
+              onChange={(o) => setFilters({ ...filters, q: search.trim() || filters.q, cs: o.cs ? '1' : undefined, ww: o.ww ? '1' : undefined, page: 1 })}
+            />
           </div>
           {showHistory && (
             // Keep focus in the input while clicking inside the panel.
@@ -354,6 +366,7 @@ export function LibraryPage() {
               </ul>
             </div>
           )}
+        </div>
         </div>
       </PageHead>
 

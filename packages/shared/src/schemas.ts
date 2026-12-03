@@ -94,6 +94,9 @@ const numberList = z
 
 export const documentQuerySchema = z.object({
   q: z.string().trim().max(120).optional(),
+  /** Search options: '1' = case-sensitive (cs), whole words only (ww). */
+  cs: z.enum(['1']).optional(),
+  ww: z.enum(['1']).optional(),
   universityId: idList,
   facultyId: z.string().optional(),
   majorId: z.string().optional(),

@@ -1971,3 +1971,11 @@ legend.label { padding: 0; margin-bottom: 8px; }
 .ct2-stats dt { justify-content: center; }
 .ct2-stats dd small { display: block; margin: 2px 0 0; }
 .ct2-name-row { display: inline-flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; }
+
+/* Library search pinned under the header while scrolling (useStuck) */
+.ex-search.is-stuck { position: fixed; z-index: 46; margin: 0; animation: ex-stick .22s ease both; }
+.ex-search.is-stuck .ex-search-box .input-lg { box-shadow: 0 0 0 4px rgba(246, 247, 249, .9), 0 14px 32px -12px rgba(16, 24, 40, .28); }
+.page-head:has(.ex-search.is-stuck) > .container { z-index: 46; }
+@keyframes ex-stick { from { opacity: .4; transform: translateY(-6px); } }
+.ex-search-slot { margin-top: 20px; }
+.ex-search-slot > .ex-search { margin-top: 0; }

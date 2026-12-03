@@ -73,7 +73,20 @@ function buildFilters(query: DocumentQuery): SQL[] {
     );
   }
 
-  if (query.q) {
+  if (query.q && (query.cs || query.ww)) {
+    // Exact search, like a code editor's find box: the phrase as typed (spaces = any spaces),
+    // case kept with cs, only standalone words with ww. Regex boundaries are spaces and punctuation
+    // so Vietnamese letters count as word characters.
+    const words = query.q.trim().split(/\s+/).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    let re = words.join('\\s+');
+    if (query.ww) re = `(^|[[:space:][:punct:]])${re}($|[[:space:][:punct:]])`;
+    const op = sql.raw(query.cs ? '~' : '~*');
+    filters.push(
+      sql`(${documents.title} ${op} ${re} or coalesce(${documents.description}, '') ${op} ${re}
+        or exists (select 1 from ${subjects} s where s.id = ${documents.subjectId} and (s.code ${op} ${re} or s.name ${op} ${re} or s.name_vi ${op} ${re}))
+        or exists (select 1 from ${documentTags} dt join ${tags} t on t.id = dt.tag_id where dt.document_id = ${documents.id} and t.name ${op} ${re}))`,
+    );
+  } else if (query.q) {
     const q = `%${query.q.trim()}%`;
     const folded = `%${foldVietnamese(query.q)}%`;
     const match = or(

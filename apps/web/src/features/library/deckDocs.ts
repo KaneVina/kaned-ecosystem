@@ -1,3 +1,4 @@
+import { exactPattern } from '@/features/decks/model';
 import { foldVi, type DeckSummaryDto } from '@kaned/shared';
 import type { LibraryFilters } from './queries';
 
@@ -26,9 +27,11 @@ export function splitDeckFilter(filters: LibraryFilters) {
 /** Decks that match the school, subject and search box (other filters don't apply to them). */
 export function matchDecks(decks: DeckSummaryDto[], filters: LibraryFilters) {
   const terms = foldVi((filters.q ?? '').trim()).split(/\s+/).filter(Boolean);
+  const exact = filters.cs || filters.ww ? exactPattern(filters.q ?? '', Boolean(filters.cs), Boolean(filters.ww)) : null;
   return decks.filter((d) => {
     if (filters.universityId?.length && !filters.universityId.includes(d.subject.university.id)) return false;
     if (filters.subjectId?.length && !filters.subjectId.includes(d.subject.id)) return false;
+    if (exact) return new RegExp(exact.source, exact.flags.replace('g', '')).test(`${d.title} ${d.subject.code} ${d.subject.nameVi} ${d.description ?? ''}`);
     const hay = foldVi(`${d.title} ${d.subject.code} ${d.subject.nameVi} ${d.description ?? ''} luyện đề thẻ ghi nhớ flashcard bộ đề ôn thi`);
     return terms.every((t) => hay.includes(t));
   });

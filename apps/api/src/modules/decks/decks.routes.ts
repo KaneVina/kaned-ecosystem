@@ -40,6 +40,10 @@ decksRouter.get('/:id', async (req, res) => {
   res.json(await service.getDeck(req.user!.id, req.params.id, isStaff(req)));
 });
 
+decksRouter.put('/:id/star', validateBody(z.object({ on: z.boolean() })), async (req, res) => {
+  res.json(await service.setStar(req.user!.id, req.params.id, req.body.on));
+});
+
 decksRouter.put('/:id/progress', validateBody(z.object({ state: deckProgressSchema })), async (req, res) => {
   res.json(await service.saveProgress(req.user!.id, req.params.id, req.body.state, isStaff(req)));
 });

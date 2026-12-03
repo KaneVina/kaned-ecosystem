@@ -30,6 +30,8 @@ export function useLibraryFilters() {
     }
     const q = searchParams.get('q');
     if (q) next.q = q;
+    if (searchParams.get('cs') === '1') next.cs = '1';
+    if (searchParams.get('ww') === '1') next.ww = '1';
 
     const sort = searchParams.get('sort');
     if (sort && (DOCUMENT_SORTS as readonly string[]).includes(sort)) next.sort = sort as DocumentSort;

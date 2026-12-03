@@ -1,0 +1,11 @@
+.sopts { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); z-index: 2; display: flex; gap: 4px; }
+.sopt { position: relative; width: 34px; height: 30px; display: grid; place-items: center; padding: 0; border-radius: 7px; border: 1px solid transparent; background: transparent; font: inherit; font-size: 14px; font-weight: 600; color: var(--ink-3); cursor: pointer; transition: background .15s, color .15s, border-color .15s; }
+.sopt.is-ww { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
+.sopt:hover { background: var(--paper-2, #F1F3F7); color: var(--ink); }
+.sopt.is-on { background: var(--brand-50); border-color: var(--brand); color: var(--brand); }
+.sopt:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+.sopt[data-tip]:hover::after { content: attr(data-tip); position: absolute; bottom: calc(100% + 8px); right: 0; z-index: 30; padding: 6px 9px; border-radius: 7px; background: var(--ink); color: #fff; font-size: 12px; font-weight: 500; white-space: nowrap; pointer-events: none; text-decoration: none; }
+.sopts.is-sm .sopt { width: 30px; height: 26px; font-size: 13px; }
+/* Inputs that carry the options keep room for them */
+.input-group:has(> .sopts) > .input { padding-right: 92px !important; }
+.input-group:has(> .sopts) > .ex-kbd { display: none; }

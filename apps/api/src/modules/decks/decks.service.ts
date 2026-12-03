@@ -16,7 +16,7 @@ import {
 } from '@kaned/shared';
 import { canOpen, sharedWith } from '../../lib/visibility.js';
 import { db } from '../../db/index.js';
-import { deckProgress, decks, subjects, universities, users } from '../../db/schema.js';
+import { deckProgress, deckStars, decks, subjects, universities, users } from '../../db/schema.js';
 import { ApiError } from '../../lib/errors.js';
 import { logActivity } from '../../lib/activity.js';
 
@@ -152,10 +152,22 @@ export async function listDecks(userId: string, query: DeckListQuery): Promise<D
     .from(deckProgress)
     .where(and(eq(deckProgress.userId, userId), inArray(deckProgress.deckId, rows.map((r) => r.id))));
   const byDeck = new Map(mine.map((p) => [p.deckId, p]));
+  const stars = await db
+    .select({ deckId: deckStars.deckId })
+    .from(deckStars)
+    .where(and(eq(deckStars.userId, userId), inArray(deckStars.deckId, rows.map((r) => r.id))));
+  const starred = new Set(stars.map((s) => s.deckId));
   return rows.map((r) => {
     const p = byDeck.get(r.id);
-    return { ...summaryOf(r), progress: p ? progressSummary(p) : null };
+    return { ...summaryOf(r), progress: p ? progressSummary(p) : null, starred: starred.has(r.id) };
   });
+}
+
+/** Star or unstar a deck for this learner. */
+export async function setStar(userId: string, deckId: string, on: boolean) {
+  if (on) await db.insert(deckStars).values({ userId, deckId }).onConflictDoNothing();
+  else await db.delete(deckStars).where(and(eq(deckStars.userId, userId), eq(deckStars.deckId, deckId)));
+  return { starred: on };
 }
 
 export async function getDeck(userId: string, id: string, isStaff: boolean): Promise<DeckDetailDto> {

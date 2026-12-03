@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { DeckDetailDto, DeckListQuery, DeckProgress, DeckProgressSummary, DeckSummaryDto } from '@kaned/shared';
 import { BASE_URL, getAccessToken, http } from '@/lib/api';
 
@@ -42,4 +42,22 @@ export function saveDeckProgressOnExit(id: string, state: DeckProgress) {
   } catch {
     /* nothing more can be done while the page closes */
   }
+}
+
+/** Star a deck: it then counts as "Đang học" even before studying. Optimistic on every cached list. */
+export function useStarDeck() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, on }: { id: string; on: boolean }) => (await http.put<{ starred: boolean }>(`/decks/${id}/star`, { on })).data,
+    onMutate: async ({ id, on }) => {
+      await qc.cancelQueries({ queryKey: ['decks', 'list'] });
+      const prev = qc.getQueriesData<DeckSummaryDto[]>({ queryKey: ['decks', 'list'] });
+      for (const [key, list] of prev) if (list) qc.setQueryData(key, list.map((d) => (d.id === id ? { ...d, starred: on } : d)));
+      return { prev };
+    },
+    onError: (_e, _v, ctx) => {
+      for (const [key, list] of ctx?.prev ?? []) qc.setQueryData(key, list);
+    },
+    onSettled: () => void qc.invalidateQueries({ queryKey: ['decks', 'list'] }),
+  });
 }

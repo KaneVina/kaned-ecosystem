@@ -733,6 +733,8 @@ export interface DeckSummaryDto {
   subject: DeckSubjectRef;
   updatedAt: string;
   progress: DeckProgressSummary | null;
+  /** Starred by this learner: listed under "Đang học" even before studying. */
+  starred?: boolean;
 }
 
 export interface DeckDetailDto extends DeckSummaryDto {

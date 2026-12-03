@@ -743,6 +743,21 @@ export const deckProgress = pgTable(
   }),
 );
 
+/** Decks a learner starred to keep under "Đang học" before (or without) studying them. */
+export const deckStars = pgTable(
+  'deck_stars',
+  {
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    deckId: text('deck_id')
+      .notNull()
+      .references(() => decks.id, { onDelete: 'cascade' }),
+    createdAt: createdAt(),
+  },
+  (t) => ({ pk: primaryKey({ columns: [t.userId, t.deckId] }) }),
+);
+
 /**
  * What learners do inside a deck: answers (with time taken), study settings
  * they change, modes and filters they use. Read by admins to tune decks.
