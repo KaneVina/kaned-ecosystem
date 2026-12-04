@@ -2363,3 +2363,19 @@ a.dash-tool:hover .dash-tool-art svg { transform: scale(1.05); }
 /* Short pages: footer sits on the bottom edge, no blank strip under it. */
 .landing { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
 .landing > .sf { margin-top: auto; }
+
+/* Mini markdown (announcements) */
+.mini-md p { margin: 0 0 .55em; }
+.mini-md p:last-child, .mini-md ul:last-child, .mini-md ol:last-child { margin-bottom: 0; }
+.mini-md ul, .mini-md ol { margin: 0 0 .55em; padding-left: 1.4em; }
+.mini-md ul { list-style: disc; }
+.mini-md ol { list-style: decimal; }
+.mini-md li { margin: .15em 0; padding-left: .2em; }
+.mini-md li::marker { color: var(--ink-3); }
+.mini-md strong { font-weight: 700; color: var(--ink); }
+.mini-md code { padding: 1px 5px; border-radius: 5px; background: var(--sunk); font-size: .92em; }
+.mini-md a { color: var(--brand); text-decoration: underline; text-underline-offset: 2px; }
+.md-tb { display: flex; align-items: center; gap: 2px; padding: 4px; margin-bottom: 6px; border: 1px solid var(--line); border-radius: 9px; background: var(--paper-2, #F8F9FB); width: fit-content; }
+.md-tb-btn { min-width: 30px; height: 28px; padding: 0 6px; display: grid; place-items: center; border: 0; border-radius: 6px; background: none; font: inherit; font-size: 14px; color: var(--ink-2); cursor: pointer; }
+.md-tb-btn:hover { background: var(--paper); color: var(--ink); box-shadow: 0 1px 2px rgba(16, 24, 40, .1); }
+.md-tb-sep { width: 1px; height: 18px; margin: 0 4px; background: var(--line-2); }

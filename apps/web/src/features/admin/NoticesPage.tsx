@@ -10,6 +10,7 @@ import { cn } from '@/lib/cn';
 import { Countdown, fmtDeadline, KindChip } from '@/features/notices/parts';
 import { useDeleteNotice, useNoticeReaders, useNoticesAdmin, useSaveNotice, useUniversitiesAdmin } from './api';
 import { ActionMenu, AdminHead, ConfirmDialog, EmptyBlock, EmptyRow, Sheet, TableSkeleton, type ConfirmState } from './ui';
+import { MdToolbar, MiniMd } from '@/components/ui/MiniMd';
 import { useAdminCrumbs } from './AdminShell';
 
 /** Admin: post academic notices to the learner dashboard and see who read them. */
@@ -254,8 +255,15 @@ function NoticeForm({ open, notice, onClose }: { open: boolean; notice: NoticeDt
           <Field label="Hạn chót" htmlFor="nt-deadline" required error={errors.deadline} hint="Người học thấy đồng hồ đếm ngược đến lúc này.">
             <input id="nt-deadline" type="datetime-local" className="input" value={d.deadline} onChange={(e) => set('deadline', e.target.value)} />
           </Field>
-          <Field label="Mô tả" htmlFor="nt-body" required error={errors.body} className="span-2" hint="Nói rõ cần làm gì, ở đâu. Xuống dòng để tách ý.">
+          <Field label="Mô tả" htmlFor="nt-body" required error={errors.body} className="span-2" hint="Bôi đen chữ rồi bấm B / I / U để định dạng; dòng bắt đầu bằng “- ” hoặc “1. ” thành danh sách.">
+            <MdToolbar target="nt-body" value={d.body} onChange={(v) => set('body', v)} />
             <textarea id="nt-body" className="textarea" rows={6} maxLength={4000} value={d.body} onChange={(e) => set('body', e.target.value)} placeholder="Sinh viên xem lịch thi trên FAP, mang thẻ sinh viên khi vào phòng thi…" />
+            {d.body.trim() && (
+              <div className="nt-preview">
+                <span>Xem trước</span>
+                <MiniMd text={d.body} />
+              </div>
+            )}
           </Field>
           <Field label="Liên kết" htmlFor="nt-link" error={errors.link} className="span-2" hint="Trang chi tiết, form đăng ký hoặc văn bản gốc.">
             <input id="nt-link" type="url" className="input" placeholder="https://" value={d.link} onChange={(e) => set('link', e.target.value)} />

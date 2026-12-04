@@ -6,6 +6,7 @@ import { http } from '@/lib/api';
 import { Avatar } from '@/components/ui/Avatar';
 import { fmtRelative } from '@/lib/format';
 import { cn } from '@/lib/cn';
+import { MiniMd } from '@/components/ui/MiniMd';
 import { Countdown, urgencyOf } from './parts';
 
 const KEY = ['notices'] as const;
@@ -265,7 +266,7 @@ function NoticeCard({ n, i, onRead }: { n: NoticeDto; i: number; onRead: (read: 
           {!read && u !== 'past' && <i className="nb-dot" aria-label="Chưa đọc" />}
           {n.title}
         </h3>
-        <p className={cn('nb-body', long && !open && 'is-clamped')}>{n.body}</p>
+        <MiniMd className={cn('nb-body', long && !open && 'is-clamped')} text={n.body} />
         {long && (
           <button type="button" className="nb-more" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
             {open ? 'Thu gọn' : 'Xem thêm'}
