@@ -162,14 +162,15 @@ function Rows({ nodes, depth, gh, more, onPreview }: { nodes: Node[]; depth: num
           return (
             <li key={n.path} className="ghv-row ghv-link" style={{ ['--d' as string]: depth }}>
               <div className="ghv-line">
-                <a className="ghv-name" href={githubPageUrl({ ...gh.target!, kind: 'folder', path: n.path }, gh.ref)} target="_blank" rel="noopener noreferrer">
+                {/* No link: GitHub answers 404 for a nested repository without .gitmodules. */}
+                <span className="ghv-name">
                   <span className="ghv-chev-space" />
                   <FolderGit2 className="ic ghv-fi" />
                   <span className="clamp-1">{n.name}</span>
                   <em className="ghv-link-tag" data-tip="Thư mục này là một repo Git riêng (có .git bên trong) nên GitHub không lưu tệp của nó ở đây. Xoá thư mục .git bên trong rồi đẩy lại để tệp hiện ra.">
                     repo lồng · không có tệp
                   </em>
-                </a>
+                </span>
               </div>
             </li>
           );
