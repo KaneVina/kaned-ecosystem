@@ -102,16 +102,80 @@
     true,
   );
 
-  /* What the page becomes while the tools are open. */
+  /* What the page becomes while the tools are open: a formal notice with what was logged. */
+  var pad = function (n) {
+    return (n < 10 ? '0' : '') + n;
+  };
+  var stamp = function () {
+    var d = new Date();
+    return pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+  };
+  var device = function () {
+    var u = navigator.userAgent || '';
+    var br = /Edg\//.test(u) ? 'Edge' : /OPR\/|Opera/.test(u) ? 'Opera' : /coc_coc|CocCoc/i.test(u) ? 'Cốc Cốc' : /Firefox\//.test(u) ? 'Firefox' : /Chrome\//.test(u) ? 'Chrome' : /Safari\//.test(u) ? 'Safari' : 'Trình duyệt khác';
+    var os = /Windows/.test(u) ? 'Windows' : /Android/.test(u) ? 'Android' : /iPhone|iPad|iPod/.test(u) ? 'iOS' : /Mac OS X/.test(u) ? 'macOS' : /Linux/.test(u) ? 'Linux' : 'Không rõ';
+    var kind = /iPad|Tablet/.test(u) ? 'Máy tính bảng' : /Mobi|iPhone|Android/.test(u) ? 'Điện thoại' : 'Máy tính';
+    return br + ' · ' + os + ' · ' + kind;
+  };
+  var ref = 'KND-' + Date.now().toString(36).toUpperCase().slice(-6) + '-' + Math.random().toString(36).slice(2, 6).toUpperCase();
+  var esc = function (t) {
+    return String(t).replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  };
   var MESSAGE =
-    '<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kaned</title>' +
-    '<style>html,body{margin:0;height:100%;background:#F5F7FB;color:#121826;font-family:"Be Vietnam Pro","Segoe UI",system-ui,-apple-system,sans-serif;-webkit-user-select:none;user-select:none}' +
-    'main{min-height:100%;display:grid;place-content:center;gap:14px;text-align:center;padding:32px;box-sizing:border-box}' +
-    '.k{font:800 22px/1 Syne,"Arial Black",sans-serif;letter-spacing:.04em;color:#2448D8}' +
-    'h1{margin:6px 0 0;font-size:clamp(26px,5vw,44px);line-height:1.2;letter-spacing:-.01em}' +
-    'p{margin:0;max-width:44ch;color:#687184;font-size:16px;line-height:1.6;justify-self:center}</style></head>' +
-    '<body><main><div class="k">KANED</div><h1>Ối zời ơi, ai sao lưng kìa…</h1>' +
-    '<p>Đóng công cụ nhà phát triển (DevTools) là trang tự mở lại để bạn học tiếp.</p></main></body></html>';
+    '<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kaned · Cảnh báo truy cập</title>' +
+    '<style>' +
+    'html,body{margin:0;min-height:100%;background:#F2F4F7;color:#101828;font-family:"Be Vietnam Pro","Segoe UI",system-ui,-apple-system,sans-serif;-webkit-user-select:none;user-select:none}' +
+    'body{display:flex;align-items:center;justify-content:center;padding:40px 20px;box-sizing:border-box;min-height:100vh}' +
+    '.doc{width:100%;max-width:640px;background:#fff;border:1px solid #E4E7EC;border-radius:6px;box-shadow:0 1px 2px rgba(16,24,40,.05)}' +
+    '.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 28px;border-bottom:1px solid #EAECF0}' +
+    '.k{font:800 17px/1 Syne,"Arial Black",sans-serif;letter-spacing:.06em;color:#101828}' +
+    '.ref{font-size:12px;color:#667085}.ref b{font:500 12px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#344054;margin-left:4px}' +
+    '.body{padding:28px 28px 8px;border-top:3px solid #B42318;margin-top:-1px}' +
+    '.lbl{margin:0 0 10px;font-size:12px;font-weight:700;letter-spacing:.08em;color:#B42318}' +
+    'h1{margin:0 0 14px;font-size:22px;line-height:1.35;font-weight:700;letter-spacing:-.01em}' +
+    'p{margin:0;font-size:15px;line-height:1.75;color:#344054;text-align:justify}' +
+    '.log{margin:24px 28px 0;border:1px solid #EAECF0;border-radius:4px}' +
+    '.log h2{margin:0;padding:10px 14px;font-size:12px;font-weight:700;letter-spacing:.06em;color:#475467;background:#F9FAFB;border-bottom:1px solid #EAECF0}' +
+    'dl{margin:0;padding:6px 14px}' +
+    'dl div{display:grid;grid-template-columns:120px 1fr;gap:12px;padding:8px 0;border-bottom:1px dashed #EAECF0}' +
+    'dl div:last-child{border-bottom:0}' +
+    'dt{font-size:13px;color:#667085}' +
+    'dd{margin:0;font-size:13.5px;line-height:1.5;font-weight:500;color:#101828;word-break:break-all;font-variant-numeric:tabular-nums}' +
+    '.foot{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:18px 28px 22px;font-size:12.5px;color:#667085}' +
+    '@media(max-width:520px){.top,.body,.foot{padding-left:18px;padding-right:18px}.log{margin:20px 18px 0}dl div{grid-template-columns:1fr;gap:2px}p{text-align:left}}' +
+    '</style></head><body><article class="doc">' +
+    '<header class="top"><span class="k">KANED</span><span class="ref">Mã sự cố: ' + ref + '</span></header>' +
+    '<section class="body"><p class="lbl">THÔNG BÁO VI PHẠM</p><h1>Phát hiện hành vi truy cập trái phép</h1>' +
+    '<p>Chúng tôi xác định hành vi của bạn có dấu hiệu tấn công có chủ đích, xâm phạm hệ thống và vi phạm các quy định pháp luật hiện hành. Đề nghị bạn chấm dứt ngay hành vi này và khắc phục các vi phạm liên quan. Trường hợp không thực hiện, chúng tôi sẽ áp dụng các biện pháp kỹ thuật cần thiết, bao gồm việc chặn địa chỉ IP liên quan, đồng thời xem xét các biện pháp xử lý pháp lý theo quy định.</p></section>' +
+    '<section class="log"><h2>NHẬT KÝ GHI NHẬN</h2><dl>' +
+    '<div><dt>Thời điểm</dt><dd id="g-time">' + stamp() + '</dd></div>' +
+    '<div><dt>Thiết bị</dt><dd>' + esc(device()) + '</dd></div>' +
+    '<div><dt>Địa chỉ IP</dt><dd id="g-ip">Đang xác định…</dd></div>' +
+    '<div><dt>Trang</dt><dd>' + esc(location.host + location.pathname) + '</dd></div>' +
+    '</dl></section>' +
+    '<footer class="foot"><span>Đóng công cụ nhà phát triển (DevTools) để tiếp tục sử dụng.</span><span>© Kaned Ecosystem</span></footer>' +
+    '</article></body></html>';
+
+  /* Fill in the IP from the API once the notice is on screen. */
+  function fillIp() {
+    var base = '__API_BASE__';
+    try {
+      fetch(base + '/api/meta/ip', { credentials: 'omit' })
+        .then(function (r) {
+          return r.ok ? r.json() : null;
+        })
+        .then(function (d) {
+          var el = document.getElementById('g-ip');
+          if (el) el.textContent = (d && d.ip) || 'Không xác định';
+        })
+        .catch(function () {
+          var el = document.getElementById('g-ip');
+          if (el) el.textContent = 'Không xác định';
+        });
+    } catch (e) {}
+  }
 
   function wipe() {
     try {
@@ -129,12 +193,9 @@
   function trip() {
     if (tripped) return;
     tripped = true;
-    if (document.readyState === 'loading') {
-      // Still in <head>: stop the rest of the page (and the app) from loading at all.
-      wipe();
-    } else {
-      wipe();
-    }
+    // In <head> or later: either way the page (and the app) is replaced by the notice.
+    wipe();
+    fillIp();
   }
 
   if (typeof window.DisableDevtool !== 'function') return;

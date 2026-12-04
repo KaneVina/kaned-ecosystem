@@ -8,6 +8,7 @@ import { env } from './env.js';
 import { beginDbWork, enableQueryWatchdog, requestDbReset, sqlClient } from './db/index.js';
 import { api } from './routes.js';
 import { errorHandler, notFoundHandler } from './middleware/error.js';
+import { clientIp } from './lib/track.js';
 import { apiLimiter } from './middleware/rateLimit.js';
 
 const REQUEST_TIMEOUT_MS = 15_000;
@@ -83,6 +84,10 @@ export function createApp() {
   };
   app.get('/health', health);
   app.get('/api/health', health);
+  // The address the server sees, for the browser's security notice (no auth, no storage).
+  app.get('/api/meta/ip', (req, res) => {
+    res.set('Cache-Control', 'no-store').json({ ip: clientIp(req) });
+  });
 
   app.use('/api', apiLimiter, api);
 

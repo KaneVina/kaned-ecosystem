@@ -10,12 +10,14 @@ import { fileURLToPath, URL } from 'node:url';
  */
 function headGuard(mode: string): Plugin {
   const require = createRequire(import.meta.url);
-  const setting = loadEnv(mode, process.cwd(), 'VITE_').VITE_DEVTOOLS_GUARD ?? process.env.VITE_DEVTOOLS_GUARD ?? 'on';
+  const env = loadEnv(mode, process.cwd(), 'VITE_');
+  const setting = env.VITE_DEVTOOLS_GUARD ?? process.env.VITE_DEVTOOLS_GUARD ?? 'on';
+  const api = (env.VITE_API_URL ?? process.env.VITE_API_URL ?? '').replace(/\/+$/, '').replace(/[^\w:/.\-]/g, '');
   return {
     name: 'kaned-head-guard',
     transformIndexHtml() {
       const lib = readFileSync(require.resolve('disable-devtool'), 'utf8');
-      const guard = readFileSync(fileURLToPath(new URL('./src/guard/head-guard.js', import.meta.url)), 'utf8').replace('__GUARD_SETTING__', setting === 'off' ? 'off' : 'on');
+      const guard = readFileSync(fileURLToPath(new URL('./src/guard/head-guard.js', import.meta.url)), 'utf8').replace('__GUARD_SETTING__', setting === 'off' ? 'off' : 'on').replace('__API_BASE__', api);
       return [{ tag: 'script', children: `${lib}\n${guard}`, injectTo: 'head' }];
     },
   };
