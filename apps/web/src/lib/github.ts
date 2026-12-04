@@ -21,7 +21,8 @@ export interface GithubRepo {
 
 export interface GithubEntry {
   path: string;
-  type: 'blob' | 'tree';
+  /** commit = a folder that is really another repository (submodule / nested .git): GitHub keeps no files for it here. */
+  type: 'blob' | 'tree' | 'commit';
   size: number;
 }
 
@@ -46,7 +47,8 @@ export class GithubError extends Error {
   }
 }
 
-const TTL = 30 * 60_000;
+// Short: an uploader often pushes a folder and shares it minutes later.
+const TTL = 5 * 60_000;
 const API = 'https://api.github.com';
 
 function cached<T>(key: string): T | undefined {
@@ -67,8 +69,8 @@ function keep(key: string, value: unknown) {
   }
 }
 
-async function gh<T>(path: string): Promise<T> {
-  const hit = cached<T>(path);
+async function gh<T>(path: string, fresh = false): Promise<T> {
+  const hit = fresh ? undefined : cached<T>(path);
   if (hit) return hit;
   let res: Response;
   try {
@@ -129,15 +131,17 @@ export function useGithubTree(target: GithubTarget | null, ref: string | null | 
     enabled: Boolean(target && ref && target.kind !== 'release'),
     ...queryDefaults,
     queryFn: async (): Promise<GithubTree> => {
-      const r = await gh<{ tree: Array<{ path: string; type: string; size?: number }>; truncated: boolean }>(
-        `/repos/${githubSlug(target!)}/git/trees/${encodeURIComponent(ref!)}?recursive=1`,
-      );
+      const url = `/repos/${githubSlug(target!)}/git/trees/${encodeURIComponent(ref!)}?recursive=1`;
+      let r = await gh<{ tree: Array<{ path: string; type: string; size?: number }>; truncated: boolean }>(url);
+      // A cached listing from before the folder was pushed would say "not found": ask GitHub again once.
+      const want = target!.path;
+      if (want && !r.tree.some((e) => e.path === want || e.path.startsWith(`${want}/`))) r = await gh(url, true);
       return {
         ref: ref!,
         truncated: r.truncated,
         entries: r.tree
-          .filter((e) => e.type === 'blob' || e.type === 'tree')
-          .map((e) => ({ path: e.path, type: e.type as 'blob' | 'tree', size: e.size ?? 0 })),
+          .filter((e) => e.type === 'blob' || e.type === 'tree' || e.type === 'commit')
+          .map((e) => ({ path: e.path, type: e.type as GithubEntry['type'], size: e.size ?? 0 })),
       };
     },
   });

@@ -20,3 +20,5 @@
   .ghp { padding: 0; }
   .ghp-card { height: 100%; border-radius: 0; }
 }
+.ghv-link .ghv-fi { color: var(--ink-3); }
+.ghv-link-tag { margin-left: 8px; padding: 1px 8px; border-radius: 99px; background: #FFFAEB; color: #B54708; font-style: normal; font-size: 11.5px; font-weight: 600; white-space: nowrap; }

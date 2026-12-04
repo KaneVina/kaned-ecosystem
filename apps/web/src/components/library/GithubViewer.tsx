@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { GithubPreview, previewKind } from './GithubPreview';
 import {
+  FolderGit2,
   Archive,
   ChevronRight,
   CircleAlert,
@@ -35,6 +36,8 @@ interface Node {
   name: string;
   path: string;
   dir: boolean;
+  /** A nested repository (submodule): listed, but its files are not in this repo. */
+  link?: boolean;
   size: number;
   files: number;
   children: Node[];
@@ -64,6 +67,11 @@ function buildTree(entries: GithubEntry[], base: string): Node[] {
       dirFor(rel);
       continue;
     }
+    if (e.type === 'commit') {
+      const sl = rel.lastIndexOf('/');
+      dirFor(sl < 0 ? '' : rel.slice(0, sl)).children.push({ name: rel.slice(sl + 1), path: e.path, dir: false, link: true, size: 0, files: 0, children: [] });
+      continue;
+    }
     const slash = rel.lastIndexOf('/');
     dirFor(slash < 0 ? '' : rel.slice(0, slash)).children.push({
       name: rel.slice(slash + 1),
@@ -79,7 +87,7 @@ function buildTree(entries: GithubEntry[], base: string): Node[] {
     n.children.forEach(finish);
     n.files = n.children.reduce((s, c) => s + c.files, 0);
     n.size = n.children.reduce((s, c) => s + c.size, 0);
-    n.children.sort((a, b) => Number(b.dir) - Number(a.dir) || collator.compare(a.name, b.name));
+    n.children.sort((a, b) => Number(b.dir || Boolean(b.link)) - Number(a.dir || Boolean(a.link)) || collator.compare(a.name, b.name));
   };
   finish(root);
   return root.children;
@@ -147,6 +155,22 @@ function Rows({ nodes, depth, gh, more, onPreview }: { nodes: Node[]; depth: num
                   <Rows nodes={n.children} depth={depth + 1} gh={gh} more={more} onPreview={onPreview} />
                 </ul>
               )}
+            </li>
+          );
+        }
+        if (n.link) {
+          return (
+            <li key={n.path} className="ghv-row ghv-link" style={{ ['--d' as string]: depth }}>
+              <div className="ghv-line">
+                <a className="ghv-name" href={githubPageUrl({ ...gh.target!, kind: 'folder', path: n.path }, gh.ref)} target="_blank" rel="noopener noreferrer">
+                  <span className="ghv-chev-space" />
+                  <FolderGit2 className="ic ghv-fi" />
+                  <span className="clamp-1">{n.name}</span>
+                  <em className="ghv-link-tag" data-tip="Thư mục này là một repo Git riêng (có .git bên trong) nên GitHub không lưu tệp của nó ở đây. Xoá thư mục .git bên trong rồi đẩy lại để tệp hiện ra.">
+                    repo lồng · không có tệp
+                  </em>
+                </a>
+              </div>
             </li>
           );
         }
