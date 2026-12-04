@@ -1,12 +1,11 @@
 import { useEffect } from 'react';
 
 /*
- * Copy guard for deck pages. Whatever is copied comes out as noise that cannot be put back:
- * the text is split into letters with the Vietnamese accents torn off (NFD), every letter and
- * accent of the whole selection is shuffled together, some letters are swapped for look-alikes
- * from other alphabets, invisible characters are sprinkled in, and the result is cut into fake
- * words of random length. No word, order or accent survives. An ownership notice goes on top and
- * at the end. Typing into inputs and text areas is left alone.
+ * Copy guard for deck pages. Anything rearranged from the real text can be pieced back
+ * together (a chatbot rebuilt the old word-shuffled copies), so the clipboard gets nothing
+ * of it: random letters, accents and look-alike characters of about the same length,
+ * generated fresh each time and independent of what was selected, between two copies of the
+ * ownership notice. There is no information left to recover. Typing into inputs is left alone.
  */
 
 const ZW = ['​', '‌', '‍', '⁠'];
@@ -16,26 +15,22 @@ export const COPY_NOTICE =
   'Đây là nội dung thuộc quyền sở hữu của KANED, mọi hành vi sao chép và khôi phục là vi phạm pháp luật dưới mọi hình thức. Không có trường hợp ngoại lệ';
 const rnd = (n: number) => Math.floor(Math.random() * n);
 
-function shuffle<T>(a: T[]): T[] {
-  const b = [...a];
-  for (let i = b.length - 1; i > 0; i--) {
-    const j = rnd(i + 1);
-    [b[i], b[j]] = [b[j]!, b[i]!];
-  }
-  return b;
-}
+const POOL = [...'abcdeghiklmnopqrstuvxyđăâêôơư', ...Object.values(LOOK)];
+const MARKS = ['\u0300', '\u0301', '\u0303', '\u0309', '\u0323', '\u0306', '\u0302', '\u031B'];
 
+/** Noise the length of the selection; nothing in it comes from the selection. */
 export function scramble(text: string) {
-  const glyphs = [...text.normalize('NFD').replace(/\s+/g, '')];
-  if (!glyphs.length) return '';
-  const mixed = shuffle(glyphs).map((c) => {
-    const swap = LOOK[c] && Math.random() < 0.45 ? LOOK[c] : c;
-    return swap + (Math.random() < 0.35 ? ZW[rnd(ZW.length)] : '');
+  const len = Math.min(4000, Math.max(40, [...text.replace(/\s+/g, '')].length));
+  const glyphs = Array.from({ length: len }, () => {
+    let c = POOL[rnd(POOL.length)]!;
+    if (Math.random() < 0.3) c += MARKS[rnd(MARKS.length)];
+    if (Math.random() < 0.35) c += ZW[rnd(ZW.length)];
+    return c;
   });
   const words: string[] = [];
-  for (let i = 0; i < mixed.length; ) {
+  for (let i = 0; i < glyphs.length; ) {
     const n = 2 + rnd(6);
-    words.push(mixed.slice(i, i + n).join(''));
+    words.push(glyphs.slice(i, i + n).join(''));
     i += n;
   }
   const lines: string[] = [];
