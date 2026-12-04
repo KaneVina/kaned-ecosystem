@@ -156,6 +156,24 @@ function CompletionCert({ c, id }: { c: CertificateDto; id?: string }) {
   );
 }
 
+/**
+ * The subject code on the medal, drawn as SVG and fitted to one fixed width (textLength),
+ * so any code (PRM393, PMG201c, longer ones) sits exactly centred inside the medal whatever
+ * font actually renders it, on screen and in the PNG/PDF.
+ */
+function MedalCode({ code }: { code: string }) {
+  const len = [...code].length;
+  const fs = len <= 4 ? 22 : len <= 6 ? 18 : len <= 8 ? 15 : 12.5;
+  const width = Math.min(70, len * fs * 0.72);
+  return (
+    <svg className="cert-e-code" viewBox="0 0 92 92" aria-label={code} role="img">
+      <text x="46" y="46" textAnchor="middle" dominantBaseline="central" fontSize={fs} fontFamily="Syne, 'Be Vietnam Pro', sans-serif" fontWeight={800} fill="#3B2604" textLength={width} lengthAdjust="spacingAndGlyphs">
+        {code}
+      </text>
+    </svg>
+  );
+}
+
 function ExpertCert({ c, id }: { c: CertificateDto; id?: string }) {
   return (
     <div className="cert cert-e" id={id}>
@@ -169,7 +187,7 @@ function ExpertCert({ c, id }: { c: CertificateDto; id?: string }) {
         <div className="cert-e-emblem">
           <Laurel size={164} color="#D9B44A" />
           <div className="cert-e-medal">
-            <span className={c.subjectCode.length > 8 ? 'is-xlong' : c.subjectCode.length > 6 ? 'is-long' : undefined}>{c.subjectCode}</span>
+            <MedalCode code={c.subjectCode} />
           </div>
         </div>
         <h1 className="cert-e-title">Chứng chỉ chuyên gia</h1>
