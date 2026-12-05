@@ -316,7 +316,7 @@ function ReadersSheet({ notice, onClose }: { notice: NoticeDto | null; onClose: 
               {data.map((r) => (
                 <li key={r.user.id}>
                   <Avatar name={r.user.name} src={r.user.avatarUrl} size="sm" />
-                  <span>
+                  <span className="nt-readers-who">
                     <b>{r.user.name}</b>
                     <small>{r.user.email}</small>
                   </span>
