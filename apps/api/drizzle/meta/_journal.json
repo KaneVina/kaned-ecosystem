@@ -253,6 +253,13 @@
       "when": 1797051800000,
       "tag": "0035_deck_stars",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1797051900000,
+      "tag": "0036_notice_stars",
+      "breakpoints": true
     }
   ]
 }

@@ -12,3 +12,6 @@ noticesRouter.get('/', async (req, res) => res.json(await service.listForUser(re
 noticesRouter.put('/:id/read', validateBody(z.object({ read: z.boolean() })), async (req, res) =>
   res.json(await service.setRead(req.user!.id, String(req.params.id), req.body.read)),
 );
+noticesRouter.put('/:id/star', validateBody(z.object({ on: z.boolean() })), async (req, res) =>
+  res.json(await service.setStar(req.user!.id, String(req.params.id), req.body.on)),
+);

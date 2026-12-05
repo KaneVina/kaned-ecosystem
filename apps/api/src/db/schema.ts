@@ -1527,3 +1527,18 @@ export const noticeReads = pgTable(
   },
   (t) => ({ pk: primaryKey({ columns: [t.noticeId, t.userId] }) }),
 );
+
+/** Notices a learner keeps under "Yêu thích"; kept after the deadline until the notice is deleted. */
+export const noticeStars = pgTable(
+  'notice_stars',
+  {
+    noticeId: text('notice_id')
+      .notNull()
+      .references(() => notices.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({ pk: primaryKey({ columns: [t.noticeId, t.userId] }) }),
+);

@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { and, asc, count, desc, eq, gte, inArray, isNull, or, sql } from 'drizzle-orm';
 import type { NoticeDto, NoticeInput, NoticeKind, NoticeReaderDto } from '@kaned/shared';
 import { db } from '../../db/index.js';
-import { noticeReads, notices, universities, users } from '../../db/schema.js';
+import { noticeReads, noticeStars, notices, universities, users } from '../../db/schema.js';
 import { ApiError } from '../../lib/errors.js';
 import { logActivity } from '../../lib/activity.js';
 
@@ -42,21 +42,38 @@ async function extras(rows: Row[]) {
 /** Notices a learner sees: for everyone or for their school, from 14 days past their deadline onwards. */
 export async function listForUser(userId: string): Promise<NoticeDto[]> {
   const [me] = await db.select({ universityId: users.universityId }).from(users).where(eq(users.id, userId)).limit(1);
-  const since = new Date(Date.now() - 14 * 86_400_000);
+  // Live ones, the last 60 days of expired ones ("Hết hạn"), and every favourite whatever its age.
+  const since = new Date(Date.now() - 60 * 86_400_000);
+  const mine = db.select({ id: noticeStars.noticeId }).from(noticeStars).where(eq(noticeStars.userId, userId));
   const rows = await db
     .select()
     .from(notices)
-    .where(and(gte(notices.deadline, since), me?.universityId ? or(isNull(notices.universityId), eq(notices.universityId, me.universityId)) : isNull(notices.universityId)))
+    .where(
+      and(
+        or(gte(notices.deadline, since), inArray(notices.id, mine)),
+        me?.universityId ? or(isNull(notices.universityId), eq(notices.universityId, me.universityId)) : isNull(notices.universityId),
+      ),
+    )
     .orderBy(desc(notices.pinned), asc(notices.deadline))
-    .limit(60);
+    .limit(120);
   if (!rows.length) return [];
-  const reads = await db
-    .select({ id: noticeReads.noticeId, at: noticeReads.readAt })
-    .from(noticeReads)
-    .where(and(eq(noticeReads.userId, userId), inArray(noticeReads.noticeId, rows.map((r) => r.id))));
+  const ids = rows.map((r) => r.id);
+  const [reads, stars] = await Promise.all([
+    db.select({ id: noticeReads.noticeId, at: noticeReads.readAt }).from(noticeReads).where(and(eq(noticeReads.userId, userId), inArray(noticeReads.noticeId, ids))),
+    db.select({ id: noticeStars.noticeId }).from(noticeStars).where(and(eq(noticeStars.userId, userId), inArray(noticeStars.noticeId, ids))),
+  ]);
   const R = new Map(reads.map((r) => [r.id, r.at.toISOString()]));
+  const S = new Set(stars.map((r) => r.id));
   const x = await extras(rows);
-  return rows.map((r) => toDto(r, x(r), { readAt: R.get(r.id) ?? null }));
+  return rows.map((r) => toDto(r, x(r), { readAt: R.get(r.id) ?? null, starred: S.has(r.id) }));
+}
+
+export async function setStar(userId: string, noticeId: string, on: boolean) {
+  const [n] = await db.select({ id: notices.id }).from(notices).where(eq(notices.id, noticeId)).limit(1);
+  if (!n) throw ApiError.notFound('Không tìm thấy thông báo này.');
+  if (on) await db.insert(noticeStars).values({ noticeId, userId }).onConflictDoNothing();
+  else await db.delete(noticeStars).where(and(eq(noticeStars.noticeId, noticeId), eq(noticeStars.userId, userId)));
+  return { starred: on };
 }
 
 export async function setRead(userId: string, noticeId: string, read: boolean) {

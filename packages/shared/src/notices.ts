@@ -46,6 +46,8 @@ export interface NoticeDto {
   updatedAt: string;
   /** Learner side: when this learner marked it read. */
   readAt?: string | null;
+  /** Learner side: kept under "Yêu thích". */
+  starred?: boolean;
   /** Admin side: how many marked it read, out of how many it is shown to. */
   readCount?: number;
   audience?: number;

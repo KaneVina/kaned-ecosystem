@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CalendarDays, Check, ChevronDown, ExternalLink, Pin } from 'lucide-react';
+import { CalendarDays, Check, CheckCheck, ChevronDown, ExternalLink, Heart, Pin, RotateCcw } from 'lucide-react';
 import { NOTICE_KIND_LABELS, type AcademicTermDto, type NoticeDto } from '@kaned/shared';
 import { http } from '@/lib/api';
 import { Avatar } from '@/components/ui/Avatar';
@@ -10,6 +10,7 @@ import { MiniMd } from '@/components/ui/MiniMd';
 import { Countdown, urgencyOf } from './parts';
 
 const KEY = ['notices'] as const;
+type Tab = 'all' | 'unread' | 'starred' | 'past';
 
 /** Shared by the board and the browser-tab badge, so both read one cache. */
 export const noticesQuery = {
@@ -23,7 +24,7 @@ export const noticesQuery = {
 export function NoticeBoard({ term, terms }: { term?: AcademicTermDto; terms?: AcademicTermDto[] }) {
   const qc = useQueryClient();
   const { data } = useQuery(noticesQuery);
-  const [filter, setFilter] = useState<'unread' | 'all'>('all');
+  const [filter, setFilter] = useState<Tab>('all');
   const mark = useMutation({
     mutationFn: ({ id, read }: { id: string; read: boolean }) => http.put(`/notices/${id}/read`, { read }),
     onMutate: ({ id, read }) => {
@@ -33,16 +34,37 @@ export function NoticeBoard({ term, terms }: { term?: AcademicTermDto; terms?: A
     },
     onError: (_e, _v, ctx) => ctx?.prev && qc.setQueryData(KEY, ctx.prev),
   });
-  const unread = (data ?? []).filter((n) => !n.readAt && urgencyOf(n.deadline) !== 'past').length;
-  const list = useMemo(() => {
+  const star = useMutation({
+    mutationFn: ({ id, on }: { id: string; on: boolean }) => http.put(`/notices/${id}/star`, { on }),
+    onMutate: ({ id, on }) => {
+      const prev = qc.getQueryData<NoticeDto[]>(KEY);
+      qc.setQueryData<NoticeDto[]>(KEY, (l) => l?.map((n) => (n.id === id ? { ...n, starred: on } : n)));
+      return { prev };
+    },
+    onError: (_e, _v, ctx) => ctx?.prev && qc.setQueryData(KEY, ctx.prev),
+  });
+  // Expired notices leave "Tất cả" for "Hết hạn"; favourites stay in "Yêu thích" whatever their deadline.
+  const groups = useMemo(() => {
     const all = data ?? [];
     const live = all.filter((n) => urgencyOf(n.deadline) !== 'past');
-    const past = all.filter((n) => urgencyOf(n.deadline) === 'past');
-    const ordered = [...live, ...past];
-    return filter === 'unread' ? ordered.filter((n) => !n.readAt) : ordered;
-  }, [data, filter]);
+    const past = all.filter((n) => urgencyOf(n.deadline) === 'past').sort((a, b) => b.deadline.localeCompare(a.deadline));
+    return {
+      all: live,
+      unread: live.filter((n) => !n.readAt),
+      starred: [...live.filter((n) => n.starred), ...past.filter((n) => n.starred)],
+      past,
+    } satisfies Record<Tab, NoticeDto[]>;
+  }, [data]);
+  const list = groups[filter];
+  const unread = groups.unread.length;
   if (!data?.length && !term) return null;
   const total = data?.length ?? 0;
+  const TABS: Array<{ v: Tab; label: string }> = [
+    { v: 'all', label: 'Tất cả' },
+    { v: 'unread', label: 'Chưa đọc' },
+    { v: 'starred', label: 'Yêu thích' },
+    { v: 'past', label: 'Hết hạn' },
+  ];
 
   return (
     <section className="nb" aria-labelledby="nt-board-title">
@@ -55,24 +77,44 @@ export function NoticeBoard({ term, terms }: { term?: AcademicTermDto; terms?: A
           </p>
         </div>
         {total > 0 && (
+          <div className="nb-head-r">
+          {unread > 0 && (
+            <button
+              type="button"
+              className="nb-allread"
+              onClick={() => groups.unread.forEach((n) => mark.mutate({ id: n.id, read: true }))}
+            >
+              <CheckCheck className="ic ic-sm" />
+              Đọc hết
+            </button>
+          )}
           <div className="nb-tabs" role="tablist" aria-label="Lọc thông báo">
-            <button type="button" role="tab" aria-selected={filter === 'all'} onClick={() => setFilter('all')}>
-              Tất cả <span>{total}</span>
-            </button>
-            <button type="button" role="tab" aria-selected={filter === 'unread'} onClick={() => setFilter('unread')}>
-              Chưa đọc <span>{(data ?? []).filter((n) => !n.readAt).length}</span>
-            </button>
+            {TABS.map((t) => (
+              <button key={t.v} type="button" role="tab" aria-selected={filter === t.v} className={`t-${t.v}`} onClick={() => setFilter(t.v)}>
+                {t.v === 'starred' && <Heart className="ic ic-xs" />}
+                {t.label} <span>{groups[t.v].length}</span>
+              </button>
+            ))}
+          </div>
           </div>
         )}
       </header>
       {!total ? (
         <p className="nb-empty">Lịch thi, hạn đăng ký môn, học phí… sẽ hiện ở đây khi trường có thông báo mới.</p>
       ) : !list.length ? (
-        <p className="nb-empty">Không còn thông báo nào chưa đọc.</p>
+        <p className="nb-empty">
+          {filter === 'unread'
+            ? 'Không còn thông báo nào chưa đọc.'
+            : filter === 'starred'
+              ? 'Bấm hình trái tim trên một thông báo để giữ nó ở đây, kể cả khi đã hết hạn.'
+              : filter === 'past'
+                ? 'Chưa có thông báo nào hết hạn.'
+                : 'Không có thông báo nào còn hạn.'}
+        </p>
       ) : (
         <ul className="nb-list">
           {list.map((n, i) => (
-            <NoticeCard key={n.id} n={n} i={i} onRead={(read) => mark.mutate({ id: n.id, read })} />
+            <NoticeCard key={n.id} n={n} i={i} onRead={(read) => mark.mutate({ id: n.id, read })} onStar={(on) => star.mutate({ id: n.id, on })} />
           ))}
         </ul>
       )}
@@ -238,14 +280,59 @@ function TermRow({ x, current }: { x: AcademicTermDto; current?: boolean }) {
 
 const MONTHS = ['Th1', 'Th2', 'Th3', 'Th4', 'Th5', 'Th6', 'Th7', 'Th8', 'Th9', 'Th10', 'Th11', 'Th12'];
 
-function NoticeCard({ n, i, onRead }: { n: NoticeDto; i: number; onRead: (read: boolean) => void }) {
+const READ_AFTER = 2600;
+
+/**
+ * One notice. It marks itself read: a short one after it has been on screen for a moment (the
+ * blue bar on its left fills while that happens), a long one when "Xem thêm" or its link is
+ * opened. The status chip on the right undoes it.
+ */
+function NoticeCard({ n, i, onRead, onStar }: { n: NoticeDto; i: number; onRead: (read: boolean) => void; onStar: (on: boolean) => void }) {
   const [open, setOpen] = useState(false);
+  const [reading, setReading] = useState(false);
+  const [justRead, setJustRead] = useState(false);
+  const ref = useRef<HTMLLIElement>(null);
   const u = urgencyOf(n.deadline);
   const long = n.body.length > 200 || n.body.split('\n').length > 2;
   const read = Boolean(n.readAt);
+  const live = u !== 'past';
   const d = new Date(n.deadline);
+  const markRead = () => {
+    if (read) return;
+    setJustRead(true);
+    onRead(true);
+    window.setTimeout(() => setJustRead(false), 1600);
+  };
+  const cb = useRef(markRead);
+  cb.current = markRead;
+
+  useEffect(() => {
+    const el = ref.current;
+    if (read || !live || long || !el || typeof IntersectionObserver === 'undefined') return;
+    let t = 0;
+    const io = new IntersectionObserver(
+      ([e]) => {
+        const seen = e.isIntersecting && e.intersectionRatio >= 0.75 && document.visibilityState === 'visible';
+        setReading(seen);
+        window.clearTimeout(t);
+        if (seen) t = window.setTimeout(() => cb.current(), READ_AFTER);
+      },
+      { threshold: [0, 0.75, 1] },
+    );
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      window.clearTimeout(t);
+    };
+  }, [read, live, long]);
+
   return (
-    <li className={cn('nb-item', `is-${u}`, read && 'is-read')} style={{ animationDelay: `${Math.min(i, 6) * 50}ms` }}>
+    <li
+      ref={ref}
+      className={cn('nb-item', `is-${u}`, read ? 'is-read' : live ? 'is-unread' : 'is-old', reading && !read && 'is-reading', justRead && 'is-justread')}
+      style={{ animationDelay: `${Math.min(i, 6) * 60}ms`, ['--read-ms' as string]: `${READ_AFTER}ms` }}
+    >
+      <span className="nb-rail" aria-hidden />
       <div className="nb-date" aria-hidden>
         <span className="nb-date-m">{MONTHS[d.getMonth()]}</span>
         <span className="nb-date-d">{d.getDate()}</span>
@@ -260,15 +347,22 @@ function NoticeCard({ n, i, onRead }: { n: NoticeDto; i: number; onRead: (read: 
               Đã ghim
             </span>
           )}
-          {n.university && <span>{n.university.code}</span>}
+          {n.university && <span className="nb-uni">{n.university.code}</span>}
         </p>
-        <h3>
-          {!read && u !== 'past' && <i className="nb-dot" aria-label="Chưa đọc" />}
-          {n.title}
+        <h3 className="nb-title">
+          <span>{n.title}</span>
         </h3>
         <MiniMd className={cn('nb-body', long && !open && 'is-clamped')} text={n.body} />
         {long && (
-          <button type="button" className="nb-more" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+          <button
+            type="button"
+            className="nb-more"
+            aria-expanded={open}
+            onClick={() => {
+              if (!open) markRead();
+              setOpen((v) => !v);
+            }}
+          >
             {open ? 'Thu gọn' : 'Xem thêm'}
             <ChevronDown className={cn('ic ic-xs', open && 'is-up')} />
           </button>
@@ -285,7 +379,7 @@ function NoticeCard({ n, i, onRead }: { n: NoticeDto; i: number; onRead: (read: 
           {n.link && (
             <>
               <span aria-hidden>·</span>
-              <a href={n.link} target="_blank" rel="noopener noreferrer">
+              <a href={n.link} target="_blank" rel="noopener noreferrer" onClick={markRead}>
                 Mở liên kết
                 <ExternalLink className="ic ic-xs" />
               </a>
@@ -294,15 +388,52 @@ function NoticeCard({ n, i, onRead }: { n: NoticeDto; i: number; onRead: (read: 
         </p>
       </div>
       <div className="nb-side">
-        <span className="nb-due">
-          <span className="nb-due-l">{u === 'past' ? 'Hạn chót' : 'Còn lại'}</span>
-          <Countdown deadline={n.deadline} compact />
-        </span>
-        <button type="button" className={cn('nb-read', read && 'is-on')} aria-pressed={read} onClick={() => onRead(!read)}>
-          <span className="nb-box" aria-hidden>
-            <Check className="ic" />
+        <div className="nb-side-top">
+          <span className={cn('nb-due', `is-${u}`)}>
+            <span className="nb-due-l">{u === 'past' ? 'Hạn chót' : 'Còn lại'}</span>
+            <Countdown deadline={n.deadline} compact />
           </span>
-          {read ? 'Đã đọc' : 'Đánh dấu đã đọc'}
+          <button
+            type="button"
+            className={cn('nb-fav', n.starred && 'is-on')}
+            aria-pressed={Boolean(n.starred)}
+            onClick={() => onStar(!n.starred)}
+            title={n.starred ? 'Bỏ khỏi Yêu thích' : 'Thêm vào Yêu thích'}
+            aria-label={n.starred ? 'Bỏ khỏi Yêu thích' : 'Thêm vào Yêu thích'}
+          >
+            <Heart className="ic ic-sm" />
+          </button>
+        </div>
+        <button
+          type="button"
+          className={cn('nb-state', read ? 'is-read' : 'is-new')}
+          onClick={() => (read ? onRead(false) : markRead())}
+          title={read ? 'Đánh dấu lại là chưa đọc' : 'Đánh dấu đã đọc'}
+          aria-label={read ? 'Đã đọc. Bấm để đánh dấu chưa đọc' : 'Chưa đọc. Bấm để đánh dấu đã đọc'}
+        >
+          {read ? (
+            <>
+              <span className="nb-state-a">
+                <Check className="ic ic-xs" />
+                Đã đọc
+              </span>
+              <span className="nb-state-h">
+                <RotateCcw className="ic ic-xs" />
+                Chưa đọc
+              </span>
+            </>
+          ) : (
+            <>
+              <span className="nb-state-a">
+                <i className="nb-state-dot" />
+                Mới
+              </span>
+              <span className="nb-state-h">
+                <Check className="ic ic-xs" />
+                Đã đọc
+              </span>
+            </>
+          )}
         </button>
       </div>
     </li>
