@@ -11,6 +11,7 @@ import { respond, type Block, type Ctx, type Mood, type Reply } from './brain';
 import { Blocks } from './Blocks';
 import { KB } from './kb';
 import { KaiBot, type BotMood } from './KaiBot';
+import { CursorLink } from './CursorLink';
 import { forks, jag, reducedMotion, rnd, strike } from './bolt';
 import { EyeRing, EyeSheet, EyeStorm } from './EyeBreak';
 import { eyeStore } from './eyeBreak';
@@ -220,7 +221,9 @@ export default function Assistant() {
   useEffect(() => {
     if (!open || !prefs.deep || llm.s !== 'off') return;
     const m = MODELS.find((x) => x.key === prefs.model) ?? MODELS[1]!;
-    void isCached(m).then((c) => c && loadModel(m));
+    // Wait until the panel has settled, so opening it never stalls on the model.
+    const t = window.setTimeout(() => void isCached(m).then((c) => c && loadModel(m)), 1500);
+    return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, prefs.deep]);
 
@@ -679,6 +682,7 @@ export default function Assistant() {
         <span className="kai-launcher-shadow" aria-hidden />
       </button>
       <EyeStorm onZap={onLauncherZap} />
+      <CursorLink target={launcherRef} active={!open && !lpos} />
       {greet && !open && (
         <div className={cn('kai-greet', `is-${prefs.launcher.side}`)} style={{ bottom: prefs.launcher.bottom + 78 }} role="status">
           <button type="button" className="kai-greet-x" onClick={() => setGreet(false)} aria-label="Ẩn lời chào"><X className="ic ic-xs" /></button>

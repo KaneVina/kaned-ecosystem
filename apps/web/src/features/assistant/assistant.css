@@ -527,3 +527,16 @@ body:has(.kai-launcher.is-right) .to-top { bottom: 104px; right: 30px; }
   .eye-bot-ring i, .eye-go::after, .eye-breath { animation: none; }
   .kai-eye-arc, .kai-eye-bubble { transition: opacity .2s; }
 }
+
+/* Kai ↔ pointer arc (CursorLink) */
+.kai-link { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 899; pointer-events: none; opacity: 0; transition: opacity .25s; }
+.kai-link.is-on { opacity: calc(.25 + var(--k, 0) * .75); }
+.kai-link path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.kai-link-arc { stroke: #2448D8; stroke-width: 1.5; }
+.kai-link-glow { stroke: #38BDF8; stroke-width: 6; opacity: .6; }
+.kai-link.is-close .kai-link-arc { stroke: #1E3AB8; stroke-width: 2; }
+.kai-link.is-close .kai-link-glow { stroke: #FFB547; opacity: .7; }
+.kai-link-ring { fill: none; stroke: #38BDF8; stroke-width: 1.5; opacity: 0; transform-box: fill-box; transform-origin: center; }
+.kai-link.is-close .kai-link-ring { opacity: .9; stroke: #FFB547; animation: kai-link-ring .7s ease-out infinite; }
+@keyframes kai-link-ring { from { transform: scale(.4); opacity: .9; } to { transform: scale(1.6); opacity: 0; } }
+.kai-launcher { transition: translate .12s linear; }

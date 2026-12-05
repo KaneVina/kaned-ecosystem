@@ -154,23 +154,65 @@ export function interrupt() {
   }
 }
 
-/** Streams an answer; onToken gets the whole text so far. Thinking blocks are left out. */
+const FIRST_TOKEN_MS = 30_000;
+const TOTAL_MS = 75_000;
+
+/**
+ * Streams an answer; onToken gets the whole text so far, at most ~8 times a second so a slow GPU
+ * isn't also asked to repaint on every token. A watchdog stops a run that stalls (no first word in
+ * 30 s, or longer than 75 s overall) and switches AI sâu off, so a struggling machine never stays frozen.
+ */
 export async function generate(messages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }>, onToken: (text: string) => void): Promise<string> {
   if (!engine) throw new Error('AI sâu chưa sẵn sàng.');
-  const stream = await engine.chat.completions.create({
-    messages,
-    stream: true,
-    temperature: 0.5,
-    top_p: 0.9,
-    max_tokens: 700,
-    extra_body: { enable_thinking: false },
-  } as Parameters<MLCEngineInterface['chat']['completions']['create']>[0] & { stream: true });
   let text = '';
-  for await (const chunk of stream as AsyncIterable<{ choices: Array<{ delta?: { content?: string } }> }>) {
-    text += chunk.choices[0]?.delta?.content ?? '';
-    onToken(clean(text));
+  let first = false;
+  let stalled: 'first' | 'total' | null = null;
+  const stop = (why: 'first' | 'total') => {
+    if (stalled) return;
+    stalled = why;
+    interrupt();
+  };
+  const t1 = window.setTimeout(() => !first && stop('first'), FIRST_TOKEN_MS);
+  const t2 = window.setTimeout(() => stop('total'), TOTAL_MS);
+  let last = 0;
+  let pending = 0;
+  const push = (force = false) => {
+    const now = performance.now();
+    window.clearTimeout(pending);
+    if (force || now - last > 120) {
+      last = now;
+      onToken(clean(text));
+    } else pending = window.setTimeout(() => push(true), 120);
+  };
+  try {
+    const stream = await engine.chat.completions.create({
+      messages,
+      stream: true,
+      temperature: 0.5,
+      top_p: 0.9,
+      max_tokens: 500,
+      extra_body: { enable_thinking: false },
+    } as Parameters<MLCEngineInterface['chat']['completions']['create']>[0] & { stream: true });
+    for await (const chunk of stream as AsyncIterable<{ choices: Array<{ delta?: { content?: string } }> }>) {
+      const d = chunk.choices[0]?.delta?.content ?? '';
+      if (d) first = true;
+      text += d;
+      push();
+      if (stalled) break;
+    }
+  } finally {
+    window.clearTimeout(t1);
+    window.clearTimeout(t2);
+    window.clearTimeout(pending);
   }
-  return clean(text);
+  if (stalled === 'first' || (stalled === 'total' && !clean(text))) {
+    await unload();
+    set({ s: 'error', message: 'Máy chạy AI sâu quá chậm nên mình đã tắt để máy không bị đứng. Thử mô hình Nhẹ, đóng bớt tab, hoặc dùng chế độ thường.' });
+    throw new Error('AI sâu không phản hồi kịp trên máy này, mình đã tắt AI sâu. Bạn hỏi lại nhé, mình sẽ trả lời bằng chế độ thường.');
+  }
+  const out = clean(text);
+  onToken(out);
+  return out;
 }
 
 const clean = (t: string) => t.replace(/<think>[\s\S]*?(<\/think>|$)/g, '').replace(/^\s+/, '');
