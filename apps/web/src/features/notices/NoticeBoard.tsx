@@ -91,7 +91,6 @@ export function NoticeBoard({ term, terms }: { term?: AcademicTermDto; terms?: A
           <div className="nb-tabs" role="tablist" aria-label="Lọc thông báo">
             {TABS.map((t) => (
               <button key={t.v} type="button" role="tab" aria-selected={filter === t.v} className={`t-${t.v}`} onClick={() => setFilter(t.v)}>
-                {t.v === 'starred' && <Heart className="ic ic-xs" />}
                 {t.label} <span>{groups[t.v].length}</span>
               </button>
             ))}
@@ -331,6 +330,12 @@ function NoticeCard({ n, i, onRead, onStar }: { n: NoticeDto; i: number; onRead:
       ref={ref}
       className={cn('nb-item', `is-${u}`, read ? 'is-read' : live ? 'is-unread' : 'is-old', reading && !read && 'is-reading', justRead && 'is-justread')}
       style={{ animationDelay: `${Math.min(i, 6) * 60}ms`, ['--read-ms' as string]: `${READ_AFTER}ms` }}
+      onClick={(e) => {
+        // Clicking the card itself (not a button or link) opens it in full and counts as read.
+        if ((e.target as Element).closest('button, a') || window.getSelection()?.toString()) return;
+        markRead();
+        if (long) setOpen(true);
+      }}
     >
       <span className="nb-rail" aria-hidden />
       <div className="nb-date" aria-hidden>

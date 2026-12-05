@@ -285,7 +285,7 @@
 
 /* ── v3: blue titles, unread rail, self-marking read ───────────────────────────── */
 .nb-head-r { display: flex; align-items: flex-end; gap: 18px; }
-.nb-allread { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; margin-bottom: 9px; padding: 5px 11px; border-radius: 99px; font-size: 12.5px; font-weight: 600; color: var(--brand); background: var(--brand-50); transition: background .15s, transform .15s; }
+.nb-allread { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; margin-bottom: -7px; padding: 5px 11px; border-radius: 99px; font-size: 12.5px; font-weight: 600; color: var(--brand); background: var(--brand-50); transition: background .15s, transform .15s; }
 .nb-allread:hover { background: color-mix(in srgb, var(--brand) 14%, #fff); }
 .nb-allread:active { transform: scale(.96); }
 .nb-allread:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
@@ -372,3 +372,6 @@
   .nb-side-top { flex: 1; justify-content: space-between; }
 }
 @media (prefers-reduced-motion: reduce) { .nb-fav.is-on .ic { animation: none; } }
+
+.nb-item { cursor: pointer; }
+.nb-item .nb-body, .nb-item .nb-title { cursor: text; }
