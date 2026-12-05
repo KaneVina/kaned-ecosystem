@@ -375,3 +375,14 @@
 
 .nb-item { cursor: pointer; }
 .nb-item .nb-body, .nb-item .nb-title { cursor: text; }
+
+/* Countdown: no box, colour by time left; fixed digit widths */
+.nb-due, .nb-due.is-soon, .nb-due.is-today { padding: 0; background: none; animation: none; }
+.nb-due .nt-cd { display: inline-flex; align-items: baseline; white-space: nowrap; font-size: 16px; font-weight: 700; color: #067647; }
+.nb-due .nt-cd.is-soon { color: #A15C07; }
+.nb-due .nt-cd.is-today { color: #912018; }
+.nb-due .nt-cd.is-past { color: var(--ink-3); font-size: 13px; font-weight: 500; }
+.nt-cd .cd-d { display: inline-block; width: 1ch; text-align: center; font-variant-numeric: tabular-nums; }
+.nt-cd .cd-sep { padding: 0 1px; }
+.nt-cd .cd-days { margin-right: 4px; font-variant-numeric: tabular-nums; }
+.nb-side { min-width: 190px; }

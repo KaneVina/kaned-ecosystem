@@ -49,7 +49,16 @@ export function Countdown({ deadline, compact }: { deadline: string; compact?: b
   const h = Math.floor((s % 86_400) / 3600);
   const m = Math.floor((s % 3600) / 60);
   const sec = s % 60;
-  if (compact) return <span className={cn('nt-cd', `is-${u}`)}>{d > 0 ? `${d} ngày ${two(h)}:${two(m)}:${two(sec)}` : `${two(h)}:${two(m)}:${two(sec)}`}</span>;
+  if (compact) {
+    // Every digit in its own fixed box, so ticking seconds never shift the line.
+    const digits = (t: string) => [...t].map((c, i) => (c === ':' ? <span key={i} className="cd-sep">:</span> : <span key={i} className="cd-d">{c}</span>));
+    return (
+      <span className={cn('nt-cd', `is-${u}`)} role="timer">
+        {d > 0 && <span className="cd-days">{d} ngày </span>}
+        {digits(`${two(h)}:${two(m)}:${two(sec)}`)}
+      </span>
+    );
+  }
   return (
     <span className={cn('nt-cd is-full', `is-${u}`)} role="timer" aria-label={`Còn ${d} ngày ${h} giờ ${m} phút`}>
       {[
