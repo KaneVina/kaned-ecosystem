@@ -10,6 +10,7 @@ import {
   DOCUMENT_STATUSES,
   DOCUMENT_TYPES,
   FILE_FORMATS,
+  MAX_UPLOAD_BYTES,
   REGIONS,
   ROLES,
   SEMESTERS,
@@ -293,6 +294,16 @@ export const adminDocumentUpdateSchema = updateDocumentSchema.extend({
   /** Only for LINK and GITHUB documents: point the document at a new address. */
   linkUrl: z.string().trim().url('Dán một liên kết hợp lệ.').max(2000).optional(),
   visibility: z.enum(['public', 'unlisted', 'private']).optional(),
+  /** Only for uploaded-file documents: a new file already uploaded to storage replaces the old one. */
+  replaceFile: z
+    .object({
+      format: z.enum(FILE_FORMATS),
+      fileUrl: z.string().url().max(2000),
+      filePublicId: z.string().max(300),
+      fileBytes: z.coerce.number().int().min(1).max(MAX_UPLOAD_BYTES),
+      pages: z.coerce.number().int().min(1).max(5000).optional(),
+    })
+    .optional(),
 });
 export type AdminDocumentUpdate = z.infer<typeof adminDocumentUpdateSchema>;
 

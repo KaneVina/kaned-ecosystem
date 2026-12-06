@@ -126,7 +126,7 @@ const STATUS_ACTION: Record<DocumentStatus, ActivityAction> = {
 export async function updateDocument(actorId: string, role: string, id: string, input: AdminDocumentUpdate) {
   const before = await findOne(id);
   if (!before) notFound('tài liệu');
-  const { status, linkUrl, visibility, ...meta } = input;
+  const { status, linkUrl, visibility, replaceFile, ...meta } = input;
   if (visibility) await db.update(documents).set({ visibility }).where(eq(documents.id, id));
 
   if (Object.keys(meta).length) await library.updateDocument(id, actorId, role, meta);
@@ -138,6 +138,14 @@ export async function updateDocument(actorId: string, role: string, id: string, 
       throw ApiError.badRequest('Đây không phải liên kết GitHub.', { linkUrl: 'Dán liên kết https://github.com/…' });
     }
     await db.update(documents).set({ fileUrl: linkUrl }).where(eq(documents.id, id));
+  }
+  if (replaceFile) {
+    if (isExternalFormat(before.format)) throw ApiError.badRequest('Tài liệu dạng liên kết đổi địa chỉ thay vì tệp.');
+    if (isExternalFormat(replaceFile.format)) throw ApiError.badRequest('Tệp thay thế không hợp lệ.');
+    await db
+      .update(documents)
+      .set({ format: replaceFile.format, fileUrl: replaceFile.fileUrl, filePublicId: replaceFile.filePublicId, fileBytes: replaceFile.fileBytes, ...(replaceFile.pages ? { pages: replaceFile.pages } : {}), thumbnailUrl: null, updatedAt: new Date() })
+      .where(eq(documents.id, id));
   }
   if (status && status !== before.status) {
     await db.update(documents).set({ status }).where(eq(documents.id, id));
@@ -151,7 +159,7 @@ export async function updateDocument(actorId: string, role: string, id: string, 
     id,
     statusChanged
       ? `${{ PUBLISHED: 'Duyệt đăng', REJECTED: 'Từ chối', REMOVED: 'Gỡ', PENDING: 'Chuyển về chờ duyệt' }[status]} “${before.title}”`
-      : `Sửa tài liệu “${meta.title ?? before.title}”`,
+      : `${replaceFile ? 'Thay tệp' : 'Sửa'} tài liệu “${meta.title ?? before.title}”`,
   );
   return getDocument(id);
 }

@@ -124,6 +124,7 @@ export function DocumentEditor({ doc, open, onClose, defaults }: { doc: AdminDoc
   const [draft, setDraft] = useState<Draft>(blank);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [file, setFile] = useState<{ file: File; format: FileFormat } | null>(null);
+  const replacePicker = useRef<HTMLInputElement>(null);
   const [progress, setProgress] = useState<number | null>(null);
   const [drag, setDrag] = useState(false);
   const [ghStatus, setGhStatus] = useState<GithubStatus>('empty');
@@ -205,11 +206,22 @@ export function DocumentEditor({ doc, open, onClose, defaults }: { doc: AdminDoc
         if (!parsed.success) return showIssues(parsed.error.issues);
         if (doc.format === 'LINK' && !isWebUrl(draft.link.trim())) return setErrors({ fileUrl: 'Dán một liên kết bắt đầu bằng https://' });
         if (doc.format === 'GITHUB' && !githubStatusUsable(ghStatus)) return setErrors({ fileUrl: githubStatusMessage(ghStatus) });
+        let replaceFile: { format: FileFormat; fileUrl: string; filePublicId: string; fileBytes: number; pages?: number } | undefined;
+        if (file && !isExternalFormat(doc.format)) {
+          if (uploaded.current?.file !== file.file) {
+            setProgress(0);
+            const r = await uploadToCloudinary(file.file, setProgress);
+            uploaded.current = { file: file.file, url: r.url, publicId: r.publicId, bytes: r.bytes, pages: r.pages };
+            setProgress(null);
+          }
+          const u = uploaded.current!;
+          replaceFile = { format: file.format, fileUrl: u.url, filePublicId: u.publicId, fileBytes: u.bytes, ...(u.pages ? { pages: u.pages } : {}) };
+        }
         await update.mutateAsync({
           id: doc.id,
-          input: { ...parsed.data, status: draft.status, visibility: draft.visibility, ...(isExternalFormat(doc.format) && draft.link.trim() !== doc.fileUrl ? { linkUrl: doc.format === 'GITHUB' ? normalizeGithubInput(draft.link) : draft.link.trim() } : {}) },
+          input: { ...parsed.data, ...(replaceFile ? { replaceFile } : {}), status: draft.status, visibility: draft.visibility, ...(isExternalFormat(doc.format) && draft.link.trim() !== doc.fileUrl ? { linkUrl: doc.format === 'GITHUB' ? normalizeGithubInput(draft.link) : draft.link.trim() } : {}) },
         });
-        toast.success('Đã lưu tài liệu', draft.title);
+        toast.success(file && editing ? 'Đã thay tệp và lưu tài liệu' : 'Đã lưu tài liệu', draft.title);
         onClose();
         return;
       }
@@ -327,7 +339,7 @@ export function DocumentEditor({ doc, open, onClose, defaults }: { doc: AdminDoc
               <input className="input" type="url" placeholder="https://" value={draft.link} onChange={(e) => set('link', e.target.value)} aria-label="Liên kết" />
             </div>
           </Field>
-        ) : editing && doc ? (
+        ) : editing && doc && !file ? (
           <div className="src-file">
             <FileIcon format={doc.format} size="sm" />
             <div>
@@ -340,6 +352,21 @@ export function DocumentEditor({ doc, open, onClose, defaults }: { doc: AdminDoc
               <ExternalLink className="ic ic-sm" />
               Mở tệp
             </a>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => replacePicker.current?.click()}>
+              <FileUp className="ic ic-sm" />
+              Thay tệp
+            </button>
+            <input
+              ref={replacePicker}
+              type="file"
+              hidden
+              accept=".pdf,.docx,.pptx,.xlsx,.html,.htm,.md,.markdown,.drawio,.dio"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) accept(f);
+                e.target.value = '';
+              }}
+            />
           </div>
         ) : (
           <Field error={errors.fileUrl}>
