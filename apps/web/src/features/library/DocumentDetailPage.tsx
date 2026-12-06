@@ -279,13 +279,6 @@ export function DocumentDetailPage() {
                     </span>
                   </dd>
                 </div>
-                <div>
-                  <dt>Chế độ hiển thị</dt>
-                  <dd>
-                    <span className={cn('dp-vis', `is-${data.visibility ?? 'public'}`)}>{VIS_TEXT[data.visibility ?? 'public']}</span>
-                    {data.internal && <span className="dp-status-note">Lưu hành nội bộ</span>}
-                  </dd>
-                </div>
               </dl>
               <RichText className="dp-desc" text={data.description} />
               {data.tags.length > 0 && (
@@ -621,8 +614,11 @@ export function DocumentDetailPage() {
                   <dd>{fmtDate(data.createdAt)}</dd>
                 </div>
                 <div>
-                  <dt>Giấy phép</dt>
-                  <dd>Dùng cho học tập cá nhân</dd>
+                  <dt>Chế độ hiển thị</dt>
+                  <dd>
+                    {VIS_TEXT[data.visibility ?? 'public']}
+                    {data.internal ? ' · Nội bộ' : ''}
+                  </dd>
                 </div>
               </dl>
               <button type="button" className="dp-report" onClick={() => toast.info('Đã nhận báo cáo', 'Tài liệu sẽ được xem xét trong vòng 24 giờ.')}>
