@@ -527,15 +527,25 @@ export function DocumentDetailPage() {
               <button
                 type="button"
                 className={cn('btn btn-primary btn-lg btn-block dl-btn', dlState === 'progress' && 'is-progress', dlState === 'done' && 'is-done')}
-                style={{ ['--p' as string]: dlState === 'progress' ? '70%' : dlState === 'done' ? '100%' : '0%' }}
+                
                 onClick={startDownload}
                 disabled={dlState === 'progress'}
               >
                 <span className="dl-fill" />
                 <span className="dl-label">
-                  {isLink ? <ExternalLink className="ic ic-sm" /> : <Download className="ic ic-sm" />}
-                  {isLink ? (dlState === 'done' ? 'Đã mở' : 'Mở liên kết') : dlState === 'done' ? 'Đã tải' : `Tải ${data.format}`}
-                  {!isLink && <small>{(data.fileBytes / 1024 / 1024).toFixed(1)} MB</small>}
+                  {dlState === 'done' ? (
+                    <Check className="ic ic-sm dl-ok" />
+                  ) : isLink ? (
+                    <ExternalLink className="ic ic-sm" />
+                  ) : (
+                    <span className="dl-ic" aria-hidden>
+                      <Download className="ic ic-sm" />
+                    </span>
+                  )}
+                  {isLink
+                    ? dlState === 'done' ? 'Đã mở' : dlState === 'progress' ? 'Đang mở…' : 'Mở liên kết'
+                    : dlState === 'done' ? 'Đã tải xong' : dlState === 'progress' ? 'Đang chuẩn bị tệp…' : `Tải ${data.format}`}
+                  {!isLink && dlState === 'idle' && <small>{(data.fileBytes / 1024 / 1024).toFixed(1)} MB</small>}
                 </span>
               </button>
               )}

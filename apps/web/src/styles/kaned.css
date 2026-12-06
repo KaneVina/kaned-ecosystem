@@ -1996,3 +1996,21 @@ legend.label { padding: 0; margin-bottom: 8px; }
 @media (max-width: 640px) {
   .facts.facts-list > div { grid-template-columns: 1fr; gap: 2px; }
 }
+
+/* Download button: same solid blue as the viewer's; animated while preparing */
+.btn.dl-btn, .btn.dl-btn:disabled { position: relative; opacity: 1; background: var(--brand); border-color: var(--brand); color: #fff; box-shadow: 0 8px 20px -8px rgba(36, 72, 216, .55); transition: background .3s, box-shadow .3s, transform .15s; }
+.btn.dl-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--brand) 88%, #000); transform: translateY(-1px); }
+.btn.dl-btn:active:not(:disabled) { transform: scale(.985); }
+.dl-btn .dl-fill { width: 0; background: rgba(255, 255, 255, .16); transition: none; }
+.dl-btn.is-progress .dl-fill { animation: dl-fill 2.4s cubic-bezier(.2, .7, .3, 1) forwards; background: repeating-linear-gradient(-45deg, rgba(255, 255, 255, .18) 0 10px, rgba(255, 255, 255, .08) 10px 20px); background-size: 28px 28px; }
+.dl-btn.is-progress .dl-fill { animation: dl-fill 2.4s cubic-bezier(.2, .7, .3, 1) forwards, dl-stripes .6s linear infinite; }
+.dl-btn.is-done .dl-fill { width: 100%; animation: none; background: rgba(255, 255, 255, .12); }
+.btn.dl-btn.is-done { background: #12B76A !important; border-color: #12B76A; box-shadow: 0 8px 20px -8px rgba(18, 183, 106, .6); }
+.dl-ic { display: inline-grid; overflow: hidden; height: 18px; }
+.dl-btn.is-progress .dl-ic .ic { animation: dl-drop .9s ease-in-out infinite; }
+.dl-ok { animation: dl-pop .4s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes dl-fill { from { width: 0; } to { width: 88%; } }
+@keyframes dl-stripes { to { background-position: 28px 0; } }
+@keyframes dl-drop { 0% { transform: translateY(-120%); opacity: 0; } 35%, 65% { transform: none; opacity: 1; } 100% { transform: translateY(120%); opacity: 0; } }
+@keyframes dl-pop { 0% { transform: scale(.3); } 70% { transform: scale(1.2); } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .dl-btn .dl-fill, .dl-btn .dl-ic .ic, .dl-ok { animation: none !important; } }
