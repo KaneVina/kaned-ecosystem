@@ -3,6 +3,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { RichText } from '@/components/ui/RichText';
 import { Link, useParams } from 'react-router-dom';
 import {
+  Check,
   Bookmark,
   BookmarkCheck,
   Building2,
@@ -267,6 +268,25 @@ export function DocumentDetailPage() {
 
             <section className="panel panel-pad dp-about">
               <h2 className="t-h3">Về tài liệu này</h2>
+              <dl className="dp-status">
+                <div>
+                  <dt>Trạng thái</dt>
+                  <dd>
+                    {/* Only approved documents are ever shown here. */}
+                    <span className="dp-approved">
+                      <Check className="ic ic-xs" />
+                      Đã duyệt
+                    </span>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Chế độ hiển thị</dt>
+                  <dd>
+                    <span className={cn('dp-vis', `is-${data.visibility ?? 'public'}`)}>{VIS_TEXT[data.visibility ?? 'public']}</span>
+                    {data.internal && <span className="dp-status-note">Lưu hành nội bộ</span>}
+                  </dd>
+                </div>
+              </dl>
               <RichText className="dp-desc" text={data.description} />
               {data.tags.length > 0 && (
                 <>
@@ -287,7 +307,7 @@ export function DocumentDetailPage() {
 
             <section className="panel panel-pad">
               <h2 className="t-h3">Thông tin môn học</h2>
-              <dl className="facts">
+              <dl className="facts facts-list">
                 <div>
                   <dt>Trường</dt>
                   <dd>
@@ -318,15 +338,6 @@ export function DocumentDetailPage() {
                   <dd>
                     {data.term ? <span>{data.term.name}</span> : <Link to={`/app/library?semester=${data.semester}`}>{semesterVi(data.semester)}</Link>}
                     {data.period && <span>{data.period}</span>}
-                  </dd>
-                </div>
-                <div>
-                  <dt>Chế độ hiển thị</dt>
-                  <dd>
-                    <span className={cn('dp-vis', `is-${data.visibility ?? 'public'}`)}>
-                      {VIS_TEXT[data.visibility ?? 'public']}
-                    </span>
-                    {data.internal && <span>Lưu hành nội bộ</span>}
                   </dd>
                 </div>
                 {data.lecturer && (

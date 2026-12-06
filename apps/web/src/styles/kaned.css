@@ -1979,3 +1979,20 @@ legend.label { padding: 0; margin-bottom: 8px; }
 @keyframes ex-stick { from { opacity: .4; transform: translateY(-6px); } }
 .ex-search-slot { margin-top: 20px; }
 .ex-search-slot > .ex-search { margin-top: 0; }
+
+/* Document page: subject facts as a list; status row in "Về tài liệu này" */
+.facts.facts-list { display: block; border: 0; border-radius: 0; margin-top: 10px; background: none; overflow: visible; }
+.facts.facts-list > div { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; align-items: baseline; padding: 12px 0; border: 0; border-bottom: 1px solid var(--line); background: none; }
+.facts.facts-list > div:last-child { border-bottom: 0; }
+.facts.facts-list dt { font-weight: 700; color: var(--ink); font-size: 14px; }
+.facts.facts-list dd { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.facts.facts-list dd > span { color: var(--ink-3); font-size: 13.5px; }
+.dp-status { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 10px 0 16px; padding: 0 0 14px; border-bottom: 1px solid var(--line); }
+.dp-status > div { display: flex; align-items: center; gap: 10px; }
+.dp-status dt { font-size: 14px; font-weight: 700; color: var(--ink); }
+.dp-status dd { margin: 0; display: flex; align-items: center; gap: 8px; }
+.dp-status-note { font-size: 13px; color: var(--ink-3); }
+.dp-approved { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 99px; background: #ECFDF3; color: #067647; border: 1px solid #ABEFC6; font-size: 13px; font-weight: 600; }
+@media (max-width: 640px) {
+  .facts.facts-list > div { grid-template-columns: 1fr; gap: 2px; }
+}
