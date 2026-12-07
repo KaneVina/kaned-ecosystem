@@ -30,6 +30,7 @@ import {
   dedupe,
   examDtos,
   examValues,
+  fixExam,
   isoDay,
   linksFor,
   sameExam,
@@ -311,7 +312,7 @@ export async function importClassExams(actorId: string, classId: string, input: 
   const subjectIds = [...new Set(rows.map((r) => r.subjectId))];
   const result = await db.transaction(async (tx) => {
     const [imp] = await tx.insert(timetableImports).values({ kind: 'EXAMS', subjectId: subjectIds.length === 1 ? subjectIds[0] : null, actorId }).returning({ id: timetableImports.id });
-    const existing = await tx.select().from(examSessions).where(ofClass(examSessions, c, subjectIds));
+    const existing = (await tx.select().from(examSessions).where(ofClass(examSessions, c, subjectIds))).map(fixExam);
     const byKey = new Map(existing.map((e) => [key(e.subjectId, { date: e.date, start: e.startMin, form: e.form, examType: e.examType }), e]));
     const previous: ExamRow[] = [];
     let removed = 0;

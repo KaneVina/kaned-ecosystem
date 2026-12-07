@@ -69,6 +69,10 @@ export async function saveSettings(actorId: string, universityId: string, data: 
 /** Some drivers hand back date columns as Date objects; the timetable works with 'YYYY-MM-DD'. */
 export const isoDay = (d: unknown): string | null => (d == null ? null : d instanceof Date ? d.toISOString().slice(0, 10) : String(d).slice(0, 10));
 
+/** Rows as read back: dates as 'YYYY-MM-DD' whatever the driver returned. */
+export const fixSession = (r: SessionRow): SessionRow => ({ ...r, date: isoDay(r.date)! });
+export const fixExam = (r: ExamRow): ExamRow => ({ ...r, date: isoDay(r.date)!, gradeDate: isoDay(r.gradeDate) });
+
 export async function termsFor(universityId: string): Promise<TermRange[]> {
   const rows = await db
     .select({ code: academicTerms.code, startsOn: academicTerms.startsOn, endsOn: academicTerms.endsOn })
@@ -121,7 +125,8 @@ async function subjectsById(ids: string[]): Promise<Map<string, SubjectInfo>> {
 
 const subjectRef = (s: SubjectInfo | undefined) => ({ id: s?.id ?? '', code: s?.code ?? '', name: s ? s.nameVi || s.name : '' });
 
-export async function sessionDtos(rows: SessionRow[]): Promise<ClassSessionDto[]> {
+export async function sessionDtos(raw: SessionRow[]): Promise<ClassSessionDto[]> {
+  const rows = raw.map(fixSession);
   const subs = await subjectsById(rows.map((r) => r.subjectId));
   const unis = [...new Set([...subs.values()].map((s) => s.universityId))];
   const { profiles, links } = await lecturerInfo(
@@ -150,7 +155,8 @@ export async function sessionDtos(rows: SessionRow[]): Promise<ClassSessionDto[]
   });
 }
 
-export async function examDtos(rows: ExamRow[]): Promise<ExamSessionDto[]> {
+export async function examDtos(raw: ExamRow[]): Promise<ExamSessionDto[]> {
+  const rows = raw.map(fixExam);
   const subs = await subjectsById(rows.map((r) => r.subjectId));
   return rows.map((r) => ({
     id: r.id,
@@ -417,10 +423,12 @@ export async function importSessions(actorId: string, input: z.output<typeof ses
   const classes = [...new Set(rows.map((r) => r.classCode))];
   const result = await db.transaction(async (tx) => {
     const [imp] = await tx.insert(timetableImports).values({ kind: 'SESSIONS', subjectId: s.id, actorId }).returning({ id: timetableImports.id });
-    const existing = await tx
-      .select()
-      .from(classSessions)
-      .where(and(eq(classSessions.subjectId, s.id), inArray(classSessions.classCode, classes), cls ? eq(classSessions.termCode, cls.termCode) : undefined));
+    const existing = (
+      await tx
+        .select()
+        .from(classSessions)
+        .where(and(eq(classSessions.subjectId, s.id), inArray(classSessions.classCode, classes), cls ? eq(classSessions.termCode, cls.termCode) : undefined))
+    ).map(fixSession);
     const byKey = new Map(existing.map((e) => [sessionKey({ classCode: e.classCode, date: e.date, start: e.startMin }), e]));
     const previous: SessionRow[] = [];
     let removed = 0;
@@ -476,10 +484,12 @@ export async function importExams(actorId: string, input: z.output<typeof examIm
   const rows = dedupe(input.rows, (r) => examKey(r));
   const result = await db.transaction(async (tx) => {
     const [imp] = await tx.insert(timetableImports).values({ kind: 'EXAMS', subjectId: s.id, actorId }).returning({ id: timetableImports.id });
-    const existing = await tx
-      .select()
-      .from(examSessions)
-      .where(and(eq(examSessions.subjectId, s.id), eq(examSessions.classCode, input.classCode)));
+    const existing = (
+      await tx
+        .select()
+        .from(examSessions)
+        .where(and(eq(examSessions.subjectId, s.id), eq(examSessions.classCode, input.classCode)))
+    ).map(fixExam);
     const byKey = new Map(existing.map((e) => [examKey({ date: e.date, start: e.startMin, form: e.form, examType: e.examType }), e]));
     const previous: ExamRow[] = [];
     let removed = 0;
