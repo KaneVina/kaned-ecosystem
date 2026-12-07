@@ -379,7 +379,8 @@ export async function createDocument(
       fileUrl,
       filePublicId: isLink ? '' : input.filePublicId,
       fileBytes: isLink ? 0 : input.fileBytes,
-      pages: input.pages ?? null,
+      pages: input.fileCount != null ? null : (input.pages ?? null),
+      fileCount: input.fileCount ?? null,
       thumbnailUrl: thumbnailUrl ?? (isLink ? null : storage.thumbnailFor(input.filePublicId, input.format)),
       guide: input.guide?.trim() || null,
       internal: input.internal ?? false,
@@ -424,6 +425,13 @@ async function assertCanEdit(documentId: string, userId: string, role: string) {
   return doc;
 }
 
+/** What to write for the page / file count: the unit that is set wins, and the other is cleared. */
+export function countFields(i: { pages?: number | null; fileCount?: number | null }) {
+  if (i.fileCount != null) return { pages: null, fileCount: i.fileCount };
+  if (i.pages != null) return { pages: i.pages, fileCount: null };
+  return { ...(i.pages === null ? { pages: null } : {}), ...(i.fileCount === null ? { fileCount: null } : {}) };
+}
+
 export async function updateDocument(
   id: string,
   userId: string,
@@ -459,6 +467,7 @@ export async function updateDocument(
       ...(input.lecturerId !== undefined || input.lecturer !== undefined ? await lecturerFields(input) : {}),
       ...(input.period !== undefined ? { period: input.period?.trim() || null } : {}),
       ...(input.guide !== undefined ? { guide: input.guide?.trim() || null } : {}),
+      ...countFields(input),
       internal: input.internal,
       allowDownload: input.allowDownload,
       allowShare: input.allowShare,

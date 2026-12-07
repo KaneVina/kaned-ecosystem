@@ -119,7 +119,13 @@ export const documentQuerySchema = z.object({
 });
 export type DocumentQuery = z.infer<typeof documentQuerySchema>;
 
-export const createDocumentSchema = z.object({
+/** A positive whole number, or null to clear it. Empty input counts as "not given". */
+const countField = (max: number) => z.preprocess((v) => (v === '' ? undefined : v), z.union([z.null(), z.coerce.number().int().min(1).max(max)]).optional());
+/** A document has a page count or a file count, never both. */
+export const oneCountOnly = (v: { pages?: number | null; fileCount?: number | null }) => !(v.pages != null && v.fileCount != null);
+export const ONE_COUNT_MESSAGE = 'Chỉ nhập số trang hoặc số tệp, không nhập cả hai.';
+
+export const createDocumentBase = z.object({
   title: z.string().trim().min(10, 'Make the title a little longer.').max(180),
   description: z.string().trim().min(30, 'Add a short description.').max(2000),
   type: z.enum(DOCUMENT_TYPES),
@@ -148,20 +154,26 @@ export const createDocumentSchema = z.object({
   fileUrl: z.string().trim().url('Dán một liên kết hợp lệ, bắt đầu bằng https://').max(2000),
   filePublicId: z.string().max(300).default(''),
   fileBytes: z.coerce.number().int().min(0).max(MAX_UPLOAD_BYTES).default(0),
-  pages: z.coerce.number().int().min(1).max(5000).optional(),
+  /** Real page count (PDF, slides…). */
+  pages: countField(5000),
+  /** For folders, archives and bundles: how many files. */
+  fileCount: countField(20000),
   thumbnailUrl: z.string().url().optional().nullable(),
   /** Lưu hành nội bộ, and what viewers may do with it. */
   internal: z.boolean().default(false),
   allowDownload: z.boolean().default(true),
   allowShare: z.boolean().default(true),
 });
+export const createDocumentSchema = createDocumentBase.refine(oneCountOnly, { message: ONE_COUNT_MESSAGE, path: ['fileCount'] });
 export type CreateDocumentInput = z.infer<typeof createDocumentSchema>;
 
-export const updateDocumentSchema = createDocumentSchema.partial().omit({
+// The version number is deliberately not here: only the admin schemas accept it, and unknown keys are stripped.
+export const updateDocumentBase = createDocumentBase.partial().omit({
   fileUrl: true,
   filePublicId: true,
   fileBytes: true,
 });
+export const updateDocumentSchema = updateDocumentBase.refine(oneCountOnly, { message: ONE_COUNT_MESSAGE, path: ['fileCount'] });
 export type UpdateDocumentInput = z.infer<typeof updateDocumentSchema>;
 
 export const reviewSchema = z.object({

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CloudUpload, ExternalLink, FileUp, Github, Link2, Trash2 } from 'lucide-react';
 import {
+  createDocumentBase,
   createDocumentSchema,
   detectLinkProvider,
   DOCUMENT_STATUSES,
@@ -18,6 +19,7 @@ import {
 } from '@kaned/shared';
 import { Field } from '@/components/ui/Field';
 import { InternalFields } from '@/components/library/InternalFields';
+import { CountField, countError, countOf, countPayload, emptyCount, suggestCount, type CountValue } from '@/components/library/CountField';
 import { mergeTags, PlacementFields, TagInput, TypePicker } from '@/components/documents/DocumentFields';
 import { GithubSource, githubStatusMessage, githubStatusUsable, type GithubStatus } from '@/components/documents/GithubSource';
 import { useAuth } from '@/providers/AuthProvider';
@@ -58,6 +60,10 @@ interface Draft {
   visibility: Visibility;
   allowDownload: boolean;
   allowShare: boolean;
+  /** Page count or file count, one unit at a time. */
+  count: CountValue;
+  /** The document's own version number (admins only). */
+  version: string;
 }
 
 const blank = (): Draft => ({
@@ -83,6 +89,8 @@ const blank = (): Draft => ({
   visibility: 'public',
   allowDownload: true,
   allowShare: true,
+  count: emptyCount(),
+  version: '',
 });
 
 const fromDoc = (d: AdminDocumentDto): Draft => ({
@@ -108,6 +116,8 @@ const fromDoc = (d: AdminDocumentDto): Draft => ({
   visibility: d.visibility ?? 'public',
   allowDownload: d.allowDownload,
   allowShare: d.allowShare,
+  count: countOf(d),
+  version: d.version ?? '',
 });
 
 export interface DocumentDefaults {
@@ -198,15 +208,20 @@ export function DocumentEditor({ doc, open, onClose, defaults }: { doc: AdminDoc
       internal: draft.internal,
       allowDownload: !draft.internal || draft.allowDownload,
       allowShare: !draft.internal || draft.allowShare,
+      ...countPayload(draft.count),
     };
+    const version = draft.version.trim();
+    if (countError(draft.count)) return setErrors({ count: countError(draft.count) });
+    if (version && !/^[A-Za-z0-9._-]{1,16}$/.test(version)) return setErrors({ version: 'Tối đa 16 ký tự: chữ, số, dấu chấm, gạch ngang, gạch dưới.' });
 
     try {
       if (editing && doc) {
-        const parsed = createDocumentSchema.omit({ fileUrl: true, filePublicId: true, fileBytes: true, format: true }).safeParse(meta);
+        const parsed = createDocumentBase.omit({ fileUrl: true, filePublicId: true, fileBytes: true, format: true }).safeParse(meta);
         if (!parsed.success) return showIssues(parsed.error.issues);
         if (doc.format === 'LINK' && !isWebUrl(draft.link.trim())) return setErrors({ fileUrl: 'Dán một liên kết bắt đầu bằng https://' });
         if (doc.format === 'GITHUB' && !githubStatusUsable(ghStatus)) return setErrors({ fileUrl: githubStatusMessage(ghStatus) });
         let replaceFile: { format: FileFormat; fileUrl: string; filePublicId: string; fileBytes: number; pages?: number } | undefined;
+        let counted = draft.count;
         if (file && !isExternalFormat(doc.format)) {
           if (uploaded.current?.file !== file.file) {
             setProgress(0);
@@ -216,17 +231,21 @@ export function DocumentEditor({ doc, open, onClose, defaults }: { doc: AdminDoc
           }
           const u = uploaded.current!;
           replaceFile = { format: file.format, fileUrl: u.url, filePublicId: u.publicId, fileBytes: u.bytes, ...(u.pages ? { pages: u.pages } : {}) };
+          // A new file: suggest its page count, unless the number was edited by hand.
+          counted = suggestCount(draft.count, u.pages);
+          setDraft((d) => ({ ...d, count: counted }));
         }
         await update.mutateAsync({
           id: doc.id,
-          input: { ...parsed.data, ...(replaceFile ? { replaceFile } : {}), status: draft.status, visibility: draft.visibility, ...(isExternalFormat(doc.format) && draft.link.trim() !== doc.fileUrl ? { linkUrl: doc.format === 'GITHUB' ? normalizeGithubInput(draft.link) : draft.link.trim() } : {}) },
+          input: { ...parsed.data, ...countPayload(counted), version: version || null, ...(replaceFile ? { replaceFile } : {}), status: draft.status, visibility: draft.visibility, ...(isExternalFormat(doc.format) && draft.link.trim() !== doc.fileUrl ? { linkUrl: doc.format === 'GITHUB' ? normalizeGithubInput(draft.link) : draft.link.trim() } : {}) },
         });
         toast.success(file && editing ? 'Đã thay tệp và lưu tài liệu' : 'Đã lưu tài liệu', draft.title);
         onClose();
         return;
       }
 
-      let source: { format: FileFormat; fileUrl: string; filePublicId: string; fileBytes: number; pages?: number };
+      let source: { format: FileFormat; fileUrl: string; filePublicId: string; fileBytes: number };
+      let counted = draft.count;
       if (draft.source === 'link') {
         if (!isWebUrl(draft.link.trim())) return setErrors({ fileUrl: 'Dán một liên kết bắt đầu bằng https://' });
         source = { format: 'LINK', fileUrl: draft.link.trim(), filePublicId: '', fileBytes: 0 };
@@ -245,11 +264,13 @@ export function DocumentEditor({ doc, open, onClose, defaults }: { doc: AdminDoc
           setProgress(null);
         }
         const u = uploaded.current!;
-        source = { format: file.format, fileUrl: u.url, filePublicId: u.publicId, fileBytes: u.bytes, pages: u.pages };
+        source = { format: file.format, fileUrl: u.url, filePublicId: u.publicId, fileBytes: u.bytes };
+        counted = suggestCount(draft.count, u.pages);
+        setDraft((d) => ({ ...d, count: counted }));
       }
-      const parsed = createDocumentSchema.safeParse({ ...meta, ...source });
+      const parsed = createDocumentSchema.safeParse({ ...meta, ...source, ...countPayload(counted) });
       if (!parsed.success) return showIssues(parsed.error.issues);
-      await create.mutateAsync({ ...parsed.data, status: draft.status, visibility: draft.visibility });
+      await create.mutateAsync({ ...parsed.data, version: version || null, status: draft.status, visibility: draft.visibility });
       toast.success(draft.status === 'PUBLISHED' ? 'Đã đăng lên thư viện' : 'Đã lưu, đang chờ duyệt', draft.title);
       onClose();
     } catch (e) {
@@ -446,6 +467,10 @@ export function DocumentEditor({ doc, open, onClose, defaults }: { doc: AdminDoc
             value={draft.description}
             onChange={(e) => set('description', e.target.value)}
           />
+        </Field>
+        <CountField id="ad-count" value={draft.count} onChange={(c) => set('count', c)} error={errors.count ?? errors.fileCount} />
+        <Field label="Phiên bản" htmlFor="ad-version" error={errors.version} hint="Số phiên bản hiện tại của tài liệu, ví dụ 1.2. Hiện ở trang chi tiết.">
+          <input id="ad-version" className="input" maxLength={16} placeholder="Ví dụ: 1.2" value={draft.version} onChange={(e) => set('version', e.target.value.replace(/[^A-Za-z0-9._-]/g, ''))} style={{ maxWidth: 180 }} />
         </Field>
         <TypePicker name="ad-type" value={draft.type} invalid={Boolean(errors.type)} onChange={(t) => set('type', t)} />
         <TagInput

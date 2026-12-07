@@ -292,7 +292,7 @@ export const useRemoveFromCurriculum = () =>
   );
 
 export const useCreateDocumentAdmin = () =>
-  useWrite((input: CreateDocumentInput & { status?: DocumentStatus; visibility?: 'public' | 'unlisted' | 'private' }, key) => send<AdminDocumentDto>('post', '/documents', key, input));
+  useWrite((input: CreateDocumentInput & { status?: DocumentStatus; visibility?: 'public' | 'unlisted' | 'private'; version?: string | null }, key) => send<AdminDocumentDto>('post', '/documents', key, input));
 export const useUpdateDocumentAdmin = () =>
   useWrite(({ id, input }: { id: string; input: AdminDocumentUpdate }, key) => send<AdminDocumentDto>('patch', `/documents/${id}`, key, input));
 export const useDeleteDocumentAdmin = () => useWrite((id: string, key) => send<void>('delete', `/documents/${id}`, key));

@@ -23,7 +23,7 @@ import type { Requirement } from './planner.js';
 import type { SignInMethod } from './oauth.js';
 import { ACTIVITY_FILTERS } from './tracking.js';
 import type { DocumentSummaryDto, MajorDto, SubjectSummaryDto, UniversityDto } from './types.js';
-import { updateDocumentSchema } from './schemas.js';
+import { ONE_COUNT_MESSAGE, oneCountOnly, updateDocumentBase } from './schemas.js';
 
 /* ───────────────────────────── field helpers ───────────────────────────── */
 
@@ -289,7 +289,20 @@ export const adminDocumentQuerySchema = z.object({
 });
 export type AdminDocumentQuery = z.infer<typeof adminDocumentQuerySchema>;
 
-export const adminDocumentUpdateSchema = updateDocumentSchema.extend({
+/** The document's own version number, set by admins only (e.g. "2.1"). Empty clears it. */
+export const documentVersionField = z.preprocess(
+  (v) => (typeof v === 'string' && v.trim() === '' ? null : v),
+  z
+    .string()
+    .trim()
+    .max(16, 'Tối đa 16 ký tự.')
+    .regex(/^[A-Za-z0-9._-]+$/, 'Chỉ dùng chữ, số, dấu chấm, gạch ngang và gạch dưới.')
+    .nullish(),
+);
+
+export const adminDocumentUpdateSchema = updateDocumentBase
+  .extend({
+  version: documentVersionField,
   status: z.enum(DOCUMENT_STATUSES).optional(),
   /** Only for LINK and GITHUB documents: point the document at a new address. */
   linkUrl: z.string().trim().url('Dán một liên kết hợp lệ.').max(2000).optional(),
@@ -304,7 +317,8 @@ export const adminDocumentUpdateSchema = updateDocumentSchema.extend({
       pages: z.coerce.number().int().min(1).max(5000).optional(),
     })
     .optional(),
-});
+  })
+  .refine(oneCountOnly, { message: ONE_COUNT_MESSAGE, path: ['fileCount'] });
 export type AdminDocumentUpdate = z.infer<typeof adminDocumentUpdateSchema>;
 
 export const DOCUMENT_BULK_ACTIONS = ['publish', 'reject', 'remove', 'delete'] as const;

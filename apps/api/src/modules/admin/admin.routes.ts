@@ -11,7 +11,10 @@ import {
   adminDocumentUpdateSchema,
   adminUserQuerySchema,
   adminGradesQuerySchema,
-  createDocumentSchema,
+  createDocumentBase,
+  documentVersionField,
+  ONE_COUNT_MESSAGE,
+  oneCountOnly,
   deckInputSchema,
   deckListQuerySchema,
   lecturerImportSchema,
@@ -221,7 +224,11 @@ adminRouter.get('/documents', validateQuery(adminDocumentQuerySchema), async (_r
 adminRouter.get('/documents/:id', async (req, res) => res.json(await docs.getDocument(req.params.id)));
 adminRouter.post(
   '/documents',
-  validateBody(createDocumentSchema.extend({ status: z.enum(DOCUMENT_STATUSES).optional(), visibility: z.enum(['public', 'unlisted', 'private']).optional() })),
+  validateBody(
+    createDocumentBase
+      .extend({ status: z.enum(DOCUMENT_STATUSES).optional(), visibility: z.enum(['public', 'unlisted', 'private']).optional(), version: documentVersionField })
+      .refine(oneCountOnly, { message: ONE_COUNT_MESSAGE, path: ['fileCount'] }),
+  ),
   async (req, res) => res.status(201).json(await docs.createDocument(actor(req), req.body)),
 );
 adminRouter.post('/documents/bulk', validateBody(documentBulkSchema), async (req, res) =>

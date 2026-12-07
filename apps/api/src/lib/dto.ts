@@ -80,6 +80,8 @@ interface DocumentLike {
   format: DocumentSummaryDto['format'];
   fileBytes: number;
   pages: number | null;
+  fileCount?: number | null;
+  version?: string | null;
   thumbnailUrl: string | null;
   year: number;
   semester: DocumentSummaryDto['semester'];
@@ -228,6 +230,8 @@ export function toDocumentSummary(
     format: row.format,
     fileBytes: row.fileBytes,
     pages: row.pages,
+    fileCount: row.fileCount ?? null,
+    version: row.version ?? null,
     // An internal link's cover would give its address away (YouTube covers carry the video id), so it is served by Kaned.
     thumbnailUrl: row.thumbnailUrl && policy.hideLink ? `/api/documents/${row.id}/cover` : row.thumbnailUrl,
     year: row.year,

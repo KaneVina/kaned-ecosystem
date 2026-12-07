@@ -14,6 +14,7 @@ import {
   bigint,
   bigserial,
   boolean,
+  check,
   date,
   doublePrecision,
   index,
@@ -497,6 +498,10 @@ export const documents = pgTable(
     filePublicId: text('file_public_id').notNull(),
     fileBytes: integer('file_bytes').notNull(),
     pages: integer('pages'),
+    /** Files in a folder or bundle. A document has a page count or a file count, never both (CHECK documents_one_count_chk). */
+    fileCount: integer('file_count'),
+    /** Admin-set version number shown on the detail page, e.g. "2.1". */
+    version: varchar('version', { length: 16 }),
     thumbnailUrl: text('thumbnail_url'),
     /** The uploader's notes on downloading and using it (GitHub documents). */
     guide: text('guide'),
@@ -546,6 +551,7 @@ export const documents = pgTable(
     downloadsIdx: index('documents_downloads_idx').on(t.downloads),
     statusCreatedIdx: index('documents_status_created_idx').on(t.status, t.createdAt),
     folderIdx: index('documents_folder_idx').on(t.folderId),
+    oneCount: check('documents_one_count_chk', sql`${t.pages} IS NULL OR ${t.fileCount} IS NULL`),
   }),
 );
 
