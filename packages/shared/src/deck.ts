@@ -862,7 +862,7 @@ export const studySettingsSchema = z
     look: z.enum(['classic', 'minimal']),
     /** Let the learner retry a wrong answer before the right one is shown. */
     retry: z.boolean().default(false),
-    /** Hold the left mouse button on the question card for 2 seconds: left half = previous, right half = next. */
+    /** Hold the left mouse button on the question card for 1.25 seconds: left half = previous, right half = next. */
     holdNav: z.boolean().default(true),
     at: z.number().int().min(0),
   })

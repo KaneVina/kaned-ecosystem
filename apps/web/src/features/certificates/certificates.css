@@ -191,3 +191,31 @@
 
 /* Long subject codes step down so they stay inside the medal. */
 .cc-medal b { width: 100%; text-align: center; white-space: nowrap; }
+
+/* Completion banner on a deck's Overview */
+.cb { position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 400px); align-items: center; gap: 28px; padding: 28px 32px; margin-bottom: 20px; border-radius: 20px; border: 1px solid var(--brand-100); background: linear-gradient(120deg, var(--brand-50), color-mix(in srgb, var(--brand-100) 55%, var(--paper))); animation: cb-in .5s var(--ease-out, ease-out) both; }
+.cb-deco { position: absolute; z-index: -1; border-radius: 50%; background: var(--brand); opacity: .07; pointer-events: none; }
+.cb-deco-a { width: 260px; height: 260px; right: -70px; top: -110px; }
+.cb-deco-b { width: 120px; height: 120px; left: 38%; bottom: -60px; opacity: .06; }
+.cb-deco-c { width: 54px; height: 54px; left: -14px; top: 36px; opacity: .08; }
+.cb-text { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; min-width: 0; }
+.cb-brand { display: inline-flex; flex-direction: column; gap: 2px; font-family: 'Syne', 'Be Vietnam Pro', sans-serif; color: var(--ink); }
+.cb-brand b { font-size: 17px; font-weight: 800; letter-spacing: .04em; line-height: .95; }
+.cb-brand span { font-size: 6.5px; font-weight: 700; letter-spacing: .42em; color: var(--ink-3); }
+.cb h2 { margin: 4px 0 0; font-size: clamp(20px, 2.6vw, 26px); font-weight: 700; line-height: 1.3; letter-spacing: -.01em; color: var(--ink); text-wrap: balance; }
+.cb-info { margin: 0; font-size: 14px; color: var(--ink-3); }
+.cb-info i { font-style: normal; margin: 0 6px; opacity: .6; }
+.cb-btn { margin-top: 6px; }
+.cb-thumb { all: unset; box-sizing: border-box; cursor: zoom-in; display: block; width: 100%; border-radius: 6px; box-shadow: 0 18px 36px -16px rgba(16, 24, 40, .45), 0 0 0 1px var(--line); transition: transform .25s var(--ease-out, ease-out), box-shadow .25s; }
+.cb-thumb:hover { transform: translateY(-2px) rotate(-.4deg); box-shadow: 0 24px 44px -16px rgba(16, 24, 40, .5), 0 0 0 1px var(--line); }
+.cb-thumb:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
+.cb-thumb .cert-frame { border-radius: 6px; }
+@keyframes cb-in { from { opacity: 0; transform: translateY(8px); } }
+@media (max-width: 760px) {
+  .cb { grid-template-columns: minmax(0, 1fr); padding: 22px 18px; gap: 20px; }
+  .cb-thumb { max-width: 420px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cb { animation: none; }
+  .cb-thumb, .cb-thumb:hover { transition: none; transform: none; }
+}

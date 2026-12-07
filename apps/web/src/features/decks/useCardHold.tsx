@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type MouseEvent, type Pointer
 import { createPortal } from 'react-dom';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
-export const HOLD_MS = 2000;
+export const HOLD_MS = 1250;
 /** Things that have their own job when pressed: a hold that starts on them never counts. */
 const OWN_JOB = 'button, a[href], input, textarea, select, label, summary, [role="button"], [role="radio"], [role="checkbox"], [contenteditable], [data-no-hold], .tr-pop';
 /** The pointer may wobble this far; more is a drag (selecting text). */
@@ -19,9 +19,9 @@ export interface CardHold {
 }
 
 /**
- * Hold the left mouse button on the question card for 2 seconds: the left half goes to the previous
+ * Hold the left mouse button on the question card for 1.25 seconds: the left half goes to the previous
  * question, the right half to the next one. One hold is exactly one step: it fires once at the
- * 2-second mark while the button is still down, and nothing more happens until the next press.
+ * 1.25-second mark while the button is still down, and nothing more happens until the next press.
  *
  * Mouse only, left button only. A press that starts on an answer, a button, a link or a field never
  * counts, and moving the pointer more than a few pixels (selecting text) or releasing early cancels
@@ -129,7 +129,7 @@ export function useCardHold({ canPrev, canNext, onPrev, onNext, ms = HOLD_MS }: 
 const R = 22;
 const C = 2 * Math.PI * R;
 
-/** The ring that fills over 2 seconds where the button went down; drawn above everything, never taking the pointer. */
+/** The ring that fills over 1.25 seconds where the button went down; drawn above everything, never taking the pointer. */
 export function HoldRing({ hold }: { hold: CardHold | null }) {
   if (!hold) return null;
   const Icon = hold.side === 'prev' ? ChevronLeft : ChevronRight;

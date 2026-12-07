@@ -7,6 +7,7 @@ import { fmtInt } from '@/lib/format';
 import { useDeckCtx } from './context';
 import { countsOf, forecastOf, makeStatus, type Order, type Slice } from './model';
 import { Ring } from './parts';
+import { CompletionBanner } from '@/features/certificates/CompletionBanner';
 
 export function Overview() {
   const { m, state, deck, settings, practice, startPractice, startFlip, setExam, setBrowse, go } = useDeckCtx();
@@ -35,6 +36,7 @@ export function Overview() {
 
   return (
     <div className="dk-overview">
+      <CompletionBanner deckId={deck.id} />
       <section className="dk-hero">
         <Ring value={pct} size={210}>
           <b className="dk-ring-big">
