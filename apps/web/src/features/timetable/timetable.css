@@ -525,9 +525,9 @@ html.amb-page .tt-tag, [data-theme='dark'] .tt-tag { color: #1c0b09; }
    while it runs it is green; once over it is grey. A light fill and a 1px line of the same tone, nothing else. */
 .tt-card,
 .tt-sw {
-  --c-bg: color-mix(in srgb, var(--brand) 5%, var(--paper));
-  --c-bg-hover: color-mix(in srgb, var(--brand) 9%, var(--paper));
-  --c-line: color-mix(in srgb, var(--brand) 32%, var(--paper));
+  --c-bg: color-mix(in srgb, var(--brand) 6%, var(--paper));
+  --c-bg-hover: color-mix(in srgb, var(--brand) 10%, var(--paper));
+  --c-line: color-mix(in srgb, var(--brand) 30%, var(--paper));
   --c-ink: color-mix(in srgb, var(--brand) 85%, #000);
 }
 :is(.tt-card, .tt-sw):is(.tone-exam, .is-exam) {
@@ -559,13 +559,13 @@ html.amb-page .tt-tag, [data-theme='dark'] .tt-tag { color: #1c0b09; }
 }
 :is(html.amb-page, [data-theme='dark']) .tt-card { --c-ink: color-mix(in srgb, var(--c-line) 40%, #fff); }
 
-.tt-card { position: relative; display: flex; flex-direction: column; gap: 3px; width: 100%; min-height: 44px; padding: 9px 11px 10px; border-radius: 10px; background: var(--c-bg); box-shadow: inset 0 0 0 1px var(--c-line); color: var(--ink-2); text-align: left; overflow: hidden; transition: background-color 0.15s; }
+.tt-card { position: relative; display: flex; flex-direction: column; gap: 4px; width: 100%; min-height: 44px; padding: 9px 11px 10px; border-radius: 10px; background: var(--c-bg); box-shadow: inset 0 0 0 1px var(--c-line); color: var(--ink-2); text-align: left; overflow: hidden; transition: background-color 0.15s; }
 .tt-card:hover { background: var(--c-bg-hover); }
 .tt-card > :not(.tt-card-hit) { position: relative; z-index: 1; pointer-events: none; }
 .tt-card-hit { position: absolute; inset: 0; z-index: 0; padding: 0; border: 0; border-radius: inherit; background: none; cursor: pointer; }
 .tt-card-hit:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
-.tt-card-top { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
-.tt-card-top b { font-size: 13.5px; font-weight: 700; color: var(--c-ink); letter-spacing: 0.01em; white-space: nowrap; }
+.tt-card-top { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.tt-card-top b { font-size: 14px; font-weight: 700; color: var(--c-ink); letter-spacing: 0.01em; white-space: nowrap; }
 .tt-card-cls { min-width: 0; margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px; font-weight: 500; color: var(--ink-3); font-variant-numeric: tabular-nums; }
 .tt-card-kind { align-self: center; padding: 1px 5px; border-radius: 4px; background: var(--c-ink); color: var(--paper); font-size: 10px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
 .tt-card-time { font-size: 12.5px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
@@ -576,9 +576,9 @@ html.amb-page .tt-tag, [data-theme='dark'] .tt-tag { color: #1c0b09; }
 .tt-card-meta.is-stack { flex-direction: column; }
 .tt-card-meta.is-stack > span + span::before { content: none; }
 .tt-card-task { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 12px; line-height: 1.4; color: var(--ink-2); }
-.tt-card-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; }
+.tt-card-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: auto; padding-top: 6px; }
 .tt-card-now { font-size: 11.5px; font-weight: 600; color: var(--c-ink); }
-.tt-card-join { pointer-events: auto; display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 10px; border-radius: 6px; background: var(--c-ink); color: var(--paper); font-size: 12px; font-weight: 600; text-decoration: none; transition: filter 0.15s; }
+.tt-card-join { pointer-events: auto; display: inline-flex; align-items: center; justify-content: center; gap: 5px; width: 100%; height: 30px; padding: 0 10px; border-radius: 6px; background: var(--c-ink); color: var(--paper); font-size: 12px; font-weight: 600; text-decoration: none; transition: filter 0.15s; }
 .tt-card > .tt-card-foot { pointer-events: none; }
 .tt-card > .tt-card-foot .tt-card-join { pointer-events: auto; }
 .tt-card-join:hover { filter: brightness(1.1); }
@@ -617,3 +617,60 @@ html.amb-page .tt-tag, [data-theme='dark'] .tt-tag { color: #1c0b09; }
 .tt-legend { gap: 8px 20px; }
 .tt-sw { display: inline-block; width: 14px; height: 14px; border-radius: 4px; background: var(--c-bg); box-shadow: inset 0 0 0 2px var(--c-line); }
 .tt-card.tone-late .tt-card-now { color: var(--tt-late); }
+
+/* Where it happens, top right: a room as a plain tag, Online as a filled one; it is the first thing read after the code. */
+.tt-mode { flex: none; display: inline-flex; align-items: center; gap: 4px; height: 22px; margin-left: auto; padding: 0 7px; border-radius: 6px; background: var(--paper); box-shadow: inset 0 0 0 1px var(--c-line); color: var(--ink); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: 0.01em; white-space: nowrap; }
+.tt-mode.is-online { background: var(--c-ink); box-shadow: none; color: var(--paper); }
+.tt-mode.is-none { font-weight: 500; font-style: italic; color: var(--ink-3); }
+.tt-card.is-past .tt-mode { color: var(--ink-3); }
+.tt-card.is-past .tt-mode.is-online { background: var(--line-2); color: var(--paper); }
+.tt-card.is-dense .tt-mode { height: 20px; padding: 0 5px; font-size: 11px; }
+.tt-card-time { font-size: 13px; }
+.tt-card-join.is-off { background: none; box-shadow: inset 0 0 0 1px var(--c-line); color: var(--ink-3); font-weight: 500; pointer-events: none; }
+/* The next thing to come gets a stronger line and says so. */
+.tt-card.is-next { box-shadow: inset 0 0 0 2px var(--c-ink); }
+.tt-card.is-next .tt-card-now { color: var(--c-ink); }
+.tt-card-now { display: inline-flex; align-items: center; gap: 5px; }
+.tt-card-now::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.tt-card.is-live .tt-card-now::before { animation: tt-pulse 1.6s ease-in-out infinite; }
+
+/* ── Up next ── */
+.tt-up { display: grid; grid-template-columns: 180px minmax(0, 1fr) auto; align-items: stretch; border-radius: 16px; background: var(--paper); box-shadow: var(--sh-1), inset 0 0 0 1px var(--line); overflow: hidden; }
+.tt-up.tone-class { --c-bg: color-mix(in srgb, var(--brand) 8%, var(--paper)); --c-ink: color-mix(in srgb, var(--brand) 85%, #000); }
+.tt-up.tone-exam { --c-bg: color-mix(in srgb, var(--tt-exam) 8%, var(--paper)); --c-ink: var(--tt-exam); }
+.tt-up.tone-live { --c-bg: color-mix(in srgb, var(--tt-live) 10%, var(--paper)); --c-ink: color-mix(in srgb, var(--tt-live) 80%, #000); }
+:is(html.amb-page, [data-theme='dark']) .tt-up { --c-ink: color-mix(in srgb, var(--c-ink) 45%, #fff); }
+.tt-up-when { display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 16px 20px; background: var(--c-bg); }
+.tt-up-label { font-size: 11.5px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--c-ink); }
+.tt-up-when b { font-size: 17px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+.tt-up-when small { font-size: 12.5px; color: var(--ink-3); }
+.tt-up-main { display: grid; align-content: center; gap: 6px; min-width: 0; padding: 14px 20px; }
+.tt-up-title { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.tt-up-title b { font-size: 17px; font-weight: 700; color: var(--c-ink); letter-spacing: 0.01em; }
+.tt-up-title > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; color: var(--ink); }
+.tt-up-title .tt-card-kind { background: var(--c-ink); }
+.tt-up-meta { display: flex; flex-wrap: wrap; gap: 2px 0; margin: 0; padding: 0; list-style: none; font-size: 13px; color: var(--ink-2); }
+.tt-up-meta li { display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
+.tt-up-meta li + li::before { content: ''; width: 3px; height: 3px; margin: 0 10px; border-radius: 50%; background: var(--line-2); }
+.tt-up-meta li.is-online { color: var(--c-ink); font-weight: 600; }
+.tt-up-act { display: flex; align-items: center; gap: 8px; padding: 14px 20px 14px 0; }
+@media (max-width: 719px) {
+  .tt-up { grid-template-columns: 1fr; }
+  .tt-up-when { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 12px 16px; }
+  .tt-up-when b { font-size: 15px; }
+  .tt-up-label { flex-basis: 100%; }
+  .tt-up-main { padding: 12px 16px 4px; }
+  .tt-up-act { padding: 8px 16px 14px; }
+  .tt-up-act > * { flex: 1; justify-content: center; }
+}
+.tt-up .btn-primary { background: var(--c-ink); border-color: var(--c-ink); }
+.tt-up .btn-primary:hover { filter: brightness(1.08); }
+
+/* Building letter in its own colour; time large enough to read first. */
+.tt-bld { display: inline-grid; place-items: center; min-width: 1.35em; height: 1.35em; margin-right: 2px; padding: 0 2px; border-radius: 4px; background: var(--b); color: #fff; font-weight: 800; line-height: 1; }
+.tt-card.is-past .tt-bld { background: var(--ink-4, #9aa1ad); }
+.tt-mode { gap: 3px; }
+.tt-card-time { font-size: 15px; font-weight: 700; color: var(--ink); letter-spacing: -0.005em; }
+.tt-card.is-dense .tt-card-time { font-size: 13.5px; }
+.tt-up-room { display: inline-flex; align-items: center; font-weight: 700; color: var(--ink); }
+.tt-up-when b { font-size: 20px; }

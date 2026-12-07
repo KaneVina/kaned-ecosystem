@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 import { CheckCircle2, Clock, ExternalLink, FileCheck2, Flag, MapPin, Radio, Wifi } from 'lucide-react';
+import type { RoomInfo } from '@kaned/shared';
 import { TASK_STATUS_LABELS, TIME_STATE_LABELS, examFormLabel, fmtClock, fmtCountdown, fmtRange, isOverdue, roomLongLabel, timeState } from '@kaned/shared';
 import { cn } from '@/lib/cn';
 import type { CalItem } from './model';
@@ -49,6 +50,29 @@ export function StateChip({ it, now, size = 'md', showLater }: { it: CalItem; no
   return size === 'md' || showLater ? <span className={cn('tt-state is-later', size === 'sm' && 'is-sm')}>{size === 'sm' ? 'Chưa tới' : TIME_STATE_LABELS.later}</span> : null;
 }
 
+/** Each building keeps one colour, so A502 and G502 never look alike at a glance. */
+const BUILDING_HUES: Record<string, string> = { A: '#d9480f', B: '#7048e8', G: '#0c8599', D: '#c2255c', F: '#2b8a3e', C: '#1971c2', E: '#e67700', H: '#5f3dc4' };
+export function buildingColour(prefix: string): string {
+  const k = prefix.toUpperCase();
+  if (BUILDING_HUES[k]) return BUILDING_HUES[k];
+  const list = Object.values(BUILDING_HUES);
+  return list[k.charCodeAt(0) % list.length];
+}
+
+/** "A502" with the building letter in that building's colour; a room without a known building stays plain. */
+export function RoomCode({ room }: { room: RoomInfo }) {
+  const prefix = room.building?.prefix;
+  if (!prefix || !room.code.toUpperCase().startsWith(prefix.toUpperCase())) return <>{room.code}</>;
+  return (
+    <>
+      <span className="tt-bld" style={{ '--b': buildingColour(prefix) } as CSSProperties}>
+        {room.code.slice(0, prefix.length)}
+      </span>
+      {room.code.slice(prefix.length)}
+    </>
+  );
+}
+
 export function RoomBadge({ it }: { it: CalItem }) {
   if (!it.room)
     return (
@@ -67,48 +91,75 @@ export function RoomBadge({ it }: { it: CalItem }) {
   return (
     <span className="tt-room" title={roomLongLabel(it.room)}>
       <MapPin className="ic ic-xs" aria-hidden />
-      {it.room.code}
+      <RoomCode room={it.room} />
     </span>
   );
 }
 
 /** A class session or an exam in the week grid or the day list. The colour says what it is and when: blue a
- * class, red an exam, green while it runs, grey once it is over. An online class carries its join button. */
-export function ItemCard({ it, now, onOpen, dense }: { it: CalItem; now: Now; onOpen: (it: CalItem) => void; dense?: boolean }) {
+ * class, red an exam, green while it runs, grey once it is over. Where it happens sits top right (a room, or
+ * Online), and an online class that is not over carries its join button. */
+export function ItemCard({ it, now, onOpen, dense, next }: { it: CalItem; now: Now; onOpen: (it: CalItem) => void; dense?: boolean; next?: boolean }) {
   if (it.task) return <TaskItemCard it={it} now={now} onOpen={onOpen} />;
   const t = timeState(it.date, it.start, it.end, now);
   const tone = t.live ? 'live' : t.state === 'past' ? 'past' : it.kind;
   const progress = t.live ? Math.min(100, Math.max(0, ((now.min - it.start) / (it.end - it.start)) * 100)) : 0;
-  const link = it.kind === 'class' && it.online && t.state !== 'past' ? it.session?.link : null;
-  const where = it.room ? (it.room.online ? 'Online' : it.room.code) : 'Chưa có phòng';
-  const who = it.session?.lecturer?.code ?? (it.exam ? [examFormLabel(it.exam.form), it.exam.examType].filter(Boolean).join(' · ') : null);
+  const joinable = it.kind === 'class' && it.online && t.state !== 'past';
+  const link = joinable ? it.session?.link : null;
+  const who = it.exam ? null : it.session?.lecturer?.code;
   return (
-    <div className={cn('tt-card', `is-${it.kind}`, `tone-${tone}`, `is-${t.state}`, t.live && 'is-live', dense && 'is-dense')}>
-      <button type="button" className="tt-card-hit" onClick={() => onOpen(it)} aria-label={itemLabel(it, now)} />
+    <div className={cn('tt-card', `is-${it.kind}`, `tone-${tone}`, `is-${t.state}`, t.live && 'is-live', dense && 'is-dense', next && !t.live && 'is-next')}>
+      <button type="button" className="tt-card-hit" onClick={() => onOpen(it)} aria-label={`${next && !t.live ? 'Tiếp theo: ' : ''}${itemLabel(it, now)}`} />
       <span className="tt-card-top" aria-hidden>
         {it.kind === 'exam' && <span className="tt-card-kind">Thi</span>}
         <b>{it.code}</b>
-        {it.classCode && <span className="tt-card-cls">{it.classCode}</span>}
+        {it.room && (
+          <span className={cn('tt-mode', it.online && 'is-online')} title={roomLongLabel(it.room)}>
+            {it.online ? (
+              <>
+                <Wifi className="ic ic-xs" aria-hidden />
+                Online
+              </>
+            ) : (
+              <RoomCode room={it.room} />
+            )}
+          </span>
+        )}
       </span>
       <span className="tt-card-time" aria-hidden>
         {fmtRange(it.start, it.end)}
       </span>
       {!dense && (
         <span className={cn('tt-card-meta', it.exam && 'is-stack')} aria-hidden>
-          <span className={cn(!it.room && 'is-none')} title={it.room ? roomLongLabel(it.room) : undefined}>
-            {where}
-          </span>
-          {who && <span>{who}</span>}
+          {it.exam ? (
+            <>
+              {!it.room && <span className="is-none">Chưa có phòng</span>}
+              <span>{[examFormLabel(it.exam.form), it.exam.examType].filter(Boolean).join(' · ')}</span>
+            </>
+          ) : (
+            <>
+              {who && <span>{who}</span>}
+              {it.classCode && <span>{it.classCode}</span>}
+            </>
+          )}
         </span>
       )}
-      {(t.live || link) && (
+      {(t.live || (next && !t.live)) && (
+        <span className="tt-card-now" aria-hidden>
+          {t.live ? (it.kind === 'exam' ? 'Đang thi' : 'Đang học') : 'Tiếp theo'}
+        </span>
+      )}
+      {joinable && !dense && (
         <span className="tt-card-foot">
-          {t.live && <span className="tt-card-now">{it.kind === 'exam' ? 'Đang thi' : 'Đang học'}</span>}
-          {link && (
+          {link ? (
             <a className="tt-card-join" href={link} target="_blank" rel="noreferrer" aria-label={`Vào học ${it.code} (mở link trong tab mới)`}>
               Vào học
               <ExternalLink className="ic ic-xs" aria-hidden />
             </a>
+          ) : (
+            <span className="tt-card-join is-off" aria-hidden>
+              Chưa có link
+            </span>
           )}
         </span>
       )}

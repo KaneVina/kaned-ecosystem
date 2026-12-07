@@ -86,6 +86,7 @@ export function WeekView({
     return m;
   }, [items, rowOf]);
   const onKey = useDayKeys(focusDate, setFocusDate, onOpenDay);
+  const nextOne = useMemo(() => nextKey(items, now), [items, now]);
   const todayIn = days.includes(now.date);
   // "Bây giờ" marks the row of what runs now today, or else the slot the clock is in.
   const nowRows = useMemo(() => {
@@ -165,7 +166,7 @@ export function WeekView({
                       –
                     </span>
                   ) : (
-                    list.map((it) => <ItemCard key={`${it.kind}-${it.id}`} it={it} now={now} onOpen={onOpen} dense={list.length > 1} />)
+                    list.map((it) => <ItemCard key={`${it.kind}-${it.id}`} it={it} now={now} onOpen={onOpen} dense={list.length > 1} next={`${it.kind}-${it.id}` === nextOne} />)
                   )}
                 </div>
               );
@@ -308,6 +309,7 @@ export function DayStrip({ days, items, now, focusDate, setFocusDate, onOpenDay 
 /** The chosen day's sessions as a list (phones), with the one running now first in view. */
 export function Agenda({ date, items, now, onOpen }: { date: string; items: CalItem[]; now: Now; onOpen: (it: CalItem) => void }) {
   const list = items.filter((it) => it.date === date);
+  const nextOne = nextKey(items, now);
   return (
     <section className="tt-agenda-wrap" aria-label={`Lịch ${WEEKDAY_LONG[weekdayIndex(date)]} ${fmtDayMonth(date)}`}>
       <h3 className="tt-agenda-title">
@@ -317,7 +319,7 @@ export function Agenda({ date, items, now, onOpen }: { date: string; items: CalI
       {list.length ? (
         <div className="tt-agenda">
           {list.map((it) => (
-            <ItemCard key={`${it.kind}-${it.id}`} it={it} now={now} onOpen={onOpen} />
+            <ItemCard key={`${it.kind}-${it.id}`} it={it} now={now} onOpen={onOpen} next={`${it.kind}-${it.id}` === nextOne} />
           ))}
         </div>
       ) : (
@@ -325,6 +327,12 @@ export function Agenda({ date, items, now, onOpen }: { date: string; items: CalI
       )}
     </section>
   );
+}
+
+/** The first class or exam still to come (not running now): the one the grid marks "Tiếp theo". */
+export function nextKey(items: CalItem[], now: Now): string | null {
+  const it = items.find((x) => x.kind !== 'task' && (x.date > now.date || (x.date === now.date && x.start > now.min)));
+  return it ? `${it.kind}-${it.id}` : null;
 }
 
 /** For the live region: what is running now or next today. */

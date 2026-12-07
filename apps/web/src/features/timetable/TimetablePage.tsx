@@ -12,6 +12,7 @@ import { useKnownClasses, useMyClasses, useSaveMyClasses, useTimetableRange } fr
 import { Agenda, DayStrip, MonthView, WeekView, nowSummary, useIsNarrow } from './Calendar';
 import { DayList, Drawer, ItemDetail, JoinButton } from './Drawer';
 import { ExamsTab } from './ExamsTab';
+import { NextUp } from './NextUp';
 import { useTaskDetail, useTasksRange } from './tasks/api';
 import { TaskDetail, TaskLink } from './tasks/TaskDetail';
 import { TaskEditForm, TasksTab } from './tasks/TasksTab';
@@ -254,6 +255,7 @@ export default function TimetablePage() {
         )}
         {tab === 'calendar' && (
           <div role="tabpanel" id="tt-panel-calendar" aria-labelledby="tt-tab-calendar" className="tt-cal">
+            {!noClasses && <NextUp now={now} onOpen={setOpen} />}
             <div className="tt-toolbar">
               <div className="tt-nav">
                 <button
