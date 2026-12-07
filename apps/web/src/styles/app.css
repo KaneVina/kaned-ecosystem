@@ -2448,22 +2448,27 @@ a.dash-tool:hover .dash-tool-art svg { transform: scale(1.05); }
 
 /* ── Theatre: a video on its document page. No box around it, the player as wide as the page,
    its title bar and buttons under it (like YouTube), nothing above it. ── */
-.link-viewer.is-theater { display: flex; flex-direction: column; position: relative; overflow: visible; background: transparent; border-color: transparent; box-shadow: none; }
+.link-viewer.is-theater { display: flex; flex-direction: column; position: relative; overflow: visible; background: transparent; border: 0; border-radius: 0; box-shadow: none; }
 .link-viewer.is-theater > .lv-stage { order: 1; padding: 0; background: transparent; }
 .link-viewer.is-theater > .lv-bar { order: 2; padding: 14px 2px 0; background: transparent; border: 0; }
 .link-viewer.is-theater > .lv-note { order: 3; padding: 8px 2px 0; border-top: 0; background: transparent; }
-/* As wide as the page, but never taller than the screen under the menu bar, so the player's buttons stay in view. */
-.link-viewer.is-theater > .lv-stage:not(.is-tall):not(.is-video) > .lv-frame { width: min(100%, calc((100svh - var(--nav-h) - 16px) * 16 / 9)); max-height: none; margin-inline: auto; border-radius: 12px; }
+/* The player is exactly as wide as the cards under it. */
+.link-viewer.is-theater > .lv-stage:not(.is-tall):not(.is-video) > .lv-frame { width: 100%; max-height: none; border-radius: 12px; }
 .link-viewer.is-theater > .lv-stage:not(.is-tall):not(.is-video) > .lv-frame iframe { border-radius: 12px; }
 .link-viewer.is-theater .amb-video-box { padding: 0; }
-.link-viewer.is-theater .amb-video-fit { width: min(100%, calc((100svh - var(--nav-h) - 16px) * var(--ar, 1.7778))); }
-.link-viewer.is-theater .amb-video-fit video { max-height: calc(100svh - var(--nav-h) - 16px); }
+.link-viewer.is-theater .amb-video-fit { width: 100%; }
+.link-viewer.is-theater .amb-video-fit video { max-height: none; }
+/* Only a tall (portrait) video keeps to the screen's height instead of the page's width. */
+.link-viewer.is-theater .amb-video-fit.is-portrait { width: min(100%, calc((100svh - var(--nav-h) - 16px) * var(--ar, .5625))); }
 /* With the light on, the light leaves the box and spreads over the page, behind the cards. */
 html.amb-page .link-viewer.is-theater > .lv-stage.is-ambient { overflow: visible; display: block; padding: 0; background: transparent; }
 html.amb-page .link-viewer.is-theater > .lv-stage.is-ambient > .lv-frame { isolation: auto; }
 html.amb-page .link-viewer.is-theater .amb-video-fit { isolation: auto; }
-html.amb-page .link-viewer.is-theater .amb-glow { inset: -34% -26%; filter: blur(96px) saturate(1.8); opacity: .72; }
-html.amb-page .link-viewer.is-theater .amb-canvas { left: -26%; top: -34%; width: 152%; height: 168%; filter: blur(96px) saturate(1.7); opacity: .72; }
+html.amb-page .link-viewer.is-theater .amb-glow { inset: -34% -26%; filter: blur(96px) saturate(1.8) brightness(.8); opacity: .62; }
+html.amb-page .link-viewer.is-theater .amb-canvas { left: -26%; top: -34%; width: 152%; height: 168%; filter: blur(96px) saturate(1.7) brightness(.8); opacity: .62; }
+/* The title bar under the player sits on a card like the ones below it, so its words stay readable over a bright light. */
+html.amb-page .link-viewer.is-theater > .lv-bar { margin-top: 14px; padding: 10px 12px 10px 14px; border-radius: var(--r-lg); background: rgba(22, 22, 22, .8); border: 1px solid rgba(255, 255, 255, .08); }
+html.amb-page .link-viewer.is-theater .lv-where span { color: #c8c8c8; }
 
 /* A video's page: one column, the side cards in a row under the player. */
 .dp-layout.is-video { grid-template-columns: minmax(0, 1fr); gap: 20px; }

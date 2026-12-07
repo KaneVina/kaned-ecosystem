@@ -120,13 +120,14 @@ export function AmbientVideo({
 }) {
   const [ambient] = useAmbient();
   const ref = useRef<HTMLVideoElement>(null);
-  /** Width over height once known, so the player can be as wide as the page while it still fits the screen. */
+  /** Width over height once known: a tall (portrait) video is sized by the screen's height, not the page's width. */
   const [ratio, setRatio] = useState<number | null>(null);
+  const portrait = ratio !== null && ratio < 1.2;
   return (
     <div className={cn('amb-video', ambient && 'is-ambient')}>
       {toggle && <AmbientToggle className="amb-video-toggle" />}
       <div className="amb-video-box">
-        <div className="amb-video-fit" style={ratio ? ({ '--ar': String(ratio) } as React.CSSProperties) : undefined}>
+        <div className={cn('amb-video-fit', portrait && 'is-portrait')} style={portrait ? ({ '--ar': String(ratio) } as React.CSSProperties) : undefined}>
           {ambient && <VideoGlow video={ref} />}
           <video
             ref={ref}
