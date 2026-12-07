@@ -23,7 +23,7 @@ import {
   PanelRightOpen,
   FileText,
 } from 'lucide-react';
-import { ROLE_LABELS, DOCUMENT_TYPE_LABELS, type DocumentSummaryDto } from '@kaned/shared';
+import { ROLE_LABELS, DOCUMENT_TYPE_LABELS, detectLinkProvider, type DocumentSummaryDto, type LinkProvider } from '@kaned/shared';
 import { Avatar } from '@/components/ui/Avatar';
 import { RibbonInline } from '@/features/certificates/Ribbons';
 import { FileBadge, FileIcon } from '@/components/ui/FileBadge';
@@ -31,7 +31,7 @@ import { Stars } from '@/components/ui/Stars';
 import { ErrorState, Skeleton } from '@/components/ui/Feedback';
 import { SectionHead } from '@/components/ui/Panel';
 import { Viewer } from '@/components/paper/Paper';
-import { LinkViewer } from '@/components/library/LinkViewer';
+import { LinkViewer, youtubeVideoId } from '@/components/library/LinkViewer';
 import { ProtectedViewer } from '@/components/library/ProtectedViewer';
 import { VideoViewer } from '@/components/library/VideoViewer';
 import { InternalBadge } from '@/components/library/InternalBadge';
@@ -50,6 +50,9 @@ import { useToast } from '@/providers/ToastProvider';
 import { fmtDate, fmtInt, semesterVi, timeAgo } from '@/lib/format';
 import { toApiError } from '@/lib/api';
 import { cn } from '@/lib/cn';
+
+/** A single, landscape YouTube video (not a playlist or a Short). */
+const isWideVideo = (p: LinkProvider) => p.kind !== 'short' && Boolean(youtubeVideoId(p));
 
 const STAR_LABELS = ['Chọn số sao', 'Không hữu ích', 'Tạm được', 'Ổn', 'Hữu ích', 'Rất hữu ích'];
 
@@ -159,6 +162,10 @@ export function DocumentDetailPage() {
   const isLink = data.format === 'LINK' && !isGithub;
   // Lưu hành nội bộ may forbid downloading the file or opening the original link.
   const canDownload = data.access?.canDownload ?? true;
+  // A video (uploaded, or a single YouTube video) gets the whole width: the side cards move under the player.
+  const isVideoPage =
+    data.format === 'VIDEO' ||
+    (data.embed ? data.embed.provider === 'youtube' && !data.embed.tall : isLink && isWideVideo(detectLinkProvider(data.fileUrl)));
 
   const startDownload = () => {
     if (isGithub) return gh.primary?.run();
@@ -251,7 +258,7 @@ export function DocumentDetailPage() {
           </div>
         </header>
 
-        <div className={cn('dp-layout', wide && 'is-wide')}>
+        <div className={cn('dp-layout', wide && !isVideoPage && 'is-wide', isVideoPage && 'is-video')}>
           <div className="dp-main">
             {data.embed ? (
               <ProtectedViewer doc={data} embed={data.embed} />

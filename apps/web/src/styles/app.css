@@ -2446,29 +2446,33 @@ a.dash-tool:hover .dash-tool-art svg { transform: scale(1.05); }
 @keyframes amb-breathe { from { opacity: .7; transform: scale(1); } to { opacity: .95; transform: scale(1.06); } }
 @media (prefers-reduced-motion: reduce) { .amb-glow:has(> img:only-child) img.is-on { animation: none; } }
 
-/* ── Theatre: a video on its document page. No box around it, the title bar only on hover. ── */
-.link-viewer.is-theater { position: relative; overflow: visible; background: transparent; border-color: transparent; box-shadow: none; }
-.link-viewer.is-theater > .lv-bar { position: absolute; top: 0; left: 0; right: 0; z-index: 4; min-height: 48px; padding: 0 2px 6px; background: transparent; border: 0; opacity: 0; transition: opacity .2s ease; }
-.link-viewer.is-theater:hover > .lv-bar, .link-viewer.is-theater > .lv-bar:focus-within { opacity: 1; }
-@media (hover: none) { .link-viewer.is-theater > .lv-bar { opacity: 1; } }
-.link-viewer.is-theater > .lv-stage { padding: 50px 0 0; background: transparent; }
-.link-viewer.is-theater > .lv-stage:not(.is-tall):not(.is-video) > .lv-frame { width: min(100%, calc((100svh - var(--nav-h) - 74px) * 16 / 9)); max-height: none; margin-inline: auto; border-radius: 12px; }
+/* ── Theatre: a video on its document page. No box around it, the player as wide as the page,
+   its title bar and buttons under it (like YouTube), nothing above it. ── */
+.link-viewer.is-theater { display: flex; flex-direction: column; position: relative; overflow: visible; background: transparent; border-color: transparent; box-shadow: none; }
+.link-viewer.is-theater > .lv-stage { order: 1; padding: 0; background: transparent; }
+.link-viewer.is-theater > .lv-bar { order: 2; padding: 14px 2px 0; background: transparent; border: 0; }
+.link-viewer.is-theater > .lv-note { order: 3; padding: 8px 2px 0; border-top: 0; background: transparent; }
+/* As wide as the page, but never taller than the screen under the menu bar, so the player's buttons stay in view. */
+.link-viewer.is-theater > .lv-stage:not(.is-tall):not(.is-video) > .lv-frame { width: min(100%, calc((100svh - var(--nav-h) - 16px) * 16 / 9)); max-height: none; margin-inline: auto; border-radius: 12px; }
 .link-viewer.is-theater > .lv-stage:not(.is-tall):not(.is-video) > .lv-frame iframe { border-radius: 12px; }
 .link-viewer.is-theater .amb-video-box { padding: 0; }
-.link-viewer.is-theater .amb-video-fit { width: min(100%, calc((100svh - var(--nav-h) - 74px) * 16 / 9)); }
-.link-viewer.is-theater .amb-video-fit video { max-height: calc(100svh - var(--nav-h) - 74px); }
-.link-viewer.is-theater > .lv-note { padding: 10px 2px 0; border-top: 0; background: transparent; }
-@media (max-width: 640px) {
-  .link-viewer.is-theater > .lv-bar { position: static; opacity: 1; padding: 0 0 10px; }
-  .link-viewer.is-theater > .lv-stage { padding-top: 0; }
-}
+.link-viewer.is-theater .amb-video-fit { width: min(100%, calc((100svh - var(--nav-h) - 16px) * var(--ar, 1.7778))); }
+.link-viewer.is-theater .amb-video-fit video { max-height: calc(100svh - var(--nav-h) - 16px); }
 /* With the light on, the light leaves the box and spreads over the page, behind the cards. */
-html.amb-page .link-viewer.is-theater > .lv-stage.is-ambient { overflow: visible; display: block; padding: 50px 0 0; background: transparent; }
+html.amb-page .link-viewer.is-theater > .lv-stage.is-ambient { overflow: visible; display: block; padding: 0; background: transparent; }
 html.amb-page .link-viewer.is-theater > .lv-stage.is-ambient > .lv-frame { isolation: auto; }
 html.amb-page .link-viewer.is-theater .amb-video-fit { isolation: auto; }
 html.amb-page .link-viewer.is-theater .amb-glow { inset: -34% -26%; filter: blur(96px) saturate(1.8); opacity: .72; }
 html.amb-page .link-viewer.is-theater .amb-canvas { left: -26%; top: -34%; width: 152%; height: 168%; filter: blur(96px) saturate(1.7); opacity: .72; }
-@media (max-width: 640px) { html.amb-page .link-viewer.is-theater > .lv-stage.is-ambient { padding-top: 0; } }
+
+/* A video's page: one column, the side cards in a row under the player. */
+.dp-layout.is-video { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+.dp-layout.is-video > .dp-main { display: contents; }
+.dp-layout.is-video > .dp-main > * { order: 2; margin-top: 0; }
+.dp-layout.is-video > .dp-main > :first-child { order: 0; }
+.dp-layout.is-video > .dp-side { order: 1; position: static; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.dp-layout.is-video :is(.dp-rail, .dp-collapse) { display: none; }
+@media (max-width: 760px) { .dp-layout.is-video > .dp-side { grid-template-columns: minmax(0, 1fr); } }
 
 /* Full screen (internal documents): just the picture on black. */
 .link-viewer.is-protected .lv-stage:fullscreen { padding: 0 !important; display: grid !important; place-items: center; background: #000 !important; overflow: hidden !important; }
@@ -2520,6 +2524,10 @@ html.amb-page {
 }
 html.amb-page body { background: #0f0f0f; overflow-x: clip; }
 html.amb-page .dp-approved { background: rgba(63, 191, 131, .14); color: #6ee0a6; border-color: rgba(63, 191, 131, .35); }
-html.amb-page :is(.dp-main, .dp-side) .panel:not(.is-theater) { background: rgba(255, 255, 255, .045); border-color: rgba(255, 255, 255, .08); }
+html.amb-page :is(.dp-main, .dp-side) .panel:not(.is-theater) { background: rgba(22, 22, 22, .8); border-color: rgba(255, 255, 255, .08); }
+html.amb-page .dp-locked { background: rgba(227, 154, 39, .14); border-color: rgba(227, 154, 39, .35); color: #f0c27a; }
+html.amb-page .dp-locked b { color: #ffd89a; }
+html.amb-page .amb-toggle.is-on { color: #fff; background: rgba(255, 255, 255, .14); border-color: rgba(255, 255, 255, .24); }
+html.amb-page .ft-video { background: rgba(124, 58, 237, .22); color: #c9b0ff; }
 html.amb-page .nav, html.amb-page .nav.scrolled { background: rgba(15, 15, 15, .86); }
 html.amb-page .nav-links a:hover { background: rgba(255, 255, 255, .08); }

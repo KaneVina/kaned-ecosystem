@@ -1,25 +1,17 @@
-import { Link } from "react-router-dom";
-import { CircleCheckBig, Layers, Lightbulb, Timer } from "lucide-react";
-import type { DeckSummaryDto } from "@kaned/shared";
-import { subjectTone } from "@/components/paper/profiles";
-import { fmtInt, timeShort } from "@/lib/format";
-import { cn } from "@/lib/cn";
-import { srsOn, summaryCounts } from "@/features/decks/model";
+import { Link } from 'react-router-dom';
+import { CircleCheckBig, Layers, Lightbulb, Timer } from 'lucide-react';
+import type { DeckSummaryDto } from '@kaned/shared';
+import { subjectTone } from '@/components/paper/profiles';
+import { fmtInt, timeShort } from '@/lib/format';
+import { cn } from '@/lib/cn';
+import { srsOn, summaryCounts } from '@/features/decks/model';
 
-const pct = (d: DeckSummaryDto) =>
-  d.progress && d.questionCount
-    ? Math.round(
-        (summaryCounts(d.progress, srsOn()).ok / d.questionCount) * 100,
-      )
-    : 0;
+const pct = (d: DeckSummaryDto) => (d.progress && d.questionCount ? Math.round((summaryCounts(d.progress, srsOn()).ok / d.questionCount) * 100) : 0);
 
 /** The cover: a small fanned stack of cards with the subject code and question count. */
 function DeckThumb({ d }: { d: DeckSummaryDto }) {
   return (
-    <div
-      className="dd-thumb"
-      style={{ ["--uni" as string]: d.subject.university.color }}
-    >
+    <div className="dd-thumb" style={{ ['--uni' as string]: d.subject.university.color }}>
       <span className="dd-sheet dd-s3" />
       <span className="dd-sheet dd-s2" />
       <span className="dd-sheet dd-s1">
@@ -52,7 +44,7 @@ export function DeckDocCard({ d }: { d: DeckSummaryDto }) {
       </div>
       <div className="doc-body">
         <div className="doc-kicker">
-          <span className="kdot" style={{ ["--tc" as string]: tone.c }} />
+          <span className="kdot" style={{ ['--tc' as string]: tone.c }} />
           <span className="clamp-1">{d.subject.nameVi}</span>
         </div>
         <h3 className="doc-title clamp-2">
@@ -66,9 +58,8 @@ export function DeckDocCard({ d }: { d: DeckSummaryDto }) {
           </span>
         </p>
         <p className="doc-meta2">
-          {fmtInt(d.questionCount)} câu
-          {d.chapterCount ? ` · ${fmtInt(d.chapterCount)} chương` : ""}
-          {d.tipCount ? ` · ${fmtInt(d.tipCount)} mẹo` : ""}
+          {fmtInt(d.questionCount)} câu{d.chapterCount ? ` · ${fmtInt(d.chapterCount)} chương` : ''}
+          {d.tipCount ? ` · ${fmtInt(d.tipCount)} mẹo` : ''}
         </p>
         <div className="doc-foot dd-foot">
           {started ? (
@@ -105,7 +96,7 @@ export function DeckDocRow({ d }: { d: DeckSummaryDto }) {
       </div>
       <div className="row-main">
         <div className="doc-kicker">
-          <span className="kdot" style={{ ["--tc" as string]: tone.c }} />
+          <span className="kdot" style={{ ['--tc' as string]: tone.c }} />
           <span className="clamp-1">{d.subject.nameVi}</span>
           <span className="row-sep" />
           <span className="row-type dd-type">
@@ -121,8 +112,7 @@ export function DeckDocRow({ d }: { d: DeckSummaryDto }) {
         <div className="row-meta">
           <span className="row-chip">
             <Layers className="ic ic-xs" />
-            {fmtInt(d.questionCount)} câu
-            {d.chapterCount ? ` · ${fmtInt(d.chapterCount)} chương` : ""}
+            {fmtInt(d.questionCount)} câu{d.chapterCount ? ` · ${fmtInt(d.chapterCount)} chương` : ''}
           </span>
           {d.tipCount > 0 && (
             <span className="row-chip">
@@ -135,18 +125,13 @@ export function DeckDocRow({ d }: { d: DeckSummaryDto }) {
       </div>
       <div className="row-side">
         <div className="row-stats">
-          <span className={cn("dd-pct", !started && "is-new")}>
-            {started ? `${p}% đã thuộc` : "Chưa học"}
-          </span>
+          <span className={cn('dd-pct', !started && 'is-new')}>{started ? `${p}% đã thuộc` : 'Chưa học'}</span>
           <span className="t-xs">Cập nhật {timeShort(d.updatedAt)}</span>
         </div>
         <div className="row-actions is-solo">
-          <Link
-            className="btn btn-soft btn-sm dd-go"
-            to={`/app/flashcards/${d.id}`}
-          >
-            {started ? "Học tiếp" : "Ôn ngay"}
-          </Link>
+        <Link className="btn btn-soft btn-sm dd-go" to={`/app/flashcards/${d.id}`}>
+          {started ? 'Học tiếp' : 'Ôn ngay'}
+        </Link>
         </div>
       </div>
     </article>
