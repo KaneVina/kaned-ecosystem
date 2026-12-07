@@ -10,11 +10,17 @@ export interface Toast {
   tone: ToastTone;
   title: string;
   description?: string;
+  /** A button on the toast, e.g. "Hoàn tác". Pressing it closes the toast. */
+  action?: { label: string; onClick: () => void };
+  /** How long it stays, in ms (default 4.2 s, errors 6.5 s). */
+  duration?: number;
   leaving?: boolean;
 }
 
 interface ToastContextValue {
-  toast: (input: Omit<Toast, 'id'>) => void;
+  /** Shows a toast and returns its id, which `dismiss` accepts. */
+  toast: (input: Omit<Toast, 'id'>) => number;
+  dismiss: (id: number) => void;
   success: (title: string, description?: string) => void;
   error: (title: string, description?: string) => void;
   info: (title: string, description?: string) => void;
@@ -39,7 +45,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     (input: Omit<Toast, 'id'>) => {
       const id = nextId++;
       setToasts((list) => [...list.slice(-2), { ...input, id }]);
-      window.setTimeout(() => dismiss(id), input.tone === 'error' ? 6500 : 4200);
+      window.setTimeout(() => dismiss(id), input.duration ?? (input.tone === 'error' ? 6500 : 4200));
+      return id;
     },
     [dismiss],
   );
@@ -47,11 +54,12 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const value = useMemo<ToastContextValue>(
     () => ({
       toast,
+      dismiss,
       success: (title, description) => toast({ tone: 'success', title, description }),
       error: (title, description) => toast({ tone: 'error', title, description }),
       info: (title, description) => toast({ tone: 'info', title, description }),
     }),
-    [toast],
+    [toast, dismiss],
   );
 
   return (
@@ -70,6 +78,18 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                   <p className="toast-title">{t.title}</p>
                   {t.description && <p className="toast-text">{t.description}</p>}
                 </div>
+                {t.action && (
+                  <button
+                    type="button"
+                    className="toast-action"
+                    onClick={() => {
+                      t.action!.onClick();
+                      dismiss(t.id);
+                    }}
+                  >
+                    {t.action.label}
+                  </button>
+                )}
                 <button type="button" className="toast-close" onClick={() => dismiss(t.id)} aria-label="Đóng thông báo">
                   <X className="ic ic-sm" />
                 </button>

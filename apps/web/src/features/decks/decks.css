@@ -1461,3 +1461,46 @@ label.dk-set-row:hover { background: var(--paper-2); }
 @media (max-width: 640px) {
   .dk-top > .dk-searchrow { padding: 10px; gap: 8px; }
 }
+
+/* ── Study settings: delay picker on its own row, sync status ── */
+.dk-sync { margin-left: 8px; padding: 1px 8px; border-radius: 99px; background: var(--paper-2); color: var(--ink-3); font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+.dk-sync:empty { display: none; }
+.dk-sync.is-off { background: #FFFAEB; color: #B54708; }
+.dk-set-row.is-delay { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'title sw' 'desc desc' 'delay delay'; align-items: center; column-gap: 16px; row-gap: 4px; cursor: default; }
+.dk-set-row.is-delay > .dk-set-t { grid-area: title; }
+.dk-set-row.is-delay > .switch { grid-area: sw; justify-self: end; }
+.dk-set-row.is-delay > .dk-set-d { grid-area: desc; display: block; }
+.dk-set-row.is-delay > .dk-delay-wrap { grid-area: delay; display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .22s var(--ease-out), opacity .2s; }
+.dk-set-row.is-delay.is-open > .dk-delay-wrap { grid-template-rows: 1fr; opacity: 1; margin-top: 6px; }
+.dk-delay-wrap > .dk-delay { min-height: 0; overflow: hidden; justify-self: start; max-width: 100%; flex-wrap: wrap; animation: none; visibility: hidden; transition: visibility 0s .22s; }
+.dk-set-row.is-open .dk-delay-wrap > .dk-delay { visibility: visible; transition-delay: 0s; }
+@media (prefers-reduced-motion: reduce) { .dk-set-row.is-delay > .dk-delay-wrap, .dk-delay-wrap > .dk-delay { transition: none; } }
+
+/* ── Retry a wrong answer ("Cho thử lại câu sai") ── */
+.dk-opt.is-tried { cursor: not-allowed; opacity: .88; }
+.dk-opt.is-shake { animation: dk-shake .36s cubic-bezier(.36, .07, .19, .97) both; }
+@keyframes dk-shake { 10%, 90% { transform: translateX(-1px); } 20%, 80% { transform: translateX(2px); } 30%, 50%, 70% { transform: translateX(-4px); } 40%, 60% { transform: translateX(4px); } }
+.dk-retry { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 10px 2px 0; }
+.dk-retry p { margin: 0; font-size: 13.5px; font-weight: 600; color: var(--red); }
+.dk-retry p:empty { display: none; }
+.dk-retry-show { all: unset; cursor: pointer; font-size: 13px; font-weight: 600; color: var(--ink-3); text-decoration: underline; text-underline-offset: 3px; border-radius: 6px; padding: 2px 4px; }
+.dk-retry-show:hover { color: var(--brand); }
+.dk-retry-show:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .dk-opt.is-shake { animation: none; } }
+
+/* ── Hold "Câu trước" / "Câu tiếp" for 2 seconds: the button charges, then pulses once ── */
+.dk-hold { position: relative; isolation: isolate; overflow: hidden; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+.dk-hold::after { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: currentColor; opacity: .14; transform: scaleX(0); transform-origin: left center; pointer-events: none; }
+.dk-hold.is-holding::after { animation: dk-charge 2s linear forwards; }
+.dk-hold.is-fired { animation: dk-fire .5s var(--ease-out, ease-out); }
+.dk-hold.is-fired::after { transform: scaleX(1); opacity: 0; transition: opacity .45s; }
+@keyframes dk-charge { to { transform: scaleX(1); } }
+@keyframes dk-fire { 0% { transform: scale(1); } 35% { transform: scale(1.06); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .dk-hold.is-holding::after { animation: none; transform: scaleX(1); opacity: .1; }
+  .dk-hold.is-fired { animation: none; }
+}
+
+/* While jumping to a far question every row gets its real height, so the target does not drift as rows render. */
+.dk-qlist.is-jumping { overflow-anchor: none; }
+.dk-qlist.is-jumping .dk-qitem { content-visibility: visible; }

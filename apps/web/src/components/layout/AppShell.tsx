@@ -29,6 +29,7 @@ import {
   ArrowUpRight,
 } from 'lucide-react';
 import { useAuth } from '@/providers/AuthProvider';
+import { useStudySettingsSync } from '@/features/decks/settingsSync';
 import { SelectionTranslate } from '@/components/ui/SelectionTranslate';
 import { useActivityTracker } from '@/lib/activity';
 import { STAFF_ROLES } from '@kaned/shared';
@@ -196,6 +197,8 @@ function ToolsMenu() {
 
 export function AppShell() {
   const { user, logout } = useAuth();
+  // Study settings follow the account (local first; this only reconciles in the background).
+  useStudySettingsSync(Boolean(user));
   useActivityTracker();
   useTabBadge();
   useRevealNav();

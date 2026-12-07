@@ -1,11 +1,12 @@
 import { Router, type Request } from 'express';
 import { z } from 'zod';
-import { deckEventsBodySchema, deckListQuerySchema, deckProgressSchema, STAFF_ROLES, type DeckListQuery } from '@kaned/shared';
+import { deckEventsBodySchema, deckListQuerySchema, deckProgressSchema, studySettingsSchema, STAFF_ROLES, type DeckListQuery } from '@kaned/shared';
 import { requireAuth } from '../../middleware/auth.js';
 import { parsedQuery, validateBody, validateQuery } from '../../middleware/validate.js';
 import * as service from './decks.service.js';
 import * as events from './events.service.js';
 import * as certs from './certificates.service.js';
+import * as studySettings from './settings.service.js';
 
 /**
  * /api/decks — study decks for learners. Progress saves are plain PUTs of the
@@ -29,6 +30,14 @@ decksRouter.get('/certificates/mine', async (req, res) => {
 /** Issue expert certificates earned outside a deck (subject passed); one new deck at a time. */
 decksRouter.post('/certificates/sync', async (req, res) => {
   res.json(await certs.sync(req.user!.id));
+});
+
+/** The learner's study settings (registered before the /:id routes so "settings" is not read as an id). */
+decksRouter.get('/settings', async (req, res) => {
+  res.json({ data: await studySettings.getSettings(req.user!.id) });
+});
+decksRouter.put('/settings', validateBody(studySettingsSchema), async (req, res) => {
+  res.json({ data: await studySettings.saveSettings(req.user!.id, req.body) });
 });
 
 /** Issue what the learner has earned for this deck: completion (all right) and expert (subject passed). */

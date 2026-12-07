@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   canShuffleOptions,
@@ -153,46 +153,88 @@ export interface StudySettings {
   srs: boolean;
   /** Practice screen: the original layout, or the compact one. */
   look: 'classic' | 'minimal';
+  /** Let the learner retry a wrong answer before the right one is shown (practice only). */
+  retry: boolean;
+  /** Hold "Câu trước" / "Câu tiếp" for 2 seconds to move exactly one question. */
+  holdNav: boolean;
 }
 
 const SETTINGS_KEY = 'kaned.decks.settings';
-const DEFAULT_SETTINGS: StudySettings = { tips: true, sim: true, shuf: false, auto: false, sound: false, srs: true, look: 'minimal', autoDelay: 3, autoBad: false, autoBadDelay: 6 };
+export const DEFAULT_SETTINGS: StudySettings = { tips: true, sim: true, shuf: false, auto: false, sound: false, srs: true, look: 'minimal', autoDelay: 3, autoBad: false, autoBadDelay: 6, retry: false, holdNav: true };
+
+/** Settings merged over the defaults, so keys missing from older saved data get their default. */
+export function withDefaults(saved: Partial<StudySettings> | null | undefined): StudySettings {
+  const out = { ...DEFAULT_SETTINGS };
+  for (const k of Object.keys(DEFAULT_SETTINGS) as Array<keyof StudySettings>) {
+    const v = saved?.[k];
+    if (v !== undefined && typeof v === typeof DEFAULT_SETTINGS[k]) (out as Record<string, unknown>)[k] = v;
+  }
+  return out;
+}
 
 /**
  * Saved settings merged over the defaults. Delays saved before the defaults
  * changed (no `delays` mark) move to the new defaults once.
  */
-function loadSettings(): StudySettings {
+function loadSaved(): { settings: StudySettings; at: number } {
   try {
-    const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}') as Partial<StudySettings> & { delays?: number };
+    const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}') as Partial<StudySettings> & { delays?: number; at?: number };
     if (saved.delays !== 2) {
       delete saved.autoDelay;
       delete saved.autoBadDelay;
     }
-    return { ...DEFAULT_SETTINGS, ...saved };
+    return { settings: withDefaults(saved), at: typeof saved.at === 'number' ? saved.at : Object.keys(saved).length ? 1 : 0 };
   } catch {
-    return DEFAULT_SETTINGS;
+    return { settings: DEFAULT_SETTINGS, at: 0 };
   }
 }
 
+/* The settings live in one small store: every screen reads the same copy, and the account sync (settingsSync.ts) can replace it. */
+let store: { settings: StudySettings; at: number } | null = null;
+const listeners = new Set<() => void>();
+let onLocalChange: ((settings: StudySettings, at: number) => void) | null = null;
+const current = () => (store ??= loadSaved());
+const writeLocal = (settings: StudySettings, at: number) => {
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...settings, delays: 2, at }));
+  } catch {
+    /* private mode: settings last for this visit */
+  }
+};
+
 /** The saved settings, read once (for pages outside a deck). */
 export function readStudySettings(): StudySettings {
-  return loadSettings();
+  return current().settings;
 }
 export const srsOn = () => readStudySettings().srs;
+/** When the settings were last changed on this device (ms since epoch), 0 if never. */
+export const studySettingsAt = () => current().at;
+
+/** Replaces all settings at once. A change made here is sent to the account; one that comes from it (`fromServer`) is not. */
+export function setStudySettings(next: StudySettings, opts: { at?: number; fromServer?: boolean } = {}) {
+  const at = opts.at ?? Date.now();
+  store = { settings: next, at };
+  writeLocal(next, at);
+  listeners.forEach((l) => l());
+  if (!opts.fromServer) onLocalChange?.(next, at);
+}
+/** The account sync listens here for changes made on this device. */
+export function onStudySettingsChange(fn: ((settings: StudySettings, at: number) => void) | null) {
+  onLocalChange = fn;
+}
 
 export function useStudySettings() {
-  const [settings, setSettings] = useState<StudySettings>(loadSettings);
+  const settings = useSyncExternalStore(
+    (l) => {
+      listeners.add(l);
+      return () => listeners.delete(l);
+    },
+    () => current().settings,
+  );
   const set = useCallback(<K extends keyof StudySettings>(k: K, v: StudySettings[K]) => {
-    setSettings((s) => {
-      const next = { ...s, [k]: v };
-      try {
-        localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...next, delays: 2 }));
-      } catch {
-        /* private mode: settings last for this visit */
-      }
-      return next;
-    });
+    const cur = current().settings;
+    if (cur[k] === v) return;
+    setStudySettings({ ...cur, [k]: v });
   }, []);
   return [settings, set] as const;
 }
@@ -241,6 +283,8 @@ export function useDeckProgress(deck: DeckDetailDto) {
   const latest = useRef(state);
   const dirty = useRef(false);
   const timer = useRef<number>();
+  /** Saves go one after another, so the last one made is always the last one the server receives (e.g. a reset followed by an undo). */
+  const saving = useRef<Promise<unknown>>(Promise.resolve());
 
   const flush = useCallback(
     (onExit = false) => {
@@ -250,11 +294,13 @@ export function useDeckProgress(deck: DeckDetailDto) {
       const snapshot = latest.current;
       client.setQueryData<DeckDetailDto>(deckKeys.one(deck.id), (old) => (old ? { ...old, state: snapshot } : old));
       if (onExit) return saveDeckProgressOnExit(deck.id, snapshot);
-      saveDeckProgress(deck.id, snapshot)
-        .then(() => client.invalidateQueries({ queryKey: ['decks', 'list'] }))
-        .catch(() => {
-          dirty.current = true;
-        });
+      saving.current = saving.current.then(() =>
+        saveDeckProgress(deck.id, snapshot)
+          .then(() => client.invalidateQueries({ queryKey: ['decks', 'list'] }))
+          .catch(() => {
+            dirty.current = true;
+          }),
+      );
     },
     [client, deck.id],
   );
@@ -346,8 +392,10 @@ export function useDeckProgress(deck: DeckDetailDto) {
   );
 
   const reset = useCallback(() => update(() => emptyDeckProgress()), [update]);
+  /** Puts back a state taken earlier (undo of a reset); it is saved like any other change. */
+  const restore = useCallback((snapshot: DeckProgress) => update(() => snapshot), [update]);
 
-  return useMemo(() => ({ state, record, toggleMark, toggleTip, addExam, setResume, reset }), [state, record, toggleMark, toggleTip, addExam, setResume, reset]);
+  return useMemo(() => ({ state, record, toggleMark, toggleTip, addExam, setResume, reset, restore }), [state, record, toggleMark, toggleTip, addExam, setResume, reset, restore]);
 }
 
 /* ─────────────────────────────── the deck ─────────────────────────────── */
@@ -537,7 +585,7 @@ export interface PracticeSession {
   idx: number;
   perm: Record<string, number[]>;
   /** Per answered question: picks, right or not, how sure (when asked), and the record from before. */
-  res: Record<string, { sel: number[]; ok: boolean; g?: Grade; base?: MemoryRecord | null }>;
+  res: Record<string, { sel: number[]; ok: boolean; g?: Grade; base?: MemoryRecord | null; /** Answered after wrong tries ("Cho thử lại câu sai"): the first miss was already recorded. */ retried?: boolean }>;
   custom: Custom | null;
   finished: boolean;
 }

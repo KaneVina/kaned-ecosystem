@@ -771,7 +771,7 @@ export interface AdminDeckDetailDto extends AdminDeckDto {
 
 /* ───────── Learner activity inside a deck (for admins to tune decks) ───────── */
 
-export const DECK_EVENT_KINDS = ['answer', 'confidence', 'setting', 'mode', 'filter', 'auto', 'exam', 'reset'] as const;
+export const DECK_EVENT_KINDS = ['answer', 'confidence', 'setting', 'mode', 'filter', 'auto', 'exam', 'reset', 'reset_undo'] as const;
 export type DeckEventKind = (typeof DECK_EVENT_KINDS)[number];
 
 export const deckEventSchema = z.object({
@@ -839,3 +839,31 @@ export interface RibbonDto {
 /** Stars on the expert certificate: 5–6 one star … 9–10 five stars. */
 export const certStars = (score: number | null | undefined) =>
   score == null ? 0 : score >= 9 ? 5 : score >= 8 ? 4 : score >= 7 ? 3 : score >= 6 ? 2 : 1;
+
+
+/* ───────── Study settings, kept per account ───────── */
+
+/**
+ * The learner's study settings as stored on the server. `at` is when they were
+ * last changed on a device (ms since epoch): the newest copy wins. Only these keys are accepted.
+ */
+export const studySettingsSchema = z
+  .object({
+    tips: z.boolean(),
+    sim: z.boolean(),
+    shuf: z.boolean(),
+    auto: z.boolean(),
+    autoDelay: z.number().min(0.5).max(10),
+    autoBad: z.boolean(),
+    autoBadDelay: z.number().min(0.5).max(10),
+    sound: z.boolean(),
+    srs: z.boolean(),
+    look: z.enum(['classic', 'minimal']),
+    /** Let the learner retry a wrong answer before the right one is shown. */
+    retry: z.boolean().default(false),
+    /** Hold "Câu trước" / "Câu tiếp" for 2 seconds to move one question. */
+    holdNav: z.boolean().default(true),
+    at: z.number().int().min(0),
+  })
+  .strict();
+export type StudySettingsDto = z.infer<typeof studySettingsSchema>;

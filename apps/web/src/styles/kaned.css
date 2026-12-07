@@ -2084,3 +2084,8 @@ legend.label { padding: 0; margin-bottom: 8px; }
 .vh-tip { position: fixed; z-index: 400; width: max-content; max-width: min(280px, calc(100vw - 16px)); padding: 10px 12px; border-radius: var(--r-md, 10px); background: var(--paper); color: var(--ink-2); border: 1px solid var(--line); box-shadow: 0 12px 32px rgba(15, 23, 51, .16), 0 2px 8px rgba(15, 23, 51, .06); font-size: 12.5px; font-weight: 400; line-height: 1.5; text-align: left; pointer-events: none; animation: vh-in .12s ease-out both; }
 @keyframes vh-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .vh-tip { animation: none; } .vh-btn { transition: none; } }
+
+/* Toast with an action (e.g. "Hoàn tác"). */
+.toast-action { flex: none; align-self: center; padding: 6px 12px; border: 0; border-radius: 8px; background: rgba(255, 255, 255, .14); color: #fff; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; transition: background .15s; }
+.toast-action:hover { background: rgba(255, 255, 255, .24); }
+.toast-action:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }

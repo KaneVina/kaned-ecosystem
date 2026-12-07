@@ -267,6 +267,13 @@
       "when": 1797138300000,
       "tag": "0037_document_counts_version",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1797224700000,
+      "tag": "0038_deck_settings",
+      "breakpoints": true
     }
   ]
 }

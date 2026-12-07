@@ -5,8 +5,9 @@ import { buzz } from '@/lib/haptics';
 import { fmtInt } from '@/lib/format';
 import { track } from './track';
 import { useDeckCtx } from './context';
-import type { Grade } from '@kaned/shared';
+import type { Grade, MemoryRecord } from '@kaned/shared';
 import { beep, CONFIDENCE, fmtWait, LET, makePerm, qLabel, sameSet, type StudyQuestion } from './model';
+import { useHoldStep } from './useHoldStep';
 import { Banner, FilterBar, SeenTags, Inline, KindTags, Notes, PaperCard, QuestionText, StudyAids, StudyEmpty, HintToggle } from './parts';
 import { marksOf, PeQuestion, PeTools, PeWorkspace, splitLang, usePeView, type SelfScale } from './pe';
 
@@ -14,6 +15,8 @@ export function Practice() {
   const { deck, m, state, settings, practice: P, setPractice, startPractice, progress, go, setExam } = useDeckCtx();
   const [sel, setSel] = useState<number[]>([]);
   const [dir, setDir] = useState(0);
+  /** "Cho thử lại câu sai": per question, the wrong tries so far and the record from before the first miss. */
+  const [tries, setTries] = useState<Record<string, { n: number; wrong: number[]; last: number | null; base: MemoryRecord | null }>>({});
   const autoTimer = useRef<number>();
   /** The pending automatic move, so the card can show it and offer to stay. */
   const [autoNext, setAutoNext] = useState<{ id: string; ms: number } | null>(null);
@@ -83,6 +86,20 @@ export function Practice() {
     [setPractice],
   );
 
+  // Hold "Câu trước" / "Câu tiếp" for 2 seconds: exactly one step. The latest `move` is read at the moment it fires.
+  const moveRef = useRef(move);
+  moveRef.current = move;
+  const lastQuestion = P.idx >= P.ids.length - 1;
+  const holdPrev = useHoldStep({ enabled: settings.holdNav && P.idx > 0, onStep: () => moveRef.current(-1) });
+  const holdNext = useHoldStep({ enabled: settings.holdNav && !lastQuestion && !(multi && !res), onStep: () => moveRef.current(1) });
+  const resetPrev = holdPrev.reset;
+  const resetNext = holdNext.reset;
+  // A new question: forget any press in progress.
+  useEffect(() => {
+    resetPrev();
+    resetNext();
+  }, [id, resetPrev, resetNext]);
+
   // When the current question appeared, for the time-to-answer in the activity log.
   const shownAt = useRef(Date.now());
   useEffect(() => {
@@ -93,6 +110,28 @@ export function Practice() {
     (chosen: number[]) => {
       if (!q || P.res[q.id]) return;
       const ok = sameSet(chosen, q.answers);
+      const tried = tries[q.id];
+      if (settings.retry && !ok) {
+        // A wrong pick: the first one counts as a miss (recorded once); the answer stays hidden.
+        const n = (tried?.n ?? 0) + 1;
+        if (!tried) {
+          progress.record(q.id, false, { grade: 1 });
+          track(deck.id, 'answer', { q: q.id, ok: false, ms: Date.now() - shownAt.current, mode: 'practice', multi: q.answers.length > 1, look: settings.look, retry: true });
+        }
+        setTries((t) => ({ ...t, [q.id]: { n, wrong: q.answers.length > 1 ? [] : [...(t[q.id]?.wrong ?? []), chosen[0]], last: q.answers.length > 1 ? null : chosen[0], base: t[q.id]?.base ?? progress.state.st[q.id] ?? null } }));
+        if (q.answers.length > 1) setSel([]);
+        if (settings.sound) beep(false);
+        buzz('bad');
+        return;
+      }
+      if (tried) {
+        // Right after wrong tries: it stays a miss in the progress (recorded once), so nothing is recorded again.
+        setPractice((s) => ({ ...s, res: { ...s.res, [q.id]: { sel: chosen, ok: true, g: 1, base: tried.base, retried: true } } }));
+        if (settings.sound) beep(true);
+        buzz('ok');
+        if (settings.auto) later(q.id, Math.max(0.5, settings.autoDelay) * 1000);
+        return;
+      }
       // With scheduling on, a right answer counts as "unsure" until the learner says otherwise.
       const g: Grade = !ok ? 1 : settings.srs ? 2 : 3;
       const base = progress.state.st[q.id] ?? null;
@@ -104,8 +143,16 @@ export function Practice() {
       if (ok && settings.auto && !settings.srs) later(q.id, Math.max(0.5, settings.autoDelay) * 1000);
       if (!ok && settings.autoBad) later(q.id, Math.max(1, settings.autoBadDelay) * 1000);
     },
-    [q, P.res, setPractice, progress, settings.sound, settings.auto, settings.srs, settings.autoDelay, settings.autoBad, settings.autoBadDelay, later],
+    [q, P.res, tries, setPractice, progress, deck.id, settings.retry, settings.look, settings.sound, settings.auto, settings.srs, settings.autoDelay, settings.autoBad, settings.autoBadDelay, later],
   );
+
+  /** Gives up retrying: the right answer is shown as after any wrong answer, and the miss is not recorded twice. */
+  const reveal = useCallback(() => {
+    const tried = q && tries[q.id];
+    if (!q || !tried || P.res[q.id]) return;
+    setPractice((s) => ({ ...s, res: { ...s.res, [q.id]: { sel: tried.wrong, ok: false, g: 1, base: tried.base, retried: true } } }));
+    if (settings.autoBad) later(q.id, Math.max(1, settings.autoBadDelay) * 1000);
+  }, [q, tries, P.res, setPractice, settings.autoBad, settings.autoBadDelay, later]);
 
   /** How sure the learner was about a right answer: changes when it comes back. */
   const confide = useCallback(
@@ -158,11 +205,11 @@ export function Practice() {
 
   const choose = useCallback(
     (k: number) => {
-      if (!q || res) return;
+      if (!q || res || tries[q.id]?.wrong.includes(k)) return;
       if (multi) setSel((s) => (s.includes(k) ? s.filter((x) => x !== k) : [...s, k]));
       else grade([k]);
     },
-    [q, res, multi, grade],
+    [q, res, multi, grade, tries],
   );
 
   const toggleMark = () => q && progress.toggleMark(q.id);
@@ -401,13 +448,15 @@ export function Practice() {
               {perm.map((k, pos) => {
                 const picked = res ? res.sel.includes(k) : sel.includes(k);
                 const right = q.answers.includes(k);
-                const cls = res ? (right ? 'is-ok' : picked ? 'is-bad' : 'is-dim') : picked ? 'is-sel' : '';
+                // A wrong try (with "Cho thử lại câu sai"): only that option turns red; the right one stays hidden.
+                const tried = !res && Boolean(tries[q.id]?.wrong.includes(k));
+                const cls = res ? (right ? 'is-ok' : picked ? 'is-bad' : 'is-dim') : tried ? 'is-bad is-tried' : picked ? 'is-sel' : '';
                 return (
                   <li key={k}>
-                    <button type="button" className={cn('dk-opt', cls, res && right && !res.sel.includes(k) && 'is-reveal')} onClick={() => choose(k)} disabled={Boolean(res)}>
+                    <button type="button" className={cn('dk-opt', cls, tried && tries[q.id]?.last === k && 'is-shake', res && right && !res.sel.includes(k) && 'is-reveal')} onClick={() => choose(k)} disabled={Boolean(res) || tried}>
                       <span className="dk-key">{LET[pos]}</span>
                       <span className="dk-otext"><Inline text={q.options[k]} /></span>
-                      <span className="dk-tick">{res && right ? <Check className="ic" /> : res && picked ? <X className="ic" /> : null}</span>
+                      <span className="dk-tick">{res && right ? <Check className="ic" /> : (res && picked) || tried ? <X className="ic" /> : null}</span>
                     </button>
                   </li>
                 );
@@ -415,6 +464,16 @@ export function Practice() {
             </ol>
             )}
 
+            {settings.retry && !written && !res && (
+              <div className="dk-retry">
+                <p role="status">{tries[q.id] ? `${multi ? 'Chưa đúng, chọn lại' : 'Chưa đúng, thử lại'} · đã thử ${tries[q.id].n} lần` : ''}</p>
+                {tries[q.id] && (
+                  <button type="button" className="dk-retry-show" onClick={reveal}>
+                    Xem đáp án
+                  </button>
+                )}
+              </div>
+            )}
             {!res && !(written && revealed) && <HintToggle key={q.id} hint={q.hint} />}
             {res && !written && (
               <div className={cn('dk-fb', res.ok ? 'is-ok' : 'is-bad', minimal && 'is-compact')}>
@@ -436,7 +495,8 @@ export function Practice() {
                     </>
                   )}
                 </p>
-                {settings.srs && <Confidence res={res} due={state.st[q.id]?.n} onPick={confide} />}
+                {res.retried && <p className="dk-conf-next">{res.ok ? 'Đúng sau khi thử lại: câu này vẫn tính là sai lần đầu và sẽ quay lại để ôn.' : 'Câu này đã tính là sai và sẽ quay lại để ôn.'}</p>}
+                {settings.srs && !res.retried && <Confidence res={res} due={state.st[q.id]?.n} onPick={confide} />}
                 {autoNext?.id === q.id && (
                   <div className="dk-auto" role="status">
                     <i style={{ animationDuration: `${autoNext.ms}ms` }} aria-hidden />
@@ -452,7 +512,7 @@ export function Practice() {
             {res && <StudyAids q={q} compact={minimal} openAll={minimal && !res.ok} />}
 
             <div className="dk-qfoot">
-              <button type="button" className="btn btn-ghost" onClick={() => move(-1)} disabled={P.idx === 0}>
+              <button type="button" className={cn('btn btn-ghost dk-hold', holdPrev.state !== 'idle' && `is-${holdPrev.state}`)} {...holdPrev.bind} onClick={() => move(-1)} disabled={P.idx === 0}>
                 <ChevronLeft className="ic ic-sm" />
                 Câu trước
               </button>
@@ -484,7 +544,7 @@ export function Practice() {
                   Kiểm tra
                 </button>
               ) : (
-                <button type="button" className={cn('btn', res ? 'btn-primary' : 'btn-secondary')} onClick={() => move(1)}>
+                <button type="button" className={cn('btn dk-hold', res ? 'btn-primary' : 'btn-secondary', holdNext.state !== 'idle' && `is-${holdNext.state}`)} {...holdNext.bind} onClick={() => move(1)}>
                   {P.idx >= P.ids.length - 1 ? 'Hoàn thành' : 'Câu tiếp'}
                   <ChevronRight className="ic ic-sm" />
                 </button>

@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { CircleCheckBig, Layers, LayoutDashboard, Lightbulb, Search, Settings2, Timer } from 'lucide-react';
+import { CircleCheckBig, Layers, LayoutDashboard, Lightbulb, RotateCcw, Search, Settings2, Timer } from 'lucide-react';
 import { STAFF_ROLES, type CertificateDto, type CertificateKind, type DeckDetailDto } from '@kaned/shared';
 import { CompletionCelebration } from '@/features/certificates/CompletionCelebration';
 import { useCertificateClaims } from '@/features/certificates/api';
@@ -8,6 +8,8 @@ import { PageHead } from '@/components/ui/Panel';
 import { ErrorState, Skeleton } from '@/components/ui/Feedback';
 import { Modal } from '@/components/ui/Modal';
 import { useAuth } from '@/providers/AuthProvider';
+import { useToast } from '@/providers/ToastProvider';
+import { useSettingsSyncStatus } from './settingsSync';
 import { useCopyGuard } from './copyGuard';
 import { track } from './track';
 import { fmtInt } from '@/lib/format';
@@ -17,10 +19,12 @@ import { useDeck } from './api';
 import { DeckContext, MODES, type BrowseState, type DeckCtx, type Mode, type StartOptions } from './context';
 import {
   countsOf,
+  DEFAULT_SETTINGS,
   newExam,
   poolOf,
   NO_SLICE,
   orderIds,
+  setStudySettings,
   useDeckModel,
   useDeckProgress,
   useStudySettings,
@@ -77,7 +81,9 @@ function DeckStudy({ deck, mode }: { deck: DeckDetailDto; mode: Mode }) {
   const m = useDeckModel(deck);
   const progress = useDeckProgress(deck);
   const state = progress.state;
+  const toast = useToast();
   const [settings, setSettingRaw] = useStudySettings();
+  const syncStatus = useSettingsSyncStatus();
   const setSetting: typeof setSettingRaw = useCallback(
     (k, v) => {
       setSettingRaw(k, v);
@@ -203,7 +209,17 @@ function DeckStudy({ deck, mode }: { deck: DeckDetailDto; mode: Mode }) {
   const subject = deck.subject;
   const subjectTint = useSubjectColor(deck.subject.code);
 
+  /** The "Hoàn tác" toast that is open, so it can be closed when the person leaves the deck or uses it. */
+  const undoToast = useRef<number | null>(null);
+  const closeUndo = useCallback(() => {
+    if (undoToast.current !== null) toast.dismiss(undoToast.current);
+    undoToast.current = null;
+  }, [toast]);
+  useEffect(() => closeUndo, [closeUndo]);
+
   const doReset = () => {
+    // What the deck looked like before, so "Hoàn tác" can put it all back.
+    const before = { state: progress.state, practice, flip, exam };
     track(deck.id, 'reset');
     progress.reset();
     setPractice(buildPractice());
@@ -212,6 +228,44 @@ function DeckStudy({ deck, mode }: { deck: DeckDetailDto; mode: Mode }) {
     setResetOpen(false);
     setResetCode('');
     setSettingsOpen(false);
+    closeUndo();
+    undoToast.current = toast.toast({
+      tone: 'success',
+      title: 'Đã xoá tiến độ bộ đề',
+      description: 'Bạn có 10 giây để hoàn tác.',
+      duration: 10_000,
+      action: {
+        label: 'Hoàn tác',
+        onClick: () => {
+          undoToast.current = null;
+          progress.restore(before.state);
+          setPractice(before.practice);
+          setFlip(before.flip);
+          setExam(before.exam);
+          track(deck.id, 'reset_undo');
+          toast.success('Đã khôi phục tiến độ');
+        },
+      },
+    });
+  };
+
+  const atDefaults = (Object.keys(DEFAULT_SETTINGS) as Array<keyof typeof DEFAULT_SETTINGS>).every((k) => settings[k] === DEFAULT_SETTINGS[k]);
+  const resetSettings = () => {
+    const previous = settings;
+    setStudySettings({ ...DEFAULT_SETTINGS });
+    track(deck.id, 'setting', { key: 'defaults', value: true });
+    toast.toast({
+      tone: 'success',
+      title: 'Đã đặt lại cài đặt',
+      duration: 10_000,
+      action: {
+        label: 'Hoàn tác',
+        onClick: () => {
+          setStudySettings(previous);
+          track(deck.id, 'setting', { key: 'defaults', value: false });
+        },
+      },
+    });
   };
 
   return (
@@ -272,11 +326,29 @@ function DeckStudy({ deck, mode }: { deck: DeckDetailDto; mode: Mode }) {
         size="xl"
         className="dk-set-modal"
         title="Cài đặt học"
-        description="Áp dụng cho mọi bộ đề trên thiết bị này."
+        description={
+          user ? (
+            <>
+              Đồng bộ theo tài khoản của bạn trên mọi thiết bị.
+              <span className={cn('dk-sync', syncStatus === 'offline' && 'is-off')} role="status" aria-live="polite">
+                {syncStatus === 'saving' ? 'Đang lưu…' : syncStatus === 'synced' ? 'Đã đồng bộ' : syncStatus === 'offline' ? 'Chưa đồng bộ, sẽ thử lại' : ''}
+              </span>
+            </>
+          ) : (
+            'Áp dụng cho mọi bộ đề trên thiết bị này.'
+          )
+        }
         footer={
-          <button type="button" className="btn btn-primary" onClick={() => setSettingsOpen(false)}>
-            Xong
-          </button>
+          <>
+            <button type="button" className="btn btn-secondary" onClick={resetSettings} disabled={atDefaults}>
+              <RotateCcw className="ic ic-sm" />
+              Đặt lại mặc định
+            </button>
+            <span className="spacer" />
+            <button type="button" className="btn btn-primary" onClick={() => setSettingsOpen(false)}>
+              Xong
+            </button>
+          </>
         }
       >
         <div className="dk-settings">
@@ -310,6 +382,7 @@ function DeckStudy({ deck, mode }: { deck: DeckDetailDto; mode: Mode }) {
                 ['srs', 'Ôn lặp ngắt quãng', 'Chọn Chắc, Phân vân hoặc Đoán sau mỗi câu đúng. Câu chắc được hẹn ôn thưa dần, câu đoán hoặc sai quay lại sau 10 phút.'],
                 ['tips', 'Hiện mẹo nhớ', 'Mẹo ghi nhớ và từ khoá nhận ra đáp án. Lưu ý về đáp án luôn hiện.'],
                 ['sim', 'Hiện câu dễ nhầm', 'Các câu gần giống kèm đáp án để so sánh.'],
+                ['retry', 'Cho thử lại câu sai', 'Trả lời sai thì được chọn lại, chưa hiện đáp án đúng ngay.'],
                 ['sound', 'Âm thanh', 'Tiếng báo nhỏ khi đúng hoặc sai.'],
               ] as const
             ).map(([k, t, d]) => (
@@ -323,6 +396,17 @@ function DeckStudy({ deck, mode }: { deck: DeckDetailDto; mode: Mode }) {
             ))}
           </section>
 
+          <section className="dk-set-group">
+            <h4>Điều hướng câu hỏi</h4>
+            <label className="dk-set-row">
+              <span>
+                <b>Giữ để chuyển câu</b>
+                <small>Giữ chuột trái vào Câu trước hoặc Câu tiếp 2 giây để chuyển 1 câu. Mỗi lần giữ chỉ chuyển 1 câu.</small>
+              </span>
+              <input type="checkbox" className="switch" checked={settings.holdNav} onChange={(e) => setSetting('holdNav', e.target.checked)} />
+            </label>
+          </section>
+
           </div>
           <div className="dk-set-col">
           <section className="dk-set-group">
@@ -333,23 +417,19 @@ function DeckStudy({ deck, mode }: { deck: DeckDetailDto; mode: Mode }) {
                 ['autoBad', 'autoBadDelay', 'Khi trả lời sai', 'Để đủ thời gian đọc đáp án đúng trước khi chuyển.', [2, 3, 4, 6, 8, 10]],
               ] as const
             ).map(([k, dk, t, d, opts]) => (
-              <div key={k} className={cn('dk-set-row', settings[k] && 'has-extra')}>
-                <span>
-                  <b>{t}</b>
-                  <small>{d}</small>
-                </span>
-                <span className="dk-set-ctl">
-                  {settings[k] && (
-                    <span className="dk-delay" role="radiogroup" aria-label={`Thời gian chờ ${t.toLowerCase()}`}>
-                      {opts.map((n) => (
-                        <button key={n} type="button" role="radio" aria-checked={settings[dk] === n} className={cn(settings[dk] === n && 'is-on')} onClick={() => setSetting(dk, n)}>
-                          {String(n).replace('.', ',')}s
-                        </button>
-                      ))}
-                    </span>
-                  )}
-                  <input type="checkbox" className="switch" aria-label={t} checked={settings[k]} onChange={(e) => setSetting(k, e.target.checked)} />
-                </span>
+              <div key={k} className={cn('dk-set-row is-delay', settings[k] && 'is-open')}>
+                <b className="dk-set-t">{t}</b>
+                <input type="checkbox" className="switch" aria-label={t} checked={settings[k]} onChange={(e) => setSetting(k, e.target.checked)} />
+                <small className="dk-set-d">{k === 'autoBad' && settings.retry ? 'Cho thử lại câu sai đang bật: chỉ bắt đầu đếm sau khi bạn bấm Xem đáp án.' : d}</small>
+                <div className="dk-delay-wrap">
+                  <span className="dk-delay" role="radiogroup" aria-label={`Thời gian chờ ${t.toLowerCase()}`}>
+                    {opts.map((n) => (
+                      <button key={n} type="button" role="radio" aria-checked={settings[dk] === n} className={cn(settings[dk] === n && 'is-on')} onClick={() => setSetting(dk, n)}>
+                        {String(n).replace('.', ',')}s
+                      </button>
+                    ))}
+                  </span>
+                </div>
               </div>
             ))}
             <p className="dk-set-note">Khi đang đếm, bấm Ở lại câu này để dừng.</p>
@@ -360,7 +440,7 @@ function DeckStudy({ deck, mode }: { deck: DeckDetailDto; mode: Mode }) {
             <div className="dk-set-row">
               <span>
                 <b>Xoá tiến độ bộ đề này</b>
-                <small>Xoá câu đã làm, câu đánh dấu và lịch sử thi thử. Không thể hoàn tác.</small>
+                <small>Xoá câu đã làm, câu đánh dấu và lịch sử thi thử. Bạn có 10 giây để hoàn tác sau khi xoá.</small>
               </span>
               <button type="button" className="btn btn-danger btn-sm" onClick={() => setResetOpen(true)}>
                 Xoá tiến độ
@@ -379,7 +459,7 @@ function DeckStudy({ deck, mode }: { deck: DeckDetailDto; mode: Mode }) {
         }}
         size="sm"
         title="Xoá tiến độ bộ đề?"
-        description="Câu đã làm, câu đánh dấu và lịch sử thi thử của bộ đề này sẽ bị xoá. Không thể hoàn tác."
+        description="Câu đã làm, câu đánh dấu và lịch sử thi thử của bộ đề này sẽ bị xoá. Bạn có 10 giây để hoàn tác sau khi xoá."
         footer={
           <>
             <button

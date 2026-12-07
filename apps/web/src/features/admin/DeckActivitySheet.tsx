@@ -10,6 +10,9 @@ import { Sheet } from './ui';
 
 const SETTING_LABEL: Record<string, string> = {
   look: 'Kiểu màn luyện tập',
+  retry: 'Cho thử lại câu sai',
+  holdNav: 'Giữ để chuyển câu',
+  defaults: 'Đặt lại cài đặt mặc định',
   srs: 'Ôn lặp ngắt quãng',
   tips: 'Hiện mẹo nhớ',
   sim: 'Hiện câu dễ nhầm',
@@ -54,11 +57,13 @@ function describe(e: DeckEventDto) {
       return `Nộp bài thi thử: ${d.ok}/${d.n} đúng, ${d.score} điểm, ${Math.round(Number(d.sec) / 60)} phút${d.blank ? `, bỏ trống ${d.blank}` : ''}`;
     case 'reset':
       return 'Xoá tiến độ bộ đề';
+    case 'reset_undo':
+      return 'Hoàn tác việc xoá tiến độ (đã khôi phục)';
     default:
       return e.kind;
   }
 }
-const ICON: Record<string, typeof Layers> = { answer: CircleCheck, confidence: CircleCheck, setting: Settings2, mode: Layers, filter: Filter, auto: Clock, exam: Timer, reset: RotateCcw };
+const ICON: Record<string, typeof Layers> = { answer: CircleCheck, confidence: CircleCheck, setting: Settings2, mode: Layers, filter: Filter, auto: Clock, exam: Timer, reset: RotateCcw, reset_undo: RotateCcw };
 
 const KINDS: Array<[string, string]> = [
   ['', 'Tất cả'],

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { ArrowRight, CircleCheckBig, Eye, EyeOff, Hash, Lightbulb, Star } from 'lucide-react';
 import { chapterTitle, foldVi } from '@kaned/shared';
 import { cn } from '@/lib/cn';
@@ -17,8 +17,13 @@ export function Browse() {
   const [jumpMsg, setJumpMsg] = useState<{ text: string; clear?: boolean } | null>(null);
   const [pending, setPending] = useState<{ id: string; at: number } | null>(null);
   const flashT = useRef<number>();
+  const listRef = useRef<HTMLDivElement>(null);
+  /** The jump in progress, if any: cancel() stops it without highlighting anything. */
+  const job = useRef<{ cancel: () => void } | null>(null);
+  const pendingRef = useRef(false);
   useEffect(() => {
-    const t = window.setTimeout(() => setBrowse((b) => (b.q === text ? b : { ...b, q: text, limit: 40 })), 160);
+    // A jump waiting for its rows to render keeps the rendered limit it asked for.
+    const t = window.setTimeout(() => setBrowse((b) => (b.q === text ? b : { ...b, q: text, limit: pendingRef.current ? b.limit : 40 })), 160);
     return () => window.clearTimeout(t);
   }, [text, setBrowse]);
 
@@ -75,37 +80,156 @@ export function Browse() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [m, state, B.q, B.ch, B.scope, terms, exact]);
 
-  const goTo = useCallback((id: string) => {
-    const el = document.querySelector<HTMLElement>(`[data-qid="${CSS.escape(id)}"]`);
-    if (!el) return false;
+  /**
+   * Scrolls the row of question `id` to the middle of the visible area and highlights it.
+   * Rows far down are normally laid out with an estimated height, so the page is first
+   * given real layout (`is-jumping`), then re-aligned frame by frame until the row sits
+   * where it should and stays there. Gives up cleanly if the person scrolls, or on another jump.
+   */
+  const settle = useCallback((id: string) => {
+    job.current?.cancel();
+    const box = listRef.current;
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    // Rows far down are laid out by estimate; land first, then settle on the real position.
-    el.scrollIntoView({ block: 'center', behavior: 'auto' });
-    requestAnimationFrame(() => el.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' }));
-    el.focus({ preventScroll: true });
-    el.classList.add('is-flash');
-    window.clearTimeout(flashT.current);
-    flashT.current = window.setTimeout(() => el.classList.remove('is-flash'), 1500);
-    return true;
+    const find = () => document.querySelector<HTMLElement>(`[data-qid="${CSS.escape(id)}"]`);
+    // Space taken at the top by the site bar and the search bar when it is stuck.
+    const inset = () => {
+      const nav = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')) || 0;
+      const stuck = document.querySelector<HTMLElement>('.dk-browse .is-stuck');
+      return nav + (stuck ? stuck.getBoundingClientRect().height + 12 : 0);
+    };
+    /** How far the row is from where it should be (positive: it is too low). */
+    const offBy = (el: HTMLElement) => {
+      const r = el.getBoundingClientRect();
+      const top = inset();
+      const room = window.innerHeight - top;
+      const want = r.height > room - 32 ? top + 16 : top + (room - r.height) / 2;
+      return { delta: r.top - want, room };
+    };
+    box?.classList.add('is-jumping');
+    let raf = 0;
+    let done = false;
+    const t0 = performance.now();
+    let frames = 0;
+    let stable = 0;
+    let missing = 0;
+    let smoothing = 0;
+    let prevY = -1;
+    let edge = 0;
+    const events = ['wheel', 'touchmove', 'keydown'] as const;
+    const stop = (flash: boolean, failed = false) => {
+      if (done) return;
+      done = true;
+      cancelAnimationFrame(raf);
+      events.forEach((ev) => window.removeEventListener(ev, onUser));
+      const el = find();
+      // Taking the forced layout away must not move the page: check once more, then release.
+      let after = 0;
+      const release = () => {
+        const e = find();
+        if (e && flash) {
+          const { delta } = offBy(e);
+          if (Math.abs(delta) > 4 && after < 3) {
+            window.scrollBy({ top: delta, behavior: 'auto' });
+            after++;
+            requestAnimationFrame(release);
+            return;
+          }
+        }
+        if (flash && e) {
+          e.focus({ preventScroll: true });
+          e.classList.add('is-flash');
+          window.clearTimeout(flashT.current);
+          flashT.current = window.setTimeout(() => e.classList.remove('is-flash'), 1500);
+        }
+        if (failed) setJumpMsg({ text: `Chưa tìm thấy câu ${id}, thử lại` });
+      };
+      box?.classList.remove('is-jumping');
+      if (el) requestAnimationFrame(release);
+      else release();
+      if (job.current === handle) job.current = null;
+    };
+    const onUser = (e: Event) => {
+      if (e.type === 'keydown' && !['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes((e as KeyboardEvent).key)) return;
+      stop(false);
+    };
+    const handle = { cancel: () => stop(false) };
+    job.current = handle;
+    events.forEach((ev) => window.addEventListener(ev, onUser, { passive: true }));
+    let lastY = -1;
+    const tick = () => {
+      if (done) return;
+      const el = find();
+      if (!el) {
+        if (++missing > 8) return stop(false, true);
+        raf = requestAnimationFrame(tick);
+        return;
+      }
+      if (smoothing) {
+        // A short, smooth scroll is under way: wait for it to end, then check the landing.
+        const y = window.scrollY;
+        stable = y === lastY ? stable + 1 : 0;
+        lastY = y;
+        if (stable < 3 && performance.now() - smoothing < 900) {
+          raf = requestAnimationFrame(tick);
+          return;
+        }
+        smoothing = 0;
+        stable = 0;
+      }
+      const { delta, room } = offBy(el);
+      // The first and last questions cannot be centered when the page has no more room: that is as close as it gets.
+      edge = frames > 0 && window.scrollY === prevY && Math.abs(delta) > 4 ? edge + 1 : 0;
+      prevY = window.scrollY;
+      if (edge >= 2) return stop(true);
+      if (Math.abs(delta) <= 4) {
+        if (++stable >= 2) return stop(true);
+      } else {
+        stable = 0;
+        if (!calm && frames === 0 && Math.abs(delta) < room * 2) {
+          window.scrollBy({ top: delta, behavior: 'smooth' });
+          smoothing = performance.now();
+          lastY = -1;
+        } else window.scrollBy({ top: delta, behavior: 'auto' });
+      }
+      if (++frames >= 20 || performance.now() - t0 > (smoothing ? 1500 : 600)) {
+        const left = offBy(el).delta;
+        return Math.abs(left) <= 24 ? stop(true) : stop(false, true);
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
   }, []);
-  useEffect(() => () => window.clearTimeout(flashT.current), []);
+  useEffect(
+    () => () => {
+      job.current?.cancel();
+      window.clearTimeout(flashT.current);
+    },
+    [],
+  );
+
+  /** The one way to jump: from the field, from "Bỏ bộ lọc", and after the rows have rendered. `at` is the place in the list, when the caller knows it. */
+  const jumpTo = (n: string, at?: number) => {
+    job.current?.cancel();
+    if (!m.Q.some((q) => q.id === n)) return setJumpMsg({ text: `Không có câu ${n} trong bộ đề này` });
+    const place = at ?? list.findIndex((q) => q.id === n);
+    if (place < 0) return setJumpMsg({ text: `Câu ${n} không có trong bộ lọc hiện tại`, clear: true });
+    setJumpMsg(null);
+    // Render far enough down for the question to exist; the rows are scrolled to once they are on the page.
+    setBrowse((b) => (place < b.limit ? b : { ...b, limit: place + 20 }));
+    pendingRef.current = true;
+    setPending({ id: n, at: place });
+  };
   const onJump = (e?: FormEvent) => {
     e?.preventDefault();
     const n = jumpText.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
-    if (!n) return;
-    if (!m.Q.some((q) => q.id === n)) return setJumpMsg({ text: `Không có câu ${n} trong bộ đề này` });
-    const at = list.findIndex((q) => q.id === n);
-    if (at < 0) return setJumpMsg({ text: `Câu ${n} không có trong bộ lọc hiện tại`, clear: true });
-    setJumpMsg(null);
-    // Render far enough down for the question to exist, then scroll to it.
-    if (at >= B.limit) setBrowse((b) => ({ ...b, limit: at + 20 }));
-    setPending({ id: n, at });
+    if (n) jumpTo(n);
   };
-  useEffect(() => {
-    if (!pending) return;
-    if (pending.at < B.limit && goTo(pending.id)) setPending(null);
-    else if (pending.at < B.limit) setPending(null);
-  }, [pending, B.limit, goTo]);
+  useLayoutEffect(() => {
+    if (!pending || pending.at >= B.limit) return;
+    pendingRef.current = false;
+    setPending(null);
+    settle(pending.id);
+  }, [pending, B.limit, settle]);
 
   const k = countsOf(m, state, settings.srs, B.ch);
   const multiN = m.Q.filter((q) => (!B.ch || q.chapter === B.ch) && q.answers.length > 1).length;
@@ -175,11 +299,8 @@ export function Browse() {
                 setBrowse((b) => ({ ...b, q: '', ch: 0, scope: 'all', cs: false, ww: false, limit: 40 }));
                 setJumpMsg(null);
                 const id = jumpText.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
-                const at = m.Q.findIndex((q) => q.id === id);
-                if (at >= 0) {
-                  setBrowse((b) => ({ ...b, limit: Math.max(40, at + 20) }));
-                  setPending({ id, at });
-                }
+                // With no filters the list is the whole deck in order.
+                jumpTo(id, m.Q.findIndex((q) => q.id === id));
               }}
             >
               Bỏ bộ lọc
@@ -231,7 +352,7 @@ export function Browse() {
         )}
       </div>
 
-      <div className="dk-qlist">
+      <div className="dk-qlist" ref={listRef}>
         {list.slice(0, B.limit).map((q) => {
           const s = status(q.id);
           const hidden = B.hide && !shown.has(q.id);

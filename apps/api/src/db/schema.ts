@@ -749,6 +749,15 @@ export const deckProgress = pgTable(
   }),
 );
 
+/** A learner's study settings, so they follow the account across devices. `data.at` decides which copy is newer. */
+export const deckSettings = pgTable('deck_settings', {
+  userId: text('user_id')
+    .primaryKey()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  data: jsonb('data').$type<Record<string, unknown>>().notNull(),
+  updatedAt: updatedAt(),
+});
+
 /** Decks a learner starred to keep under "Đang học" before (or without) studying them. */
 export const deckStars = pgTable(
   'deck_stars',
