@@ -2026,22 +2026,24 @@ legend.label { padding: 0; margin-bottom: 8px; }
 @media (prefers-reduced-motion: reduce) { .dl-btn .dl-fill, .dl-btn .dl-ic .ic, .dl-ok { animation: none !important; } }
 
 /* ── Library filters: term and block chips, selected labels, the clear-all wipe ── */
-.tg { display: grid; gap: 10px; }
-.tg-row { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 8px; align-items: start; }
-.tg-year { padding-top: 7px; font-size: 11.5px; font-weight: 700; letter-spacing: .02em; color: var(--ink-4, #98A2B3); font-variant-numeric: tabular-nums; }
-.fchips { display: flex; flex-wrap: wrap; gap: 6px; }
-.fchips.is-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.tg { display: grid; gap: 14px; }
+.tg-row { display: grid; gap: 7px; }
+.tg-year { display: flex; align-items: center; gap: 8px; font-size: 11.5px; font-weight: 700; letter-spacing: .03em; color: var(--ink-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tg-year::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+.fchips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .fchip { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 30px; padding: 0 11px; border-radius: 9px; border: 1px solid var(--line-2); background: var(--paper); font-size: 12.5px; font-weight: 500; color: var(--ink-2); text-align: center; line-height: 1.2; transition: background .17s var(--ease), border-color .17s var(--ease), color .17s var(--ease), transform .17s var(--ease), box-shadow .17s var(--ease); }
-.fchips.is-2 .fchip { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fchip { white-space: nowrap; }
+.fchip-name { overflow: hidden; text-overflow: ellipsis; }
 .fchip:hover { border-color: var(--brand-200); color: var(--ink); background: var(--brand-50); }
 .fchip:active { transform: scale(.97); }
 .fchip:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
 .fchip[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: #fff; box-shadow: 0 2px 8px -2px rgba(36, 72, 216, .45); }
 /* The current term: brand edge and text, a soft tint and a small static tag; a slow sheen runs round the edge. */
-.fchip.is-current { border-color: color-mix(in srgb, var(--brand) 55%, #fff); color: var(--brand); background: var(--brand-50); font-weight: 600; margin-top: 6px; }
+.fchip.is-current { border-color: color-mix(in srgb, var(--brand) 55%, #fff); color: var(--brand); background: var(--brand-50); font-weight: 600; grid-column: 1 / -1; justify-content: space-between; padding: 0 8px 0 12px; }
 .fchip.is-current:hover { background: color-mix(in srgb, var(--brand) 12%, #fff); }
 .fchip.is-current[aria-pressed="true"] { background: var(--brand); color: #fff; }
-.fchip-tag { position: absolute; top: -7px; left: 8px; padding: 1px 6px; border-radius: 99px; background: var(--brand); color: #fff; font-style: normal; font-size: 9.5px; font-weight: 700; letter-spacing: .03em; line-height: 1.5; box-shadow: 0 0 0 2px var(--paper); }
+.fchip-tag { flex: none; padding: 2px 8px; border-radius: 99px; background: var(--brand); color: #fff; font-style: normal; font-size: 10.5px; font-weight: 700; letter-spacing: .02em; line-height: 1.4; }
+.fchip.is-current[aria-pressed="true"] .fchip-tag { background: #fff; color: var(--brand); }
 .fchip.is-current::before { content: ''; position: absolute; inset: -1px; border-radius: inherit; padding: 1.5px; pointer-events: none; background: linear-gradient(100deg, transparent 38%, color-mix(in srgb, var(--brand) 75%, #fff) 50%, transparent 62%) 130% 0 / 250% 100% no-repeat; -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; animation: fchip-sheen 7s ease-in-out infinite; }
 @keyframes fchip-sheen { 0%, 55% { background-position: 130% 0; } 85%, 100% { background-position: -30% 0; } }
 @media (prefers-reduced-motion: reduce) { .fchip.is-current::before { animation: none; display: none; } .fchip, .fchip:active { transition: none; transform: none; } }
