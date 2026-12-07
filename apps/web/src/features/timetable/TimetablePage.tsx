@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { CalendarDays, ChevronLeft, ChevronRight, Filter, Plus, Search, SlidersHorizontal, Users, WifiOff, X } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, FileCheck2, Filter, Plus, Search, SlidersHorizontal, Users, WifiOff, X } from 'lucide-react';
 import { DEFAULT_TIMETABLE_SETTINGS, TIME_STATES, TIME_STATE_LABELS, addDays, fmtDate, fmtDayMonth, weekStart, type TimeState } from '@kaned/shared';
 import { PageHead } from '@/components/ui/Panel';
 import { Modal } from '@/components/ui/Modal';
@@ -11,10 +11,31 @@ import { useToast } from '@/providers/ToastProvider';
 import { useKnownClasses, useMyClasses, useSaveMyClasses, useTimetableRange } from './api';
 import { Agenda, DayStrip, MonthView, WeekView, nowSummary, useIsNarrow } from './Calendar';
 import { DayList, Drawer, ItemDetail, JoinButton } from './Drawer';
-import { LAYERS, MONTHS_VI, applyFilters, filtersActive, filtersFromParams, filtersToParams, loadFilters, monthGrid, saveFilters, toItems, useNow, type CalItem, type Filters, type LayerKey } from './model';
+import { ExamsTab } from './ExamsTab';
+import {
+  LAYERS,
+  MONTHS_VI,
+  applyFilters,
+  filtersActive,
+  filtersFromParams,
+  filtersToParams,
+  loadFilters,
+  monthGrid,
+  saveFilters,
+  toItems,
+  useNow,
+  type CalItem,
+  type Filters,
+  type LayerKey,
+} from './model';
 import './timetable.css';
 
 type View = 'week' | 'month';
+type Tab = 'calendar' | 'exams';
+const TABS: Array<{ key: Tab; label: string; icon: typeof CalendarDays }> = [
+  { key: 'calendar', label: 'Lịch', icon: CalendarDays },
+  { key: 'exams', label: 'Lịch thi', icon: FileCheck2 },
+];
 const isDate = (v: string | null): v is string => Boolean(v && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)));
 
 /** "Thời khoá biểu": the learner's week (or month) of classes, exams and tasks. */
@@ -23,13 +44,14 @@ export default function TimetablePage() {
   const now = useNow();
   const narrow = useIsNarrow();
   const view: View = params.get('view') === 'month' ? 'month' : 'week';
+  const tab: Tab = TABS.some((t) => t.key === params.get('tab')) ? (params.get('tab') as Tab) : 'calendar';
   const date = isDate(params.get('date')) ? params.get('date')! : now.date;
   const filters = useMemo(() => filtersFromParams(params, loadFilters()), [params]);
 
   const setParam = useCallback(
     (patch: Record<string, string | null>, replace = false) => {
       const next = new URLSearchParams(params);
-      for (const [k, v] of Object.entries(patch)) (v === null ? next.delete(k) : next.set(k, v));
+      for (const [k, v] of Object.entries(patch)) v === null ? next.delete(k) : next.set(k, v);
       setParams(next, { replace });
     },
     [params, setParams],
@@ -46,12 +68,26 @@ export default function TimetablePage() {
     if (view === 'week') {
       const from = weekStart(date);
       const days = Array.from({ length: 7 }, (_, i) => addDays(from, i));
-      return { from, to: days[6], days, month: date.slice(0, 7), prev: [addDays(from, -7), addDays(from, -1)] as [string, string], next: [addDays(from, 7), addDays(from, 13)] as [string, string] };
+      return {
+        from,
+        to: days[6],
+        days,
+        month: date.slice(0, 7),
+        prev: [addDays(from, -7), addDays(from, -1)] as [string, string],
+        next: [addDays(from, 7), addDays(from, 13)] as [string, string],
+      };
     }
     const g = monthGrid(date);
     const prevM = monthGrid(addDays(`${g.month}-01`, -1));
     const nextM = monthGrid(addDays(g.last, 7));
-    return { from: g.first, to: g.last, days: g.days, month: g.month, prev: [prevM.first, prevM.last] as [string, string], next: [nextM.first, nextM.last] as [string, string] };
+    return {
+      from: g.first,
+      to: g.last,
+      days: g.days,
+      month: g.month,
+      prev: [prevM.first, prevM.last] as [string, string],
+      next: [nextM.first, nextM.last] as [string, string],
+    };
   }, [view, date]);
 
   const classes = useMyClasses();
@@ -65,11 +101,14 @@ export default function TimetablePage() {
   const [dir, setDir] = useState<'next' | 'prev' | 'none'>('none');
   const go = (delta: number) => {
     setDir(delta > 0 ? 'next' : 'prev');
-    const d = view === 'week' ? addDays(date, delta * 7) : (() => {
-      const [y, m] = date.split('-').map(Number);
-      const t = new Date(Date.UTC(y, m - 1 + delta, 1));
-      return t.toISOString().slice(0, 10);
-    })();
+    const d =
+      view === 'week'
+        ? addDays(date, delta * 7)
+        : (() => {
+            const [y, m] = date.split('-').map(Number);
+            const t = new Date(Date.UTC(y, m - 1 + delta, 1));
+            return t.toISOString().slice(0, 10);
+          })();
     setParam({ date: d });
   };
   const goToday = () => {
@@ -93,7 +132,7 @@ export default function TimetablePage() {
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
       const t = e.target as HTMLElement;
-      if (t.closest('input, textarea, select, [contenteditable="true"], [role="dialog"]')) return;
+      if (tab !== 'calendar' || t.closest('input, textarea, select, [contenteditable="true"], [role="dialog"]')) return;
       const k = e.key.toLowerCase();
       if (k === 't') goToday();
       else if (k === 'w') setView('week');
@@ -134,7 +173,9 @@ export default function TimetablePage() {
   }, []);
 
   const title =
-    view === 'week' ? `${fmtDayMonth(range.days[0])} – ${fmtDate(range.days[6])}` : `${MONTHS_VI[Number(range.month.slice(5, 7)) - 1]}, ${range.month.slice(0, 4)}`;
+    view === 'week'
+      ? `${fmtDayMonth(range.days[0])} – ${fmtDate(range.days[6])}`
+      : `${MONTHS_VI[Number(range.month.slice(5, 7)) - 1]}, ${range.month.slice(0, 4)}`;
   const showsToday = now.date >= range.from && now.date <= range.to && (view === 'week' || date.slice(0, 7) === now.date.slice(0, 7));
   const dayItems = day ? items.filter((i) => i.date === day) : [];
   const noClasses = classes.isSuccess && classes.data.length === 0;
@@ -155,6 +196,31 @@ export default function TimetablePage() {
         }
       />
       <div className="container tt-page">
+        <div className="tt-tabs" role="tablist" aria-label="Thời khoá biểu">
+          {TABS.map((t) => (
+            <button
+              key={t.key}
+              type="button"
+              role="tab"
+              id={`tt-tab-${t.key}`}
+              aria-selected={tab === t.key}
+              aria-controls={`tt-panel-${t.key}`}
+              tabIndex={tab === t.key ? 0 : -1}
+              onClick={() => setParam({ tab: t.key === 'calendar' ? null : t.key })}
+              onKeyDown={(e) => {
+                if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+                const i = TABS.findIndex((x) => x.key === tab);
+                const n = TABS[(i + (e.key === 'ArrowRight' ? 1 : TABS.length - 1)) % TABS.length];
+                setParam({ tab: n.key === 'calendar' ? null : n.key });
+                requestAnimationFrame(() => document.getElementById(`tt-tab-${n.key}`)?.focus());
+              }}
+            >
+              <t.icon className="ic ic-sm" aria-hidden />
+              {t.label}
+            </button>
+          ))}
+        </div>
+
         {!online && (
           <p className="tt-offline" role="status">
             <WifiOff className="ic ic-sm" aria-hidden />
@@ -162,135 +228,215 @@ export default function TimetablePage() {
           </p>
         )}
 
-        <div className="tt-toolbar">
-          <div className="tt-nav">
-            <button type="button" className="btn btn-secondary btn-icon btn-sm" onClick={() => go(-1)} aria-label={view === 'week' ? 'Tuần trước' : 'Tháng trước'} title="Trước (P)">
-              <ChevronLeft className="ic ic-sm" />
-            </button>
-            <button type="button" className="btn btn-secondary btn-sm" onClick={goToday} aria-pressed={showsToday} title="Hôm nay (T)">
-              Hôm nay
-            </button>
-            <button type="button" className="btn btn-secondary btn-icon btn-sm" onClick={() => go(1)} aria-label={view === 'week' ? 'Tuần sau' : 'Tháng sau'} title="Sau (N)">
-              <ChevronRight className="ic ic-sm" />
-            </button>
-            <div className="tt-title">
-              <h2 aria-live="polite">{title}</h2>
-              <button
-                type="button"
-                className="btn btn-ghost btn-icon btn-sm"
-                aria-label="Chọn ngày"
-                onClick={() => {
-                  const el = dateInput.current;
-                  if (!el) return;
-                  try {
-                    el.showPicker();
-                  } catch {
-                    el.focus();
-                  }
-                }}
-              >
-                <CalendarDays className="ic ic-sm" />
-              </button>
-              <input ref={dateInput} type="date" className="tt-date-input" value={date} aria-label="Đến ngày" onChange={(e) => isDate(e.target.value) && setParam({ date: e.target.value === now.date ? null : e.target.value })} />
-            </div>
+        {tab === 'exams' && (
+          <div role="tabpanel" id="tt-panel-exams" aria-labelledby="tt-tab-exams">
+            <ExamsTab now={now} onOpen={setOpen} narrow={narrow} />
           </div>
-          <div className="tt-tools">
-            <div className="seg" role="group" aria-label="Kiểu xem">
-              <button type="button" aria-pressed={view === 'week'} onClick={() => setView('week')} title="Tuần (W)">
-                Tuần
-              </button>
-              <button type="button" aria-pressed={view === 'month'} onClick={() => setView('month')} title="Tháng (M)">
-                Tháng
-              </button>
-            </div>
-            <button type="button" className={cn('btn btn-secondary btn-sm', filtersActive(filters) && 'tt-has-filter')} aria-expanded={filtersOpen} aria-controls="tt-filters" onClick={() => setFiltersOpen((o) => !o)}>
-              <SlidersHorizontal className="ic ic-sm" />
-              Bộ lọc
-              {filtersActive(filters) && <span className="tt-count">{filters.subjects.length + (filters.mode !== 'all' ? 1 : 0) + filters.states.length + (filters.layers.length !== 3 ? 1 : 0)}</span>}
-            </button>
-          </div>
-        </div>
-
-        <div className="tt-layers" role="group" aria-label="Hiện trên lịch">
-          {LAYERS.map((l) => {
-            const on = filters.layers.includes(l.key);
-            const n = all.filter((i) => i.kind === l.key).length;
-            return (
-              <button
-                key={l.key}
-                type="button"
-                className={cn('tt-layer', `is-${l.key}`)}
-                aria-pressed={on}
-                onClick={() => {
-                  const layers: LayerKey[] = on ? filters.layers.filter((x) => x !== l.key) : [...filters.layers, l.key];
-                  setFilters({ ...filters, layers: layers.length ? layers : [l.key] });
-                }}
-              >
-                <span className="tt-layer-dot" aria-hidden />
-                {l.label}
-                <span className="tt-layer-n">{n}</span>
-              </button>
-            );
-          })}
-          {filtersActive(filters) && (
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setFilters({ layers: ['class', 'exam', 'task'], subjects: [], mode: 'all', states: [] })}>
-              <X className="ic ic-sm" />
-              Xoá bộ lọc
-            </button>
-          )}
-          <span className="tt-keys" aria-hidden>
-            <kbd>T</kbd> hôm nay · <kbd>N</kbd>/<kbd>P</kbd> sau/trước · <kbd>W</kbd>/<kbd>M</kbd> tuần/tháng
-          </span>
-        </div>
-
-        {filtersOpen && <FilterPanel filters={filters} subjects={subjects} onChange={setFilters} />}
-
-        <p className="sr-only" aria-live="polite">
-          {live}
-        </p>
-
-        <div className="tt-stage" {...swipe}>
-          {noClasses ? (
-            <div className="tt-blank">
-              <CalendarDays className="ic" aria-hidden />
-              <h3>Chọn lớp để xem thời khoá biểu</h3>
-              <p>Thêm các lớp bạn đang học (ví dụ SE1903, EXE201_G03). Lịch học và lịch thi của lớp sẽ hiện ở đây.</p>
-              <button type="button" className="btn btn-primary" onClick={() => setPicking(true)}>
-                <Plus className="ic ic-sm" />
-                Chọn lớp của tôi
-              </button>
-            </div>
-          ) : q.isError && !q.data ? (
-            <ErrorState description={toApiError(q.error).message} onRetry={() => void q.refetch()} />
-          ) : !q.data ? (
-            <CalendarSkeleton view={view} narrow={narrow} />
-          ) : (
-            <div key={`${view}-${range.from}`} className={cn('tt-anim', `is-${dir}`, q.isPlaceholderData && 'is-stale')} aria-busy={q.isFetching}>
-              {narrow ? (
-                <>
-                  {view === 'week' ? (
-                    <DayStrip days={range.days} items={items} now={now} focusDate={date} setFocusDate={setFocusDate} onOpenDay={setDay} />
-                  ) : (
-                    <MonthView compact days={range.days} month={range.month} items={items} now={now} focusDate={date} setFocusDate={setFocusDate} onOpen={setOpen} onOpenDay={setDay} />
+        )}
+        {tab === 'calendar' && (
+          <div role="tabpanel" id="tt-panel-calendar" aria-labelledby="tt-tab-calendar" className="tt-cal">
+            <div className="tt-toolbar">
+              <div className="tt-nav">
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-icon btn-sm"
+                  onClick={() => go(-1)}
+                  aria-label={view === 'week' ? 'Tuần trước' : 'Tháng trước'}
+                  title="Trước (P)"
+                >
+                  <ChevronLeft className="ic ic-sm" />
+                </button>
+                <button type="button" className="btn btn-secondary btn-sm" onClick={goToday} aria-pressed={showsToday} title="Hôm nay (T)">
+                  Hôm nay
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-icon btn-sm"
+                  onClick={() => go(1)}
+                  aria-label={view === 'week' ? 'Tuần sau' : 'Tháng sau'}
+                  title="Sau (N)"
+                >
+                  <ChevronRight className="ic ic-sm" />
+                </button>
+                <div className="tt-title">
+                  <h2 aria-live="polite">{title}</h2>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-icon btn-sm"
+                    aria-label="Chọn ngày"
+                    onClick={() => {
+                      const el = dateInput.current;
+                      if (!el) return;
+                      try {
+                        el.showPicker();
+                      } catch {
+                        el.focus();
+                      }
+                    }}
+                  >
+                    <CalendarDays className="ic ic-sm" />
+                  </button>
+                  <input
+                    ref={dateInput}
+                    type="date"
+                    className="tt-date-input"
+                    value={date}
+                    aria-label="Đến ngày"
+                    onChange={(e) => isDate(e.target.value) && setParam({ date: e.target.value === now.date ? null : e.target.value })}
+                  />
+                </div>
+              </div>
+              <div className="tt-tools">
+                <div className="seg" role="group" aria-label="Kiểu xem">
+                  <button type="button" aria-pressed={view === 'week'} onClick={() => setView('week')} title="Tuần (W)">
+                    Tuần
+                  </button>
+                  <button type="button" aria-pressed={view === 'month'} onClick={() => setView('month')} title="Tháng (M)">
+                    Tháng
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  className={cn('btn btn-secondary btn-sm', filtersActive(filters) && 'tt-has-filter')}
+                  aria-expanded={filtersOpen}
+                  aria-controls="tt-filters"
+                  onClick={() => setFiltersOpen((o) => !o)}
+                >
+                  <SlidersHorizontal className="ic ic-sm" />
+                  Bộ lọc
+                  {filtersActive(filters) && (
+                    <span className="tt-count">
+                      {filters.subjects.length + (filters.mode !== 'all' ? 1 : 0) + filters.states.length + (filters.layers.length !== 3 ? 1 : 0)}
+                    </span>
                   )}
-                  <Agenda date={date} items={items} now={now} onOpen={setOpen} />
-                </>
-              ) : view === 'week' ? (
-                items.length ? (
-                  <WeekView days={range.days} items={items} settings={settings} now={now} focusDate={date} setFocusDate={setFocusDate} onOpen={setOpen} onOpenDay={setDay} />
-                ) : (
-                  <EmptyRange filtered={filtersActive(filters) && all.length > 0} onClear={() => setFilters({ layers: ['class', 'exam', 'task'], subjects: [], mode: 'all', states: [] })} onNext={() => go(1)} what="tuần" />
-                )
+                </button>
+              </div>
+            </div>
+
+            <div className="tt-layers" role="group" aria-label="Hiện trên lịch">
+              {LAYERS.map((l) => {
+                const on = filters.layers.includes(l.key);
+                const n = all.filter((i) => i.kind === l.key).length;
+                return (
+                  <button
+                    key={l.key}
+                    type="button"
+                    className={cn('tt-layer', `is-${l.key}`)}
+                    aria-pressed={on}
+                    onClick={() => {
+                      const layers: LayerKey[] = on ? filters.layers.filter((x) => x !== l.key) : [...filters.layers, l.key];
+                      setFilters({ ...filters, layers: layers.length ? layers : [l.key] });
+                    }}
+                  >
+                    <span className="tt-layer-dot" aria-hidden />
+                    {l.label}
+                    <span className="tt-layer-n">{n}</span>
+                  </button>
+                );
+              })}
+              {filtersActive(filters) && (
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  onClick={() => setFilters({ layers: ['class', 'exam', 'task'], subjects: [], mode: 'all', states: [] })}
+                >
+                  <X className="ic ic-sm" />
+                  Xoá bộ lọc
+                </button>
+              )}
+              <span className="tt-keys" aria-hidden>
+                <kbd>T</kbd> hôm nay · <kbd>N</kbd>/<kbd>P</kbd> sau/trước · <kbd>W</kbd>/<kbd>M</kbd> tuần/tháng
+              </span>
+            </div>
+
+            {filtersOpen && <FilterPanel filters={filters} subjects={subjects} onChange={setFilters} />}
+
+            <p className="sr-only" aria-live="polite">
+              {live}
+            </p>
+
+            <div className="tt-stage" {...swipe}>
+              {noClasses ? (
+                <div className="tt-blank">
+                  <CalendarDays className="ic" aria-hidden />
+                  <h3>Chọn lớp để xem thời khoá biểu</h3>
+                  <p>Thêm các lớp bạn đang học (ví dụ SE1903, EXE201_G03). Lịch học và lịch thi của lớp sẽ hiện ở đây.</p>
+                  <button type="button" className="btn btn-primary" onClick={() => setPicking(true)}>
+                    <Plus className="ic ic-sm" />
+                    Chọn lớp của tôi
+                  </button>
+                </div>
+              ) : q.isError && !q.data ? (
+                <ErrorState description={toApiError(q.error).message} onRetry={() => void q.refetch()} />
+              ) : !q.data ? (
+                <CalendarSkeleton view={view} narrow={narrow} />
               ) : (
-                <MonthView days={range.days} month={range.month} items={items} now={now} focusDate={date} setFocusDate={setFocusDate} onOpen={setOpen} onOpenDay={setDay} />
+                <div key={`${view}-${range.from}`} className={cn('tt-anim', `is-${dir}`, q.isPlaceholderData && 'is-stale')} aria-busy={q.isFetching}>
+                  {narrow ? (
+                    <>
+                      {view === 'week' ? (
+                        <DayStrip days={range.days} items={items} now={now} focusDate={date} setFocusDate={setFocusDate} onOpenDay={setDay} />
+                      ) : (
+                        <MonthView
+                          compact
+                          days={range.days}
+                          month={range.month}
+                          items={items}
+                          now={now}
+                          focusDate={date}
+                          setFocusDate={setFocusDate}
+                          onOpen={setOpen}
+                          onOpenDay={setDay}
+                        />
+                      )}
+                      <Agenda date={date} items={items} now={now} onOpen={setOpen} />
+                    </>
+                  ) : view === 'week' ? (
+                    items.length ? (
+                      <WeekView
+                        days={range.days}
+                        items={items}
+                        settings={settings}
+                        now={now}
+                        focusDate={date}
+                        setFocusDate={setFocusDate}
+                        onOpen={setOpen}
+                        onOpenDay={setDay}
+                      />
+                    ) : (
+                      <EmptyRange
+                        filtered={filtersActive(filters) && all.length > 0}
+                        onClear={() => setFilters({ layers: ['class', 'exam', 'task'], subjects: [], mode: 'all', states: [] })}
+                        onNext={() => go(1)}
+                        what="tuần"
+                      />
+                    )
+                  ) : (
+                    <MonthView
+                      days={range.days}
+                      month={range.month}
+                      items={items}
+                      now={now}
+                      focusDate={date}
+                      setFocusDate={setFocusDate}
+                      onOpen={setOpen}
+                      onOpenDay={setDay}
+                    />
+                  )}
+                </div>
               )}
             </div>
-          )}
-        </div>
-        <Legend />
+            <Legend />
+          </div>
+        )}
       </div>
 
-      <Drawer open={Boolean(open)} onClose={() => setOpen(null)} label={open ? `${open.kind === 'exam' ? 'Lịch thi' : 'Buổi học'} ${open.code}` : ''} footer={open && open.kind === 'class' ? <JoinButton it={open} now={now} /> : undefined}>
+      <Drawer
+        open={Boolean(open)}
+        onClose={() => setOpen(null)}
+        label={open ? `${open.kind === 'exam' ? 'Lịch thi' : 'Buổi học'} ${open.code}` : ''}
+        footer={open && open.kind === 'class' ? <JoinButton it={open} now={now} /> : undefined}
+      >
         {open && <ItemDetail it={open} now={now} settings={settings} />}
       </Drawer>
       <Drawer open={Boolean(day) && !open} onClose={() => setDay(null)} label={day ? `Lịch ngày ${fmtDate(day)}` : ''}>
@@ -311,7 +457,13 @@ function FilterPanel({ filters, subjects, onChange }: { filters: Filters; subjec
         </legend>
         {subjects.length ? (
           subjects.map((s) => (
-            <button key={s} type="button" className="pill" aria-pressed={filters.subjects.includes(s)} onClick={() => onChange({ ...filters, subjects: toggle(filters.subjects, s) })}>
+            <button
+              key={s}
+              type="button"
+              className="pill"
+              aria-pressed={filters.subjects.includes(s)}
+              onClick={() => onChange({ ...filters, subjects: toggle(filters.subjects, s) })}
+            >
               {s}
             </button>
           ))
@@ -336,7 +488,13 @@ function FilterPanel({ filters, subjects, onChange }: { filters: Filters; subjec
       <fieldset>
         <legend>Trạng thái</legend>
         {TIME_STATES.map((s: TimeState) => (
-          <button key={s} type="button" className="pill" aria-pressed={filters.states.includes(s)} onClick={() => onChange({ ...filters, states: toggle(filters.states, s) })}>
+          <button
+            key={s}
+            type="button"
+            className="pill"
+            aria-pressed={filters.states.includes(s)}
+            onClick={() => onChange({ ...filters, states: toggle(filters.states, s) })}
+          >
             {TIME_STATE_LABELS[s]}
           </button>
         ))}
@@ -488,4 +646,3 @@ function ClassPicker({ open, onClose, current }: { open: boolean; onClose: () =>
     </Modal>
   );
 }
-

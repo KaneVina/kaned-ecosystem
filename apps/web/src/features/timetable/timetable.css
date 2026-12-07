@@ -332,3 +332,72 @@ html.amb-page .tt-tag, [data-theme='dark'] .tt-tag { color: #1c0b09; }
 .tt-card-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .tt-card-foot:empty { display: none; }
 .tt-detail-head .tt-state { justify-self: start; }
+
+/* ── tabs ── */
+.tt-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); }
+.tt-tabs button { position: relative; display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 14px; border: 0; background: none; font: inherit; font-size: 14.5px; font-weight: 600; color: var(--ink-3); cursor: pointer; transition: color 0.15s; }
+.tt-tabs button:hover { color: var(--ink); }
+.tt-tabs button[aria-selected='true'] { color: var(--brand); }
+.tt-tabs button[aria-selected='true']::after { content: ''; position: absolute; left: 10px; right: 10px; bottom: -1px; height: 2px; border-radius: 2px; background: var(--brand); }
+.tt-tabs button:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; border-radius: 8px; }
+.tt-cal { display: grid; gap: 14px; }
+
+/* ── exams ── */
+.tt-exams { display: grid; gap: 14px; animation: tt-fade 0.2s ease both; }
+.tt-next { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 18px; border: 1px solid color-mix(in srgb, var(--tt-exam) 30%, var(--line)); border-radius: 16px; background: linear-gradient(120deg, var(--tt-exam-bg), var(--paper) 70%); font: inherit; text-align: left; cursor: pointer; transition: box-shadow 0.15s, transform 0.15s; }
+.tt-next:hover { box-shadow: 0 12px 28px -18px var(--tt-exam); transform: translateY(-1px); }
+.tt-next:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.tt-next-ic { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 12px; background: var(--tt-exam); color: #fff; }
+.tt-next-body { display: grid; gap: 2px; flex: 1 1 0; min-width: 0; }
+.tt-next-body small { font-size: 12px; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; color: var(--tt-exam); }
+.tt-next-body b { font-size: 16px; color: var(--ink); }
+.tt-next-body span { font-size: 13.5px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.tt-next-count { margin-left: auto; flex: none; padding: 6px 12px; border-radius: 999px; background: var(--paper); border: 1px solid var(--line); font-size: 13px; font-weight: 700; color: var(--tt-exam); white-space: nowrap; }
+.tt-exam-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; }
+.tt-exam-filters label { display: grid; gap: 4px; font-size: 12px; font-weight: 600; color: var(--ink-3); }
+.tt-exam-filters .select { min-width: 170px; }
+.tt-exam-count { margin-left: auto; font-size: 13px; }
+.tt-exam-wrap { overflow: auto; max-height: calc(100vh - var(--nav-h, 64px) - 120px); border: 1px solid var(--line); border-radius: 16px; background: var(--paper); box-shadow: var(--sh-1); }
+.tt-exam-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13.5px; }
+.tt-exam-table thead th { position: sticky; top: 0; z-index: 2; padding: 0; background: var(--paper-2); border-bottom: 1px solid var(--line); text-align: left; font-size: 12.5px; font-weight: 700; color: var(--ink-3); white-space: nowrap; }
+.tt-exam-table thead th:not(:has(.tt-sort)) { padding: 12px 12px; }
+.tt-sort { display: inline-flex; align-items: center; gap: 5px; width: 100%; padding: 12px; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; }
+.tt-sort:hover { color: var(--ink); }
+.tt-sort:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+.tt-sort-idle { opacity: 0.4; }
+.tt-exam-table thead th:first-child { left: 0; z-index: 3; }
+.tt-exam-table tbody th, .tt-exam-table tbody td { padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; text-align: left; }
+.tt-exam-table tbody tr:last-child > * { border-bottom: 0; }
+.tt-exam-table tbody tr { cursor: pointer; transition: background-color 0.15s; }
+.tt-exam-table tbody tr:nth-child(even) > * { background: color-mix(in srgb, var(--paper-2) 70%, transparent); }
+.tt-exam-table tbody tr:hover > * { background: var(--brand-50); }
+.tt-exam-date { position: sticky; left: 0; z-index: 1; background: var(--paper); font-weight: 400; min-width: 112px; }
+.tt-exam-date b, .tt-exam-code { display: block; color: var(--ink); font-variant-numeric: tabular-nums; }
+.tt-exam-date small, .tt-exam-name { display: block; margin-top: 1px; font-size: 12px; color: var(--ink-3); }
+.tt-exam-name.is-due { color: var(--tt-soon); font-weight: 600; }
+.tt-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tt-type { display: inline-flex; align-items: center; height: 22px; padding: 0 7px; border-radius: 6px; background: var(--sunk); font-size: 12px; font-weight: 700; color: var(--ink-2); letter-spacing: 0.02em; }
+.tt-exam-note { max-width: 220px; color: var(--ink-2); }
+.tt-exam-table tr.is-next > * { background: color-mix(in srgb, var(--tt-exam) 7%, var(--paper)) !important; }
+.tt-exam-table tr.is-next > :first-child { box-shadow: inset 3px 0 0 var(--tt-exam); }
+.tt-exam-table tr.is-past > * { color: var(--ink-3); }
+.tt-exam-table tr.is-past .tt-exam-code { color: var(--ink-3); }
+.tt-exam-cards { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.tt-exam-card { display: grid; gap: 6px; width: 100%; padding: 12px 14px; border: 1px solid var(--line); border-left: 3px solid var(--tt-exam); border-radius: 14px; background: var(--paper); font: inherit; text-align: left; cursor: pointer; }
+.tt-exam-card.is-next { background: color-mix(in srgb, var(--tt-exam) 6%, var(--paper)); }
+.tt-exam-card.is-past { opacity: 0.7; border-left-color: var(--line-2); }
+.tt-exam-card:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.tt-exam-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tt-exam-card-top b { font-size: 15px; color: var(--ink); }
+.tt-exam-card-when { font-size: 13.5px; font-weight: 600; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.tt-exam-card-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 13px; color: var(--ink-2); }
+@media (max-width: 719px) {
+  .tt-next { flex-wrap: wrap; }
+  .tt-next-count { margin-left: 58px; }
+  .tt-exam-filters label { flex: 1 1 140px; }
+  .tt-exam-filters .select { min-width: 0; width: 100%; }
+  .tt-exam-count { width: 100%; margin: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .tt-exams { animation: none; } }
+
+.tt-exam-table tr.is-past .tt-exam-date b { color: var(--ink-3); }

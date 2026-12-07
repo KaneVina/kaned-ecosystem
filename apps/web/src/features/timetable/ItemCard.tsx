@@ -15,7 +15,7 @@ export function itemLabel(it: CalItem, now: Now) {
   return `${what}, ${fmtRange(it.start, it.end)}, ${where}, ${state}${t.state === 'soon' ? `, ${fmtCountdown(t.startsInMin)}` : ''}`;
 }
 
-export function StateChip({ it, now, size = 'md' }: { it: CalItem; now: Now; size?: 'sm' | 'md' }) {
+export function StateChip({ it, now, size = 'md', showLater }: { it: CalItem; now: Now; size?: 'sm' | 'md'; showLater?: boolean }) {
   const t = timeState(it.date, it.start, it.end, now);
   if (t.live)
     return (
@@ -45,7 +45,7 @@ export function StateChip({ it, now, size = 'md' }: { it: CalItem; now: Now; siz
         Đã qua
       </span>
     );
-  return size === 'md' ? <span className="tt-state is-later">{TIME_STATE_LABELS.later}</span> : null;
+  return size === 'md' || showLater ? <span className={cn('tt-state is-later', size === 'sm' && 'is-sm')}>{size === 'sm' ? 'Chưa tới' : TIME_STATE_LABELS.later}</span> : null;
 }
 
 export function RoomBadge({ it }: { it: CalItem }) {
