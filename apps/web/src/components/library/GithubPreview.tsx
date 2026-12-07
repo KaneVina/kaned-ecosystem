@@ -5,6 +5,7 @@ import { Download, ExternalLink, X } from 'lucide-react';
 import { githubPageUrl, githubRawUrl, type GithubTarget } from '@kaned/shared';
 import { fmtBytes } from '@/lib/format';
 import { useScrollLock } from '@/lib/scrollLock';
+import { AmbientVideo } from '@/components/ui/Ambient';
 import './githubPreview.css';
 
 type Kind = 'pdf' | 'office' | 'image' | 'md' | 'text' | 'video' | 'audio';
@@ -95,7 +96,7 @@ export function GithubPreview({
       </div>
     );
   } else if (kind === 'video') {
-    body = <video className="ghp-media" src={raw} controls playsInline onLoadedData={() => setLoading(false)} onError={() => setFailed(true)} />;
+    body = <AmbientVideo src={raw} onReady={() => setLoading(false)} onFail={() => setFailed(true)} />;
   } else if (kind === 'audio') {
     body = (
       <div className="ghp-msg">

@@ -6,6 +6,8 @@ import { useLinkPreview } from '@/features/library/queries';
 import { cn } from '@/lib/cn';
 import { Watermark } from './Watermark';
 import { DriveFolder } from '@/components/library/DriveFolder';
+import { AmbientToggle, ImageGlow } from '@/components/ui/Ambient';
+import { useAmbient } from '@/lib/ambientPref';
 
 /** "Video YouTube", "Danh sách phát YouTube", "Thiết kế Canva"… */
 export function providerTitle(p: LinkProvider) {
@@ -31,9 +33,15 @@ function sharingNote(p: LinkProvider) {
 /** The provider's own player or viewer in a frame of the right shape. */
 export function EmbedFrame({ provider, title, compact, mark, sandbox, onLoaded }: { provider: LinkProvider; title: string; compact?: boolean; mark?: boolean; sandbox?: string; onLoaded?: () => void }) {
   const [loaded, setLoaded] = useState(false);
+  const [ambient] = useAmbient();
+  // A single YouTube video (not a playlist) gets the soft light around it, taken from its preview pictures.
+  const vid = !compact && provider.id === 'youtube' && provider.kind !== 'playlist' ? /\/embed\/([\w-]{11})/.exec(provider.embedUrl ?? '')?.[1] : undefined;
+  const glow = Boolean(vid) && ambient;
   return (
-    <div className={cn('lv-stage', provider.kind === 'short' && 'is-tall', compact && 'is-compact')}>
+    <div className={cn('lv-stage', provider.kind === 'short' && 'is-tall', compact && 'is-compact', glow && 'is-ambient')}>
+      {vid && <AmbientToggle className="lv-amb" />}
       <div className={cn('lv-frame', loaded && 'is-loaded')} style={{ aspectRatio: String(provider.ratio) }}>
+        {glow && <ImageGlow srcs={[1, 2, 3].map((n) => `https://i.ytimg.com/vi/${vid}/${n}.jpg`)} />}
         <div className="lv-loading" aria-hidden>
           <span className="spin" />
           Đang mở {providerTitle(provider)}…
