@@ -30,6 +30,7 @@ import {
   dedupe,
   examDtos,
   examValues,
+  isoDay,
   linksFor,
   sameExam,
   sessionDtos,
@@ -59,9 +60,9 @@ export async function listTerms(universityId: string): Promise<TimetableTermDto[
       .where(eq(academicTerms.universityId, universityId)),
     db.select({ termCode: timetableClasses.termCode, n: count() }).from(timetableClasses).where(eq(timetableClasses.universityId, universityId)).groupBy(timetableClasses.termCode),
   ]);
-  const ranges: TermRange[] = rows;
+  const ranges: TermRange[] = rows.map((r) => ({ code: r.code, startsOn: isoDay(r.startsOn), endsOn: isoDay(r.endsOn) }));
   const w = termWindow(vnNow().date, ranges);
-  const byCode = new Map(rows.map((r) => [r.code, { ...r }]));
+  const byCode = new Map(rows.map((r) => [r.code, { ...r, startsOn: isoDay(r.startsOn), endsOn: isoDay(r.endsOn) }]));
   for (const code of [w.current, w.next, ...counts.map((c) => c.termCode)]) if (code && !byCode.has(code)) byCode.set(code, { code, name: code, startsOn: null, endsOn: null });
   const n = new Map(counts.map((c) => [c.termCode, Number(c.n)]));
   return [...byCode.values()]
@@ -122,8 +123,8 @@ async function classDtos(list: ClassRow[]): Promise<TimetableClassDto[]> {
           nameVi: l.nameVi,
           sessions: Number(st?.n ?? 0),
           exams: eMap.get(k(l.id, c.code, c.termCode)) ?? 0,
-          firstDate: st?.first ?? null,
-          lastDate: st?.last ?? null,
+          firstDate: isoDay(st?.first),
+          lastDate: isoDay(st?.last),
           lecturers: (st?.lecturers ?? []).filter(Boolean).sort(),
         };
       });

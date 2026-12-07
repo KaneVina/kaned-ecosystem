@@ -66,11 +66,15 @@ export async function saveSettings(actorId: string, universityId: string, data: 
   return clean;
 }
 
+/** Some drivers hand back date columns as Date objects; the timetable works with 'YYYY-MM-DD'. */
+export const isoDay = (d: unknown): string | null => (d == null ? null : d instanceof Date ? d.toISOString().slice(0, 10) : String(d).slice(0, 10));
+
 export async function termsFor(universityId: string): Promise<TermRange[]> {
-  return db
+  const rows = await db
     .select({ code: academicTerms.code, startsOn: academicTerms.startsOn, endsOn: academicTerms.endsOn })
     .from(academicTerms)
     .where(eq(academicTerms.universityId, universityId));
+  return rows.map((r) => ({ code: r.code, startsOn: isoDay(r.startsOn), endsOn: isoDay(r.endsOn) }));
 }
 
 export async function subjectOf(subjectId: string) {
