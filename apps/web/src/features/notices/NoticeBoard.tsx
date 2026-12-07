@@ -430,7 +430,6 @@ function NoticeCard({ n, i, linked, onRead, onStar }: { n: NoticeDto; i: number;
             <Countdown deadline={n.deadline} compact />
           </span>
           <span className="nb-acts">
-            <ShareButton url={buildShareUrl('notice', n.id)} title={n.title} />
             <button
               type="button"
               className={cn('nb-fav', n.starred && 'is-on')}
@@ -441,6 +440,7 @@ function NoticeCard({ n, i, linked, onRead, onStar }: { n: NoticeDto; i: number;
             >
               <Heart className="ic ic-sm" />
             </button>
+            <ShareButton url={buildShareUrl('notice', n.id)} title={n.title} />
           </span>
         </div>
         <button

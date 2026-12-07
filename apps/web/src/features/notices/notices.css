@@ -417,5 +417,7 @@
 @keyframes nb-linked { 0%, 55% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 35%, transparent); } 100% { box-shadow: 0 0 0 3px transparent; } }
 @media (prefers-reduced-motion: reduce) { .nb-item.is-linked { animation: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 35%, transparent); } }
 
-.nb-acts { display: flex; align-items: center; gap: 2px; flex: none; }
+/* Heart on top, share right below it; side by side again where the card's side column becomes a row. */
+.nb-acts { display: flex; flex-direction: column; align-items: center; gap: 2px; flex: none; }
+@media (max-width: 760px) { .nb-acts { flex-direction: row; } }
 @media (max-width: 560px) { .nb-acts .share-btn { width: 30px; height: 30px; } }

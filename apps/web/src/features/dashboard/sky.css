@@ -176,12 +176,9 @@
 @keyframes hi-sweep { 0% { background-position: 130% 0; } 45%, 100% { background-position: -30% 0; } }
 @media (prefers-reduced-motion: reduce) { .dash-hi[data-fx]::before, .dash-hi[data-fx]::after { display: none; } }
 
-/* ── Hero bottom edge: no hard line, the grid fades out (dashboard only) ── */
+/* ── Hero bottom edge: the grid keeps its original colors and strength, and dissolves only over the last third (dashboard only) ── */
 .page-head.dash-head { border-bottom-color: transparent; }
 .page-head.dash-head::before {
-  --grid-strong: rgba(36, 72, 216, .09);
-  --grid: rgba(36, 72, 216, .045);
-  -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, .5), rgba(0, 0, 0, .25) 55%, transparent 88%);
-  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, .5), rgba(0, 0, 0, .25) 55%, transparent 88%);
+  -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, .55) 0, rgba(0, 0, 0, .55) 62%, transparent 96%);
+  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, .55) 0, rgba(0, 0, 0, .55) 62%, transparent 96%);
 }
-.page-head.dash-head::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; pointer-events: none; background: linear-gradient(to right, transparent, var(--line) 18%, var(--line) 82%, transparent); opacity: .7; }
