@@ -261,9 +261,9 @@ export function DocumentDetailPage() {
                 <GithubGetPanel doc={data} gh={gh} />
               </>
             ) : isLink ? (
-              <LinkViewer doc={data} url={data.fileUrl} onOpen={startDownload} />
+              <LinkViewer doc={data} url={data.fileUrl} onOpen={startDownload} page />
             ) : data.format === 'VIDEO' ? (
-              <VideoViewer doc={data} onDownload={startDownload} />
+              <VideoViewer doc={data} onDownload={startDownload} page />
             ) : fileEmbedUrl(data) ? (
               <FileViewer doc={data} embedUrl={fileEmbedUrl(data)!} onDownload={startDownload} />
             ) : (

@@ -1,20 +1,25 @@
-import { useEffect, useState } from 'react';
-import { marked } from 'marked';
-import { Download, ExternalLink, FileText } from 'lucide-react';
-import type { DocumentDetailDto } from '@kaned/shared';
-import { cn } from '@/lib/cn';
-import { Watermark } from './Watermark';
+import { useEffect, useState } from "react";
+import { marked } from "marked";
+import { Download, ExternalLink, FileText } from "lucide-react";
+import type { DocumentDetailDto } from "@kaned/shared";
+import { cn } from "@/lib/cn";
+import { Watermark } from "./Watermark";
 
-const OFFICE = new Set(['DOCX', 'DOC', 'PPTX', 'PPT', 'XLSX', 'XLS']);
+const OFFICE = new Set(["DOCX", "DOC", "PPTX", "PPT", "XLSX", "XLS"]);
 
 /** Where the real file can be shown inline, or null when it cannot (local dev uploads, unknown formats). */
-export function fileEmbedUrl(doc: Pick<DocumentDetailDto, 'fileUrl' | 'format'>): string | null {
+export function fileEmbedUrl(
+  doc: Pick<DocumentDetailDto, "fileUrl" | "format">,
+): string | null {
   const url = doc.fileUrl;
-  if (!/^https:\/\//.test(url) || /\/\/(localhost|127\.0\.0\.1)/.test(url)) return null;
-  if (doc.format === 'PDF') return `${url}#view=FitH`;
-  if (doc.format === 'HTML' || doc.format === 'MD' || doc.format === 'DRAWIO') return url;
+  if (!/^https:\/\//.test(url) || /\/\/(localhost|127\.0\.0\.1)/.test(url))
+    return null;
+  if (doc.format === "PDF") return `${url}#view=FitH`;
+  if (doc.format === "HTML" || doc.format === "MD" || doc.format === "DRAWIO")
+    return url;
   // Microsoft's free viewer renders Word, PowerPoint and Excel files from a public URL.
-  if (OFFICE.has(doc.format)) return `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(url)}`;
+  if (OFFICE.has(doc.format))
+    return `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(url)}`;
   return null;
 }
 
@@ -24,8 +29,12 @@ export function fileEmbedUrl(doc: Pick<DocumentDetailDto, 'fileUrl' | 'format'>)
  */
 async function drawioViewerUrl(xml: string): Promise<string> {
   const bytes = new TextEncoder().encode(encodeURIComponent(xml));
-  const packed = await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer();
-  let bin = '';
+  const packed = await new Response(
+    new Blob([bytes])
+      .stream()
+      .pipeThrough(new CompressionStream("deflate-raw")),
+  ).arrayBuffer();
+  let bin = "";
   new Uint8Array(packed).forEach((b) => (bin += String.fromCharCode(b)));
   return `https://viewer.diagrams.net/?lightbox=1&nav=1&layers=1&border=10&toolbar=zoom%20layers#R${encodeURIComponent(btoa(bin))}`;
 }
@@ -34,10 +43,12 @@ function useDrawio(doc: DocumentDetailDto) {
   const [url, setUrl] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
-    if (doc.format !== 'DRAWIO') return;
+    if (doc.format !== "DRAWIO") return;
     let alive = true;
     fetch(doc.fileUrl)
-      .then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status)))))
+      .then((r) =>
+        r.ok ? r.text() : Promise.reject(new Error(String(r.status))),
+      )
       .then(drawioViewerUrl)
       .then((u) => alive && setUrl(u))
       .catch(() => alive && setFailed(true));
@@ -59,13 +70,18 @@ function useTextDocument(doc: DocumentDetailDto) {
   const [html, setHtml] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
-    if (doc.format !== 'HTML' && doc.format !== 'MD') return;
+    if (doc.format !== "HTML" && doc.format !== "MD") return;
     let alive = true;
     fetch(doc.fileUrl)
-      .then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status)))))
+      .then((r) =>
+        r.ok ? r.text() : Promise.reject(new Error(String(r.status))),
+      )
       .then(async (text) => {
-        const body = doc.format === 'MD' ? await marked.parse(text) : text;
-        const page = doc.format === 'MD' ? `<!doctype html><meta charset="utf-8"><base target="_blank"><style>${PAGE_CSS}</style>${body}` : body;
+        const body = doc.format === "MD" ? await marked.parse(text) : text;
+        const page =
+          doc.format === "MD"
+            ? `<!doctype html><meta charset="utf-8"><base target="_blank"><style>${PAGE_CSS}</style>${body}`
+            : body;
         if (alive) setHtml(page);
       })
       .catch(() => alive && setFailed(true));
@@ -76,12 +92,20 @@ function useTextDocument(doc: DocumentDetailDto) {
   return { html, failed };
 }
 
-export function FileViewer({ doc, embedUrl, onDownload }: { doc: DocumentDetailDto; embedUrl: string; onDownload: () => void }) {
+export function FileViewer({
+  doc,
+  embedUrl,
+  onDownload,
+}: {
+  doc: DocumentDetailDto;
+  embedUrl: string;
+  onDownload: () => void;
+}) {
   const [loaded, setLoaded] = useState(false);
-  const isText = doc.format === 'HTML' || doc.format === 'MD';
+  const isText = doc.format === "HTML" || doc.format === "MD";
   const text = useTextDocument(doc);
   const drawio = useDrawio(doc);
-  const isDrawio = doc.format === 'DRAWIO';
+  const isDrawio = doc.format === "DRAWIO";
   return (
     <section className="panel link-viewer" aria-label="Xem tài liệu">
       <header className="lv-bar">
@@ -93,16 +117,32 @@ export function FileViewer({ doc, embedUrl, onDownload }: { doc: DocumentDetailD
           <span className="clamp-1">{doc.title}</span>
         </div>
         <span className="spacer" />
-        <a className="btn btn-ghost btn-sm" href={isDrawio ? (drawio.url ?? undefined) : embedUrl.replace('/embed.aspx', '/view.aspx')} target="_blank" rel="noopener noreferrer">
+        <a
+          className="btn btn-ghost btn-sm"
+          href={
+            isDrawio
+              ? (drawio.url ?? undefined)
+              : embedUrl.replace("/embed.aspx", "/view.aspx")
+          }
+          target="_blank"
+          rel="noopener noreferrer"
+        >
           <ExternalLink className="ic ic-sm" />
           Toàn màn hình
         </a>
-        <button type="button" className="btn btn-primary btn-sm" onClick={onDownload}>
+        <button
+          type="button"
+          className="btn btn-primary btn-sm"
+          onClick={onDownload}
+        >
           <Download className="ic ic-sm" />
           Tải về
         </button>
       </header>
-      <div className={cn('lv-frame', loaded && 'is-loaded')} style={{ height: 'min(86vh, 1100px)' }}>
+      <div
+        className={cn("lv-frame", loaded && "is-loaded")}
+        style={{ height: "min(86vh, 1100px)" }}
+      >
         <div className="lv-loading" aria-hidden>
           <span className="spin" />
           Đang mở tài liệu…
@@ -114,7 +154,12 @@ export function FileViewer({ doc, embedUrl, onDownload }: { doc: DocumentDetailD
             </div>
           ) : (
             drawio.url && (
-              <iframe src={drawio.url} sandbox="allow-scripts allow-same-origin allow-popups" title={doc.title} onLoad={() => setLoaded(true)} />
+              <iframe
+                src={drawio.url}
+                sandbox="allow-scripts allow-same-origin allow-popups"
+                title={doc.title}
+                onLoad={() => setLoaded(true)}
+              />
             )
           )
         ) : isText ? (
@@ -123,10 +168,21 @@ export function FileViewer({ doc, embedUrl, onDownload }: { doc: DocumentDetailD
               Không mở được tệp. Bấm Tải về để xem.
             </div>
           ) : (
-            text.html !== null && <iframe srcDoc={text.html} sandbox="allow-popups" title={doc.title} onLoad={() => setLoaded(true)} />
+            text.html !== null && (
+              <iframe
+                srcDoc={text.html}
+                sandbox="allow-popups"
+                title={doc.title}
+                onLoad={() => setLoaded(true)}
+              />
+            )
           )
         ) : (
-          <iframe src={embedUrl} title={doc.title} onLoad={() => setLoaded(true)} />
+          <iframe
+            src={embedUrl}
+            title={doc.title}
+            onLoad={() => setLoaded(true)}
+          />
         )}
         {doc.internal && <Watermark />}
       </div>

@@ -1,20 +1,28 @@
-import { useEffect, useRef, useState, type RefObject } from 'react';
-import { Sparkles } from 'lucide-react';
-import { cn } from '@/lib/cn';
-import { useAmbient } from '@/lib/ambientPref';
+import { useEffect, useRef, useState, type RefObject } from "react";
+import { Sparkles } from "lucide-react";
+import { cn } from "@/lib/cn";
+import { useAmbient } from "@/lib/ambientPref";
 
 /** On/off switch for the light around a video. */
 export function AmbientToggle({ className }: { className?: string }) {
   const [on, set] = useAmbient();
   return (
-    <button type="button" className={cn('amb-toggle', on && 'is-on', className)} aria-pressed={on} onClick={() => set(!on)} title="Ánh sáng nền quanh video">
+    <button
+      type="button"
+      className={cn("amb-toggle", on && "is-on", className)}
+      aria-pressed={on}
+      onClick={() => set(!on)}
+      title="Ánh sáng nền quanh video"
+    >
       <Sparkles className="ic ic-xs" />
       Ánh sáng nền
     </button>
   );
 }
 
-const reduced = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const reduced = () =>
+  typeof window !== "undefined" &&
+  window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 /**
  * For a player we cannot read (a YouTube frame lives on another site): the video's own preview pictures,
@@ -39,7 +47,15 @@ export function ImageGlow({ srcs }: { srcs: string[] }) {
   return (
     <div className="amb-glow" aria-hidden="true">
       {srcs.map((s, i) => (
-        <img key={s} src={s} alt="" decoding="async" referrerPolicy="no-referrer" className={cn(i === shown && 'is-on')} onError={() => setBad((b) => ({ ...b, [i]: true }))} />
+        <img
+          key={s}
+          src={s}
+          alt=""
+          decoding="async"
+          referrerPolicy="no-referrer"
+          className={cn(i === shown && "is-on")}
+          onError={() => setBad((b) => ({ ...b, [i]: true }))}
+        />
       ))}
     </div>
   );
@@ -49,12 +65,16 @@ export function ImageGlow({ srcs }: { srcs: string[] }) {
  * For a <video> we do own: a tiny copy of the current frame (30 by 17 pixels) is redrawn a few times a second
  * and blurred behind the player, so the light changes with the picture. Paused, hidden or off screen: it rests.
  */
-export function VideoGlow({ video }: { video: RefObject<HTMLVideoElement | null> }) {
+export function VideoGlow({
+  video,
+}: {
+  video: RefObject<HTMLVideoElement | null>;
+}) {
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const v = video.current;
     const c = canvas.current;
-    const ctx = c?.getContext('2d');
+    const ctx = c?.getContext("2d");
     if (!v || !c || !ctx) return;
     let visible = true;
     let last = 0;
@@ -84,20 +104,35 @@ export function VideoGlow({ video }: { video: RefObject<HTMLVideoElement | null>
       if (visible) wake();
     });
     io.observe(v);
-    const evs = ['play', 'playing', 'seeked', 'loadeddata', 'timeupdate'] as const;
+    const evs = [
+      "play",
+      "playing",
+      "seeked",
+      "loadeddata",
+      "timeupdate",
+    ] as const;
     // While paused the picture still follows a seek; while playing the loop does the work.
-    const on = (e: Event) => (e.type === 'timeupdate' ? (v.paused ? paint() : undefined) : wake());
+    const on = (e: Event) =>
+      e.type === "timeupdate" ? (v.paused ? paint() : undefined) : wake();
     evs.forEach((n) => v.addEventListener(n, on));
-    document.addEventListener('visibilitychange', wake);
+    document.addEventListener("visibilitychange", wake);
     if (v.readyState >= 2) wake();
     return () => {
       io.disconnect();
       evs.forEach((n) => v.removeEventListener(n, on));
-      document.removeEventListener('visibilitychange', wake);
+      document.removeEventListener("visibilitychange", wake);
       cancelAnimationFrame(raf);
     };
   }, [video]);
-  return <canvas ref={canvas} className="amb-canvas" width={32} height={18} aria-hidden="true" />;
+  return (
+    <canvas
+      ref={canvas}
+      className="amb-canvas"
+      width={32}
+      height={18}
+      aria-hidden="true"
+    />
+  );
 }
 
 /** A video file with the light around it that follows its picture. */
@@ -105,6 +140,7 @@ export function AmbientVideo({
   src,
   poster,
   protect,
+  toggle,
   onReady,
   onFail,
 }: {
@@ -112,14 +148,16 @@ export function AmbientVideo({
   poster?: string;
   /** Internal files: no download button, no picture-in-picture, no right-click menu. */
   protect?: boolean;
+  /** Show the on/off switch above the video (viewers with a header put it there instead). */
+  toggle?: boolean;
   onReady?: () => void;
   onFail?: () => void;
 }) {
   const [ambient] = useAmbient();
   const ref = useRef<HTMLVideoElement>(null);
   return (
-    <div className={cn('amb-video', ambient && 'is-ambient')}>
-      <AmbientToggle className="amb-video-toggle" />
+    <div className={cn("amb-video", ambient && "is-ambient")}>
+      {toggle && <AmbientToggle className="amb-video-toggle" />}
       <div className="amb-video-box">
         <div className="amb-video-fit">
           {ambient && <VideoGlow video={ref} />}
@@ -132,7 +170,13 @@ export function AmbientVideo({
             preload="metadata"
             onLoadedData={onReady}
             onError={onFail}
-            {...(protect ? { controlsList: 'nodownload noremoteplayback', disablePictureInPicture: true, onContextMenu: (e: React.MouseEvent) => e.preventDefault() } : {})}
+            {...(protect
+              ? {
+                  controlsList: "nodownload noremoteplayback",
+                  disablePictureInPicture: true,
+                  onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
+                }
+              : {})}
           />
         </div>
       </div>
