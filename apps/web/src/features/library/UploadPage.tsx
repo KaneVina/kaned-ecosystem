@@ -131,7 +131,7 @@ export function UploadPage() {
   const lp = linkPreview.data && linkQuery === link.trim() ? linkPreview.data : null;
   const linkThumb = source === "link" ? (lp?.thumbnailUrl ?? provider?.thumbnailUrl ?? null) : null;
   // A finished upload is kept, so trying again after a failed save does not upload twice.
-  const uploaded = useRef<{ file: File; url: string; publicId: string; bytes: number; pages?: number } | null>(null);
+  const uploaded = useRef<{ file: File; url: string; publicId: string; bytes: number; pages?: number; thumb?: string } | null>(null);
   const idempotency = useIdempotencyKey();
   const hasSource =
     source === "file" ? Boolean(file) : source === "link" ? linkOk : githubStatusUsable(ghStatus);
@@ -332,10 +332,10 @@ export function UploadPage() {
           if (uploaded.current?.file !== file!.file) {
             setProgress(0);
             const result = await uploadToCloudinary(file!.file, setProgress);
-            uploaded.current = { file: file!.file, url: result.url, publicId: result.publicId, bytes: result.bytes, pages: result.pages };
+            uploaded.current = { file: file!.file, url: result.url, publicId: result.publicId, bytes: result.bytes, pages: result.pages, thumb: result.thumbnailUrl };
           }
           const u = uploaded.current!;
-          sourceFields = { format: file!.format, fileUrl: u.url, filePublicId: u.publicId, fileBytes: u.bytes };
+          sourceFields = { format: file!.format, fileUrl: u.url, filePublicId: u.publicId, fileBytes: u.bytes, ...(u.thumb ? { thumbnailUrl: u.thumb } : {}) };
           // Untouched: the page count read from the file is used as is (and shown, if saving has to be retried).
           if (!count.touched) setCount((c) => suggestCount(c, u.pages));
         }

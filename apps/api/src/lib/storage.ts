@@ -3,6 +3,7 @@ import { v2 as cloudinary } from 'cloudinary';
 import type { UploadSignatureDto } from '@kaned/shared';
 import { env } from '../env.js';
 import { ApiError } from './errors.js';
+import { r2, videoContentType } from './r2.js';
 
 if (env.cloudinaryEnabled) {
   cloudinary.config({
@@ -21,6 +22,23 @@ export const storage = {
    * bytes out of the API is what lets the server stay on a small Render plan.
    */
   signUpload(userId: string, filename: string): UploadSignatureDto {
+    // Video files go to Cloudflare R2, never to Cloudinary's small quota.
+    if (/\.(mp4|webm|mov)$/i.test(filename)) {
+      if (!r2.enabled) throw ApiError.badRequest('Chưa cấu hình Cloudflare R2 nên chưa tải video lên được. Hãy dán link YouTube hoặc báo quản trị viên.');
+      const key = r2.newKey(userId, filename);
+      return {
+        cloudName: '',
+        apiKey: '',
+        timestamp: Math.floor(Date.now() / 1000),
+        signature: '',
+        folder: '',
+        publicId: `r2:${key}`,
+        mode: 'r2',
+        uploadUrl: r2.uploadUrl(key),
+        fileUrl: r2.objectUrl(key),
+        contentType: videoContentType(filename),
+      };
+    }
     if (!env.cloudinaryEnabled) {
       return {
         cloudName: '',
@@ -95,11 +113,11 @@ export const storage = {
   },
 
   async destroy(publicId: string): Promise<void> {
+    if (r2.isKey(publicId)) return r2.remove(r2.keyOf(publicId));
     if (!env.cloudinaryEnabled || !publicId) return;
     try {
       await cloudinary.uploader.destroy(publicId, { resource_type: 'raw' });
       await cloudinary.uploader.destroy(publicId, { resource_type: 'image' });
-      await cloudinary.uploader.destroy(publicId, { resource_type: 'video' });
     } catch {
       // A missing remote file must not stop the row from being deleted.
     }
@@ -112,6 +130,7 @@ export const storage = {
    * expires; everything else keeps its public URL (Office's viewer needs one).
    */
   deliveryUrl(doc: { fileUrl: string; filePublicId?: string | null; format: string }, options: { attachment?: boolean } = {}): string {
+    if (r2.enabled && r2.isKey(doc.filePublicId)) return r2.readUrl(r2.keyOf(doc.filePublicId), { attachment: options.attachment });
     if (!env.cloudinaryEnabled || !doc.filePublicId) return doc.fileUrl;
     const m = /\/(image|raw)\/upload\//.exec(doc.fileUrl);
     if (!m || !/^(PDF|ZIP)$/.test(doc.format)) return doc.fileUrl;
@@ -127,10 +146,6 @@ export const storage = {
   /** Cloudinary can render page 1 of a PDF as a JPEG — used for the card thumbnail. */
   thumbnailFor(publicId: string, format?: string): string | null {
     if (!env.cloudinaryEnabled || !publicId) return null;
-    // A video's poster is a frame a few seconds in.
-    if (format === 'VIDEO') {
-      return cloudinary.url(publicId, { resource_type: 'video', format: 'jpg', transformation: [{ start_offset: '2', width: 640, crop: 'limit', quality: 'auto' }] });
-    }
     // Cloudinary can draw a page only from a PDF.
     if (format && format !== 'PDF') return null;
     // Word / PowerPoint / Excel files are stored raw; Cloudinary can only draw PDFs and images.

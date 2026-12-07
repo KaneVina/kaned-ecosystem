@@ -8,6 +8,8 @@ import type {
   ReviewInput,
   UpdateDocumentInput,
 } from '@kaned/shared';
+import { MAX_VIDEO_BYTES } from '@kaned/shared';
+import { r2 } from '../../lib/r2.js';
 import { canOpen } from '../../lib/visibility.js';
 import { db } from '../../db/index.js';
 import {
@@ -342,6 +344,23 @@ async function termFields(academicTermId: string | null | undefined, universityI
   return { academicTermId: term.id, semester: term.semester, schoolYear: term.schoolYear };
 }
 
+/** A video on R2 must be the caller's own, and really there, within the size limit. */
+export async function assertR2File(userId: string, input: { format: string; filePublicId?: string | null }) {
+  const id = input.filePublicId;
+  if (!r2.isKey(id)) {
+    if (input.format === 'VIDEO') throw ApiError.badRequest('Video chưa được tải lên.', { fileUrl: 'Tải lại video.' });
+    return;
+  }
+  const key = r2.keyOf(id);
+  if (input.format !== 'VIDEO' || !key.startsWith(`videos/${userId}/`)) throw ApiError.badRequest('Tệp video không hợp lệ.', { fileUrl: 'Tải lại video.' });
+  const size = await r2.size(key);
+  if (size === null) throw ApiError.badRequest('Video chưa tải lên xong. Hãy thử lại.', { fileUrl: 'Tải lại video.' });
+  if (size > MAX_VIDEO_BYTES) {
+    await r2.remove(key);
+    throw ApiError.tooLarge('Video lớn hơn giới hạn 100 MB.');
+  }
+}
+
 export async function createDocument(
   uploaderId: string,
   input: CreateDocumentInput,
@@ -352,6 +371,7 @@ export async function createDocument(
     throw ApiError.badRequest('Môn học không tồn tại.', { subjectId: 'Unknown subject.' });
   }
   assertSource(input);
+  await assertR2File(uploaderId, input);
   const term = await termFields(input.academicTermId, subject.universityId);
   const folderId = await assertFolder(input.folderId, subject.id);
   const isLink = isExternalFormat(input.format);

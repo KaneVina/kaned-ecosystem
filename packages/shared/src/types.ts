@@ -303,9 +303,14 @@ export interface UploadSignatureDto {
   signature: string;
   folder: string;
   publicId: string;
-  /** When Cloudinary is not configured the API answers with a local fallback. */
-  mode: 'cloudinary' | 'local';
+  /** When Cloudinary is not configured the API answers with a local fallback; video files go to Cloudflare R2. */
+  mode: 'cloudinary' | 'local' | 'r2';
+  /** Cloudinary: the upload endpoint. R2: a signed address to PUT the file to. */
   uploadUrl: string;
+  /** R2 only: the object's address, to keep as the document's fileUrl. */
+  fileUrl?: string;
+  /** R2 only: the Content-Type to send with the PUT. */
+  contentType?: string;
 }
 
 /** A folder inside a subject. The list is flat; parentId builds the tree. */

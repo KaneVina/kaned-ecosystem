@@ -145,6 +145,7 @@ export async function updateDocument(actorId: string, role: string, id: string, 
   if (replaceFile) {
     if (isExternalFormat(before.format)) throw ApiError.badRequest('Tài liệu dạng liên kết đổi địa chỉ thay vì tệp.');
     if (isExternalFormat(replaceFile.format)) throw ApiError.badRequest('Tệp thay thế không hợp lệ.');
+    await library.assertR2File(actorId, replaceFile);
     await db
       .update(documents)
       .set({ format: replaceFile.format, fileUrl: replaceFile.fileUrl, filePublicId: replaceFile.filePublicId, fileBytes: replaceFile.fileBytes, ...(replaceFile.pages && meta.pages === undefined && meta.fileCount === undefined ? { pages: replaceFile.pages, fileCount: null } : {}), thumbnailUrl: null, updatedAt: new Date() })

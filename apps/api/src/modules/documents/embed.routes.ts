@@ -112,7 +112,7 @@ embedRouter.get('/:token/video', async (req, res) => {
   if (up.status === 416) return res.status(416).set('Content-Range', up.headers.get('content-range') ?? '').end();
   if (!up.body || (up.status !== 206 && !(up.status === 200 && start === 0))) return res.status(502).end();
 
-  res.set({ 'Content-Type': up.headers.get('content-type') ?? 'video/mp4', 'Accept-Ranges': 'bytes', 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex', 'X-Content-Type-Options': 'nosniff', 'Content-Disposition': 'inline', 'Cross-Origin-Resource-Policy': 'same-origin' });
+  res.set({ 'Content-Type': /^video\//.test(up.headers.get('content-type') ?? '') ? up.headers.get('content-type')! : 'video/mp4', 'Accept-Ranges': 'bytes', 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex', 'X-Content-Type-Options': 'nosniff', 'Content-Disposition': 'inline', 'Cross-Origin-Resource-Policy': 'same-origin' });
   let stream: Readable = Readable.fromWeb(up.body as never);
   if (up.status === 206) {
     res.status(206);

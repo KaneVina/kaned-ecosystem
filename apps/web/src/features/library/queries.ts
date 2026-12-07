@@ -148,15 +148,64 @@ export function useCreateDocument() {
  * Uploads go straight from the browser to Cloudinary using a signature from
  * the API, so a 50 MB file never travels through our server.
  */
+/** A still from the video (one second in), as a small JPEG for the library card; null when the browser cannot read it. */
+async function videoPoster(file: File): Promise<File | null> {
+  const src = URL.createObjectURL(file);
+  try {
+    const v = document.createElement('video');
+    v.muted = true;
+    v.playsInline = true;
+    v.preload = 'auto';
+    v.src = src;
+    const once = (name: string) => new Promise<void>((ok, no) => {
+      v.addEventListener(name, () => ok(), { once: true });
+      v.addEventListener('error', () => no(new Error('video')), { once: true });
+    });
+    await Promise.race([once('loadeddata'), new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 8000))]);
+    v.currentTime = Math.min(1, (v.duration || 2) / 2);
+    await Promise.race([once('seeked'), new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 8000))]);
+    const w = Math.min(640, v.videoWidth || 640);
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = Math.round((w * (v.videoHeight || 360)) / (v.videoWidth || 640));
+    c.getContext('2d')!.drawImage(v, 0, 0, c.width, c.height);
+    const blob = await new Promise<Blob | null>((ok) => c.toBlob(ok, 'image/jpeg', 0.8));
+    return blob ? new File([blob], 'poster.jpg', { type: 'image/jpeg' }) : null;
+  } catch {
+    return null;
+  } finally {
+    URL.revokeObjectURL(src);
+  }
+}
+
 export async function uploadToCloudinary(
   file: File,
   onProgress?: (percent: number) => void,
-): Promise<{ url: string; publicId: string; bytes: number; pages?: number }> {
+): Promise<{ url: string; publicId: string; bytes: number; pages?: number; thumbnailUrl?: string }> {
   const { data: signature } = await http.post<UploadSignatureDto>('/uploads/signature', {
     filename: file.name,
     bytes: file.size,
     mimeType: file.type,
   });
+
+  // Video files go straight to Cloudflare R2 with a signed address; only the small cover picture uses Cloudinary.
+  if (signature.mode === 'r2') {
+    await new Promise<void>((resolve, reject) => {
+      const request = new XMLHttpRequest();
+      request.open('PUT', signature.uploadUrl);
+      if (signature.contentType) request.setRequestHeader('Content-Type', signature.contentType);
+      request.upload.onprogress = (event) => {
+        if (event.lengthComputable) onProgress?.(Math.round((event.loaded / event.total) * 100));
+      };
+      request.onload = () => (request.status >= 200 && request.status < 300 ? resolve() : reject(new Error('Tải video lên không thành công.')));
+      request.onerror = () => reject(new Error('Mất kết nối khi đang tải video lên.'));
+      request.send(file);
+    });
+    let thumbnailUrl: string | undefined;
+    const poster = await videoPoster(file);
+    if (poster) thumbnailUrl = await uploadToCloudinary(poster).then((r) => r.url, () => undefined);
+    return { url: signature.fileUrl ?? '', publicId: signature.publicId, bytes: file.size, thumbnailUrl };
+  }
 
   if (signature.mode === 'local') {
     const form = new FormData();

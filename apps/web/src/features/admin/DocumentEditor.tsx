@@ -140,7 +140,7 @@ export function DocumentEditor({ doc, open, onClose, defaults }: { doc: AdminDoc
   const [drag, setDrag] = useState(false);
   const [ghStatus, setGhStatus] = useState<GithubStatus>('empty');
   const picker = useRef<HTMLInputElement>(null);
-  const uploaded = useRef<{ file: File; url: string; publicId: string; bytes: number; pages?: number } | null>(null);
+  const uploaded = useRef<{ file: File; url: string; publicId: string; bytes: number; pages?: number; thumb?: string } | null>(null);
 
   const create = useCreateDocumentAdmin();
   const update = useUpdateDocumentAdmin();
@@ -228,7 +228,7 @@ export function DocumentEditor({ doc, open, onClose, defaults }: { doc: AdminDoc
           if (uploaded.current?.file !== file.file) {
             setProgress(0);
             const r = await uploadToCloudinary(file.file, setProgress);
-            uploaded.current = { file: file.file, url: r.url, publicId: r.publicId, bytes: r.bytes, pages: r.pages };
+            uploaded.current = { file: file.file, url: r.url, publicId: r.publicId, bytes: r.bytes, pages: r.pages, thumb: r.thumbnailUrl };
             setProgress(null);
           }
           const u = uploaded.current!;
@@ -262,11 +262,11 @@ export function DocumentEditor({ doc, open, onClose, defaults }: { doc: AdminDoc
         if (uploaded.current?.file !== file.file) {
           setProgress(0);
           const r = await uploadToCloudinary(file.file, setProgress);
-          uploaded.current = { file: file.file, url: r.url, publicId: r.publicId, bytes: r.bytes, pages: r.pages };
+          uploaded.current = { file: file.file, url: r.url, publicId: r.publicId, bytes: r.bytes, pages: r.pages, thumb: r.thumbnailUrl };
           setProgress(null);
         }
         const u = uploaded.current!;
-        source = { format: file.format, fileUrl: u.url, filePublicId: u.publicId, fileBytes: u.bytes };
+        source = { format: file.format, fileUrl: u.url, filePublicId: u.publicId, fileBytes: u.bytes, ...(u.thumb ? { thumbnailUrl: u.thumb } : {}) };
         counted = suggestCount(draft.count, u.pages);
         setDraft((d) => ({ ...d, count: counted }));
       }
