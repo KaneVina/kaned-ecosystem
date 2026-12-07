@@ -1,18 +1,92 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Bookmark, BookmarkCheck, Download, Eye, ShieldCheck, X } from 'lucide-react';
+import { Bookmark, BookmarkCheck, Download, ExternalLink, Eye, FileQuestion, Lock, ShieldCheck, X } from 'lucide-react';
 import type { DocumentSummaryDto } from '@kaned/shared';
 import { Modal } from '@/components/ui/Modal';
 import { FileIcon } from '@/components/ui/FileBadge';
 import { RatingInline } from '@/components/ui/Stars';
-import { Viewer } from '@/components/paper/Paper';
 import { GithubViewer } from '@/components/library/GithubViewer';
-import { LinkViewer } from '@/components/library/LinkViewer';
-import { isPreviewableLink } from '@kaned/shared';
+import { EmbedFrame, LinkViewer } from '@/components/library/LinkViewer';
+import { FileViewer, fileEmbedUrl } from '@/components/library/FileViewer';
+import { Skeleton } from '@/components/ui/Feedback';
+import { detectLinkProvider, googleFileEmbed, isPreviewableLink } from '@kaned/shared';
 import { useGithubDocument } from '@/components/library/useGithubDocument';
-import { useDownload } from '@/features/library/queries';
-import { fmtInt, timeAgo } from '@/lib/format';
+import { useDocument, useDownload } from '@/features/library/queries';
+import { fmtBytes, fmtInt, timeAgo } from '@/lib/format';
 import { cn } from '@/lib/cn';
+
+/** Honest stand-in when the real file cannot be shown here: the facts we know, and the ways to open it. */
+function NoPreview({ doc, onDownload, link }: { doc: DocumentSummaryDto; onDownload: () => void; link?: boolean }) {
+  return (
+    <div className="pv-nopv">
+      <FileQuestion className="ic" aria-hidden />
+      <div>
+        <b>{link ? 'Tài liệu này nằm ở trang khác' : 'Chưa có bản xem trước cho tệp này'}</b>
+        <p>{link ? 'Trang chứa tài liệu không cho hiển thị bên trong Kaned. Mở liên kết gốc để xem.' : 'Kaned chưa dựng được bản xem trước. Tải tệp về hoặc mở trang chi tiết để xem.'}</p>
+        <dl className="pv-facts">
+          <div><dt>Tên</dt><dd>{doc.title}</dd></div>
+          <div><dt>Định dạng</dt><dd>{doc.format === 'LINK' ? 'Liên kết' : doc.format}</dd></div>
+          {!link && doc.fileBytes > 0 && <div><dt>Dung lượng</dt><dd>{fmtBytes(doc.fileBytes)}</dd></div>}
+          {doc.pages ? <div><dt>Số trang</dt><dd>{fmtInt(doc.pages)}</dd></div> : null}
+          <div><dt>Người đăng</dt><dd>{doc.uploader.name}</dd></div>
+        </dl>
+        <button type="button" className="btn btn-primary btn-sm" onClick={onDownload}>
+          {link ? <ExternalLink className="ic ic-sm" /> : <Download className="ic ic-sm" />}
+          {link ? 'Mở liên kết gốc' : 'Tải xuống'}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** A Google Drive, Docs, Slides or Sheets file in a sandboxed frame, with a way out if it is private. */
+function GoogleEmbed({ doc, url, onOpen }: { doc: DocumentSummaryDto; url: string; onOpen: () => void }) {
+  const [loaded, setLoaded] = useState(false);
+  const [late, setLate] = useState(false);
+  useEffect(() => {
+    setLoaded(false);
+    setLate(false);
+    const t = window.setTimeout(() => setLate(true), 9000);
+    return () => window.clearTimeout(t);
+  }, [url]);
+  const provider = detectLinkProvider(url);
+  return (
+    <div className="pv-link">
+      <section className="panel link-viewer" aria-label="Xem tài liệu">
+        <EmbedFrame provider={provider} title={doc.title} sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-presentation" onLoaded={() => setLoaded(true)} />
+        <p className={cn('lv-note pv-private', late && !loaded && 'is-late')}>
+          <Lock className="ic ic-xs" aria-hidden />
+          <span>Tài liệu chưa mở quyền xem công khai? Nếu khung trống, chủ tài liệu cần bật “Bất kỳ ai có đường liên kết”.</span>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={onOpen}>
+            <ExternalLink className="ic ic-sm" />
+            Mở liên kết gốc
+          </button>
+        </p>
+      </section>
+    </div>
+  );
+}
+
+/** An uploaded file shown the way its detail page shows it; no drawn pages. */
+function FilePreview({ doc, onDownload }: { doc: DocumentSummaryDto; onDownload: () => void }) {
+  const detail = useDocument(doc.id);
+  if (detail.isLoading) {
+    return (
+      <div className="pv-link">
+        <Skeleton style={{ height: 'min(60vh, 520px)', borderRadius: 14 }} />
+      </div>
+    );
+  }
+  const embed = detail.data ? fileEmbedUrl(detail.data) : null;
+  if (detail.data && embed) {
+    return (
+      <div className="pv-link">
+        <FileViewer doc={detail.data} embedUrl={embed} onDownload={onDownload} />
+      </div>
+    );
+  }
+  return <NoPreview doc={doc} onDownload={onDownload} />;
+}
 
 /** Full-size preview in a modal, opened from the eye button on a card. */
 export function QuickPreview({
@@ -70,8 +144,12 @@ export function QuickPreview({
             <div className="pv-link">
               <LinkViewer doc={doc} url={doc.linkUrl} onOpen={() => onDownload(doc)} />
             </div>
+          ) : doc.format === 'LINK' && doc.linkUrl && googleFileEmbed(doc.linkUrl) ? (
+            <GoogleEmbed doc={doc} url={doc.linkUrl} onOpen={() => onDownload(doc)} />
+          ) : doc.format === 'LINK' ? (
+            <NoPreview doc={doc} link onDownload={() => onDownload(doc)} />
           ) : (
-            <Viewer doc={doc} thumbs={false} onDownload={() => onDownload(doc)} downloading={downloading} />
+            <FilePreview doc={doc} onDownload={() => onDownload(doc)} />
           )}
           <div className="modal-foot">
             <div className="pv-stats">

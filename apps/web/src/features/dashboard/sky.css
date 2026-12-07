@@ -105,3 +105,83 @@
   .w-rainbow .sky-rainbow path { stroke-dashoffset: 0; }
   .sky-drops { display: none; }
 }
+
+/* ── Extra sky (SkyFx) ──────────────────────────────────────────── */
+.fx { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.fx.is-paused *, .fx.is-paused { animation-play-state: paused !important; }
+.fx-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* Parallax: --px / --py (−1…1) are set on .sky from the pointer; transform only, so the clouds' own drift (translate) is left alone. */
+.sky.has-fx .sky-clouds { transform: translate3d(calc(var(--px, 0) * -8px), calc(var(--py, 0) * -4px), 0); }
+.sky.has-fx .sky-stars { transform: translate3d(calc(var(--px, 0) * -4px), calc(var(--py, 0) * -3px), 0); }
+.sky.has-fx .fx-aurora { transform: translate3d(calc(var(--px, 0) * -6px), calc(var(--py, 0) * -3px), 0); }
+.sky.has-fx .fx-mist { transform: translate3d(calc(var(--px, 0) * -11px), calc(var(--py, 0) * -2px), 0); }
+/* The old single streak gives way to random ones. */
+.sky.has-fx .sky-shoot { display: none; }
+
+/* Aurora: night, no rain. */
+.fx-aurora { position: absolute; left: 18%; right: -4%; top: -6%; height: 62%; opacity: 0; animation: fx-in 4s ease forwards; filter: blur(16px); }
+.fx-aurora i { position: absolute; top: 0; bottom: 0; border-radius: 50%; will-change: transform, opacity; }
+.fx-aurora .a1 { left: 4%; width: 38%; background: linear-gradient(to bottom, transparent, rgba(45, 212, 191, .5) 45%, transparent); animation: fx-aur 17s ease-in-out infinite alternate; }
+.fx-aurora .a2 { left: 30%; width: 36%; background: linear-gradient(to bottom, transparent, rgba(167, 139, 250, .46) 50%, transparent); animation: fx-aur 22s ease-in-out -6s infinite alternate-reverse; }
+.fx-aurora .a3 { left: 56%; width: 38%; background: linear-gradient(to bottom, transparent, rgba(96, 165, 250, .46) 40%, transparent); animation: fx-aur 19s ease-in-out -11s infinite alternate; }
+@keyframes fx-aur { 0% { transform: translateX(-6%) skewX(-10deg) scaleY(.82); opacity: .4; } 100% { transform: translateX(7%) skewX(9deg) scaleY(1.08); opacity: .95; } }
+@keyframes fx-in { to { opacity: .5; } }
+
+/* God rays: from the sun, dawn and dusk only. */
+.fx-rays-wrap { position: absolute; inset: 0; -webkit-mask-image: linear-gradient(to bottom, #000 calc(var(--hz) - 6%), transparent calc(var(--hz) + 1%)); mask-image: linear-gradient(to bottom, #000 calc(var(--hz) - 6%), transparent calc(var(--hz) + 1%)); }
+.fx-rays { position: absolute; left: calc(var(--sx) * 1%); top: calc(var(--hz) - var(--sl) * (var(--hz) - var(--pk))); width: 560px; height: 560px; margin: -280px 0 0 -280px; border-radius: 50%; background: repeating-conic-gradient(from 0deg, rgba(255, 205, 140, .34) 0 4deg, transparent 4deg 17deg); -webkit-mask-image: radial-gradient(circle, #000 4%, transparent 66%); mask-image: radial-gradient(circle, #000 4%, transparent 66%); opacity: .55; animation: fx-spin 220s linear infinite; }
+@keyframes fx-spin { to { transform: rotate(360deg); } }
+
+/* Mist: a thin low layer drifting sideways; stronger at dawn. */
+.fx-mist { position: absolute; left: -12%; right: -12%; top: calc(var(--hz) - 16%); height: 40%; }
+.fx-mist i { position: absolute; inset: 0; background: radial-gradient(55% 48% at 28% 62%, rgba(176, 194, 232, .5), transparent 72%), radial-gradient(48% 44% at 74% 55%, rgba(176, 194, 232, .42), transparent 72%); filter: blur(10px); opacity: .32; animation: fx-mist 70s ease-in-out infinite alternate; }
+.fx-mist i + i { opacity: .22; animation-duration: 95s; animation-direction: alternate-reverse; top: 14%; }
+.fx-mist.is-strong i { opacity: .58; }
+.fx-mist.is-strong i + i { opacity: .4; }
+@keyframes fx-mist { from { translate: -6% 0; } to { translate: 6% 0; } }
+
+/* Petals (Feb–Apr) and snow (only when asked for). */
+.fx-petals i, .fx-snow i { position: absolute; top: -6%; --fall: 340px; }
+.fx-petals i { background: radial-gradient(circle at 30% 30%, #FFE4EE, #F9A8C8); border-radius: 80% 0 80% 0; opacity: 0; animation: fx-fall linear infinite, fx-sway 4.4s ease-in-out infinite alternate; }
+.fx-snow i { border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px rgba(147, 170, 225, .3), 0 0 5px rgba(147, 197, 253, .7); opacity: 0; animation: fx-fall linear infinite, fx-sway 5s ease-in-out infinite alternate; }
+@keyframes fx-fall { 0% { translate: 0 0; opacity: 0; } 8% { opacity: .9; } 85% { opacity: .8; } 100% { translate: 0 var(--fall); opacity: 0; } }
+@keyframes fx-sway { from { transform: translateX(calc(var(--w, 20px) * -.5)) rotate(-25deg); } to { transform: translateX(calc(var(--w, 20px) * .5)) rotate(35deg); } }
+
+/* A subtle sparkle along the rainbow, only while it is out. */
+.fx-rbs { position: absolute; left: calc(var(--sx) * 1% - 120px); top: calc(var(--hz) - 140px); width: 280px; height: 140px; opacity: 0; transition: opacity 3s; }
+.w-rainbow .fx-rbs { opacity: 1; }
+.fx-rbs i { position: absolute; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; background: #fff; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); opacity: 0; animation: fx-glint 3.2s ease-in-out infinite; }
+@keyframes fx-glint { 0%, 100% { opacity: 0; transform: scale(.3) rotate(0); } 50% { opacity: .95; transform: scale(1) rotate(45deg); } }
+
+@media (max-width: 760px) {
+  .fx-aurora { left: 40%; height: 50%; }
+  .fx-rays { width: 340px; height: 340px; margin: -170px 0 0 -170px; }
+  .fx-petals i:nth-child(n + 7), .fx-snow i:nth-child(n + 15) { display: none; }
+  .fx-rbs { width: 150px; height: 75px; left: calc(var(--sx) * 1% - 66px); top: calc(var(--hz) - 72px); }
+  .fx-mist { top: calc(var(--hz) - 10%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fx { display: none; }
+  .sky.has-fx .sky-clouds, .sky.has-fx .sky-stars { transform: none; }
+}
+
+/* ── The greeting reacts to the pointer (glow and a faint sweep sit behind the text) ── */
+.dash-hi[data-fx] { position: relative; isolation: isolate; }
+.dash-hi[data-fx]::before, .dash-hi[data-fx]::after { content: ''; position: absolute; inset: -8px -14px; z-index: -1; pointer-events: none; border-radius: 16px; }
+.dash-hi[data-fx]::before { background: radial-gradient(240px circle at var(--mx, 50%) var(--my, 50%), rgba(76, 125, 245, .17), transparent 70%); opacity: var(--lit, 0); }
+.dash-hi[data-fx]::after { background: linear-gradient(100deg, transparent 38%, rgba(76, 125, 245, .09) 50%, transparent 62%); background-size: 260% 100%; background-repeat: no-repeat; animation: hi-sweep 9s ease-in-out 2s infinite; }
+.dash-hi[data-fx="0"]::after { animation-play-state: paused; }
+.dash-hi[data-near] .hi-name { filter: drop-shadow(0 0 calc(var(--near, 0) * 9px) rgba(76, 125, 245, calc(var(--near, 0) * .55))); }
+@keyframes hi-sweep { 0% { background-position: 130% 0; } 45%, 100% { background-position: -30% 0; } }
+@media (prefers-reduced-motion: reduce) { .dash-hi[data-fx]::before, .dash-hi[data-fx]::after { display: none; } }
+
+/* ── Hero bottom edge: no hard line, the grid fades out (dashboard only) ── */
+.page-head.dash-head { border-bottom-color: transparent; }
+.page-head.dash-head::before {
+  --grid-strong: rgba(36, 72, 216, .09);
+  --grid: rgba(36, 72, 216, .045);
+  -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, .5), rgba(0, 0, 0, .25) 55%, transparent 88%);
+  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, .5), rgba(0, 0, 0, .25) 55%, transparent 88%);
+}
+.page-head.dash-head::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; pointer-events: none; background: linear-gradient(to right, transparent, var(--line) 18%, var(--line) 82%, transparent); opacity: .7; }

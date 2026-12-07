@@ -2,7 +2,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CalendarDays, Check, CheckCheck, ChevronDown, ExternalLink, Heart, Pin, RotateCcw } from 'lucide-react';
 import { NOTICE_KIND_LABELS, type AcademicTermDto, type NoticeDto } from '@kaned/shared';
+import { useSearchParams } from 'react-router-dom';
 import { http } from '@/lib/api';
+import { ShareButton } from '@/components/ui/ShareButton';
+import { buildShareUrl } from '@/lib/share';
 import { Avatar } from '@/components/ui/Avatar';
 import { fmtRelative } from '@/lib/format';
 import { cn } from '@/lib/cn';
@@ -57,6 +60,33 @@ export function NoticeBoard({ term, terms }: { term?: AcademicTermDto; terms?: A
   }, [data]);
   const list = groups[filter];
   const unread = groups.unread.length;
+  // A shared link (?notice=ID): open the tab it is in, scroll to it, flash it, then tidy the address.
+  const [params, setParams] = useSearchParams();
+  const linked = params.get('notice');
+  const [flash, setFlash] = useState<string | null>(null);
+  useEffect(() => {
+    if (!linked || !data) return;
+    const tab: Tab | null = groups.all.some((n) => n.id === linked) ? 'all' : groups.past.some((n) => n.id === linked) ? 'past' : null;
+    if (tab) {
+      setFilter(tab);
+      setFlash(linked);
+      const t = window.setTimeout(() => {
+        const el = document.getElementById(`notice-${linked}`);
+        el?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+      }, 120);
+      const off = window.setTimeout(() => setFlash(null), 2600);
+      const next = new URLSearchParams(params);
+      next.delete('notice');
+      setParams(next, { replace: true });
+      return () => {
+        window.clearTimeout(t);
+        window.clearTimeout(off);
+      };
+    }
+    const next = new URLSearchParams(params);
+    next.delete('notice');
+    setParams(next, { replace: true });
+  }, [linked, data]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!data?.length && !term) return null;
   const total = data?.length ?? 0;
   const TABS: Array<{ v: Tab; label: string }> = [
@@ -113,7 +143,7 @@ export function NoticeBoard({ term, terms }: { term?: AcademicTermDto; terms?: A
       ) : (
         <ul className="nb-list">
           {list.map((n, i) => (
-            <NoticeCard key={n.id} n={n} i={i} onRead={(read) => mark.mutate({ id: n.id, read })} onStar={(on) => star.mutate({ id: n.id, on })} />
+            <NoticeCard key={n.id} n={n} i={i} linked={flash === n.id} onRead={(read) => mark.mutate({ id: n.id, read })} onStar={(on) => star.mutate({ id: n.id, on })} />
           ))}
         </ul>
       )}
@@ -286,7 +316,7 @@ const READ_AFTER = 2600;
  * blue bar on its left fills while that happens), a long one when "Xem thêm" or its link is
  * opened. The status chip on the right undoes it.
  */
-function NoticeCard({ n, i, onRead, onStar }: { n: NoticeDto; i: number; onRead: (read: boolean) => void; onStar: (on: boolean) => void }) {
+function NoticeCard({ n, i, linked, onRead, onStar }: { n: NoticeDto; i: number; linked?: boolean; onRead: (read: boolean) => void; onStar: (on: boolean) => void }) {
   const [open, setOpen] = useState(false);
   const [reading, setReading] = useState(false);
   const [justRead, setJustRead] = useState(false);
@@ -328,7 +358,8 @@ function NoticeCard({ n, i, onRead, onStar }: { n: NoticeDto; i: number; onRead:
   return (
     <li
       ref={ref}
-      className={cn('nb-item', `is-${u}`, read ? 'is-read' : live ? 'is-unread' : 'is-old', reading && !read && 'is-reading', justRead && 'is-justread')}
+      id={`notice-${n.id}`}
+      className={cn('nb-item', linked && 'is-linked', `is-${u}`, read ? 'is-read' : live ? 'is-unread' : 'is-old', reading && !read && 'is-reading', justRead && 'is-justread')}
       style={{ animationDelay: `${Math.min(i, 6) * 60}ms`, ['--read-ms' as string]: `${READ_AFTER}ms` }}
       onClick={(e) => {
         // Clicking the card itself (not a button or link) opens it in full and counts as read.
@@ -398,16 +429,19 @@ function NoticeCard({ n, i, onRead, onStar }: { n: NoticeDto; i: number; onRead:
             <span className="nb-due-l">{u === 'past' ? 'Hạn chót' : 'Còn lại'}</span>
             <Countdown deadline={n.deadline} compact />
           </span>
-          <button
-            type="button"
-            className={cn('nb-fav', n.starred && 'is-on')}
-            aria-pressed={Boolean(n.starred)}
-            onClick={() => onStar(!n.starred)}
-            title={n.starred ? 'Bỏ khỏi Yêu thích' : 'Thêm vào Yêu thích'}
-            aria-label={n.starred ? 'Bỏ khỏi Yêu thích' : 'Thêm vào Yêu thích'}
-          >
-            <Heart className="ic ic-sm" />
-          </button>
+          <span className="nb-acts">
+            <ShareButton url={buildShareUrl('notice', n.id)} title={n.title} />
+            <button
+              type="button"
+              className={cn('nb-fav', n.starred && 'is-on')}
+              aria-pressed={Boolean(n.starred)}
+              onClick={() => onStar(!n.starred)}
+              title={n.starred ? 'Bỏ khỏi Yêu thích' : 'Thêm vào Yêu thích'}
+              aria-label={n.starred ? 'Bỏ khỏi Yêu thích' : 'Thêm vào Yêu thích'}
+            >
+              <Heart className="ic ic-sm" />
+            </button>
+          </span>
         </div>
         <button
           type="button"

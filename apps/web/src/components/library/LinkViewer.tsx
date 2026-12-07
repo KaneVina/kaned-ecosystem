@@ -29,7 +29,7 @@ function sharingNote(p: LinkProvider) {
 }
 
 /** The provider's own player or viewer in a frame of the right shape. */
-export function EmbedFrame({ provider, title, compact, mark }: { provider: LinkProvider; title: string; compact?: boolean; mark?: boolean }) {
+export function EmbedFrame({ provider, title, compact, mark, sandbox, onLoaded }: { provider: LinkProvider; title: string; compact?: boolean; mark?: boolean; sandbox?: string; onLoaded?: () => void }) {
   const [loaded, setLoaded] = useState(false);
   return (
     <div className={cn('lv-stage', provider.kind === 'short' && 'is-tall', compact && 'is-compact')}>
@@ -46,7 +46,11 @@ export function EmbedFrame({ provider, title, compact, mark }: { provider: LinkP
           allow="autoplay; fullscreen; encrypted-media; picture-in-picture; clipboard-write"
           allowFullScreen
           referrerPolicy="strict-origin-when-cross-origin"
-          onLoad={() => setLoaded(true)}
+          sandbox={sandbox}
+          onLoad={() => {
+            setLoaded(true);
+            onLoaded?.();
+          }}
         />
         {mark && <Watermark />}
       </div>

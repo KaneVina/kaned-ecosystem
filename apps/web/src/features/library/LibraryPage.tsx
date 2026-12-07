@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { useScrollLock } from '@/lib/scrollLock';
 import { Link, useNavigate } from 'react-router-dom';
 import { BookOpen, ChevronLeft, ChevronRight, Clock, Layers, LayoutGrid, List, Search, SlidersHorizontal, X } from 'lucide-react';
@@ -19,7 +19,7 @@ import {
 import { DocCard, DocCardSkeleton, DocRow, DocRowSkeleton } from '@/components/library/DocCard';
 import { DeckDocCard, DeckDocRow } from '@/components/library/DeckDocCard';
 import { useDecks } from '@/features/decks/api';
-import { FLASHCARD, matchDecks, splitDeckFilter } from './deckDocs';
+import { FLASHCARD, LIB_PAGE, matchDecks, pageCount, pageSlice, splitDeckFilter } from './deckDocs';
 import { Filters } from '@/components/library/Filters';
 import { QuickPreview } from '@/components/library/QuickPreview';
 import { Chip } from '@/components/ui/Badge';
@@ -29,6 +29,8 @@ import { useDocumentFacets, useDocuments, useDownload, useToggleBookmark } from 
 import { useLibraryFilters } from './useLibraryFilters';
 import { useSubjects, useTerms, useUniversities } from '@/features/catalog/queries';
 import { useToast } from '@/providers/ToastProvider';
+import { useAuth } from '@/providers/AuthProvider';
+import { wipeClear } from '@/lib/wipeClear';
 import { toApiError } from '@/lib/api';
 import { fmtInt } from '@/lib/format';
 import { cn } from '@/lib/cn';
@@ -38,6 +40,7 @@ import { useStuck } from '@/lib/useStuck';
 import { Typewriter } from '@/components/ui/Typewriter';
 
 type View = 'grid' | 'list';
+const SCHOOL_KEY = 'kaned.library.school';
 
 function readView(): View {
   try {
@@ -150,16 +153,60 @@ export function LibraryPage() {
   };
   const [preview, setPreview] = useState<DocumentSummaryDto | null>(null);
 
+  // The signed-in person's own school is ticked once per session when the library opens bare, so
+  // results, counts, badge and chips all come from the one URL state.
+  const { user } = useAuth();
+  const { data: universities = [], isSuccess: uniReady } = useUniversities();
+  const mySchool = user?.university?.id;
+  const schoolPlan = useRef<'pending' | 'done' | null>(null);
+  if (schoolPlan.current === null) {
+    let seen = false;
+    try {
+      seen = sessionStorage.getItem(SCHOOL_KEY) === '1';
+    } catch {
+      /* storage unavailable: once per page load */
+    }
+    schoolPlan.current = mySchool && !seen && !window.location.search ? 'pending' : 'done';
+  }
+  const schoolGate = schoolPlan.current === 'pending' && !uniReady;
+  useEffect(() => {
+    if (schoolPlan.current !== 'pending' || !uniReady) return;
+    schoolPlan.current = 'done';
+    try {
+      sessionStorage.setItem(SCHOOL_KEY, '1');
+    } catch {
+      /* storage unavailable */
+    }
+    if (mySchool && !window.location.search && universities.some((u) => u.id === mySchool)) setFilters({ universityId: [mySchool], page: 1 });
+  }, [uniReady, universities, mySchool, setFilters]);
+
   const sort = filters.sort ?? (filters.q ? 'relevance' : 'downloads');
   const split = splitDeckFilter(filters);
-  const docs = useDocuments({ ...split.docFilters, sort }, { enabled: !split.onlyDecks });
-  const { data: facets } = useDocumentFacets(split.docFilters);
   const { data: allDecks = [], isLoading: decksLoading } = useDecks();
   // Decks matching school, subject and search, whichever types are ticked (for the filter's count).
   const deckPool = useMemo(() => (split.docOnly ? [] : matchDecks(allDecks, filters)), [allDecks, filters, split.docOnly]);
-  const decks = split.wantDecks && (filters.page ?? 1) === 1 ? deckPool : [];
-  const data = split.onlyDecks ? { items: [], total: 0, totalPages: 1 } : docs.data;
-  const isLoading = split.onlyDecks ? decksLoading : docs.isLoading;
+  const deckN = split.wantDecks ? deckPool.length : 0;
+  // Decks and documents are paged as one list (decks first), so every page but the last is full.
+  const wanted = filters.page ?? 1;
+  const win = pageSlice(wanted, deckN);
+  const docFilters = { ...split.docFilters, sort, pageSize: LIB_PAGE };
+  const docs = useDocuments({ ...docFilters, page: win.docCount > 0 ? win.firstPage : 1 }, { enabled: !split.onlyDecks && !schoolGate });
+  const spill = win.docCount > 0 && win.skip + win.docCount > LIB_PAGE;
+  const docsB = useDocuments({ ...docFilters, page: win.firstPage + 1 }, { enabled: !split.onlyDecks && !schoolGate && spill });
+  const { data: facets } = useDocumentFacets(split.docFilters);
+  const docTotal = split.onlyDecks ? 0 : (docs.data?.total ?? 0);
+  const totalPages = pageCount(deckN, docTotal);
+  const page = Math.min(wanted, totalPages);
+  const decks = deckPool.slice(...win.decks).filter(() => split.wantDecks);
+  const docItems = useMemo(
+    () => (win.docCount > 0 ? [...(docs.data?.items ?? []), ...(spill ? (docsB.data?.items ?? []) : [])].slice(win.skip, win.skip + win.docCount) : []),
+    [docs.data, docsB.data, win.docCount, win.skip, spill],
+  );
+  const isLoading = schoolGate || (split.onlyDecks ? decksLoading : docs.isLoading || (spill && docsB.isLoading));
+  // A page past the end (the list shrank) falls back to the last one.
+  useEffect(() => {
+    if (!isLoading && wanted > totalPages) setFilters({ ...filters, page: totalPages });
+  }, [isLoading, wanted, totalPages]); // eslint-disable-line react-hooks/exhaustive-deps
   // A new page starts at the top of the results, not wherever the pager left the scroll.
   const goPage = (p: number) => {
     setFilters({ ...filters, page: p });
@@ -168,7 +215,6 @@ export function LibraryPage() {
     window.scrollTo({ top: Math.max(0, window.scrollY + top - navH - 12), behavior: 'smooth' });
   };
   const { isError, refetch, isFetching } = docs;
-  const { data: universities = [] } = useUniversities();
   const { data: subjectPage } = useSubjects({ pageSize: 200 });
   const toggleBookmark = useToggleBookmark();
   const download = useDownload();
@@ -199,11 +245,9 @@ export function LibraryPage() {
   const termById = useMemo(() => new Map(schoolTerms.map((t) => [t.id, t.name])), [schoolTerms]);
 
   // Keep an open preview in step with bookmark changes.
-  const previewDoc = preview ? (data?.items.find((d) => d.id === preview.id) ?? preview) : null;
+  const previewDoc = preview ? (docItems.find((d) => d.id === preview.id) ?? preview) : null;
 
-  const total = (data?.total ?? 0) + (split.wantDecks ? deckPool.length : 0);
-  const totalPages = data?.totalPages ?? 1;
-  const page = filters.page ?? 1;
+  const total = docTotal + deckN;
 
   const startDownload = (doc: DocumentSummaryDto) =>
     download.mutate(doc.id, {
@@ -436,7 +480,7 @@ export function LibraryPage() {
               </Chip>
             ))}
             {chips.length > 0 && (
-              <button type="button" className="link chip-clear" onClick={clearAll}>
+              <button type="button" className="link chip-clear wipe-btn" onClick={(e) => wipeClear(e.currentTarget, clearAll)}>
                 Xoá tất cả
               </button>
             )}
@@ -448,7 +492,7 @@ export function LibraryPage() {
             <div className={view === 'grid' ? 'grid-docs grid-3' : 'list-docs'} aria-busy="true">
               {Array.from({ length: 6 }, (_, i) => (view === 'grid' ? <DocCardSkeleton key={i} /> : <DocRowSkeleton key={i} />))}
             </div>
-          ) : !data?.items.length && !decks.length ? (
+          ) : !docItems.length && !decks.length && !total ? (
             <EmptyState
               title={filters.q ? `Không có gì khớp “${filters.q}” với bộ lọc này` : 'Không có tài liệu nào khớp bộ lọc'}
               description={
@@ -475,7 +519,7 @@ export function LibraryPage() {
           ) : (
             <div className={view === 'grid' ? 'grid-docs grid-3' : 'list-docs'}>
               {decks.map((d) => (view === 'grid' ? <DeckDocCard key={`deck-${d.id}`} d={d} /> : <DeckDocRow key={`deck-${d.id}`} d={d} />))}
-              {(data?.items ?? []).map((doc) =>
+              {docItems.map((doc) =>
                 view === 'grid' ? (
                   <DocCard key={doc.id} doc={doc} onToggleBookmark={(id) => toggleBookmark.mutate(id)} onPreview={setPreview} />
                 ) : (

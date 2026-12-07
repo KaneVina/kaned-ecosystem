@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { CircleCheckBig, Eye, EyeOff, Lightbulb, Search, Star } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { ArrowRight, CircleCheckBig, Eye, EyeOff, Hash, Lightbulb, Star } from 'lucide-react';
 import { chapterTitle, foldVi } from '@kaned/shared';
 import { cn } from '@/lib/cn';
 import { Pick } from '@/components/ui/Pick';
@@ -12,6 +12,11 @@ export function Browse() {
   const { m, state, settings, browse: B, setBrowse, startPractice, go, progress } = useDeckCtx();
   const [text, setText] = useState(B.q);
   const [shown, setShown] = useState<Set<string>>(new Set());
+  // Jump to a question by the number printed on it ("Câu 172"), not by its place in the list.
+  const [jumpText, setJumpText] = useState('');
+  const [jumpMsg, setJumpMsg] = useState<{ text: string; clear?: boolean } | null>(null);
+  const [pending, setPending] = useState<{ id: string; at: number } | null>(null);
+  const flashT = useRef<number>();
   useEffect(() => {
     const t = window.setTimeout(() => setBrowse((b) => (b.q === text ? b : { ...b, q: text, limit: 40 })), 160);
     return () => window.clearTimeout(t);
@@ -70,6 +75,38 @@ export function Browse() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [m, state, B.q, B.ch, B.scope, terms, exact]);
 
+  const goTo = useCallback((id: string) => {
+    const el = document.querySelector<HTMLElement>(`[data-qid="${CSS.escape(id)}"]`);
+    if (!el) return false;
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // Rows far down are laid out by estimate; land first, then settle on the real position.
+    el.scrollIntoView({ block: 'center', behavior: 'auto' });
+    requestAnimationFrame(() => el.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' }));
+    el.focus({ preventScroll: true });
+    el.classList.add('is-flash');
+    window.clearTimeout(flashT.current);
+    flashT.current = window.setTimeout(() => el.classList.remove('is-flash'), 1500);
+    return true;
+  }, []);
+  useEffect(() => () => window.clearTimeout(flashT.current), []);
+  const onJump = (e?: FormEvent) => {
+    e?.preventDefault();
+    const n = jumpText.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
+    if (!n) return;
+    if (!m.Q.some((q) => q.id === n)) return setJumpMsg({ text: `Không có câu ${n} trong bộ đề này` });
+    const at = list.findIndex((q) => q.id === n);
+    if (at < 0) return setJumpMsg({ text: `Câu ${n} không có trong bộ lọc hiện tại`, clear: true });
+    setJumpMsg(null);
+    // Render far enough down for the question to exist, then scroll to it.
+    if (at >= B.limit) setBrowse((b) => ({ ...b, limit: at + 20 }));
+    setPending({ id: n, at });
+  };
+  useEffect(() => {
+    if (!pending) return;
+    if (pending.at < B.limit && goTo(pending.id)) setPending(null);
+    else if (pending.at < B.limit) setPending(null);
+  }, [pending, B.limit, goTo]);
+
   const k = countsOf(m, state, settings.srs, B.ch);
   const multiN = m.Q.filter((q) => (!B.ch || q.chapter === B.ch) && q.answers.length > 1).length;
   const set = (patch: Partial<BrowseState>) => setBrowse((b) => ({ ...b, ...patch, limit: 40 }));
@@ -84,6 +121,7 @@ export function Browse() {
 
   return (
     <div className="dk-browse">
+      <div className="dk-searchrow">
       <BigSearch
         id="dk-bq"
         value={text}
@@ -102,6 +140,53 @@ export function Browse() {
           </div>
         }
       />
+      <form className="dk-jump" onSubmit={onJump} role="search" aria-label="Đến câu hỏi">
+        <div className="input-group ex-search-box">
+          <Hash className="ic" />
+          <label htmlFor="dk-jump" className="sr-only">
+            Đến câu số
+          </label>
+          <input
+            id="dk-jump"
+            className="input input-lg"
+            inputMode="numeric"
+            pattern="[0-9]*"
+            autoComplete="off"
+            placeholder="Đến câu…"
+            value={jumpText}
+            maxLength={5}
+            onChange={(e) => (setJumpText(e.target.value.replace(/\D/g, '')), setJumpMsg(null))}
+          />
+          <button type="submit" className="dk-jump-go" aria-label="Đến câu" disabled={!jumpText}>
+            <ArrowRight className="ic ic-sm" />
+          </button>
+        </div>
+      </form>
+      </div>
+      {jumpMsg && (
+        <p className="dk-jumpmsg" role="status">
+          {jumpMsg.text}
+          {jumpMsg.clear && (
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => {
+                setText('');
+                setBrowse((b) => ({ ...b, q: '', ch: 0, scope: 'all', cs: false, ww: false, limit: 40 }));
+                setJumpMsg(null);
+                const id = jumpText.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
+                const at = m.Q.findIndex((q) => q.id === id);
+                if (at >= 0) {
+                  setBrowse((b) => ({ ...b, limit: Math.max(40, at + 20) }));
+                  setPending({ id, at });
+                }
+              }}
+            >
+              Bỏ bộ lọc
+            </button>
+          )}
+        </p>
+      )}
       <div className="dk-filters dk-browse-filters">
         {m.chapters.length > 0 && (
           <Pick
@@ -152,7 +237,7 @@ export function Browse() {
           const hidden = B.hide && !shown.has(q.id);
           const isMarked = marked(q.id);
           return (
-            <article key={q.id} className={cn('dk-qitem', hidden && 'is-hidden')}>
+            <article key={q.id} data-qid={q.id} tabIndex={-1} className={cn('dk-qitem', hidden && 'is-hidden')}>
               <div className="dk-qhead">
                 <span className="dk-qnum">{qLabel(q)}</span>
                 <KindTags q={q} />

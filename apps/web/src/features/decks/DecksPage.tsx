@@ -27,6 +27,8 @@ import { CountUp } from '@/components/ui/CountUp';
 import { useAuth } from '@/providers/AuthProvider';
 import { cn } from '@/lib/cn';
 import { fmtDateTime, fmtInt, fmtRelative, timeAgo } from '@/lib/format';
+import { ShareButton } from '@/components/ui/ShareButton';
+import { buildShareUrl } from '@/lib/share';
 import { useDecks, useStarDeck } from './api';
 import { useUniversities } from '@/features/catalog/queries';
 import { useSubjectColor } from './colors';
@@ -769,6 +771,10 @@ function useCardFacts(d: DeckSummaryDto, srs: boolean) {
   };
 }
 
+function ShareBtn({ d }: { d: DeckSummaryDto }) {
+  return <ShareButton size="sm" url={buildShareUrl('deck', d.id)} title={d.title} />;
+}
+
 /** Star: keeps the deck under "Đang học" before you start. */
 function StarBtn({ d }: { d: DeckSummaryDto }) {
   const star = useStarDeck();
@@ -884,6 +890,7 @@ function DeckCard({ d, srs, terms, i }: { d: DeckSummaryDto; srs: boolean; terms
         <span className="dk-uni">{d.subject.university.code}</span>
         {d.status === 'DRAFT' && <span className="badge badge-amber">Bản nháp</span>}
         <ExamTags d={d} />
+        <ShareBtn d={d} />
         <StarBtn d={d} />
       </div>
       <h3>
@@ -972,6 +979,7 @@ function DeckRow({ d, srs, terms, i }: { d: DeckSummaryDto; srs: boolean; terms:
         </small>
       </div>
       <div className="dk-drow-tags">
+        <ShareBtn d={d} />
         <StarBtn d={d} />
         <ExamTags d={d} />
         {f.due > 0 && <span className="dk-due">{fmtInt(f.due)} cần ôn</span>}

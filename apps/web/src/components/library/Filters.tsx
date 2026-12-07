@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { ChevronDown, Search, X } from 'lucide-react';
 import {
   DOCUMENT_TYPES,
@@ -15,6 +15,7 @@ import { Stars } from '@/components/ui/Stars';
 import type { LibraryFilters } from '@/features/library/queries';
 import { cn } from '@/lib/cn';
 import { useTerms } from '@/features/catalog/queries';
+import { wipeClear } from '@/lib/wipeClear';
 
 export interface FacetCounts {
   type: Record<string, number>;
@@ -85,6 +86,14 @@ export function Filters({
   const school = filters.universityId?.length === 1 ? universities.find((u) => u.id === filters.universityId![0]) : undefined;
   const { data: terms = [] } = useTerms(school?.id);
   const periods = school?.periods ?? [];
+  // Terms by school year, newest year first; inside a year the current term leads.
+  const termGroups = useMemo(() => {
+    const by = new Map<string, typeof terms>();
+    for (const t of terms) by.set(t.schoolYear, [...(by.get(t.schoolYear) ?? []), t]);
+    return [...by.entries()]
+      .sort((a, b) => b[0].localeCompare(a[0]))
+      .map(([year, list]) => ({ year, list: [...list].sort((a, b) => Number(b.state === 'current') - Number(a.state === 'current')) }));
+  }, [terms]);
   const n = (bucket: Record<string, number> | undefined, key: string) => bucket?.[key] ?? 0;
 
   return (
@@ -92,7 +101,7 @@ export function Filters({
       <aside className={cn('filters', open && 'open')} aria-label="Bộ lọc">
         <div className="filters-head">
           <h2 className="t-h4">Bộ lọc</h2>
-          <button type="button" className="link" onClick={onClear} disabled={!activeCount && !filters.q}>
+          <button type="button" className="link wipe-btn" onClick={(e) => wipeClear(e.currentTarget, onClear)} disabled={!activeCount && !filters.q}>
             Xoá tất cả
           </button>
           <button type="button" className="icon-btn filters-close" aria-label="Đóng bộ lọc" onClick={onClose}>
@@ -132,18 +141,25 @@ export function Filters({
 
           {school && terms.length > 0 ? (
             <Group title={`Kỳ học ${school.code}`} count={filters.termId?.length}>
-              <div className="pills">
-                {terms.map((t) => (
-                  <button
-                    key={t.id}
-                    type="button"
-                    className="pill"
-                    aria-pressed={filters.termId?.includes(t.id) ?? false}
-                    onClick={() => set({ termId: toggle(filters.termId, t.id) })}
-                  >
-                    {t.name}
-                    {t.state === 'current' && <span className="pill-dot" aria-label="đang diễn ra" />}
-                  </button>
+              <div className="tg">
+                {termGroups.map((g) => (
+                  <div key={g.year} className="tg-row">
+                    <span className="tg-year">{g.year}</span>
+                    <div className="fchips">
+                      {g.list.map((t) => (
+                        <button
+                          key={t.id}
+                          type="button"
+                          className={cn('fchip', t.state === 'current' && 'is-current')}
+                          aria-pressed={filters.termId?.includes(t.id) ?? false}
+                          onClick={() => set({ termId: toggle(filters.termId, t.id) })}
+                        >
+                          {t.name}
+                          {t.state === 'current' && <em className="fchip-tag">Hiện tại</em>}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                 ))}
               </div>
             </Group>
@@ -167,12 +183,12 @@ export function Filters({
 
           {periods.length > 0 && (
             <Group title="Block" count={filters.period?.length}>
-              <div className="pills">
+              <div className="fchips is-2">
                 {periods.map((p) => (
                   <button
                     key={p}
                     type="button"
-                    className="pill"
+                    className="fchip"
                     aria-pressed={filters.period?.includes(p) ?? false}
                     onClick={() => set({ period: toggle(filters.period, p) })}
                   >
@@ -274,7 +290,7 @@ export function Filters({
         </div>
 
         <div className="filters-foot">
-          <button type="button" className="btn btn-secondary" onClick={onClear}>
+          <button type="button" className="btn btn-secondary wipe-btn" onClick={(e) => wipeClear(e.currentTarget, onClear)}>
             Xoá tất cả
           </button>
           <button type="button" className="btn btn-primary" onClick={onClose}>

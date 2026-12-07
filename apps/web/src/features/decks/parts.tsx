@@ -9,7 +9,7 @@ import { fmtInt } from '@/lib/format';
 import { useDeckCtx } from './context';
 import { chapterTitle, matchesTermFilter, parseTermFilter, termFilterKey } from '@kaned/shared';
 import { Bilingual, splitLang, type Lang } from './pe';
-import { briefText, countsOf, highlight, tfMatch, makeStatus, NO_SLICE, type Order, type Scope, type Slice, type StudyQuestion } from './model';
+import { briefText, countsOf, highlight, isMultiAnswer, tfMatch, makeStatus, NO_SLICE, type Order, type Scope, type Slice, type StudyQuestion } from './model';
 
 /** Lets long identifiers like `a.b(c(d))` wrap after . ( , ; : and before camelCase humps instead of running off the card. */
 const breakable = (x: string) => x.split(/(?<=[.(,;:\]\[{}<>=+\-/_])|(?<=[a-z])(?=[A-Z])/).flatMap((part, i) => (i ? [<wbr key={i} />, part] : [part]));
@@ -517,6 +517,25 @@ export function FilterBar({
       </div>
     </div>
   );
+  const multiCount = inChapter.filter(isMultiAnswer).length;
+  const hasMulti = useMemo(() => m.Q.some(isMultiAnswer), [m]);
+  const multiSeg = hasMulti && (
+    <div className={cn('dk-tf', slice.multi && 'is-on')}>
+      <button type="button" role="switch" aria-checked={Boolean(slice.multi)} className="dk-tf-switch" onClick={() => set({ slice: { ...slice, multi: slice.multi ? undefined : true } })}>
+        <span className="dk-tf-txt">
+          <b>Chỉ câu nhiều đáp án</b>
+          <small>{fmtInt(multiCount)} / {fmtInt(inChapter.length)} câu</small>
+        </span>
+        <i className="dk-tf-knob" aria-hidden />
+      </button>
+    </div>
+  );
+  const multiBtn = hasMulti && (
+    <button type="button" className={cn('dk-toggle', slice.multi && 'is-on')} aria-pressed={Boolean(slice.multi)} onClick={() => set({ slice: { ...slice, multi: slice.multi ? undefined : true } })}>
+      Chỉ câu nhiều đáp án
+      <span className="dk-n">{fmtInt(multiCount)}</span>
+    </button>
+  );
   const tfPick = hasTf && (
     <Pick
       className="dk-pick"
@@ -528,7 +547,7 @@ export function FilterBar({
   );
 
   if (compact) {
-    const active = (slice.term ? 1 : 0) + (slice.min > 0 ? 1 : 0) + (slice.kw?.trim() ? 1 : 0) + (slice.tf ? 1 : 0) + (order !== 'seq' ? 1 : 0) + (settings.shuf ? 1 : 0);
+    const active = (slice.term ? 1 : 0) + (slice.min > 0 ? 1 : 0) + (slice.kw?.trim() ? 1 : 0) + (slice.tf ? 1 : 0) + (slice.multi ? 1 : 0) + (order !== 'seq' ? 1 : 0) + (settings.shuf ? 1 : 0);
     return (
       <div className="dk-filters-wrap is-compact">
         <div className="dk-filters">
@@ -565,6 +584,11 @@ export function FilterBar({
                 {tfSeg && (
                   <section>
                     {tfSeg}
+                  </section>
+                )}
+                {multiSeg && (
+                  <section>
+                    {multiSeg}
                   </section>
                 )}
                 {m.terms.length > 0 && (
@@ -606,6 +630,7 @@ export function FilterBar({
       <div className="dk-filters dk-filters-terms" role="group" aria-label="Lọc theo từ khoá, kỳ thi và tần suất">
         {keyword}
         {tfPick}
+        {multiBtn}
         {termPick}
         {freqPick}
         {freqOrder}
@@ -655,7 +680,7 @@ function KeywordFilter({ slice, onChange }: { slice: Slice; onChange: (s: Slice)
   );
 }
 
-export function StudyEmpty({ scope, onAll, custom, kw, onClearKw }: { scope: Scope; onAll: () => void; custom?: boolean; kw?: string; onClearKw?: () => void }) {
+export function StudyEmpty({ scope, onAll, custom, kw, onClearKw, filtered }: { scope: Scope; onAll: () => void; custom?: boolean; kw?: string; onClearKw?: () => void; filtered?: boolean }) {
   const { settings } = useDeckCtx();
   const msg: Record<Scope, [string, string]> = {
     new: ['Bạn đã làm hết câu ở mục này', 'Chọn Cần ôn để luyện lại câu sai, hoặc Tất cả để làm lại từ đầu.'],
@@ -666,7 +691,7 @@ export function StudyEmpty({ scope, onAll, custom, kw, onClearKw }: { scope: Sco
     all: ['Không có câu hỏi', 'Thử chọn chương khác.'],
   };
   const k = kw?.trim();
-  const [title, text] = custom ? ['Không có câu nào', 'Danh sách này đang trống.'] : k ? [`Không có câu nào khớp “${k}”`, 'Thử từ khoá khác, tắt Aa hoặc ab, hoặc chọn chương và mục khác.'] : msg[scope];
+  const [title, text] = custom ? ['Không có câu nào', 'Danh sách này đang trống.'] : k ? [`Không có câu nào khớp “${k}”`, 'Thử từ khoá khác, tắt Aa hoặc ab, hoặc chọn chương và mục khác.'] : filtered ? ['Không có câu nào khớp bộ lọc', 'Thử tắt bớt bộ lọc Đúng/Sai hoặc nhiều đáp án, hoặc chọn chương khác.'] : msg[scope];
   return (
     <div className="dk-empty">
       <h3>{title}</h3>
