@@ -41,6 +41,7 @@ const VecPaper = vecPage('CandidatePaperWindow');
 const VecHostPaper = vecPage('HostPaperWindow');
 const MeetPage = lazy(() => import('@/features/meet/MeetPage'));
 const MeetListPage = lazy(() => import('@/features/meet/MeetListPage'));
+const TimetablePage = lazy(() => import('@/features/timetable/TimetablePage'));
 const MeetCreatePage = lazy(() => import('@/features/meet/MeetCreatePage'));
 const admin = () => import('@/features/admin');
 const AdminShell = lazy(() => admin().then((m) => ({ default: m.AdminShell })));
@@ -120,6 +121,7 @@ export default function App() {
           <Route path="subjects" element={<SubjectsWorkspace />} />
           <Route path="subjects/:code" element={<SubjectsWorkspace />} />
           <Route path="tools/gpa" element={<GpaPage />} />
+          <Route path="timetable" element={<Suspense fallback={null}><TimetablePage /></Suspense>} />
           <Route path="tools/pathway" element={<PathwayPage />} />
           <Route path="tools/meet" element={<Suspense fallback={null}><MeetListPage /></Suspense>} />
           <Route path="tools/meet/new" element={<Suspense fallback={null}><MeetCreatePage /></Suspense>} />

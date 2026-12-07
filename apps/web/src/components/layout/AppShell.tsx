@@ -135,9 +135,9 @@ export const TOOLS: Tool[] = [
     art: 'meet',
   },
   {
-    to: null,
+    to: '/app/timetable',
     label: 'Thời khoá biểu',
-    description: 'Xếp lịch học và nhắc hạn nộp bài',
+    description: 'Lịch học, lịch thi và nhiệm vụ của lớp bạn',
     icon: CalendarDays,
     tone: 'blue',
     art: 'timetable',
