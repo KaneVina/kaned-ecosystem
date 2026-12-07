@@ -148,3 +148,13 @@ test('time states by day in Vietnam', () => {
 test('splitPastedRows keeps surplus cells and short last rows', () => {
   assert.deepEqual(splitPastedRows('a\tb\tc\td\n1\t2', 3, () => false), [['a', 'b', 'c', 'd'], ['1', '2']]);
 });
+
+test('a header copied without its "#" cell still lines up with numbered rows', () => {
+  const noHash = FLM_SESSIONS.replace(/^#\t/, '');
+  const r = parseSessionsPaste(noHash);
+  assert.equal(r.rows.length, 10);
+  assert.equal(r.rows[0].date, '2027-02-23');
+  assert.equal(r.rows[0].room, 'A506');
+  assert.equal(r.rows[0].classCode, 'SE1903');
+  assert.ok(r.rows.every((x) => !x.issues.some((i) => i.level === 'error')));
+});

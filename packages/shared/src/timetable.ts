@@ -503,8 +503,15 @@ function tableOf<F extends string>(text: string, specs: ColumnSpec<F>[], rowStar
 export function parseSessionsPaste(text: string, slots: SlotDef[] = DEFAULT_TIMETABLE_SETTINGS.slots): PasteResult<SessionDraft> {
   if (!text.trim()) return { rows: [], headerFound: false, ignored: [], problems: [] };
   const head = tableOf(text, SESSION_COLUMNS, (fields) => (cell) => (fields[0] === null ? /^\d+$/.test(cell) : Boolean(parseViDate(cell))));
-  let { fields, rows } = head;
-  const { headerFound, names } = head;
+  let { fields, rows, names } = head;
+  const { headerFound } = head;
+  // The header copied without its "#" cell while the rows still start with the row number: add the column back.
+  const firstCell = (head.body.split('\n').find((l) => l.trim()) ?? '').split('\t')[0].trim();
+  if (headerFound && fields[0] !== null && /^\d+$/.test(firstCell)) {
+    fields = [null, ...fields];
+    names = ['#', ...names];
+    rows = splitPastedRows(head.body, fields.length, (cell) => /^\d+$/.test(cell));
+  }
   // Without a header, a first cell that is a date means the "#" column was not copied.
   if (!headerFound && rows[0] && parseViDate(rows[0][0]) && !/^\d+$/.test(rows[0][0])) {
     fields = SESSION_COLUMNS.slice(1).map((s) => s.field);
