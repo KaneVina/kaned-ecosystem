@@ -26,6 +26,7 @@ import { logActivity } from '../../lib/activity.js';
 import { trackEvent } from '../../lib/track.js';
 import { isOnline, startOfToday, TZ } from './people.service.js';
 import { notFound } from './util.js';
+import * as certificates from '../decks/certificates.service.js';
 
 /*
  * What admins see about a person's use of Kaned: online now, when they were
@@ -380,6 +381,8 @@ export async function clearHistory(actorId: string | undefined, userId: string, 
   const user = await db.query.users.findFirst({ where: eq(users.id, userId), columns: { id: true, name: true, email: true } });
   if (!user) notFound('Người dùng');
   const removed: Partial<Record<UserHistoryKind, number>> = {};
+  // Certificates are never part of what is wiped; whatever the progress or grades already earned is issued first.
+  if (kinds.includes('decks') || kinds.includes('grades')) await certificates.secure(userId).catch(() => undefined);
   const n = async (q: Promise<unknown[]>) => (await q).length;
   if (kinds.includes('views')) {
     // Keep the study time: clearing the history must not reset the lifetime total.

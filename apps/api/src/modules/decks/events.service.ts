@@ -1,5 +1,5 @@
 import { and, desc, eq, gte, sql } from 'drizzle-orm';
-import type { DeckEventDto, DeckEventInput, DeckEventKind, DeckInsightsDto } from '@kaned/shared';
+import { deckEventSchema, type DeckEventDto, type DeckEventKind, type DeckInsightsDto } from '@kaned/shared';
 import { db } from '../../db/index.js';
 import { deckEvents, decks, users } from '../../db/schema.js';
 import { ApiError } from '../../lib/errors.js';
@@ -7,10 +7,16 @@ import { ApiError } from '../../lib/errors.js';
 const DAY = 86_400_000;
 
 /** Stores a batch from the learner's device. Device times older than a day or in the future fall back to now. */
-export async function recordEvents(userId: string, deckId: string, events: DeckEventInput[]) {
+export async function recordEvents(userId: string, deckId: string, raw: unknown[]) {
   const [deck] = await db.select({ id: decks.id }).from(decks).where(eq(decks.id, deckId));
   if (!deck) throw ApiError.notFound('Không tìm thấy bộ đề.');
   const now = Date.now();
+  // Valid events are kept even when a neighbour in the batch is not.
+  const events = raw.flatMap((e) => {
+    const r = deckEventSchema.safeParse(e);
+    return r.success ? [r.data] : [];
+  });
+  if (!events.length) return { saved: 0 };
   await db.insert(deckEvents).values(
     events.map((e) => ({
       userId,

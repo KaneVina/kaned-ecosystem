@@ -2,7 +2,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { and, desc, eq } from 'drizzle-orm';
 import { certStars, evaluatePassCriteria, type RibbonDto, type CertificateDto, type CertificateKind, type DeckDetailDto, type DeckProgress } from '@kaned/shared';
 import { db } from '../../db/index.js';
-import { certificates, decks, grades, majors, subjects, users } from '../../db/schema.js';
+import { certificates, deckProgress, decks, grades, majors, subjects, users } from '../../db/schema.js';
 import { ApiError } from '../../lib/errors.js';
 
 type Row = typeof certificates.$inferSelect;
@@ -136,6 +136,22 @@ export async function sync(userId: string): Promise<{ created: CertificateKind[]
     if (r?.created.length) return { created: r.created, items: r.items };
   }
   return { created: [], items: [] };
+}
+
+/**
+ * Called before a person's progress or grades are wiped (by an admin, or by the learner resetting a deck):
+ * anything already earned is issued first, so deleting the data never costs a certificate. Certificates
+ * themselves are never deleted by these actions; one is enough, it is kept for good.
+ */
+export async function secure(userId: string, deckId?: string): Promise<void> {
+  const rows = await db
+    .select({ deckId: deckProgress.deckId, state: deckProgress.state })
+    .from(deckProgress)
+    .where(deckId ? and(eq(deckProgress.userId, userId), eq(deckProgress.deckId, deckId)) : eq(deckProgress.userId, userId));
+  for (const r of rows) await claim(userId, r.deckId, r.state).catch(() => null);
+  // Decks with a completion certificate may still be waiting for the expert one (grades about to be wiped).
+  const mine = await db.select({ deckId: certificates.deckId }).from(certificates).where(and(eq(certificates.userId, userId), eq(certificates.kind, 'completion')));
+  for (const m of mine) if (m.deckId && (!deckId || m.deckId === deckId)) await claim(userId, m.deckId, null).catch(() => null);
 }
 
 /** A learner's ribbon rack: one entry per subject, expert ribbons first (most stars), then completions. */

@@ -7,7 +7,7 @@ import { track } from './track';
 import { useDeckCtx } from './context';
 import type { Grade, MemoryRecord } from '@kaned/shared';
 import { beep, CONFIDENCE, fmtWait, LET, makePerm, qLabel, sameSet, type StudyQuestion } from './model';
-import { useHoldStep } from './useHoldStep';
+import { HoldRing, useCardHold } from './useCardHold';
 import { Banner, FilterBar, SeenTags, Inline, KindTags, Notes, PaperCard, QuestionText, StudyAids, StudyEmpty, HintToggle } from './parts';
 import { marksOf, PeQuestion, PeTools, PeWorkspace, splitLang, usePeView, type SelfScale } from './pe';
 
@@ -86,19 +86,21 @@ export function Practice() {
     [setPractice],
   );
 
-  // Hold "Câu trước" / "Câu tiếp" for 2 seconds: exactly one step. The latest `move` is read at the moment it fires.
+  // Hold the left mouse button on the question card for 2 seconds: left half = previous question, right half = next. One hold, one step.
   const moveRef = useRef(move);
   moveRef.current = move;
   const lastQuestion = P.idx >= P.ids.length - 1;
-  const holdPrev = useHoldStep({ enabled: settings.holdNav && P.idx > 0, onStep: () => moveRef.current(-1) });
-  const holdNext = useHoldStep({ enabled: settings.holdNav && !lastQuestion && !(multi && !res), onStep: () => moveRef.current(1) });
-  const resetPrev = holdPrev.reset;
-  const resetNext = holdNext.reset;
+  const cardHold = useCardHold({
+    canPrev: settings.holdNav && P.idx > 0,
+    canNext: settings.holdNav && !lastQuestion && !(multi && !res),
+    onPrev: () => moveRef.current(-1),
+    onNext: () => moveRef.current(1),
+  });
+  const resetHold = cardHold.reset;
   // A new question: forget any press in progress.
   useEffect(() => {
-    resetPrev();
-    resetNext();
-  }, [id, resetPrev, resetNext]);
+    resetHold();
+  }, [id, resetHold]);
 
   // When the current question appeared, for the time-to-answer in the activity log.
   const shownAt = useRef(Date.now());
@@ -406,7 +408,7 @@ export function Practice() {
           </div>
 
           <PaperCard q={q} lang={written ? lang : undefined} onGo={goTo} onPracticeAll={P.custom?.ids.join() === (m.paperQuestions.get(q.paper ?? -1) ?? []).join() ? undefined : (ids, label) => startPractice({ custom: { ids, label } })} />
-          <article key={q.id} className={cn('dk-card', res && 'is-locked', written && 'is-written', dir > 0 ? 'enter-r' : dir < 0 ? 'enter-l' : '')}>
+          <article key={q.id} className={cn('dk-card', res && 'is-locked', written && 'is-written', dir > 0 ? 'enter-r' : dir < 0 ? 'enter-l' : '')} {...cardHold.bind}>
             <div className="dk-qhead">
               <span className="dk-qnum">{qLabel(q)}</span>
               <KindTags q={q} />
@@ -512,7 +514,7 @@ export function Practice() {
             {res && <StudyAids q={q} compact={minimal} openAll={minimal && !res.ok} />}
 
             <div className="dk-qfoot">
-              <button type="button" className={cn('btn btn-ghost dk-hold', holdPrev.state !== 'idle' && `is-${holdPrev.state}`)} {...holdPrev.bind} onClick={() => move(-1)} disabled={P.idx === 0}>
+              <button type="button" className="btn btn-ghost" onClick={() => move(-1)} disabled={P.idx === 0}>
                 <ChevronLeft className="ic ic-sm" />
                 Câu trước
               </button>
@@ -544,13 +546,14 @@ export function Practice() {
                   Kiểm tra
                 </button>
               ) : (
-                <button type="button" className={cn('btn dk-hold', res ? 'btn-primary' : 'btn-secondary', holdNext.state !== 'idle' && `is-${holdNext.state}`)} {...holdNext.bind} onClick={() => move(1)}>
+                <button type="button" className={cn('btn', res ? 'btn-primary' : 'btn-secondary')} onClick={() => move(1)}>
                   {P.idx >= P.ids.length - 1 ? 'Hoàn thành' : 'Câu tiếp'}
                   <ChevronRight className="ic ic-sm" />
                 </button>
               )}
             </div>
           </article>
+          <HoldRing hold={cardHold.hold} />
         </div>
 
         {!written && minimal && (

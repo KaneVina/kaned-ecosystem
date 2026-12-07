@@ -18,7 +18,11 @@ export function track(deckId: string, kind: DeckEventKind, detail: Detail = {}) 
   q.push({ kind, detail, at: Date.now() });
   queues.set(deckId, q);
   if (q.length >= 40) void flush();
-  else if (!timer) timer = window.setTimeout(() => void flush(), 5000);
+  // A change of setting is rare and worth keeping even if the tab closes right after: send it soon.
+  else if (kind === 'setting' || kind === 'reset' || kind === 'reset_undo') {
+    window.clearTimeout(timer);
+    timer = window.setTimeout(() => void flush(), 1200);
+  } else if (!timer) timer = window.setTimeout(() => void flush(), 5000);
 }
 
 async function flush(leaving = false) {
@@ -39,7 +43,14 @@ async function flush(leaving = false) {
           body: JSON.stringify(body),
         }).catch(() => undefined);
       } else {
-        await http.post(`/decks/${deckId}/events`, body).catch(() => undefined);
+        await http.post(`/decks/${deckId}/events`, body).catch((e: { response?: { status?: number } }) => {
+          // Offline or a server hiccup: keep the batch for the next flush. A refusal (4xx) will not change, so it is dropped.
+          const code = e?.response?.status;
+          if (code && code < 500) return;
+          const back = queues.get(deckId) ?? [];
+          if (back.length + body.events.length <= 200) queues.set(deckId, [...body.events, ...back]);
+          if (!timer) timer = window.setTimeout(() => void flush(), 15000);
+        });
       }
     }
   }

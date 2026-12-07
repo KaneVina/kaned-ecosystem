@@ -401,7 +401,7 @@ function DeckStudy({ deck, mode }: { deck: DeckDetailDto; mode: Mode }) {
             <label className="dk-set-row">
               <span>
                 <b>Giữ để chuyển câu</b>
-                <small>Giữ chuột trái vào Câu trước hoặc Câu tiếp 2 giây để chuyển 1 câu. Mỗi lần giữ chỉ chuyển 1 câu.</small>
+                <small>Giữ chuột trái 2 giây trên thẻ câu hỏi: nửa trái về câu trước, nửa phải sang câu tiếp. Mỗi lần giữ chỉ chuyển 1 câu.</small>
               </span>
               <input type="checkbox" className="switch" checked={settings.holdNav} onChange={(e) => setSetting('holdNav', e.target.checked)} />
             </label>
@@ -459,7 +459,7 @@ function DeckStudy({ deck, mode }: { deck: DeckDetailDto; mode: Mode }) {
         }}
         size="sm"
         title="Xoá tiến độ bộ đề?"
-        description="Câu đã làm, câu đánh dấu và lịch sử thi thử của bộ đề này sẽ bị xoá. Bạn có 10 giây để hoàn tác sau khi xoá."
+        description="Câu đã làm, câu đánh dấu và lịch sử thi thử của bộ đề này sẽ bị xoá. Chứng chỉ đã nhận vẫn được giữ nguyên. Bạn có 10 giây để hoàn tác sau khi xoá."
         footer={
           <>
             <button

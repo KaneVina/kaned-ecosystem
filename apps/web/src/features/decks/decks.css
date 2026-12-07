@@ -1488,18 +1488,24 @@ label.dk-set-row:hover { background: var(--paper-2); }
 .dk-retry-show:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .dk-opt.is-shake { animation: none; } }
 
-/* ── Hold "Câu trước" / "Câu tiếp" for 2 seconds: the button charges, then pulses once ── */
-.dk-hold { position: relative; isolation: isolate; overflow: hidden; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
-.dk-hold::after { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: currentColor; opacity: .14; transform: scaleX(0); transform-origin: left center; pointer-events: none; }
-.dk-hold.is-holding::after { animation: dk-charge 2s linear forwards; }
-.dk-hold.is-fired { animation: dk-fire .5s var(--ease-out, ease-out); }
-.dk-hold.is-fired::after { transform: scaleX(1); opacity: 0; transition: opacity .45s; }
-@keyframes dk-charge { to { transform: scaleX(1); } }
-@keyframes dk-fire { 0% { transform: scale(1); } 35% { transform: scale(1.06); } 100% { transform: scale(1); } }
+/* ── Hold the left mouse button on the question card for 2 seconds: a ring fills where it went down ── */
+.dk-holdring { position: fixed; z-index: 90; width: 56px; height: 56px; margin: -28px 0 0 -28px; pointer-events: none; display: grid; place-items: center; color: var(--brand); filter: drop-shadow(0 4px 14px color-mix(in srgb, var(--brand) 28%, transparent)); animation: dk-ring-in .16s var(--ease-out, ease-out) both; }
+.dk-holdring-svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+.dk-holdring-track { fill: color-mix(in srgb, var(--surface, #fff) 82%, transparent); stroke: color-mix(in srgb, var(--brand) 18%, transparent); stroke-width: 4; }
+.dk-holdring-bar { fill: none; stroke: currentColor; stroke-width: 4; stroke-linecap: round; }
+.dk-holdring.is-holding .dk-holdring-bar { animation: dk-ring-fill 2s linear forwards; }
+.dk-holdring.is-fired { animation: dk-ring-done .5s var(--ease-out, ease-out) forwards; }
+.dk-holdring-ic { position: relative; width: 22px; height: 22px; }
+@keyframes dk-ring-fill { from { stroke-dashoffset: 138.23; } to { stroke-dashoffset: 0; } }
+@keyframes dk-ring-in { from { opacity: 0; transform: scale(.8); } }
+@keyframes dk-ring-done { 0% { transform: scale(1); opacity: 1; } 35% { transform: scale(1.18); opacity: 1; } 100% { transform: scale(1.3); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
-  .dk-hold.is-holding::after { animation: none; transform: scaleX(1); opacity: .1; }
-  .dk-hold.is-fired { animation: none; }
+  .dk-holdring { animation: none; }
+  .dk-holdring.is-holding .dk-holdring-bar { animation: dk-ring-fill 2s steps(8, end) forwards; }
+  .dk-holdring.is-fired { animation: none; opacity: 0; transition: opacity .3s; }
 }
+/* While it is there, the site's own pointer ring steps aside. */
+html.is-card-hold .pfx { visibility: hidden; }
 
 /* While jumping to a far question every row gets its real height, so the target does not drift as rows render. */
 .dk-qlist.is-jumping { overflow-anchor: none; }

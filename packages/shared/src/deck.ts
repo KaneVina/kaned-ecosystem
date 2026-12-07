@@ -781,7 +781,8 @@ export const deckEventSchema = z.object({
   /** When it happened on the device, ms since epoch; the server keeps its own clock within a day. */
   at: z.number().int().optional(),
 });
-export const deckEventsBodySchema = z.object({ events: z.array(deckEventSchema).min(1).max(60) });
+/** Each event is checked on its own by the server, so one odd event never costs the others in the batch. */
+export const deckEventsBodySchema = z.object({ events: z.array(z.unknown()).min(1).max(60) });
 export type DeckEventInput = z.infer<typeof deckEventSchema>;
 
 export interface DeckEventDto {
@@ -861,7 +862,7 @@ export const studySettingsSchema = z
     look: z.enum(['classic', 'minimal']),
     /** Let the learner retry a wrong answer before the right one is shown. */
     retry: z.boolean().default(false),
-    /** Hold "Câu trước" / "Câu tiếp" for 2 seconds to move one question. */
+    /** Hold the left mouse button on the question card for 2 seconds: left half = previous, right half = next. */
     holdNav: z.boolean().default(true),
     at: z.number().int().min(0),
   })

@@ -19,6 +19,7 @@ import { db } from '../../db/index.js';
 import { deckProgress, deckStars, decks, subjects, universities, users } from '../../db/schema.js';
 import { ApiError } from '../../lib/errors.js';
 import { logActivity } from '../../lib/activity.js';
+import * as certs from './certificates.service.js';
 
 /* Every column but the heavy ones, for lists. */
 const listColumns = {
@@ -200,6 +201,9 @@ export async function saveProgress(userId: string, id: string, state: DeckProgre
     marked: Object.keys(state.mk).length,
     answers: marks.reduce((n, m) => n + m.c + m.w, 0),
   };
+  // Progress that went down is a reset: issue what the old progress had earned before it is overwritten (certificates stay for good).
+  const [before] = await db.select({ ok: deckProgress.ok }).from(deckProgress).where(and(eq(deckProgress.userId, userId), eq(deckProgress.deckId, id))).limit(1);
+  if (before && before.ok > counts.ok) await certs.secure(userId, id).catch(() => undefined);
   const [row] = await db
     .insert(deckProgress)
     .values({ userId, deckId: id, state, ...counts })

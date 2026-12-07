@@ -105,6 +105,15 @@ export function Browse() {
       const want = r.height > room - 32 ? top + 16 : top + (room - r.height) / 2;
       return { delta: r.top - want, room };
     };
+    /** An instant move, whatever `scroll-behavior` the page sets: a smooth one is cut short each frame by the next correction and never arrives. */
+    const move = (by: number) => window.scrollTo({ top: window.scrollY + by, behavior: 'instant' as ScrollBehavior });
+    /** Whether the middle of the row is on screen, below the bars. */
+    const onScreen = (el: HTMLElement) => {
+      const r = el.getBoundingClientRect();
+      const mid = r.top + Math.min(r.height, window.innerHeight) / 2;
+      return mid > inset() && mid < window.innerHeight;
+    };
+    setJumpMsg(null);
     box?.classList.add('is-jumping');
     let raf = 0;
     let done = false;
@@ -129,7 +138,7 @@ export function Browse() {
         if (e && flash) {
           const { delta } = offBy(e);
           if (Math.abs(delta) > 4 && after < 3) {
-            window.scrollBy({ top: delta, behavior: 'auto' });
+            move(delta);
             after++;
             requestAnimationFrame(release);
             return;
@@ -141,7 +150,7 @@ export function Browse() {
           window.clearTimeout(flashT.current);
           flashT.current = window.setTimeout(() => e.classList.remove('is-flash'), 1500);
         }
-        if (failed) setJumpMsg({ text: `Chưa tìm thấy câu ${id}, thử lại` });
+        if (failed) setJumpMsg({ text: e ? `Chưa cuộn tới được câu ${id}, thử lại` : `Không hiển thị được câu ${id}, thử lại` });
       };
       box?.classList.remove('is-jumping');
       if (el) requestAnimationFrame(release);
@@ -160,7 +169,8 @@ export function Browse() {
       if (done) return;
       const el = find();
       if (!el) {
-        if (++missing > 8) return stop(false, true);
+        // The rows may still be rendering: give them a second before saying the row is not there.
+        if (++missing > 8 && performance.now() - t0 > 1000) return stop(false, true);
         raf = requestAnimationFrame(tick);
         return;
       }
@@ -180,7 +190,7 @@ export function Browse() {
       // The first and last questions cannot be centered when the page has no more room: that is as close as it gets.
       edge = frames > 0 && window.scrollY === prevY && Math.abs(delta) > 4 ? edge + 1 : 0;
       prevY = window.scrollY;
-      if (edge >= 2) return stop(true);
+      if (edge >= 2 && onScreen(el)) return stop(true);
       if (Math.abs(delta) <= 4) {
         if (++stable >= 2) return stop(true);
       } else {
@@ -189,11 +199,13 @@ export function Browse() {
           window.scrollBy({ top: delta, behavior: 'smooth' });
           smoothing = performance.now();
           lastY = -1;
-        } else window.scrollBy({ top: delta, behavior: 'auto' });
+        } else move(delta);
       }
-      if (++frames >= 20 || performance.now() - t0 > (smoothing ? 1500 : 600)) {
+      frames++;
+      // Time, not frames: a slow device draws fewer of them. Arriving close, or with the row on screen, is a landing; only a row still out of sight is a failure.
+      if (performance.now() - t0 > (smoothing ? 2200 : 1600)) {
         const left = offBy(el).delta;
-        return Math.abs(left) <= 24 ? stop(true) : stop(false, true);
+        return Math.abs(left) <= 24 || onScreen(el) ? stop(true) : stop(false, true);
       }
       raf = requestAnimationFrame(tick);
     };

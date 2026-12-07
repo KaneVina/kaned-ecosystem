@@ -114,7 +114,7 @@ export function DeckActivitySheet({ deck, onClose, user }: { deck: AdminDeckDto 
           <section className="dka-card">
             <h4>Cài đặt người học chọn</h4>
             {!settings.length ? (
-              <p className="dka-empty">Chưa ai đổi cài đặt trong khoảng này.</p>
+              <p className="dka-empty">Chưa có ai đổi cài đặt trong khoảng này. Chỉ lần đổi cài đặt mới được ghi, người học mở bộ đề mà không đổi gì sẽ không hiện ở đây.</p>
             ) : (
               <ul className="dka-sets">
                 {settings.map((g) => (

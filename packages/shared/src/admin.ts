@@ -443,10 +443,10 @@ export type UserHistoryKind = (typeof USER_HISTORY_KINDS)[number];
 export const USER_HISTORY_LABELS: Record<UserHistoryKind, { label: string; hint: string }> = {
   views: { label: 'Lịch sử truy cập', hint: 'Phiên dùng, trang đã xem, thời gian dùng (thời gian tích lũy vẫn được giữ)' },
   events: { label: 'Nhật ký hoạt động', hint: 'Đăng nhập, tải xuống, lưu, tìm kiếm…' },
-  decks: { label: 'Tiến độ thẻ ôn tập', hint: 'Câu đã làm, đánh dấu, lịch ôn, thi thử' },
-  deckEvents: { label: 'Hoạt động bộ đề', hint: 'Câu trả lời, thời gian làm, cài đặt, chế độ và bộ lọc khi học bộ đề' },
+  decks: { label: 'Tiến độ thẻ ôn tập', hint: 'Câu đã làm, đánh dấu, lịch ôn, thi thử. Chứng chỉ đã cấp được giữ nguyên.' },
+  deckEvents: { label: 'Hoạt động bộ đề', hint: 'Câu trả lời, thời gian làm, cài đặt, chế độ và bộ lọc khi học bộ đề. Không ảnh hưởng chứng chỉ.' },
   eyeBreaks: { label: 'Nhắc nghỉ mắt', hint: 'Các lần được nhắc, đã nghỉ, để sau' },
-  grades: { label: 'Điểm đã nhập', hint: 'Điểm tổng và điểm thành phần các môn' },
+  grades: { label: 'Điểm đã nhập', hint: 'Điểm tổng và điểm thành phần các môn. Chứng chỉ đã cấp được giữ nguyên.' },
 };
 export const userHistoryClearSchema = z.object({ kinds: z.array(z.enum(USER_HISTORY_KINDS)).min(1) });
 export const userBanSchema = z.object({ reason: z.string().trim().max(300).nullish() });
