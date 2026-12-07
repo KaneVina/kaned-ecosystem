@@ -50,6 +50,64 @@ function presign(
 }
 
 let corsDone = false;
+
+/**
+ * Backblaze: set the bucket's CORS rules with its own API (b2_update_bucket). That needs no request signing,
+ * only the key itself, and a rule there covers the S3 operations (s3_put, s3_get, s3_head) too.
+ */
+async function b2NativeCors(): Promise<void> {
+  const origins = [...new Set([env.webUrl, ...env.corsOrigins].filter((o) => /^https?:\/\//.test(o)))];
+  const fail = (why: string, wait = 10 * 60_000) => {
+    corsRetryAt = Date.now() + wait;
+    console.error('[videoStore] b2 CORS', why);
+  };
+  try {
+    const basic = Buffer.from(`${env.VIDEO_S3_ACCESS_KEY_ID}:${env.VIDEO_S3_SECRET_ACCESS_KEY}`).toString('base64');
+    const auth = await fetch('https://api.backblazeb2.com/b2api/v3/b2_authorize_account', {
+      headers: { Authorization: `Basic ${basic}` },
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!auth.ok) return fail(`authorize ${auth.status} ${(await auth.text()).slice(0, 300)}`);
+    const a = (await auth.json()) as {
+      accountId: string;
+      authorizationToken: string;
+      apiInfo: { storageApi: { apiUrl: string; allowed?: { buckets?: { id: string; name: string }[]; capabilities?: string[] } } };
+    };
+    const api = a.apiInfo.storageApi;
+    const call = async (name: string, body: unknown) => {
+      const r = await fetch(`${api.apiUrl}/b2api/v3/${name}`, {
+        method: 'POST',
+        headers: { Authorization: a.authorizationToken, 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(8000),
+      });
+      return { ok: r.ok, status: r.status, json: (await r.json().catch(() => ({}))) as Record<string, unknown> };
+    };
+    let bucketId = api.allowed?.buckets?.find((b) => b.name === env.VIDEO_S3_BUCKET)?.id;
+    if (!bucketId) {
+      const l = await call('b2_list_buckets', { accountId: a.accountId, bucketName: env.VIDEO_S3_BUCKET });
+      bucketId = (l.json.buckets as { bucketId: string }[] | undefined)?.[0]?.bucketId;
+    }
+    if (!bucketId) return fail(`bucket ${env.VIDEO_S3_BUCKET} not found`);
+    const u = await call('b2_update_bucket', {
+      accountId: a.accountId,
+      bucketId,
+      corsRules: [
+        {
+          corsRuleName: 'kanedUploads',
+          allowedOrigins: origins,
+          allowedOperations: ['s3_put', 's3_get', 's3_head', 'b2_download_file_by_name', 'b2_download_file_by_id'],
+          allowedHeaders: ['*'],
+          maxAgeSeconds: 3600,
+        },
+      ],
+    });
+    if (u.ok) corsDone = true;
+    else fail(`update ${u.status} ${JSON.stringify(u.json).slice(0, 300)} capabilities=${api.allowed?.capabilities?.join(',')}`);
+  } catch (e) {
+    fail(String(e), 60_000);
+  }
+}
 let corsRetryAt = 0;
 
 const VIDEO_TYPES: Record<string, string> = { mp4: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime' };
@@ -98,6 +156,7 @@ export const videoStore = {
    */
   async ensureCors(): Promise<void> {
     if (corsDone || Date.now() < corsRetryAt) return;
+    if (/backblazeb2\.com/i.test(endpoint)) return b2NativeCors();
     const origins = [...new Set([env.webUrl, ...env.corsOrigins].filter((o) => /^https?:\/\//.test(o)))];
     const rule = (m: string[]) =>
       `<CORSRule>${origins.map((o) => `<AllowedOrigin>${o}</AllowedOrigin>`).join('')}${m.map((x) => `<AllowedMethod>${x}</AllowedMethod>`).join('')}<AllowedHeader>*</AllowedHeader><ExposeHeader>ETag</ExposeHeader><MaxAgeSeconds>3600</MaxAgeSeconds></CORSRule>`;
