@@ -183,6 +183,10 @@ export interface DocumentSummaryDto {
   format: FileFormat;
   fileBytes: number;
   pages: number | null;
+  /** Number of files, for folders and bundles. Never set together with pages. */
+  fileCount: number | null;
+  /** The document's own version number, set by admins. */
+  version: string | null;
   thumbnailUrl: string | null;
   year: number;
   semester: Semester;

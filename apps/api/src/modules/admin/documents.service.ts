@@ -101,11 +101,12 @@ export async function getDocument(id: string) {
 
 export async function createDocument(
   actorId: string,
-  input: CreateDocumentInput & { status?: DocumentStatus; visibility?: 'public' | 'unlisted' | 'private' },
+  input: CreateDocumentInput & { status?: DocumentStatus; visibility?: 'public' | 'unlisted' | 'private'; version?: string | null },
 ) {
-  const { status, visibility, ...rest } = input;
+  const { status, visibility, version, ...rest } = input;
   const created = await library.createDocument(actorId, rest, { status: status ?? 'PUBLISHED' });
   if (visibility && visibility !== 'public') await db.update(documents).set({ visibility }).where(eq(documents.id, created.id));
+  if (version) await db.update(documents).set({ version }).where(eq(documents.id, created.id));
   await logActivity(
     actorId,
     'create',
@@ -126,8 +127,10 @@ const STATUS_ACTION: Record<DocumentStatus, ActivityAction> = {
 export async function updateDocument(actorId: string, role: string, id: string, input: AdminDocumentUpdate) {
   const before = await findOne(id);
   if (!before) notFound('tài liệu');
-  const { status, linkUrl, visibility, replaceFile, ...meta } = input;
+  const { status, linkUrl, visibility, replaceFile, version, ...meta } = input;
   if (visibility) await db.update(documents).set({ visibility }).where(eq(documents.id, id));
+  // Only admins reach this service, so the version number can only be written from here.
+  if (version !== undefined) await db.update(documents).set({ version: version || null }).where(eq(documents.id, id));
 
   if (Object.keys(meta).length) await library.updateDocument(id, actorId, role, meta);
 
@@ -144,7 +147,7 @@ export async function updateDocument(actorId: string, role: string, id: string, 
     if (isExternalFormat(replaceFile.format)) throw ApiError.badRequest('Tệp thay thế không hợp lệ.');
     await db
       .update(documents)
-      .set({ format: replaceFile.format, fileUrl: replaceFile.fileUrl, filePublicId: replaceFile.filePublicId, fileBytes: replaceFile.fileBytes, ...(replaceFile.pages ? { pages: replaceFile.pages } : {}), thumbnailUrl: null, updatedAt: new Date() })
+      .set({ format: replaceFile.format, fileUrl: replaceFile.fileUrl, filePublicId: replaceFile.filePublicId, fileBytes: replaceFile.fileBytes, ...(replaceFile.pages && meta.pages === undefined && meta.fileCount === undefined ? { pages: replaceFile.pages, fileCount: null } : {}), thumbnailUrl: null, updatedAt: new Date() })
       .where(eq(documents.id, id));
   }
   if (status && status !== before.status) {

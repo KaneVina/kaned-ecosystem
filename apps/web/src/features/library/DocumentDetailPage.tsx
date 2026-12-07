@@ -1,3 +1,4 @@
+import { VersionHint } from '@/components/library/VersionHint';
 import { VisibilityBadge } from '@/components/library/VisibilityBadge';
 import { useCallback, useMemo, useState } from 'react';
 import { RichText } from '@/components/ui/RichText';
@@ -495,10 +496,6 @@ export function DocumentDetailPage() {
                 </button>
               )}
             </nav>
-            <button type="button" className="dp-collapse" onClick={() => setWide(true)} title="Thu gọn để mở rộng vùng xem">
-              <PanelRightClose className="ic ic-sm" />
-              Thu gọn
-            </button>
             <div className="panel panel-pad dp-actions">
               {isGithub && gh.primary ? (
                 <button
@@ -603,7 +600,12 @@ export function DocumentDetailPage() {
                     )}
                   </>
                 )}
-                {!isLink && !isGithub && data.pages ? (
+                {data.fileCount ? (
+                  <div>
+                    <dt>Số tệp</dt>
+                    <dd>{data.fileCount}</dd>
+                  </div>
+                ) : !isLink && !isGithub && data.pages ? (
                   <div>
                     <dt>{label}</dt>
                     <dd>{data.pages}</dd>
@@ -619,6 +621,15 @@ export function DocumentDetailPage() {
                   <dt>Ngôn ngữ</dt>
                   <dd>{data.language === 'Vietnamese' ? 'Tiếng Việt' : data.language}</dd>
                 </div>
+                {data.version && (
+                  <div>
+                    <dt>
+                      Phiên bản
+                      <VersionHint />
+                    </dt>
+                    <dd>{data.version}</dd>
+                  </div>
+                )}
                 <div>
                   <dt>Ngày đăng</dt>
                   <dd>{fmtDate(data.createdAt)}</dd>
@@ -631,10 +642,16 @@ export function DocumentDetailPage() {
                   </dd>
                 </div>
               </dl>
-              <button type="button" className="dp-report" onClick={() => toast.info('Đã nhận báo cáo', 'Tài liệu sẽ được xem xét trong vòng 24 giờ.')}>
-                <Flag className="ic ic-xs" />
-                Báo cáo tài liệu
-              </button>
+              <div className="dp-foot">
+                <button type="button" className="dp-foot-btn dp-collapse" onClick={() => setWide(true)} title="Thu gọn để mở rộng vùng xem">
+                  <PanelRightClose className="ic ic-sm" />
+                  Thu gọn
+                </button>
+                <button type="button" className="dp-foot-btn dp-report" onClick={() => toast.info('Đã nhận báo cáo', 'Tài liệu sẽ được xem xét trong vòng 24 giờ.')}>
+                  <Flag className="ic ic-sm" />
+                  Báo cáo tài liệu
+                </button>
+              </div>
             </div>
 
             <div className="panel contributor ct2">

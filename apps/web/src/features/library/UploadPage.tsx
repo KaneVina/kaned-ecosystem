@@ -20,7 +20,7 @@ import {
   X,
 } from "lucide-react";
 import {
-  createDocumentSchema,
+  createDocumentBase,
   MAX_UPLOAD_BYTES,
   MIME_TO_FORMAT,
   type CreateDocumentInput,
@@ -37,6 +37,7 @@ import { DocCard } from "@/components/library/DocCard";
 import { useCreateDocument, useLinkPreview, uploadToCloudinary } from "./queries";
 import { LinkCheck } from "@/components/library/LinkCheck";
 import { InternalFields, type InternalValue } from "@/components/library/InternalFields";
+import { CountField, countError, countPayload, emptyCount, suggestCount, type CountValue } from "@/components/library/CountField";
 import { providerTitle } from "@/components/library/LinkViewer";
 import { useIdempotencyKey } from "@/lib/useIdempotencyKey";
 import { useSubjects, useUniversities } from "@/features/catalog/queries";
@@ -67,8 +68,8 @@ const EXT_TO_FORMAT: Record<string, FileFormat> = {
 };
 
 /** The form's own schema: the API's, minus what the upload fills in, plus the rights box. */
-const uploadSchema = createDocumentSchema
-  .omit({ fileUrl: true, filePublicId: true, fileBytes: true, format: true })
+const uploadSchema = createDocumentBase
+  .omit({ fileUrl: true, filePublicId: true, fileBytes: true, format: true, pages: true, fileCount: true })
   .extend({
     academicTermId: z
       .string()
@@ -109,6 +110,7 @@ export function UploadPage() {
   );
   const [link, setLink] = useState("");
   const [access, setAccess] = useState<InternalValue>({ internal: false, allowDownload: true, allowShare: true });
+  const [count, setCount] = useState<CountValue>(emptyCount);
   const [ghUrl, setGhUrl] = useState("");
   const [guide, setGuide] = useState("");
   const [ghStatus, setGhStatus] = useState<GithubStatus>("empty");
@@ -265,7 +267,9 @@ export function UploadPage() {
           guide: null,
           term: null,
           folder: null,
-          pages: 12,
+          pages: countPayload(count).pages,
+          fileCount: countPayload(count).fileCount,
+          version: null,
           thumbnailUrl: linkThumb,
           internal: access.internal,
           allowDownload: !access.internal || access.allowDownload,
@@ -308,9 +312,13 @@ export function UploadPage() {
         document.querySelector(".up-sec")?.scrollIntoView({ behavior: "smooth", block: "start" });
         return;
       }
+      if (countError(count)) {
+        document.getElementById("up-count")?.focus();
+        return;
+      }
       try {
         const { rights: _rights, ...rest } = values;
-        let sourceFields: Pick<CreateDocumentInput, "format" | "fileUrl" | "filePublicId" | "fileBytes" | "pages" | "guide" | "thumbnailUrl">;
+        let sourceFields: Pick<CreateDocumentInput, "format" | "fileUrl" | "filePublicId" | "fileBytes" | "guide" | "thumbnailUrl">;
         if (source === "link") {
           sourceFields = { format: "LINK", fileUrl: lp?.url ?? link.trim(), filePublicId: "", fileBytes: 0, thumbnailUrl: linkThumb };
         } else if (source === "github") {
@@ -322,11 +330,15 @@ export function UploadPage() {
             uploaded.current = { file: file!.file, url: result.url, publicId: result.publicId, bytes: result.bytes, pages: result.pages };
           }
           const u = uploaded.current!;
-          sourceFields = { format: file!.format, fileUrl: u.url, filePublicId: u.publicId, fileBytes: u.bytes, pages: u.pages };
+          sourceFields = { format: file!.format, fileUrl: u.url, filePublicId: u.publicId, fileBytes: u.bytes };
+          // Untouched: the page count read from the file is used as is (and shown, if saving has to be retried).
+          if (!count.touched) setCount((c) => suggestCount(c, u.pages));
         }
+        const counted = source === "file" && !count.touched ? suggestCount(count, uploaded.current?.pages) : count;
         const input: CreateDocumentInput = {
           ...rest,
           ...sourceFields,
+          ...countPayload(counted),
           internal: access.internal,
           allowDownload: !access.internal || access.allowDownload,
           allowShare: !access.internal || access.allowShare,
@@ -649,6 +661,7 @@ export function UploadPage() {
               onDraft={setTagDraft}
               suggestions={subject ? [subject.code, subject.nameVi.toLowerCase()] : []}
             />
+            <CountField id="up-count" value={count} onChange={setCount} error={countError(count)} />
           </section>
 
           <section className="panel up-sec">
