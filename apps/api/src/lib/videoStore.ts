@@ -15,7 +15,14 @@ const hmac = (key: crypto.BinaryLike, s: string) => crypto.createHmac('sha256', 
 const enc = (s: string) => encodeURIComponent(s).replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
 
 /** SigV4 query-string signature for one object (path style: /bucket/key). */
-function presign(method: 'GET' | 'PUT' | 'DELETE' | 'HEAD', key: string, expires: number, extra: Record<string, string> = {}, now = new Date()): string {
+function presign(
+  method: 'GET' | 'PUT' | 'DELETE' | 'HEAD',
+  key: string,
+  expires: number,
+  extra: Record<string, string> = {},
+  now = new Date(),
+  signedHeaders: Record<string, string> = {},
+): string {
   const url = new URL(endpoint);
   const stamp = now.toISOString().replace(/[:-]|\.\d{3}/g, ''); // 20260101T000000Z
   const day = stamp.slice(0, 8);
@@ -27,18 +34,23 @@ function presign(method: 'GET' | 'PUT' | 'DELETE' | 'HEAD', key: string, expires
     'X-Amz-Credential': `${env.VIDEO_S3_ACCESS_KEY_ID}/${scope}`,
     'X-Amz-Date': stamp,
     'X-Amz-Expires': String(Math.min(Math.max(1, Math.floor(expires)), 7 * 24 * 3600)),
-    'X-Amz-SignedHeaders': 'host',
+    'X-Amz-SignedHeaders': ['host', ...Object.keys(signedHeaders)].sort().join(';'),
   };
   const canonicalQuery = Object.keys(query)
     .sort()
     .map((k) => `${enc(k)}=${enc(query[k]!)}`)
     .join('&');
-  const canonical = [method, path, canonicalQuery, `host:${url.host}\n`, 'host', 'UNSIGNED-PAYLOAD'].join('\n');
+  const headerList = { host: url.host, ...signedHeaders };
+  const names = Object.keys(headerList).sort();
+  const canonical = [method, path, canonicalQuery, names.map((n) => `${n}:${headerList[n as keyof typeof headerList]}\n`).join(''), names.join(';'), 'UNSIGNED-PAYLOAD'].join('\n');
   const toSign = ['AWS4-HMAC-SHA256', stamp, scope, sha256(canonical)].join('\n');
   const signingKey = hmac(hmac(hmac(hmac(`AWS4${env.VIDEO_S3_SECRET_ACCESS_KEY}`, day), REGION), 's3'), 'aws4_request');
   const signature = crypto.createHmac('sha256', signingKey).update(toSign).digest('hex');
   return `${url.protocol}//${url.host}${path}?${canonicalQuery}&X-Amz-Signature=${signature}`;
 }
+
+let corsDone = false;
+let corsRetryAt = 0;
 
 const VIDEO_TYPES: Record<string, string> = { mp4: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime' };
 export const videoContentType = (filename: string) => VIDEO_TYPES[(filename.split('.').pop() ?? '').toLowerCase()] ?? 'video/mp4';
@@ -77,6 +89,36 @@ export const videoStore = {
   async size(key: string): Promise<number | null> {
     const r = await fetch(presign('HEAD', key, 60), { method: 'HEAD', signal: AbortSignal.timeout(8000) }).catch(() => null);
     return r?.ok ? Number(r.headers.get('content-length') ?? 0) : null;
+  },
+
+  /**
+   * Lets the browser PUT/GET/HEAD straight to the bucket from the site's own address. Backblaze keeps its
+   * own "S3" CORS rules, which only PutBucketCors sets, so the app does it itself the first time a video
+   * is uploaded (and again after a restart). It never throws: a key without the permission just logs.
+   */
+  async ensureCors(): Promise<void> {
+    if (corsDone || Date.now() < corsRetryAt) return;
+    const origins = [...new Set([env.webUrl, ...env.corsOrigins].filter((o) => /^https?:\/\//.test(o)))];
+    const rule = (m: string[]) =>
+      `<CORSRule>${origins.map((o) => `<AllowedOrigin>${o}</AllowedOrigin>`).join('')}${m.map((x) => `<AllowedMethod>${x}</AllowedMethod>`).join('')}<AllowedHeader>*</AllowedHeader><ExposeHeader>ETag</ExposeHeader><MaxAgeSeconds>3600</MaxAgeSeconds></CORSRule>`;
+    const body = `<?xml version="1.0" encoding="UTF-8"?><CORSConfiguration xmlns="http://s3.amazonaws.com/doc/2006-03-01/">${rule(['PUT', 'GET', 'HEAD'])}</CORSConfiguration>`;
+    const md5 = crypto.createHash('md5').update(body).digest('base64');
+    try {
+      const r = await fetch(presign('PUT', '', 60, { cors: '' }, new Date(), { 'content-md5': md5 }), {
+        method: 'PUT',
+        headers: { 'Content-MD5': md5, 'Content-Type': 'application/xml' },
+        body,
+        signal: AbortSignal.timeout(8000),
+      });
+      if (r.ok) corsDone = true;
+      else {
+        corsRetryAt = Date.now() + 10 * 60_000;
+        console.error('[videoStore] PutBucketCors', r.status, (await r.text()).slice(0, 300));
+      }
+    } catch (e) {
+      corsRetryAt = Date.now() + 60_000;
+      console.error('[videoStore] PutBucketCors failed', e);
+    }
   },
 
   /** Exposed for tests: the signature of a fixed moment. */
