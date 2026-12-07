@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   addDays,
-  fmtRangeH,
+  fmtRange,
   hhmmToMin,
   parseRoom,
   slotFor,
@@ -196,7 +196,7 @@ export function weekRows(items: CalItem[], settings: TimetableSettings): { rows:
       key,
       def
         ? { key, label: `Slot ${slot}`, sub: `${def.start}–${def.end}`, start: hhmmToMin(def.start), end: hhmmToMin(def.end), slot }
-        : { key, label: fmtRangeH(it.start, it.end), sub: null, start: it.start, end: it.end, slot: null },
+        : { key, label: 'Ngoài slot', sub: fmtRange(it.start, it.end), start: it.start, end: it.end, slot: null },
     );
   }
   return { rows: [...rows.values()].sort((a, b) => a.start - b.start || a.end - b.end), rowOf };

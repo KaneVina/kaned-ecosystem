@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { CheckCircle2, ClipboardList, Clock, FileCheck2, Flag, MapPin, Radio, User, Wifi } from 'lucide-react';
+import { CheckCircle2, Clock, ExternalLink, FileCheck2, Flag, MapPin, Radio, Wifi } from 'lucide-react';
 import { TASK_STATUS_LABELS, TIME_STATE_LABELS, examFormLabel, fmtClock, fmtCountdown, fmtRange, isOverdue, roomLongLabel, timeState } from '@kaned/shared';
 import { cn } from '@/lib/cn';
 import type { CalItem } from './model';
@@ -72,74 +72,79 @@ export function RoomBadge({ it }: { it: CalItem }) {
   );
 }
 
-/** A class session or an exam in the week grid or the day list. */
+/** A class session or an exam in the week grid or the day list. The colour says what it is and when: blue a
+ * class, red an exam, green while it runs, grey once it is over. An online class carries its join button. */
 export function ItemCard({ it, now, onOpen, dense }: { it: CalItem; now: Now; onOpen: (it: CalItem) => void; dense?: boolean }) {
   if (it.task) return <TaskItemCard it={it} now={now} onOpen={onOpen} />;
   const t = timeState(it.date, it.start, it.end, now);
+  const tone = t.live ? 'live' : t.state === 'past' ? 'past' : it.kind;
   const progress = t.live ? Math.min(100, Math.max(0, ((now.min - it.start) / (it.end - it.start)) * 100)) : 0;
+  const link = it.kind === 'class' && it.online && t.state !== 'past' ? it.session?.link : null;
+  const where = it.room ? (it.room.online ? 'Online' : it.room.code) : 'Chưa có phòng';
+  const who = it.session?.lecturer?.code ?? (it.exam ? [examFormLabel(it.exam.form), it.exam.examType].filter(Boolean).join(' · ') : null);
   return (
-    <button
-      type="button"
-      className={cn('tt-card', `is-${it.kind}`, `is-${t.state}`, t.live && 'is-live', dense && 'is-dense')}
-      style={{ '--h': it.hue } as CSSProperties}
-      onClick={() => onOpen(it)}
-      aria-label={itemLabel(it, now)}
-    >
-      <span className="tt-card-top">
-        {it.kind === 'exam' && <FileCheck2 className="ic ic-xs tt-card-ic" aria-hidden />}
+    <div className={cn('tt-card', `is-${it.kind}`, `tone-${tone}`, `is-${t.state}`, t.live && 'is-live', dense && 'is-dense')}>
+      <button type="button" className="tt-card-hit" onClick={() => onOpen(it)} aria-label={itemLabel(it, now)} />
+      <span className="tt-card-top" aria-hidden>
+        {it.kind === 'exam' && <span className="tt-card-kind">Thi</span>}
         <b>{it.code}</b>
         {it.classCode && <span className="tt-card-cls">{it.classCode}</span>}
       </span>
-      <span className="tt-card-time">
-        <Clock className="ic ic-xs" aria-hidden />
+      <span className="tt-card-time" aria-hidden>
         {fmtRange(it.start, it.end)}
       </span>
       {!dense && (
-        <span className="tt-card-meta">
-          <RoomBadge it={it} />
-          {it.session?.lecturer && (
-            <span className="tt-lect">
-              <User className="ic ic-xs" aria-hidden />
-              {it.session.lecturer.code}
-            </span>
-          )}
-          {it.exam && <span className="tt-lect">{examFormLabel(it.exam.form)}{it.exam.examType ? ` · ${it.exam.examType}` : ''}</span>}
+        <span className={cn('tt-card-meta', it.exam && 'is-stack')} aria-hidden>
+          <span className={cn(!it.room && 'is-none')} title={it.room ? roomLongLabel(it.room) : undefined}>
+            {where}
+          </span>
+          {who && <span>{who}</span>}
         </span>
       )}
-      <span className="tt-card-foot">
-        {it.kind === 'exam' && <span className="tt-tag">Lịch thi</span>}
-        <StateChip it={it} now={now} size="sm" />
-      </span>
+      {(t.live || link) && (
+        <span className="tt-card-foot">
+          {t.live && <span className="tt-card-now">{it.kind === 'exam' ? 'Đang thi' : 'Đang học'}</span>}
+          {link && (
+            <a className="tt-card-join" href={link} target="_blank" rel="noreferrer" aria-label={`Vào học ${it.code} (mở link trong tab mới)`}>
+              Vào học
+              <ExternalLink className="ic ic-xs" aria-hidden />
+            </a>
+          )}
+        </span>
+      )}
       {t.live && (
         <span className="tt-progress" aria-hidden>
           <span style={{ width: `${progress}%` }} />
         </span>
       )}
-    </button>
+    </div>
   );
 }
 
-/** A task on the calendar: its code, whether this is its time or its deadline, and its status. */
+/** A task on the calendar: its code, whether this is its time or its deadline, and what it is. */
 function TaskItemCard({ it, now, onOpen }: { it: CalItem; now: Now; onOpen: (it: CalItem) => void }) {
   const task = it.task!;
   const over = isOverdue(task);
+  const tone = task.status === 'DONE' ? 'past' : over ? 'late' : 'task';
   return (
-    <button type="button" className={cn('tt-card is-task', task.status === 'DONE' && 'is-past', over && 'is-overdue')} onClick={() => onOpen(it)} aria-label={itemLabel(it, now)}>
-      <span className="tt-card-top">
-        <ClipboardList className="ic ic-xs tt-card-ic" aria-hidden />
+    <div className={cn('tt-card is-task', `tone-${tone}`, task.status === 'DONE' && 'is-past', over && 'is-overdue')}>
+      <button type="button" className="tt-card-hit" onClick={() => onOpen(it)} aria-label={itemLabel(it, now)} />
+      <span className="tt-card-top" aria-hidden>
         <b>{task.code}</b>
+        <span className="tt-card-cls">
+          {it.taskWhen === 'deadline' ? 'Hạn ' : ''}
+          {fmtClock(it.start)}
+        </span>
       </span>
-      <span className="tt-card-time">
-        {it.taskWhen === 'deadline' ? <Flag className="ic ic-xs" aria-hidden /> : <Clock className="ic ic-xs" aria-hidden />}
-        {it.taskWhen === 'deadline' ? 'Hạn ' : ''}
-        {fmtClock(it.start)}
+      <span className="tt-card-task" aria-hidden>
+        {task.content}
       </span>
-      <span className="tt-card-task">{task.content}</span>
-      <span className="tt-card-foot">
-        <span className={cn('tk-status is-sm', `is-${task.status.toLowerCase()}`)}>{TASK_STATUS_LABELS[task.status]}</span>
-        {over && <span className="tk-overdue is-sm">Quá hạn</span>}
-      </span>
-    </button>
+      {(over || task.status === 'DONE') && (
+        <span className="tt-card-foot" aria-hidden>
+          <span className="tt-card-now">{over ? 'Quá hạn' : TASK_STATUS_LABELS[task.status]}</span>
+        </span>
+      )}
+    </div>
   );
 }
 

@@ -547,21 +547,21 @@ function EmptyRange({ filtered, onClear, onNext, what }: { filtered: boolean; on
 
 function Legend() {
   return (
-    <ul className="tt-legend" aria-label="Chú thích">
+    <ul className="tt-legend" aria-label="Chú thích màu">
       <li>
-        <span className="tt-state is-live is-sm">Đang học</span> đúng lúc này
+        <i className="tt-sw is-class" aria-hidden /> Lịch học
       </li>
       <li>
-        <span className="tt-state is-today is-sm">Hôm nay</span> trong ngày
+        <i className="tt-sw is-exam" aria-hidden /> Lịch thi
       </li>
       <li>
-        <span className="tt-state is-soon is-sm">Sắp tới</span> ngày mai
+        <i className="tt-sw is-task" aria-hidden /> Nhiệm vụ
       </li>
       <li>
-        <span className="tt-state is-past is-sm">Đã qua</span> ngày đã qua
+        <i className="tt-sw is-live" aria-hidden /> Đang diễn ra
       </li>
       <li>
-        <span className="tt-tag">Lịch thi</span> buổi thi
+        <i className="tt-sw is-past" aria-hidden /> Đã qua
       </li>
     </ul>
   );

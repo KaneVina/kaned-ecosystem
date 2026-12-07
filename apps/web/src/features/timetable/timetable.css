@@ -109,29 +109,7 @@ html.amb-page :is(.tt-page, .tt-drawer-wrap, .tt-scope),
 .tt-cell.is-now { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--tt-live) 45%, transparent); }
 .tt-empty-dash { margin: auto; color: var(--line-2); font-size: 14px; user-select: none; }
 
-/* ── cards ── */
-.tt-card { position: relative; display: flex; flex-direction: column; gap: 4px; width: 100%; min-height: 44px; padding: 8px 10px 9px 12px; border: 1px solid transparent; border-radius: 11px; background: var(--tt-card-bg); color: var(--ink-2); font: inherit; text-align: left; cursor: pointer; overflow: hidden; transition: transform 0.15s, box-shadow 0.15s, background-color 0.15s, opacity 0.15s; }
-.tt-card::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 3px; background: var(--tt-card-edge); }
-.tt-card:hover { transform: translateY(-1px); box-shadow: 0 8px 20px -12px hsl(var(--h, 222) 60% 40% / 0.45); }
-.tt-card:active { transform: none; }
-.tt-card:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
-.tt-card-top { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.tt-card-top b { font-size: 13.5px; color: var(--tt-card-ink); letter-spacing: 0.01em; }
-.tt-card-cls { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 600; color: var(--ink-3); }
-.tt-card-ic { color: var(--tt-exam); flex: none; }
-.tt-card-time { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 600; color: var(--tt-soon); font-variant-numeric: tabular-nums; }
-.tt-card-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 12px; color: var(--ink-3); min-width: 0; }
-.tt-lect { display: inline-flex; align-items: center; gap: 4px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tt-card.is-dense { padding: 6px 8px 7px 10px; }
-.tt-card.is-exam { background: var(--tt-exam-bg); border: 1px dashed color-mix(in srgb, var(--tt-exam) 45%, transparent); }
-.tt-card.is-exam::before { background: var(--tt-exam); }
-.tt-card.is-exam .tt-card-top b { color: var(--tt-exam); }
-.tt-card.is-past { background: var(--sunk); opacity: 0.72; }
-.tt-card.is-past::before { background: var(--line-2); }
-.tt-card.is-past .tt-card-top b, .tt-card.is-past .tt-card-time { color: var(--ink-3); }
-.tt-card.is-today { box-shadow: 0 0 0 1px color-mix(in srgb, var(--tt-card-edge) 35%, transparent); }
-.tt-card.is-live { background: var(--paper); box-shadow: 0 0 0 2px var(--tt-live), 0 10px 26px -14px var(--tt-live); }
-.tt-card.is-live::before { background: var(--tt-live); }
+/* ── cards: see "Cards" at the end ── */
 .tt-tag { display: inline-flex; align-items: center; height: 19px; padding: 0 7px; border-radius: 5px; background: var(--tt-exam); color: #fff; font-size: 10.5px; font-weight: 700; letter-spacing: 0.02em; white-space: nowrap; }
 html.amb-page .tt-tag, [data-theme='dark'] .tt-tag { color: #1c0b09; }
 
@@ -238,7 +216,6 @@ html.amb-page .tt-tag, [data-theme='dark'] .tt-tag { color: #1c0b09; }
 /* ── legend ── */
 .tt-legend { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 4px 0 0; padding: 0; list-style: none; font-size: 12.5px; color: var(--ink-3); }
 .tt-legend li { display: inline-flex; align-items: center; gap: 6px; }
-.tt-legend .tt-tag { margin: 0; }
 
 /* ── drawer ── */
 .tt-drawer-wrap { position: fixed; inset: 0; z-index: 1000; }
@@ -409,15 +386,6 @@ html.amb-page .tt-tag, [data-theme='dark'] .tt-tag { color: #1c0b09; }
 .tt-week-row.is-tasks { background: color-mix(in srgb, var(--tt-task-bg) 40%, transparent); }
 .tt-week-row.is-tasks .tt-rowhead b { color: var(--tt-task); }
 .tt-cell.is-taskcell { min-height: 0; }
-.tt-card.is-task { background: var(--tt-task-bg); border: 1px solid color-mix(in srgb, var(--tt-task) 22%, transparent); }
-.tt-card.is-task::before { background: var(--tt-task); }
-.tt-card.is-task .tt-card-top b { color: var(--tt-task); font-variant-numeric: tabular-nums; }
-.tt-card.is-task .tt-card-ic { color: var(--tt-task); }
-.tt-card.is-task .tt-card-time { color: var(--ink-2); }
-.tt-card-task { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 12px; line-height: 1.35; color: var(--ink-2); }
-.tt-card.is-task.is-past { background: var(--sunk); opacity: 0.75; }
-.tt-card.is-task.is-overdue { border-color: color-mix(in srgb, var(--tt-late) 45%, transparent); }
-.tt-card.is-task.is-overdue::before { background: var(--tt-late); }
 .tt-chip.is-task { background: var(--tt-task-bg); color: var(--tt-task); }
 .tt-chip.is-task.is-overdue { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tt-late) 50%, transparent); }
 .tt-diamond { flex: none; width: 7px; height: 7px; background: var(--tt-task); transform: rotate(45deg); border-radius: 1.5px; }
@@ -552,52 +520,100 @@ html.amb-page .tt-tag, [data-theme='dark'] .tt-tag { color: #1c0b09; }
 .tk-go { min-width: 116px; justify-content: center; }
 .tk-go-none { width: 116px; }
 
-/* ─────────────── Colours by kind, cards filling their cell ───────────────
-   One colour per kind, the same as the layer dots above the calendar: lịch học blue, lịch thi red,
-   nhiệm vụ purple. Past items go grey; what runs now gets a green ring. No side bar: the colour fills the cell. */
-:is(.tt-card, .tt-chip, .tt-detail, .tt-mday-dots i).is-class {
-  --tt-card-bg: color-mix(in srgb, var(--brand) 9%, var(--paper));
-  --tt-card-hover: color-mix(in srgb, var(--brand) 15%, var(--paper));
-  --tt-card-edge: var(--brand);
-  --tt-card-ink: color-mix(in srgb, var(--brand) 82%, #000);
-}
-:is(.tt-card, .tt-chip, .tt-detail, .tt-mday-dots i).is-exam {
-  --tt-card-bg: color-mix(in srgb, var(--tt-exam) 8%, var(--paper));
-  --tt-card-hover: color-mix(in srgb, var(--tt-exam) 14%, var(--paper));
-  --tt-card-edge: var(--tt-exam);
-  --tt-card-ink: var(--tt-exam);
-}
-:is(.tt-card, .tt-chip, .tt-detail, .tt-mday-dots i).is-task {
-  --tt-card-bg: var(--tt-task-bg);
-  --tt-card-hover: color-mix(in srgb, var(--tt-task) 14%, var(--paper));
-  --tt-card-edge: var(--tt-task);
-  --tt-card-ink: var(--tt-task);
-}
-:is(html.amb-page, [data-theme='dark']) :is(.tt-card, .tt-chip, .tt-detail, .tt-mday-dots i).is-class {
-  --tt-card-bg: color-mix(in srgb, var(--brand) 22%, var(--paper));
-  --tt-card-hover: color-mix(in srgb, var(--brand) 30%, var(--paper));
-  --tt-card-ink: color-mix(in srgb, var(--brand) 40%, #fff);
-}
-:is(html.amb-page, [data-theme='dark']) :is(.tt-card, .tt-chip, .tt-detail, .tt-mday-dots i).is-exam {
-  --tt-card-bg: color-mix(in srgb, var(--tt-exam) 18%, var(--paper));
-  --tt-card-hover: color-mix(in srgb, var(--tt-exam) 26%, var(--paper));
-}
-.tt-card::before { display: none; }
+/* ─────────────────────────────── Cards ───────────────────────────────
+   One tone per card. Before it happens the tone is its kind (lịch học blue, lịch thi red, nhiệm vụ purple);
+   while it runs it is green; once over it is grey. A light fill and a 1px line of the same tone, nothing else. */
 .tt-card,
-.tt-card.is-exam,
-.tt-card.is-task { border: 0; background: var(--tt-card-bg); }
-.tt-card:hover { transform: none; box-shadow: none; background: var(--tt-card-hover, var(--tt-card-bg)); }
-.tt-card:focus-visible { outline-offset: -2px; }
-.tt-card-time { color: var(--ink-2); }
-.tt-card .tt-room.is-online { padding: 0; background: none; color: var(--ink-2); }
-.tt-card.is-today { box-shadow: none; }
-.tt-card.is-past,
-.tt-card.is-task.is-past { background: var(--sunk); opacity: 1; }
-.tt-card.is-past :is(.tt-card-meta, .tt-room, .tt-lect) { color: var(--ink-3); }
-.tt-card.is-live { background: var(--tt-card-bg); box-shadow: inset 0 0 0 2px var(--tt-live); }
-.tt-card.is-task.is-overdue { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--tt-late) 55%, transparent); }
-/* In the week grid a card is the cell: no gap, no rounding; two in one slot share it. */
+.tt-sw {
+  --c-bg: color-mix(in srgb, var(--brand) 5%, var(--paper));
+  --c-bg-hover: color-mix(in srgb, var(--brand) 9%, var(--paper));
+  --c-line: color-mix(in srgb, var(--brand) 32%, var(--paper));
+  --c-ink: color-mix(in srgb, var(--brand) 85%, #000);
+}
+:is(.tt-card, .tt-sw):is(.tone-exam, .is-exam) {
+  --c-bg: color-mix(in srgb, var(--tt-exam) 5%, var(--paper));
+  --c-bg-hover: color-mix(in srgb, var(--tt-exam) 9%, var(--paper));
+  --c-line: color-mix(in srgb, var(--tt-exam) 32%, var(--paper));
+  --c-ink: var(--tt-exam);
+}
+:is(.tt-card, .tt-sw):is(.tone-task, .is-task) {
+  --c-bg: color-mix(in srgb, var(--tt-task) 5%, var(--paper));
+  --c-bg-hover: color-mix(in srgb, var(--tt-task) 9%, var(--paper));
+  --c-line: color-mix(in srgb, var(--tt-task) 30%, var(--paper));
+  --c-ink: var(--tt-task);
+}
+:is(.tt-card, .tt-sw):is(.tone-live, .is-live) {
+  --c-bg: color-mix(in srgb, var(--tt-live) 8%, var(--paper));
+  --c-bg-hover: color-mix(in srgb, var(--tt-live) 12%, var(--paper));
+  --c-line: color-mix(in srgb, var(--tt-live) 55%, var(--paper));
+  --c-ink: color-mix(in srgb, var(--tt-live) 80%, #000);
+}
+.tt-card.tone-late {
+  --c-line: color-mix(in srgb, var(--tt-late) 45%, var(--paper));
+}
+:is(.tt-card, .tt-sw):is(.tone-past, .is-past) {
+  --c-bg: color-mix(in srgb, var(--ink) 3%, var(--paper));
+  --c-bg-hover: color-mix(in srgb, var(--ink) 6%, var(--paper));
+  --c-line: var(--line-2);
+  --c-ink: var(--ink-3);
+}
+:is(html.amb-page, [data-theme='dark']) .tt-card { --c-ink: color-mix(in srgb, var(--c-line) 40%, #fff); }
+
+.tt-card { position: relative; display: flex; flex-direction: column; gap: 3px; width: 100%; min-height: 44px; padding: 9px 11px 10px; border-radius: 10px; background: var(--c-bg); box-shadow: inset 0 0 0 1px var(--c-line); color: var(--ink-2); text-align: left; overflow: hidden; transition: background-color 0.15s; }
+.tt-card:hover { background: var(--c-bg-hover); }
+.tt-card > :not(.tt-card-hit) { position: relative; z-index: 1; pointer-events: none; }
+.tt-card-hit { position: absolute; inset: 0; z-index: 0; padding: 0; border: 0; border-radius: inherit; background: none; cursor: pointer; }
+.tt-card-hit:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+.tt-card-top { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.tt-card-top b { font-size: 13.5px; font-weight: 700; color: var(--c-ink); letter-spacing: 0.01em; white-space: nowrap; }
+.tt-card-cls { min-width: 0; margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px; font-weight: 500; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.tt-card-kind { align-self: center; padding: 1px 5px; border-radius: 4px; background: var(--c-ink); color: var(--paper); font-size: 10px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+.tt-card-time { font-size: 12.5px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.tt-card-meta { display: flex; flex-wrap: wrap; gap: 0 6px; min-width: 0; font-size: 12px; color: var(--ink-3); }
+.tt-card-meta > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tt-card-meta > span + span::before { content: '·'; margin-right: 6px; color: var(--line-2); }
+.tt-card-meta .is-none { font-style: italic; }
+.tt-card-meta.is-stack { flex-direction: column; }
+.tt-card-meta.is-stack > span + span::before { content: none; }
+.tt-card-task { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 12px; line-height: 1.4; color: var(--ink-2); }
+.tt-card-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; }
+.tt-card-now { font-size: 11.5px; font-weight: 600; color: var(--c-ink); }
+.tt-card-join { pointer-events: auto; display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 10px; border-radius: 6px; background: var(--c-ink); color: var(--paper); font-size: 12px; font-weight: 600; text-decoration: none; transition: filter 0.15s; }
+.tt-card > .tt-card-foot { pointer-events: none; }
+.tt-card > .tt-card-foot .tt-card-join { pointer-events: auto; }
+.tt-card-join:hover { filter: brightness(1.1); }
+.tt-card-join:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.tt-card.is-past .tt-card-time { color: var(--ink-3); }
+.tt-card.is-dense { padding: 7px 10px 8px; }
+.tt-progress { z-index: 1; }
+
+/* Week grid: the card is the cell. */
 .tt-week .tt-cell { padding: 0; gap: 0; }
-.tt-week .tt-card { flex: 1 1 auto; border-radius: 0; padding: 10px 12px; gap: 5px; }
-.tt-week .tt-card + .tt-card { border-top: 2px solid var(--paper); }
+.tt-week .tt-card { flex: 1 1 auto; border-radius: 0; padding: 10px 12px 11px; }
+.tt-week .tt-card + .tt-card { border-top: 1px solid var(--paper); }
 .tt-week .tt-cell .tt-more { margin: 4px 8px 6px; }
+.tt-week .is-tasks .tt-card-task { -webkit-line-clamp: 1; }
+.tt-week-row.is-tasks { background: none; }
+.tt-week-row.is-tasks .tt-rowhead b { color: var(--ink); }
+
+/* Day headers: today in the brand colour with a line under it, not a filled pill. */
+.tt-dayhead { position: relative; }
+.tt-dayhead.is-today button { background: none; color: var(--brand); box-shadow: none; }
+.tt-dayhead.is-today button:hover { background: var(--sunk); }
+.tt-dayhead.is-today .tt-dayhead-wd { color: var(--brand); }
+.tt-dayhead.is-today::after { content: ''; position: absolute; left: 18%; right: 18%; bottom: 0; height: 2px; border-radius: 2px 2px 0 0; background: var(--brand); }
+.tt-week-head { background: var(--paper); }
+.tt-rowhead b { font-weight: 650; }
+
+/* Month chips and dots follow the same tones. */
+.tt-chip { background: color-mix(in srgb, var(--brand) 6%, var(--paper)); color: color-mix(in srgb, var(--brand) 85%, #000); }
+.tt-chip.is-exam { background: color-mix(in srgb, var(--tt-exam) 7%, var(--paper)); color: var(--tt-exam); }
+.tt-chip.is-live { background: color-mix(in srgb, var(--tt-live) 10%, var(--paper)); color: color-mix(in srgb, var(--tt-live) 80%, #000); }
+.tt-chip.is-past { background: color-mix(in srgb, var(--ink) 4%, var(--paper)); color: var(--ink-3); }
+.tt-mday-dots i { background: var(--brand); }
+.tt-mday-dots i.is-exam { background: var(--tt-exam); }
+
+/* Legend: plain swatches. */
+.tt-legend { gap: 8px 20px; }
+.tt-sw { display: inline-block; width: 14px; height: 14px; border-radius: 4px; background: var(--c-bg); box-shadow: inset 0 0 0 2px var(--c-line); }
+.tt-card.tone-late .tt-card-now { color: var(--tt-late); }
