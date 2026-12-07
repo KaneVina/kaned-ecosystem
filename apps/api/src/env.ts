@@ -46,11 +46,11 @@ const schema = z.object({
   CLOUDINARY_API_SECRET: z.string().optional().default(''),
   CLOUDINARY_FOLDER: z.string().optional().default('kaned/documents'),
   /** Video files go to an S3-compatible store (Backblaze B2, Cloudflare R2, ...), off Cloudinary's small quota. */
-  VIDEO_S3_ENDPOINT: z.string().optional().default(''),
-  VIDEO_S3_REGION: z.string().optional().default(''),
-  VIDEO_S3_BUCKET: z.string().optional().default(''),
-  VIDEO_S3_ACCESS_KEY_ID: z.string().optional().default(''),
-  VIDEO_S3_SECRET_ACCESS_KEY: z.string().optional().default(''),
+  VIDEO_S3_ENDPOINT: z.string().trim().optional().default(''),
+  VIDEO_S3_REGION: z.string().trim().optional().default(''),
+  VIDEO_S3_BUCKET: z.string().trim().optional().default(''),
+  VIDEO_S3_ACCESS_KEY_ID: z.string().trim().optional().default(''),
+  VIDEO_S3_SECRET_ACCESS_KEY: z.string().trim().optional().default(''),
   /** Virtual Exam Center. Set to false to switch the whole feature off. */
   VEC_ENABLED: z.enum(['true', 'false']).default('true'),
   /** Secret for POST /api/vec/internal/tick, called by an external scheduler. Empty = endpoint off. */
