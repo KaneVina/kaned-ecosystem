@@ -542,7 +542,9 @@ html.amb-page .tt-tag, [data-theme='dark'] .tt-tag { color: #1c0b09; }
   .tk-form { grid-template-columns: 1fr; }
   .tk-actions { width: 100%; }
   .tk-actions .btn-primary { flex: 1; }
-  .tk-members li { flex-wrap: wrap; }
+  .tk-members li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; row-gap: 2px; }
+  .tk-member-acts { grid-column: 2 / -1; }
+  .tk-member-acts:empty { display: none; }
   .tk-newtype { grid-template-columns: 1fr 80px; }
   .tk-newtype .btn { grid-column: 1 / -1; }
 }

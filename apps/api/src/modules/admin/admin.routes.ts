@@ -285,6 +285,9 @@ adminRouter.post('/timetable/subjects/:subjectId/exams', validateBody(examSessio
 );
 adminRouter.patch('/timetable/exams/:id', validateBody(examSessionInputSchema), async (req, res) => res.json(await timetable.updateExam(actor(req), String(req.params.id), req.body)));
 adminRouter.delete('/timetable/exams/:id', async (req, res) => res.json(await timetable.deleteExam(actor(req), String(req.params.id))));
+adminRouter.get('/timetable/universities/:universityId/lecturer-links', async (req, res) =>
+  res.json(await timetable.linksFor(String(req.params.universityId), String(req.query.codes ?? '').split(',').map((c) => c.trim()).filter(Boolean).slice(0, 50))),
+);
 adminRouter.put('/timetable/universities/:universityId/lecturer-links', validateBody(lecturerLinkInputSchema), async (req, res) =>
   res.json(await timetable.setLecturerLink(actor(req), String(req.params.universityId), req.body.code, req.body.url)),
 );

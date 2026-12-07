@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { BookOpen, CalendarPlus, CalendarRange, Landmark, Pencil, Plus, Route as RouteIcon, Trash2, Pin, Sparkles } from 'lucide-react';
+import { BookOpen, CalendarClock, CalendarPlus, CalendarRange, Landmark, Pencil, Plus, Route as RouteIcon, Trash2, Pin, Sparkles } from 'lucide-react';
+import { TimetableSettingsEditor } from './timetable/TimetableSettingsEditor';
 import { ActionMenu, EmptyBlock } from './ui';
 import { SEMESTER_LABELS, type AcademicTermDto, type AdminFacultyDto, type AdminMajorDto, type TermState } from '@kaned/shared';
 
@@ -47,7 +48,7 @@ export function UniversityDetailPage() {
   const { data: uni, isError } = useUniversityAdmin(id);
   const { data: faculties = [], isLoading: loadingFac } = useFacultiesAdmin(id);
   const { data: terms = [], isLoading: loadingTerms } = useTermsAdmin(id);
-  const [tab, setTab] = useState<'programmes' | 'terms'>('programmes');
+  const [tab, setTab] = useState<'programmes' | 'terms' | 'timetable'>('programmes');
   const [uniForm, setUniForm] = useState(false);
   const [facForm, setFacForm] = useState<{ faculty?: AdminFacultyDto } | null>(null);
   const [majForm, setMajForm] = useState<{ major?: AdminMajorDto; facultyId?: string } | null>(null);
@@ -117,6 +118,10 @@ export function UniversityDetailPage() {
             <CalendarRange className="ic" />
             Kỳ học <span className="n">{terms.length}</span>
           </button>
+          <button type="button" role="tab" className="adm-tab" aria-selected={tab === 'timetable'} onClick={() => setTab('timetable')}>
+            <CalendarClock className="ic" />
+            Thời khoá biểu
+          </button>
           <div className="adm-tab-actions">
             {tab === 'programmes' ? (
               <>
@@ -129,7 +134,7 @@ export function UniversityDetailPage() {
                   Thêm khoa
                 </button>
               </>
-            ) : (
+            ) : tab === 'timetable' ? null : (
               <button type="button" className="btn btn-soft btn-sm" onClick={() => setTermForm({})}>
                 <CalendarPlus className="ic" />
                 Thêm kỳ học
@@ -138,7 +143,9 @@ export function UniversityDetailPage() {
           </div>
         </div>
 
-        {tab === 'programmes' ? (
+        {tab === 'timetable' ? (
+          <TimetableSettingsEditor universityId={id} />
+        ) : tab === 'programmes' ? (
           loadingFac ? (
             <div style={{ padding: 18 }}>
               <div className="skel" style={{ height: 120 }} />

@@ -13,10 +13,12 @@ import {
   type LecturerDto,
   type LecturerGender,
   type LecturerKind,
+  type LecturerLinkDto,
 } from '@kaned/shared';
 import { Field } from '@/components/ui/Field';
 import { useToast } from '@/providers/ToastProvider';
-import { toApiError } from '@/lib/api';
+import { http, toApiError } from '@/lib/api';
+import { useQuery } from '@tanstack/react-query';
 import { fmtInt } from '@/lib/format';
 import { cn } from '@/lib/cn';
 import { LecturerAvatar } from '@/features/lecturers/LecturerProfile';
@@ -251,6 +253,16 @@ function LecturerForm({
     setErrors({});
   }, [open, lecturer, defaultUniversity]);
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD((x) => ({ ...x, [k]: v }));
+  // The learning link lives with the timetable, by lecturer code, so it also works for codes without a profile.
+  const [classLink, setClassLink] = useState('');
+  const linkQ = useQuery({
+    queryKey: ['admin', 'lecturer-link', lecturer?.university.id, lecturer?.code],
+    queryFn: async () => (await http.get<LecturerLinkDto[]>(`/admin/timetable/universities/${lecturer!.university.id}/lecturer-links`, { params: { codes: lecturer!.code } })).data[0]?.url ?? '',
+    enabled: open && Boolean(lecturer),
+  });
+  useEffect(() => {
+    if (open) setClassLink(lecturer ? (linkQ.data ?? '') : '');
+  }, [open, lecturer, linkQ.data]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -264,8 +276,12 @@ function LecturerForm({
       }
       return setErrors(next);
     }
+    const link = classLink.trim();
+    if (link && !/^https?:\/\//i.test(link)) return setErrors({ classLink: 'Link phải bắt đầu bằng http:// hoặc https://' });
     try {
       const saved = await save.mutateAsync({ id: lecturer?.id, input: parsed.data });
+      if (link !== (linkQ.data ?? '') || (!lecturer && link))
+        await http.put(`/admin/timetable/universities/${saved.university.id}/lecturer-links`, { code: saved.code, url: link || null }, { headers: { 'Idempotency-Key': crypto.randomUUID() } });
       toast.success(lecturer ? 'Đã lưu giảng viên' : 'Đã thêm giảng viên', `${saved.fullName} (${saved.code})`);
       onClose();
     } catch (err) {
@@ -350,6 +366,10 @@ function LecturerForm({
             <input id="lf-email" className="input" type="email" maxLength={160} value={d.email} onChange={(e) => set('email', e.target.value)} />
           </Field>
         </div>
+
+        <Field label="Link vào học" htmlFor="lf-class-link" error={errors.classLink} hint="Meet, Teams hoặc Zoom giảng viên dạy. Các buổi học trên thời khoá biểu dùng link này, trừ buổi có link riêng.">
+          <input id="lf-class-link" className="input" type="url" inputMode="url" placeholder="https://meet.google.com/…" value={classLink} onChange={(e) => setClassLink(e.target.value)} />
+        </Field>
 
         <div className="field">
           <span className="label">Liên kết</span>

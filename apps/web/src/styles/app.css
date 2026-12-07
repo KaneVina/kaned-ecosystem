@@ -2635,3 +2635,22 @@ html.amb-page .nav-links a:hover { background: rgba(255, 255, 255, .08); }
 .tta-table td input[type="date"] { min-width: 150px; }
 .tta-table .tta-time .input { min-width: 132px; }
 .tta-table td:has(.tta-status) { min-width: 190px; }
+
+/* ── Admin: a school's slot table and buildings ── */
+.tts { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 24px; padding: 18px; }
+.tts section { display: grid; gap: 8px; align-content: start; }
+.tts h3 { margin: 0; font-size: 15px; font-weight: 700; color: var(--ink); }
+.tts .se-hint { margin: 0; }
+.tts-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.tts-table th { padding: 6px 4px; text-align: left; font-size: 12px; font-weight: 600; color: var(--ink-3); }
+.tts-table td { padding: 3px 4px; }
+.tts-table td:first-child { width: 80px; }
+.tts-letter { text-align: center; font-weight: 700; }
+.tts-online, .tts-try { display: grid; gap: 4px; margin-top: 8px; }
+.tts-try-row { display: flex; gap: 10px; align-items: center; }
+.tts-try-row .input { width: 110px; }
+.tts-try-row output { font-size: 13px; color: var(--ink-2); }
+.tts-errors { grid-column: 1 / -1; margin: 0; padding: 10px 14px 10px 28px; border-radius: 10px; background: var(--red-50, #fdecea); color: var(--red, #c8342b); font-size: 13px; }
+.tts-foot { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 8px; }
+.tts-table .input { width: 100%; min-width: 0; }
+.tts-table td:first-child .input { width: 64px; }
