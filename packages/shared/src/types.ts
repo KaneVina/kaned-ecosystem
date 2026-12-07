@@ -6,6 +6,7 @@ import type { AssessmentItem } from './assessment.js';
  * them, so a change to a response is a compile error on both sides.
  */
 import type {
+  DocumentLanguage,
   DocumentStatus,
   DocumentType,
   FileFormat,
@@ -191,7 +192,8 @@ export interface DocumentSummaryDto {
   year: number;
   semester: Semester;
   schoolYear: string | null;
-  language: string;
+  /** Codes from DOCUMENT_LANGUAGES in display order, e.g. ['vi', 'en']; shown as "VI/EN" with formatLanguages. */
+  languages: DocumentLanguage[];
   downloads: number;
   views: number;
   ratingAvg: number;

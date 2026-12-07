@@ -492,7 +492,8 @@ export const documents = pgTable(
     type: documentTypeEnum('type').notNull(),
     format: fileFormatEnum('format').notNull(),
     status: documentStatusEnum('status').notNull().default('PUBLISHED'),
-    language: varchar('language', { length: 32 }).notNull().default('Vietnamese'),
+    /** Language codes (DOCUMENT_LANGUAGES), in display order. Replaced the single `language` column, which is no longer used. */
+    languages: text('languages').array().notNull().default(sql`'{vi}'::text[]`),
 
     fileUrl: text('file_url').notNull(),
     filePublicId: text('file_public_id').notNull(),

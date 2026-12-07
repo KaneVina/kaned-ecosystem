@@ -4,15 +4,19 @@ import {
   createDocumentBase,
   createDocumentSchema,
   detectLinkProvider,
+  DEFAULT_DOCUMENT_LANGUAGES,
+  DOCUMENT_LANGUAGES,
   DOCUMENT_STATUSES,
   DOCUMENT_STATUS_LABELS,
   isExternalFormat,
   isWebUrl,
   normalizeGithubInput,
+  sortLanguages,
   MAX_UPLOAD_BYTES,
   MAX_VIDEO_BYTES,
   MIME_TO_FORMAT,
   type AdminDocumentDto,
+  type DocumentLanguage,
   type DocumentStatus,
   type DocumentType,
   type FileFormat,
@@ -52,6 +56,8 @@ interface Draft {
   year: string;
   semester: Semester | '';
   schoolYear: string;
+  /** Codes from DOCUMENT_LANGUAGES, at least one. */
+  languages: DocumentLanguage[];
   tags: string[];
   lecturer: string;
   lecturerId: string | null;
@@ -81,6 +87,7 @@ const blank = (): Draft => ({
   year: '1',
   semester: '',
   schoolYear: '',
+  languages: [...DEFAULT_DOCUMENT_LANGUAGES],
   tags: [],
   lecturer: '',
   lecturerId: null,
@@ -108,6 +115,8 @@ const fromDoc = (d: AdminDocumentDto): Draft => ({
   year: String(d.year),
   semester: d.semester,
   schoolYear: d.schoolYear ?? '',
+  // Load what is stored, so saving without touching it keeps it.
+  languages: d.languages?.length ? sortLanguages(d.languages) : [...DEFAULT_DOCUMENT_LANGUAGES],
   tags: d.tags,
   lecturer: d.lecturer ?? '',
   lecturerId: d.lecturerId ?? null,
@@ -205,7 +214,7 @@ export function DocumentEditor({ doc, open, onClose, defaults }: { doc: AdminDoc
       lecturer: draft.lecturer.trim() || undefined,
       lecturerId: draft.lecturerId,
       period: draft.period || undefined,
-      language: 'Vietnamese',
+      languages: draft.languages,
       ...(draft.source === 'github' ? { guide: draft.guide.trim() || null } : {}),
       internal: draft.internal,
       allowDownload: !draft.internal || draft.allowDownload,
@@ -213,6 +222,7 @@ export function DocumentEditor({ doc, open, onClose, defaults }: { doc: AdminDoc
       ...countPayload(draft.count),
     };
     const version = draft.version.trim();
+    if (!draft.languages.length) return setErrors({ languages: 'Chọn ít nhất một ngôn ngữ.' });
     if (countError(draft.count)) return setErrors({ count: countError(draft.count) });
     if (version && !/^[A-Za-z0-9._-]{1,16}$/.test(version)) return setErrors({ version: 'Tối đa 16 ký tự: chữ, số, dấu chấm, gạch ngang, gạch dưới.' });
 
@@ -523,6 +533,33 @@ export function DocumentEditor({ doc, open, onClose, defaults }: { doc: AdminDoc
           }}
           errors={{ universityId: Boolean(errors.universityId), subjectId: Boolean(errors.subjectId), semester: Boolean(errors.semester), year: Boolean(errors.year) }}
         />
+        <Field label="Ngôn ngữ" required error={errors.languages} hint="Chọn một hoặc nhiều. Trang tài liệu hiện dạng ngắn, ví dụ VI/EN.">
+          <div className="pills" role="group" aria-label="Ngôn ngữ của tài liệu">
+            {DOCUMENT_LANGUAGES.map((l) => {
+              const on = draft.languages.includes(l.code);
+              return (
+                <button
+                  key={l.code}
+                  type="button"
+                  className="pill"
+                  aria-pressed={on}
+                  onClick={() => {
+                    const next = on ? draft.languages.filter((c) => c !== l.code) : sortLanguages([...draft.languages, l.code]);
+                    set('languages', next);
+                    setErrors((e) => {
+                      const rest = { ...e };
+                      if (next.length) delete rest.languages;
+                      else rest.languages = 'Chọn ít nhất một ngôn ngữ.';
+                      return rest;
+                    });
+                  }}
+                >
+                  {l.label}
+                </button>
+              );
+            })}
+          </div>
+        </Field>
       </section>
 
       <section className="sheet-section">

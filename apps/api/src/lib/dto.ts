@@ -10,7 +10,7 @@ import type {
   UserSummaryDto,
   OAuthProviderId,
 } from '@kaned/shared';
-import { OAUTH_PROVIDERS, detectLinkProvider, isAlwaysHiddenLink, isExternalFormat } from '@kaned/shared';
+import { OAUTH_PROVIDERS, detectLinkProvider, isAlwaysHiddenLink, isExternalFormat, sortLanguages } from '@kaned/shared';
 
 /* ------------------------------------------------- relational query parts */
 
@@ -88,7 +88,7 @@ interface DocumentLike {
   schoolYear: string | null;
   lecturer?: string | null;
   period?: string | null;
-  language: string;
+  languages: string[];
   downloads: number;
   views: number;
   ratingAvg: number;
@@ -240,7 +240,7 @@ export function toDocumentSummary(
     lecturer: row.lecturer ?? null,
     lecturerId: row.lecturerId ?? null,
     period: row.period ?? null,
-    language: row.language,
+    languages: sortLanguages(row.languages),
     downloads: row.downloads,
     views: row.views,
     ratingAvg: Number(row.ratingAvg.toFixed(2)),

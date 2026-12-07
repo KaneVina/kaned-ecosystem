@@ -2536,3 +2536,6 @@ html.amb-page .amb-toggle.is-on { color: #fff; background: rgba(255, 255, 255, .
 html.amb-page .ft-video { background: rgba(124, 58, 237, .22); color: #c9b0ff; }
 html.amb-page .nav, html.amb-page .nav.scrolled { background: rgba(15, 15, 15, .86); }
 html.amb-page .nav-links a:hover { background: rgba(255, 255, 255, .08); }
+
+/* Document languages, e.g. "VI/EN"; the full names are in the tooltip and for screen readers. */
+.dp-langs { cursor: help; letter-spacing: .04em; font-variant-numeric: tabular-nums; }

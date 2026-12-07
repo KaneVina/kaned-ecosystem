@@ -1,12 +1,15 @@
 import { passCriteriaValuesSchema } from './passCriteria.js';
 import { z } from 'zod';
 import {
+  DOCUMENT_LANGUAGES,
   DOCUMENT_SORTS,
   DOCUMENT_TYPES,
   FILE_FORMATS,
   MAX_UPLOAD_BYTES,
   MAX_VIDEO_BYTES,
   SEMESTERS,
+  languageCode,
+  sortLanguages,
 } from './domain.js';
 
 /* ------------------------------------------------------------------ auth */
@@ -126,6 +129,20 @@ const countField = (max: number) => z.preprocess((v) => (v === '' ? undefined : 
 export const oneCountOnly = (v: { pages?: number | null; fileCount?: number | null }) => !(v.pages != null && v.fileCount != null);
 export const ONE_COUNT_MESSAGE = 'Chỉ nhập số trang hoặc số tệp, không nhập cả hai.';
 
+/**
+ * The languages a document is written in: known codes (names such as "English" are read as their code), at
+ * least one, each once, kept in the display order whatever order they were ticked in.
+ */
+export const documentLanguagesField = z
+  .array(z.string().trim().min(1).max(30))
+  .min(1, 'Chọn ít nhất một ngôn ngữ.')
+  .max(DOCUMENT_LANGUAGES.length * 2)
+  .superRefine((list, ctx) => {
+    const unknown = list.filter((v) => !languageCode(v));
+    if (unknown.length) ctx.addIssue({ code: z.ZodIssueCode.custom, message: `Ngôn ngữ không hỗ trợ: ${unknown.join(', ')}.` });
+  })
+  .transform((list) => sortLanguages(list.map((v) => languageCode(v)!)));
+
 export const createDocumentBase = z.object({
   title: z.string().trim().min(10, 'Make the title a little longer.').max(180),
   description: z.string().trim().min(30, 'Add a short description.').max(2000),
@@ -137,7 +154,10 @@ export const createDocumentBase = z.object({
   semester: z.enum(SEMESTERS),
   schoolYear: z.string().trim().max(20).optional(),
   tags: z.array(z.string().trim().min(1).max(40)).max(8).default([]),
-  language: z.string().trim().max(30).default('Vietnamese'),
+  /** Codes from DOCUMENT_LANGUAGES; left out means Vietnamese. */
+  languages: documentLanguagesField.optional(),
+  /** Older clients send one language by name ("Vietnamese"); read only when `languages` is missing. */
+  language: z.string().trim().max(30).optional(),
   /** Which of the university's own terms this is from; fills semester and school year. */
   academicTermId: z.string().uuid().nullish(),
   /** Folder inside the subject, e.g. "Đề thi". */

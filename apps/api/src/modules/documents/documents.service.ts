@@ -8,7 +8,7 @@ import type {
   ReviewInput,
   UpdateDocumentInput,
 } from '@kaned/shared';
-import { MAX_VIDEO_BYTES } from '@kaned/shared';
+import { MAX_VIDEO_BYTES, resolveLanguages } from '@kaned/shared';
 import { videoStore } from '../../lib/videoStore.js';
 import { canOpen } from '../../lib/visibility.js';
 import { db } from '../../db/index.js';
@@ -395,7 +395,7 @@ export async function createDocument(
       description: input.description,
       type: input.type,
       format: input.format,
-      language: input.language,
+      languages: resolveLanguages(input),
       fileUrl,
       filePublicId: isLink ? '' : input.filePublicId,
       fileBytes: isLink ? 0 : input.fileBytes,
@@ -491,7 +491,7 @@ export async function updateDocument(
       internal: input.internal,
       allowDownload: input.allowDownload,
       allowShare: input.allowShare,
-      language: input.language,
+      ...(input.languages !== undefined || input.language !== undefined ? { languages: resolveLanguages(input) } : {}),
       subjectId: input.subjectId,
       universityId: input.universityId,
       ...term,

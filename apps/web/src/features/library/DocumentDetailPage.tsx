@@ -23,7 +23,7 @@ import {
   PanelRightOpen,
   FileText,
 } from 'lucide-react';
-import { ROLE_LABELS, DOCUMENT_TYPE_LABELS, detectLinkProvider, type DocumentSummaryDto, type LinkProvider } from '@kaned/shared';
+import { ROLE_LABELS, DOCUMENT_TYPE_LABELS, detectLinkProvider, formatLanguages, languageNames, type DocumentSummaryDto, type LinkProvider } from '@kaned/shared';
 import { Avatar } from '@/components/ui/Avatar';
 import { RibbonInline } from '@/features/certificates/Ribbons';
 import { FileBadge, FileIcon } from '@/components/ui/FileBadge';
@@ -629,7 +629,12 @@ export function DocumentDetailPage() {
                 )}
                 <div>
                   <dt>Ngôn ngữ</dt>
-                  <dd>{data.language === 'Vietnamese' ? 'Tiếng Việt' : data.language}</dd>
+                  <dd>
+                    <span className="dp-langs" title={languageNames(data.languages)}>
+                      <span aria-hidden>{formatLanguages(data.languages)}</span>
+                      <span className="sr-only">{languageNames(data.languages)}</span>
+                    </span>
+                  </dd>
                 </div>
                 {data.version && (
                   <div>

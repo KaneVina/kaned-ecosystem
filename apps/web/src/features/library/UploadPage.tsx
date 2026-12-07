@@ -161,7 +161,7 @@ export function UploadPage() {
       lecturer: "",
       period: "",
       tags: [],
-      language: "Vietnamese",
+      languages: ["vi"],
       rights: false,
     },
   });
@@ -283,7 +283,7 @@ export function UploadPage() {
           year: Number(v.year) || 1,
           semester: v.semester ?? "S1",
           schoolYear: v.schoolYear ?? null,
-          language: "Vietnamese",
+          languages: ["vi"],
           downloads: 0,
           views: 0,
           ratingAvg: 0,

@@ -281,6 +281,13 @@
       "when": 1797311100000,
       "tag": "0039_video_format",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1797311200000,
+      "tag": "0040_document_languages",
+      "breakpoints": true
     }
   ]
 }

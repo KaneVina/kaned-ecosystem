@@ -93,6 +93,62 @@ export const MAX_UPLOAD_BYTES = 50 * 1024 * 1024; // 50 MB
 /** A video file may be larger (Cloudinary's free plan accepts up to 100 MB per video). */
 export const MAX_VIDEO_BYTES = 100 * 1024 * 1024;
 
+/**
+ * The languages a document can be written in, in their display order: Vietnamese first, then English, then
+ * the others. The single list behind validation, the admin form and the "VI/EN" label on the document page.
+ * `names` are other spellings an older client or stored value may use for the same language.
+ */
+export const DOCUMENT_LANGUAGES = [
+  { code: 'vi', label: 'Tiếng Việt', short: 'VI', names: ['vietnamese', 'tiếng việt', 'tieng viet'] },
+  { code: 'en', label: 'English', short: 'EN', names: ['english', 'tiếng anh', 'tieng anh'] },
+  { code: 'fr', label: 'Français', short: 'FR', names: ['french', 'tiếng pháp', 'tieng phap'] },
+  { code: 'ja', label: '日本語', short: 'JA', names: ['japanese', 'tiếng nhật', 'tieng nhat'] },
+  { code: 'ko', label: '한국어', short: 'KO', names: ['korean', 'tiếng hàn', 'tieng han'] },
+  { code: 'zh', label: '中文', short: 'ZH', names: ['chinese', 'tiếng trung', 'tieng trung'] },
+  { code: 'de', label: 'Deutsch', short: 'DE', names: ['german', 'tiếng đức', 'tieng duc'] },
+] as const;
+export type DocumentLanguage = (typeof DOCUMENT_LANGUAGES)[number]['code'];
+export const DOCUMENT_LANGUAGE_CODES = DOCUMENT_LANGUAGES.map((l) => l.code) as unknown as readonly [DocumentLanguage, ...DocumentLanguage[]];
+export const DEFAULT_DOCUMENT_LANGUAGES: DocumentLanguage[] = ['vi'];
+
+/** The code for a language given as a code ("EN") or a name ("English", "Tiếng Việt"); undefined when unknown. */
+export function languageCode(value: string): DocumentLanguage | undefined {
+  const v = value.trim().toLowerCase();
+  return DOCUMENT_LANGUAGES.find((l) => l.code === v || (l.names as readonly string[]).includes(v))?.code;
+}
+
+/** Known codes only, each once, in the display order (Vietnamese, English, then the others). */
+export function sortLanguages(codes: readonly string[]): DocumentLanguage[] {
+  return DOCUMENT_LANGUAGES.filter((l) => codes.includes(l.code)).map((l) => l.code);
+}
+
+/** The languages from an older single-language value ("Vietnamese", "English", "en"…); unknown or empty means Vietnamese. */
+export function legacyLanguages(value: string | null | undefined): DocumentLanguage[] {
+  const code = value ? languageCode(value) : undefined;
+  return code ? [code] : [...DEFAULT_DOCUMENT_LANGUAGES];
+}
+
+/** A document's languages from a request: the list when given, else an older client's single `language`, else Vietnamese. */
+export function resolveLanguages(input: { languages?: readonly string[] | null; language?: string | null }): DocumentLanguage[] {
+  if (input.languages?.length) {
+    const sorted = sortLanguages(input.languages);
+    if (sorted.length) return sorted;
+  }
+  return legacyLanguages(input.language);
+}
+
+/** The short label shown to readers: codes joined by "/" in display order, e.g. "VI/EN". */
+export function formatLanguages(codes: readonly string[]): string {
+  const known = sortLanguages(codes);
+  return (known.length ? known : DEFAULT_DOCUMENT_LANGUAGES).map((c) => DOCUMENT_LANGUAGES.find((l) => l.code === c)!.short).join('/');
+}
+
+/** The full names, for a tooltip or a screen reader, e.g. "Tiếng Việt, English". */
+export function languageNames(codes: readonly string[]): string {
+  const known = sortLanguages(codes);
+  return (known.length ? known : DEFAULT_DOCUMENT_LANGUAGES).map((c) => DOCUMENT_LANGUAGES.find((l) => l.code === c)!.label).join(', ');
+}
+
 export const SEMESTERS = ['S1', 'S2', 'SUMMER'] as const;
 export type Semester = (typeof SEMESTERS)[number];
 
