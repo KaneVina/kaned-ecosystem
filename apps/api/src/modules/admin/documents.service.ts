@@ -143,12 +143,12 @@ export async function updateDocument(actorId: string, role: string, id: string, 
     await db.update(documents).set({ fileUrl: linkUrl }).where(eq(documents.id, id));
   }
   if (replaceFile) {
-    if (isExternalFormat(before.format)) throw ApiError.badRequest('Tài liệu dạng liên kết đổi địa chỉ thay vì tệp.');
+    if (before.format === 'GITHUB') throw ApiError.badRequest('Tài liệu GitHub đổi địa chỉ thay vì tệp.');
     if (isExternalFormat(replaceFile.format)) throw ApiError.badRequest('Tệp thay thế không hợp lệ.');
     await library.assertVideoFile(actorId, replaceFile);
     await db
       .update(documents)
-      .set({ format: replaceFile.format, fileUrl: replaceFile.fileUrl, filePublicId: replaceFile.filePublicId, fileBytes: replaceFile.fileBytes, ...(replaceFile.pages && meta.pages === undefined && meta.fileCount === undefined ? { pages: replaceFile.pages, fileCount: null } : {}), thumbnailUrl: null, updatedAt: new Date() })
+      .set({ format: replaceFile.format, fileUrl: replaceFile.fileUrl, filePublicId: replaceFile.filePublicId, fileBytes: replaceFile.fileBytes, ...(replaceFile.thumbnailUrl ? { thumbnailUrl: replaceFile.thumbnailUrl } : before.format === 'LINK' ? { thumbnailUrl: null } : {}), ...(replaceFile.pages && meta.pages === undefined && meta.fileCount === undefined ? { pages: replaceFile.pages, fileCount: null } : {}), thumbnailUrl: null, updatedAt: new Date() })
       .where(eq(documents.id, id));
   }
   if (status && status !== before.status) {

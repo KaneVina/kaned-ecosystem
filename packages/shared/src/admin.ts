@@ -308,7 +308,7 @@ export const adminDocumentUpdateSchema = updateDocumentBase
   /** Only for LINK and GITHUB documents: point the document at a new address. */
   linkUrl: z.string().trim().url('Dán một liên kết hợp lệ.').max(2000).optional(),
   visibility: z.enum(['public', 'unlisted', 'private']).optional(),
-  /** Only for uploaded-file documents: a new file already uploaded to storage replaces the old one. */
+  /** A new file already uploaded to storage replaces the old one; a LINK document can be turned into a file this way. */
   replaceFile: z
     .object({
       format: z.enum(FILE_FORMATS),
@@ -316,6 +316,8 @@ export const adminDocumentUpdateSchema = updateDocumentBase
       filePublicId: z.string().max(300),
       fileBytes: z.coerce.number().int().min(1).max(MAX_VIDEO_BYTES),
       pages: z.coerce.number().int().min(1).max(5000).optional(),
+      /** A new cover picture (for a video); a link document turned into a file loses its old cover. */
+      thumbnailUrl: z.string().url().max(2000).optional(),
     })
     .optional(),
   })

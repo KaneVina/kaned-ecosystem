@@ -220,11 +220,11 @@ export function DocumentEditor({ doc, open, onClose, defaults }: { doc: AdminDoc
       if (editing && doc) {
         const parsed = createDocumentBase.omit({ fileUrl: true, filePublicId: true, fileBytes: true, format: true }).safeParse(meta);
         if (!parsed.success) return showIssues(parsed.error.issues);
-        if (doc.format === 'LINK' && !isWebUrl(draft.link.trim())) return setErrors({ fileUrl: 'Dán một liên kết bắt đầu bằng https://' });
+        if (doc.format === 'LINK' && !file && !isWebUrl(draft.link.trim())) return setErrors({ fileUrl: 'Dán một liên kết bắt đầu bằng https://' });
         if (doc.format === 'GITHUB' && !githubStatusUsable(ghStatus)) return setErrors({ fileUrl: githubStatusMessage(ghStatus) });
-        let replaceFile: { format: FileFormat; fileUrl: string; filePublicId: string; fileBytes: number; pages?: number } | undefined;
+        let replaceFile: { format: FileFormat; fileUrl: string; filePublicId: string; fileBytes: number; pages?: number; thumbnailUrl?: string } | undefined;
         let counted = draft.count;
-        if (file && !isExternalFormat(doc.format)) {
+        if (file && doc.format !== 'GITHUB') {
           if (uploaded.current?.file !== file.file) {
             setProgress(0);
             const r = await uploadToCloudinary(file.file, setProgress);
@@ -232,14 +232,14 @@ export function DocumentEditor({ doc, open, onClose, defaults }: { doc: AdminDoc
             setProgress(null);
           }
           const u = uploaded.current!;
-          replaceFile = { format: file.format, fileUrl: u.url, filePublicId: u.publicId, fileBytes: u.bytes, ...(u.pages ? { pages: u.pages } : {}) };
+          replaceFile = { format: file.format, fileUrl: u.url, filePublicId: u.publicId, fileBytes: u.bytes, ...(u.pages ? { pages: u.pages } : {}), ...(u.thumb ? { thumbnailUrl: u.thumb } : {}) };
           // A new file: suggest its page count, unless the number was edited by hand.
           counted = suggestCount(draft.count, u.pages);
           setDraft((d) => ({ ...d, count: counted }));
         }
         await update.mutateAsync({
           id: doc.id,
-          input: { ...parsed.data, ...countPayload(counted), version: version || null, ...(replaceFile ? { replaceFile } : {}), status: draft.status, visibility: draft.visibility, ...(isExternalFormat(doc.format) && draft.link.trim() !== doc.fileUrl ? { linkUrl: doc.format === 'GITHUB' ? normalizeGithubInput(draft.link) : draft.link.trim() } : {}) },
+          input: { ...parsed.data, ...countPayload(counted), version: version || null, ...(replaceFile ? { replaceFile } : {}), status: draft.status, visibility: draft.visibility, ...(!file && isExternalFormat(doc.format) && draft.link.trim() !== doc.fileUrl ? { linkUrl: doc.format === 'GITHUB' ? normalizeGithubInput(draft.link) : draft.link.trim() } : {}) },
         });
         toast.success(file && editing ? 'Đã thay tệp và lưu tài liệu' : 'Đã lưu tài liệu', draft.title);
         onClose();
@@ -352,7 +352,7 @@ export function DocumentEditor({ doc, open, onClose, defaults }: { doc: AdminDoc
             onSuggest={editing ? undefined : suggestFromGithub}
             error={errors.fileUrl ?? errors.linkUrl}
           />
-        ) : draft.source === 'link' ? (
+        ) : draft.source === 'link' && !(editing && file) ? (
           <Field
             error={errors.fileUrl ?? errors.linkUrl}
             hint={provider ? `${provider.label} · ${provider.embedUrl ? 'xem được ngay trên trang tài liệu' : 'mở ở tab mới'}` : 'Google Slides, Docs, Drive, Canva, YouTube, Notion… hoặc bất kỳ trang nào.'}
@@ -360,6 +360,25 @@ export function DocumentEditor({ doc, open, onClose, defaults }: { doc: AdminDoc
             <div className="input-group">
               <Link2 className="ic ic-sm" />
               <input className="input" type="url" placeholder="https://" value={draft.link} onChange={(e) => set('link', e.target.value)} aria-label="Liên kết" />
+              {editing && doc?.format === 'LINK' && (
+                <>
+                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => replacePicker.current?.click()}>
+                    <FileUp className="ic ic-sm" />
+                    Đổi sang tệp / video từ máy
+                  </button>
+                  <input
+                    ref={replacePicker}
+                    type="file"
+                    hidden
+                    accept=".pdf,.docx,.pptx,.xlsx,.html,.htm,.md,.markdown,.drawio,.dio,.mp4,.webm,.mov"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) accept(f);
+                      e.target.value = '';
+                    }}
+                  />
+                </>
+              )}
             </div>
           </Field>
         ) : editing && doc && !file ? (
