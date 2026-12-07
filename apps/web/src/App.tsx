@@ -42,6 +42,7 @@ const VecHostPaper = vecPage('HostPaperWindow');
 const MeetPage = lazy(() => import('@/features/meet/MeetPage'));
 const MeetListPage = lazy(() => import('@/features/meet/MeetListPage'));
 const TimetablePage = lazy(() => import('@/features/timetable/TimetablePage'));
+const AdminTimetablePage = lazy(() => import('@/features/admin/timetable/TimetablePage'));
 const MeetCreatePage = lazy(() => import('@/features/meet/MeetCreatePage'));
 const admin = () => import('@/features/admin');
 const AdminShell = lazy(() => admin().then((m) => ({ default: m.AdminShell })));
@@ -182,6 +183,7 @@ export default function App() {
         <Route path="decks" element={<AdminDecksPage />} />
         <Route path="lecturers" element={<AdminLecturersPage />} />
         <Route path="notices" element={<AdminNoticesPage />} />
+        <Route path="timetable" element={<AdminTimetablePage />} />
         <Route path="*" element={<NotFoundPage inShell />} />
       </Route>
 

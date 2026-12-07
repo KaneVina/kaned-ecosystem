@@ -3,7 +3,8 @@
    below, so they stay readable on light and on dark (html.amb-page, or a future dark theme). */
 
 .tt-page,
-.tt-drawer-wrap {
+.tt-drawer-wrap,
+.tt-scope {
   --tt-live: #0e9f6e;
   --tt-live-bg: #e7f8f0;
   --tt-soon: #b45309;
@@ -26,8 +27,8 @@
   --tt-card-ink: hsl(var(--h, 222) 85% 82%);
 }
 .tt-page { display: grid; gap: 14px; padding-top: 8px; padding-bottom: 48px; }
-html.amb-page :is(.tt-page, .tt-drawer-wrap),
-[data-theme='dark'] :is(.tt-page, .tt-drawer-wrap) {
+html.amb-page :is(.tt-page, .tt-drawer-wrap, .tt-scope),
+[data-theme='dark'] :is(.tt-page, .tt-drawer-wrap, .tt-scope) {
   --tt-live: #34d399;
   --tt-live-bg: rgba(52, 211, 153, 0.14);
   --tt-soon: #fbbf24;
@@ -403,8 +404,8 @@ html.amb-page .tt-tag, [data-theme='dark'] .tt-tag { color: #1c0b09; }
 .tt-exam-table tr.is-past .tt-exam-date b { color: var(--ink-3); }
 
 /* ── tasks on the calendar ── */
-.tt-page, .tt-drawer-wrap { --tt-task: #6d28d9; --tt-task-bg: #f4efff; --tt-late: #c8342b; }
-:is(html.amb-page, [data-theme='dark']) :is(.tt-page, .tt-drawer-wrap) { --tt-task: #c4b5fd; --tt-task-bg: rgba(167, 139, 250, 0.14); --tt-late: #fca5a5; }
+.tt-page, .tt-drawer-wrap, .tt-scope { --tt-task: #6d28d9; --tt-task-bg: #f4efff; --tt-late: #c8342b; }
+:is(html.amb-page, [data-theme='dark']) :is(.tt-page, .tt-drawer-wrap, .tt-scope) { --tt-task: #c4b5fd; --tt-task-bg: rgba(167, 139, 250, 0.14); --tt-late: #fca5a5; }
 .tt-week-row.is-tasks { background: color-mix(in srgb, var(--tt-task-bg) 40%, transparent); }
 .tt-week-row.is-tasks .tt-rowhead b { color: var(--tt-task); }
 .tt-cell.is-taskcell { min-height: 0; }

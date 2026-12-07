@@ -302,6 +302,13 @@
       "when": 1797311400000,
       "tag": "0042_tasks",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1797311500000,
+      "tag": "0043_timetable_classes",
+      "breakpoints": true
     }
   ]
 }

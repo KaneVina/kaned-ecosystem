@@ -276,6 +276,18 @@ export function termProblem(date: string, today: string, terms: TermRange[]): st
   return `Ngày ${fmtDate(date)} thuộc học kỳ ${t}; chỉ nhập được cho ${w.current} (hiện tại)${w.next ? ` và ${w.next} (kế tiếp)` : ''}.`;
 }
 
+/** Why a date cannot go into a class of the given term, or null when it belongs to that term. */
+export function dateTermProblem(date: string, termCode: string, terms: TermRange[]): string | null {
+  const t = termForDate(date, terms);
+  return t === termCode ? null : `Ngày ${fmtDate(date)} thuộc kỳ ${t}, không thuộc kỳ ${termCode} của lớp.`;
+}
+
+/** A term code can take new timetables only while it is the current or the next term. */
+export function termWritable(termCode: string, today: string, terms: TermRange[]): boolean {
+  const w = termWindow(today, terms);
+  return termCode === w.current || termCode === w.next;
+}
+
 /* ──────────────────────────── reading pasted tables ──────────────────────────── */
 
 export interface PasteIssue {
@@ -648,6 +660,8 @@ export type ImportMode = (typeof IMPORT_MODES)[number];
 
 export const sessionImportSchema = z.object({
   subjectId: z.string().min(1),
+  /** Pasting into a class (admin timetable page): every row must be that class, in that class's term. */
+  classId: z.string().min(1).optional(),
   /** merge: add and update by key · replace: first remove what was saved before for these classes in this subject. */
   mode: z.enum(IMPORT_MODES).default('merge'),
   rows: z.array(classSessionInputSchema).min(1, 'Chưa có dòng nào để lưu.').max(400),
@@ -767,4 +781,95 @@ export interface TimetableAdminDto {
   terms: TermRange[];
   today: string;
   lecturerLinks: LecturerLinkDto[];
+}
+
+/* ──────────────────────────── classes of a term (admin) ──────────────────────────── */
+
+const classCode = z
+  .string()
+  .trim()
+  .min(1, 'Nhập mã lớp, ví dụ SE1903.')
+  .max(40)
+  .transform((v) => v.replace(/\s+/g, '').toUpperCase())
+  .refine((v) => /^[A-Z0-9_.-]+$/.test(v), 'Mã lớp chỉ gồm chữ, số và dấu gạch, ví dụ SE1903 hoặc EXE201_G03.');
+
+export const timetableClassInputSchema = z.object({
+  universityId: z.string().min(1),
+  termCode: z
+    .string()
+    .trim()
+    .min(1, 'Chọn kỳ học.')
+    .max(16)
+    .transform((v) => v.toUpperCase()),
+  code: classCode,
+  majorId: z.string().min(1).nullish().transform((v) => v ?? null),
+  termNo: z.number().int().min(1).max(20).nullish().transform((v) => v ?? null),
+  subjectIds: z.array(z.string().min(1)).max(40).default([]),
+});
+export type TimetableClassInput = z.input<typeof timetableClassInputSchema>;
+
+export const timetableClassUpdateSchema = z.object({
+  code: classCode.optional(),
+  majorId: z.string().min(1).nullish(),
+  termNo: z.number().int().min(1).max(20).nullish(),
+  /** The full list; a subject left out loses its sessions and exams in this class. */
+  subjectIds: z.array(z.string().min(1)).max(40).optional(),
+});
+export type TimetableClassUpdate = z.input<typeof timetableClassUpdateSchema>;
+
+/** A class's exam table from FAP: one paste, several subjects, each row already matched to a subject of the class. */
+export const classExamImportSchema = z.object({
+  mode: z.enum(IMPORT_MODES).default('merge'),
+  rows: z
+    .array(examSessionInputSchema.and(z.object({ subjectId: z.string().min(1) })))
+    .min(1, 'Chưa có dòng nào để lưu.')
+    .max(300),
+});
+export type ClassExamImport = z.input<typeof classExamImportSchema>;
+
+export const classSessionCreateSchema = classSessionInputSchema.and(z.object({ subjectId: z.string().min(1) }));
+export const classExamCreateSchema = examSessionInputSchema.and(z.object({ subjectId: z.string().min(1) }));
+
+export interface TimetableTermDto extends TermRange {
+  name: string;
+  current: boolean;
+  next: boolean;
+  /** Only the current and the next term take new timetables; older ones are read only. */
+  writable: boolean;
+  classCount: number;
+}
+
+export interface TimetableClassSubjectDto {
+  id: string;
+  code: string;
+  name: string;
+  nameVi: string;
+  sessions: number;
+  exams: number;
+  firstDate: string | null;
+  lastDate: string | null;
+  lecturers: string[];
+}
+
+export interface TimetableClassDto {
+  id: string;
+  universityId: string;
+  termCode: string;
+  code: string;
+  major: { id: string; code: string; nameVi: string } | null;
+  termNo: number | null;
+  subjects: TimetableClassSubjectDto[];
+  sessions: number;
+  exams: number;
+}
+
+export interface TimetableClassListDto {
+  terms: TimetableTermDto[];
+  classes: TimetableClassDto[];
+  today: string;
+}
+
+export interface TimetableClassDetailDto extends TimetableAdminDto {
+  class: TimetableClassDto;
+  term: TimetableTermDto;
 }

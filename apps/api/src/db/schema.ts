@@ -1653,9 +1653,8 @@ export const timetableImports = pgTable('timetable_imports', {
   id: id(),
   /** SESSIONS | EXAMS */
   kind: varchar('kind', { length: 10 }).notNull(),
-  subjectId: text('subject_id')
-    .notNull()
-    .references(() => subjects.id, { onDelete: 'cascade' }),
+  /** Null when one paste covered several subjects (a class's exam table). */
+  subjectId: text('subject_id').references(() => subjects.id, { onDelete: 'cascade' }),
   actorId: text('actor_id').references(() => users.id, { onDelete: 'set null' }),
   /** Ids of the rows this import added. */
   added: jsonb('added').$type<string[]>().notNull().default([]),
@@ -1664,6 +1663,39 @@ export const timetableImports = pgTable('timetable_imports', {
   undoneAt: timestamp('undone_at', { withTimezone: true }),
   createdAt: createdAt(),
 });
+
+/** A class of a school in one term (SE1903 in SP27). Its subjects are in timetableClassSubjects. */
+export const timetableClasses = pgTable(
+  'timetable_classes',
+  {
+    id: id(),
+    universityId: text('university_id')
+      .notNull()
+      .references(() => universities.id, { onDelete: 'cascade' }),
+    termCode: varchar('term_code', { length: 16 }).notNull(),
+    code: varchar('code', { length: 40 }).notNull(),
+    /** Where the subjects were taken from, when they came from a curriculum: the major and its term number. */
+    majorId: text('major_id').references(() => majors.id, { onDelete: 'set null' }),
+    termNo: integer('term_no'),
+    createdAt: createdAt(),
+  },
+  (t) => ({ key: uniqueIndex('timetable_classes_key_idx').on(t.universityId, t.termCode, t.code) }),
+);
+
+/** The subjects a class studies in its term. */
+export const timetableClassSubjects = pgTable(
+  'timetable_class_subjects',
+  {
+    classId: text('class_id')
+      .notNull()
+      .references(() => timetableClasses.id, { onDelete: 'cascade' }),
+    subjectId: text('subject_id')
+      .notNull()
+      .references(() => subjects.id, { onDelete: 'cascade' }),
+    createdAt: createdAt(),
+  },
+  (t) => ({ pk: primaryKey({ columns: [t.classId, t.subjectId] }), subjectIdx: index('timetable_class_subjects_subject_idx').on(t.subjectId) }),
+);
 
 /** The classes a learner follows ("Lớp của tôi"), e.g. SE1903 and EXE201_G03. */
 export const userClasses = pgTable(

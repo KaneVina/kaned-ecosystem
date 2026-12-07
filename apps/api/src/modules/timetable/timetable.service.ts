@@ -2,11 +2,14 @@ import { and, asc, eq, gte, ilike, inArray, lte, sql } from 'drizzle-orm';
 import {
   DEFAULT_TIMETABLE_SETTINGS,
   classSessionInputSchema,
+  dateTermProblem,
   examSessionInputSchema,
   examKey,
   sessionKey,
   termForDate,
   termProblem,
+  termWindow,
+  termWritable,
   vnNow,
   type ClassSessionDto,
   type ExamSessionDto,
@@ -21,15 +24,29 @@ import {
 } from '@kaned/shared';
 import type { z } from 'zod';
 import { db } from '../../db/index.js';
-import { academicTerms, classSessions, examSessions, lecturerLinks, lecturers, subjects, timetableImports, timetableSettings, userClasses, users } from '../../db/schema.js';
+import {
+  academicTerms,
+  classSessions,
+  examSessions,
+  lecturerLinks,
+  lecturers,
+  subjects,
+  timetableClassSubjects,
+  timetableClasses,
+  timetableImports,
+  timetableSettings,
+  userClasses,
+  users,
+} from '../../db/schema.js';
 import { ApiError } from '../../lib/errors.js';
 import { logActivity } from '../../lib/activity.js';
 
-type SessionRow = typeof classSessions.$inferSelect;
-type ExamRow = typeof examSessions.$inferSelect;
+export type SessionRow = typeof classSessions.$inferSelect;
+export type ExamRow = typeof examSessions.$inferSelect;
 type SessionIn = z.output<typeof classSessionInputSchema>;
 type ExamIn = z.output<typeof examSessionInputSchema>;
-type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+export type ClassRow = typeof timetableClasses.$inferSelect;
 
 /* ─────────────────────────────── shared look-ups ─────────────────────────────── */
 
@@ -49,14 +66,14 @@ export async function saveSettings(actorId: string, universityId: string, data: 
   return clean;
 }
 
-async function termsFor(universityId: string): Promise<TermRange[]> {
+export async function termsFor(universityId: string): Promise<TermRange[]> {
   return db
     .select({ code: academicTerms.code, startsOn: academicTerms.startsOn, endsOn: academicTerms.endsOn })
     .from(academicTerms)
     .where(eq(academicTerms.universityId, universityId));
 }
 
-async function subjectOf(subjectId: string) {
+export async function subjectOf(subjectId: string) {
   const [s] = await db
     .select({ id: subjects.id, code: subjects.code, name: subjects.name, nameVi: subjects.nameVi, universityId: subjects.universityId })
     .from(subjects)
@@ -100,7 +117,7 @@ async function subjectsById(ids: string[]): Promise<Map<string, SubjectInfo>> {
 
 const subjectRef = (s: SubjectInfo | undefined) => ({ id: s?.id ?? '', code: s?.code ?? '', name: s ? s.nameVi || s.name : '' });
 
-async function sessionDtos(rows: SessionRow[]): Promise<ClassSessionDto[]> {
+export async function sessionDtos(rows: SessionRow[]): Promise<ClassSessionDto[]> {
   const subs = await subjectsById(rows.map((r) => r.subjectId));
   const unis = [...new Set([...subs.values()].map((s) => s.universityId))];
   const { profiles, links } = await lecturerInfo(
@@ -129,7 +146,7 @@ async function sessionDtos(rows: SessionRow[]): Promise<ClassSessionDto[]> {
   });
 }
 
-async function examDtos(rows: ExamRow[]): Promise<ExamSessionDto[]> {
+export async function examDtos(rows: ExamRow[]): Promise<ExamSessionDto[]> {
   const subs = await subjectsById(rows.map((r) => r.subjectId));
   return rows.map((r) => ({
     id: r.id,
@@ -146,6 +163,51 @@ async function examDtos(rows: ExamRow[]): Promise<ExamSessionDto[]> {
     attendanceNote: r.attendanceNote,
     note: r.note,
   }));
+}
+
+/**
+ * Makes sure each (term, class) has a class record and that the subject is one of its subjects, so a class
+ * shows up on the admin timetable page however its sessions were saved.
+ */
+export async function ensureClasses(tx: Tx | typeof db, universityId: string, list: Array<{ termCode: string; classCode: string; subjectId: string }>) {
+  const seen = new Map<string, { termCode: string; classCode: string; subjects: Set<string> }>();
+  for (const l of list) {
+    const k = `${l.termCode}|${l.classCode}`;
+    if (!seen.has(k)) seen.set(k, { termCode: l.termCode, classCode: l.classCode, subjects: new Set() });
+    seen.get(k)!.subjects.add(l.subjectId);
+  }
+  for (const c of seen.values()) {
+    await tx.insert(timetableClasses).values({ universityId, termCode: c.termCode, code: c.classCode }).onConflictDoNothing();
+    const [row] = await tx
+      .select({ id: timetableClasses.id })
+      .from(timetableClasses)
+      .where(and(eq(timetableClasses.universityId, universityId), eq(timetableClasses.termCode, c.termCode), eq(timetableClasses.code, c.classCode)))
+      .limit(1);
+    if (row) await tx.insert(timetableClassSubjects).values([...c.subjects].map((subjectId) => ({ classId: row.id, subjectId }))).onConflictDoNothing();
+  }
+}
+
+export async function classOf(classId: string): Promise<ClassRow> {
+  const [c] = await db.select().from(timetableClasses).where(eq(timetableClasses.id, classId)).limit(1);
+  if (!c) throw ApiError.notFound('Không tìm thấy lớp này.');
+  return c;
+}
+
+/** New timetables go only into the current and the next term. */
+export function assertWritable(termCode: string, terms: TermRange[]) {
+  if (termWritable(termCode, vnNow().date, terms)) return;
+  const w = termWindow(vnNow().date, terms);
+  throw ApiError.badRequest(`Kỳ ${termCode} chỉ xem được; chỉ nhập lịch cho ${w.current} (hiện tại)${w.next ? ` và ${w.next} (kế tiếp)` : ''}.`);
+}
+
+/** Rows pasted into a class: each must be that class, on a day of its term. */
+export function checkClassRows(cls: ClassRow, rows: Array<{ date: string; classCode?: string }>, terms: TermRange[]) {
+  assertWritable(cls.termCode, terms);
+  for (const [i, r] of rows.entries()) {
+    if (r.classCode && r.classCode !== cls.code) throw ApiError.badRequest(`Dòng ${i + 1}: lớp ${r.classCode} khác lớp ${cls.code} đang mở.`);
+    const p = dateTermProblem(r.date, cls.termCode, terms);
+    if (p) throw ApiError.badRequest(`Dòng ${i + 1}: ${p}`);
+  }
 }
 
 /** Every row's date must fall in the current or the next term; the first offending row is reported. */
@@ -188,9 +250,26 @@ export async function knownClasses(userId: string, q: string | undefined) {
       .innerJoin(subjects, eq(subjects.id, t.subjectId))
       .where(and(me?.universityId ? eq(subjects.universityId, me.universityId) : undefined, like ? ilike(t.classCode, like) : undefined, gte(t.date, vnNow().date.slice(0, 4) + '-01-01')))
       .limit(400);
-  const [a, b] = await Promise.all([pick(classSessions), pick(examSessions)]);
+  // Classes set up on the admin page count too, even before their sessions are pasted.
+  const window = me?.universityId ? termWindow(vnNow().date, await termsFor(me.universityId)) : null;
+  const set = window
+    ? db
+        .select({ classCode: timetableClasses.code, subjectCode: subjects.code })
+        .from(timetableClasses)
+        .innerJoin(timetableClassSubjects, eq(timetableClassSubjects.classId, timetableClasses.id))
+        .innerJoin(subjects, eq(subjects.id, timetableClassSubjects.subjectId))
+        .where(
+          and(
+            eq(timetableClasses.universityId, me!.universityId!),
+            inArray(timetableClasses.termCode, [window.current, window.next].filter(Boolean) as string[]),
+            like ? ilike(timetableClasses.code, like) : undefined,
+          ),
+        )
+        .limit(400)
+    : Promise.resolve([] as Array<{ classCode: string; subjectCode: string }>);
+  const [a, b, c] = await Promise.all([pick(classSessions), pick(examSessions), set]);
   const byClass = new Map<string, Set<string>>();
-  for (const r of [...a, ...b]) {
+  for (const r of [...a, ...b, ...c]) {
     if (!byClass.has(r.classCode)) byClass.set(r.classCode, new Set());
     byClass.get(r.classCode)!.add(r.subjectCode);
   }
@@ -273,7 +352,7 @@ export async function setLecturerLink(actorId: string, universityId: string, cod
   return (await linksFor(universityId, [code]))[0];
 }
 
-const sessionValues = (r: SessionIn, subjectId: string, termCode: string, importId: string | null) => ({
+export const sessionValues = (r: SessionIn, subjectId: string, termCode: string, importId: string | null) => ({
   subjectId,
   classCode: r.classCode,
   termCode,
@@ -286,7 +365,7 @@ const sessionValues = (r: SessionIn, subjectId: string, termCode: string, import
   ...(r.link !== undefined ? { link: r.link } : {}),
   importId,
 });
-const examValues = (r: ExamIn, subjectId: string, classCode: string, termCode: string, importId: string | null) => ({
+export const examValues = (r: ExamIn, subjectId: string, classCode: string, termCode: string, importId: string | null) => ({
   subjectId,
   classCode,
   termCode,
@@ -303,11 +382,11 @@ const examValues = (r: ExamIn, subjectId: string, classCode: string, termCode: s
 });
 const sameSession = (a: SessionRow, b: ReturnType<typeof sessionValues>) =>
   a.endMin === b.endMin && a.room === b.room && a.lecturerCode === b.lecturerCode && a.note === b.note && a.termCode === b.termCode && (b.link === undefined || a.link === b.link);
-const sameExam = (a: ExamRow, b: ReturnType<typeof examValues>) =>
+export const sameExam = (a: ExamRow, b: ReturnType<typeof examValues>) =>
   a.endMin === b.endMin && a.room === b.room && a.gradeDate === b.gradeDate && a.attendanceNote === b.attendanceNote && a.note === b.note && a.termCode === b.termCode;
 
 /** Last row wins when a paste holds the same session twice. */
-function dedupe<T>(rows: T[], key: (r: T) => string): T[] {
+export function dedupe<T>(rows: T[], key: (r: T) => string): T[] {
   const m = new Map<string, T>();
   for (const r of rows) m.set(key(r), r);
   return [...m.values()];
@@ -321,10 +400,15 @@ function dedupe<T>(rows: T[], key: (r: T) => string): T[] {
 export async function importSessions(actorId: string, input: z.output<typeof sessionImportSchema>): Promise<TimetableImportResult> {
   const s = await subjectOf(input.subjectId);
   const terms = await termsFor(s.universityId);
-  checkTerms(
-    input.rows.map((r) => r.date),
-    terms,
-  );
+  const cls = input.classId ? await classOf(input.classId) : null;
+  if (cls) {
+    if (cls.universityId !== s.universityId) throw ApiError.badRequest('Môn này không thuộc trường của lớp.');
+    checkClassRows(cls, input.rows, terms);
+  } else
+    checkTerms(
+      input.rows.map((r) => r.date),
+      terms,
+    );
   const rows = dedupe(input.rows, (r) => sessionKey(r));
   const classes = [...new Set(rows.map((r) => r.classCode))];
   const result = await db.transaction(async (tx) => {
@@ -332,7 +416,7 @@ export async function importSessions(actorId: string, input: z.output<typeof ses
     const existing = await tx
       .select()
       .from(classSessions)
-      .where(and(eq(classSessions.subjectId, s.id), inArray(classSessions.classCode, classes)));
+      .where(and(eq(classSessions.subjectId, s.id), inArray(classSessions.classCode, classes), cls ? eq(classSessions.termCode, cls.termCode) : undefined));
     const byKey = new Map(existing.map((e) => [sessionKey({ classCode: e.classCode, date: e.date, start: e.startMin }), e]));
     const previous: SessionRow[] = [];
     let removed = 0;
@@ -366,6 +450,11 @@ export async function importSessions(actorId: string, input: z.output<typeof ses
       }
     }
     await tx.update(timetableImports).set({ added, previous: previous as unknown as Record<string, unknown>[] }).where(eq(timetableImports.id, imp.id));
+    await ensureClasses(
+      tx,
+      s.universityId,
+      rows.map((r) => ({ termCode: termForDate(r.date, terms), classCode: r.classCode, subjectId: s.id })),
+    );
     return { batchId: imp.id, added: added.length, updated, unchanged, removed };
   });
   await logActivity(actorId, 'update', 'timetable', s.id, `Lịch học ${s.code}: thêm ${result.added}, cập nhật ${result.updated}${result.removed ? `, thay ${result.removed}` : ''}`);
@@ -419,6 +508,11 @@ export async function importExams(actorId: string, input: z.output<typeof examIm
       }
     }
     await tx.update(timetableImports).set({ added, previous: previous as unknown as Record<string, unknown>[] }).where(eq(timetableImports.id, imp.id));
+    await ensureClasses(
+      tx,
+      s.universityId,
+      rows.map((r) => ({ termCode: termForDate(r.date, terms), classCode: input.classCode, subjectId: s.id })),
+    );
     return { batchId: imp.id, added: added.length, updated, unchanged, removed };
   });
   await logActivity(actorId, 'update', 'timetable', s.id, `Lịch thi ${s.code} ${input.classCode}: thêm ${result.added}, cập nhật ${result.updated}${result.removed ? `, thay ${result.removed}` : ''}`);
@@ -452,7 +546,7 @@ export async function undoImport(actorId: string, importId: string) {
     }
     await tx.update(timetableImports).set({ undoneAt: new Date() }).where(eq(timetableImports.id, imp.id));
   });
-  await logActivity(actorId, 'update', 'timetable', imp.subjectId, 'Hoàn tác một lần nhập lịch');
+  await logActivity(actorId, 'update', 'timetable', imp.subjectId ?? imp.id, 'Hoàn tác một lần nhập lịch');
   return { undone: true };
 }
 
@@ -466,6 +560,7 @@ export async function createSession(actorId: string, subjectId: string, input: S
   checkTerms([input.date], terms);
   try {
     const [row] = await db.insert(classSessions).values(sessionValues(input, s.id, termForDate(input.date, terms), null)).returning();
+    await ensureClasses(db, s.universityId, [{ termCode: row.termCode, classCode: row.classCode, subjectId: s.id }]);
     await logActivity(actorId, 'create', 'timetable', s.id, `Thêm buổi học ${s.code} ${input.classCode} ${input.date}`);
     return (await sessionDtos([row]))[0];
   } catch (e) {
@@ -485,6 +580,7 @@ export async function updateSession(actorId: string, id: string, input: SessionI
       .set({ ...sessionValues(input, s.id, termForDate(input.date, terms), old.importId), link: input.link ?? null })
       .where(eq(classSessions.id, id))
       .returning();
+    await ensureClasses(db, s.universityId, [{ termCode: row.termCode, classCode: row.classCode, subjectId: s.id }]);
     await logActivity(actorId, 'update', 'timetable', s.id, `Sửa buổi học ${s.code} ${row.classCode} ${row.date}`);
     return (await sessionDtos([row]))[0];
   } catch (e) {
@@ -510,6 +606,7 @@ export async function createExam(actorId: string, subjectId: string, classCode: 
   checkTerms([input.date], terms);
   try {
     const [row] = await db.insert(examSessions).values(examValues(input, s.id, classCode, termForDate(input.date, terms), null)).returning();
+    await ensureClasses(db, s.universityId, [{ termCode: row.termCode, classCode: row.classCode, subjectId: s.id }]);
     await logActivity(actorId, 'create', 'timetable', s.id, `Thêm lịch thi ${s.code} ${classCode} ${input.date}`);
     return (await examDtos([row]))[0];
   } catch (e) {
@@ -529,6 +626,7 @@ export async function updateExam(actorId: string, id: string, input: ExamIn) {
       .set(examValues(input, s.id, old.classCode, termForDate(input.date, terms), old.importId))
       .where(eq(examSessions.id, id))
       .returning();
+    await ensureClasses(db, s.universityId, [{ termCode: row.termCode, classCode: row.classCode, subjectId: s.id }]);
     await logActivity(actorId, 'update', 'timetable', s.id, `Sửa lịch thi ${s.code} ${row.classCode} ${row.date}`);
     return (await examDtos([row]))[0];
   } catch (e) {

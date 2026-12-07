@@ -1,61 +1,93 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
+  ClassExamImport,
   ClassSessionDto,
   ClassSessionInput,
-  ExamImport,
   ExamSessionDto,
   ExamSessionInput,
   LecturerLinkDto,
   SessionImport,
-  TimetableAdminDto,
+  TimetableClassDetailDto,
+  TimetableClassDto,
+  TimetableClassInput,
+  TimetableClassListDto,
+  TimetableClassUpdate,
   TimetableImportResult,
   TimetableSettings,
+  TimetableTermDto,
 } from '@kaned/shared';
 import { http, withKey } from '@/lib/api';
 
-/** Admin side of the timetable: a subject's pasted sessions and exams, and the school's settings. */
-export const timetableAdminKey = (subjectId: string) => ['admin', 'timetable', subjectId] as const;
+/** Admin side of the timetable: terms, the classes of a term, and each class's sessions and exams. */
+const ROOT = ['admin', 'timetable'] as const;
+export const ttKeys = {
+  terms: (universityId: string) => [...ROOT, 'terms', universityId] as const,
+  classes: (universityId: string, term: string) => [...ROOT, 'classes', universityId, term] as const,
+  detail: (classId: string) => [...ROOT, 'class', classId] as const,
+};
 
-export const useTimetableAdmin = (subjectId: string | undefined) =>
-  useQuery({
-    queryKey: timetableAdminKey(subjectId ?? ''),
-    queryFn: async () => (await http.get<TimetableAdminDto>(`/admin/timetable/subjects/${subjectId}`)).data,
-    enabled: Boolean(subjectId),
-  });
-
+const get = async <T,>(url: string, params?: Record<string, unknown>) => (await http.get<T>(`/admin/timetable${url}`, { params })).data;
 const send = async <T,>(method: 'post' | 'patch' | 'put' | 'delete', url: string, body?: unknown) =>
   (await http.request<T>({ method, url: `/admin/timetable${url}`, data: body, ...withKey(crypto.randomUUID()) })).data;
 
-/** Every write refreshes the subject's timetable here and the learners' calendars. */
-function useTimetableWrite<TVars, TResult>(subjectId: string, request: (vars: TVars) => Promise<TResult>) {
+export const useTimetableTerms = (universityId: string | undefined) =>
+  useQuery({ queryKey: ttKeys.terms(universityId ?? ''), queryFn: () => get<TimetableTermDto[]>(`/universities/${universityId}/terms`), enabled: Boolean(universityId) });
+
+export const useTimetableClasses = (universityId: string | undefined, term: string | undefined) =>
+  useQuery({
+    queryKey: ttKeys.classes(universityId ?? '', term ?? ''),
+    queryFn: () => get<TimetableClassListDto>(`/universities/${universityId}/classes`, { term }),
+    enabled: Boolean(universityId && term),
+  });
+
+export const useTimetableClass = (classId: string | undefined) =>
+  useQuery({ queryKey: ttKeys.detail(classId ?? ''), queryFn: () => get<TimetableClassDetailDto>(`/classes/${classId}`), enabled: Boolean(classId) });
+
+/** Every write refreshes the admin timetable views here and the learners' calendars. */
+function useTimetableWrite<TVars, TResult>(request: (vars: TVars) => Promise<TResult>) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: request,
     onSuccess: () => {
-      void client.invalidateQueries({ queryKey: timetableAdminKey(subjectId) });
+      void client.invalidateQueries({ queryKey: ROOT });
       void client.invalidateQueries({ queryKey: ['timetable'] });
     },
   });
 }
 
-export const useImportSessions = (subjectId: string) => useTimetableWrite(subjectId, (input: SessionImport) => send<TimetableImportResult>('post', '/sessions/import', input));
-export const useImportExams = (subjectId: string) => useTimetableWrite(subjectId, (input: ExamImport) => send<TimetableImportResult>('post', '/exams/import', input));
-export const useUndoImport = (subjectId: string) => useTimetableWrite(subjectId, (batchId: string) => send<{ undone: boolean }>('post', `/imports/${batchId}/undo`));
+export const useCreateClass = () => useTimetableWrite((input: TimetableClassInput) => send<TimetableClassDto>('post', '/classes', input));
+export const useUpdateClass = () => useTimetableWrite(({ id, input }: { id: string; input: TimetableClassUpdate }) => send<TimetableClassDto>('patch', `/classes/${id}`, input));
+export const useDeleteClass = () => {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => send<void>('delete', `/classes/${id}`),
+    onSuccess: (_r, id) => {
+      // The open class is gone: refresh everything but it, so nothing asks for it again.
+      client.removeQueries({ queryKey: ttKeys.detail(id), type: 'inactive' });
+      void client.invalidateQueries({ queryKey: ROOT, predicate: (q) => q.queryKey[2] !== 'class' || q.queryKey[3] !== id });
+      void client.invalidateQueries({ queryKey: ['timetable'] });
+    },
+  });
+};
 
-export const useSaveSession = (subjectId: string) =>
-  useTimetableWrite(subjectId, ({ id, input }: { id?: string; input: ClassSessionInput }) =>
-    id ? send<ClassSessionDto>('patch', `/sessions/${id}`, input) : send<ClassSessionDto>('post', `/subjects/${subjectId}/sessions`, input),
+export const useImportSessions = () => useTimetableWrite((input: SessionImport) => send<TimetableImportResult>('post', '/sessions/import', input));
+export const useImportClassExams = (classId: string) => useTimetableWrite((input: ClassExamImport) => send<TimetableImportResult>('post', `/classes/${classId}/exams/import`, input));
+export const useUndoImport = () => useTimetableWrite((batchId: string) => send<{ undone: boolean }>('post', `/imports/${batchId}/undo`));
+
+export const useSaveSession = (classId: string) =>
+  useTimetableWrite(({ id, subjectId, input }: { id?: string; subjectId: string; input: ClassSessionInput }) =>
+    id ? send<ClassSessionDto>('patch', `/sessions/${id}`, input) : send<ClassSessionDto>('post', `/classes/${classId}/sessions`, { ...input, subjectId }),
   );
-export const useDeleteSession = (subjectId: string) => useTimetableWrite(subjectId, (id: string) => send<{ batchId: string }>('delete', `/sessions/${id}`));
+export const useDeleteSession = () => useTimetableWrite((id: string) => send<{ batchId: string }>('delete', `/sessions/${id}`));
 
-export const useSaveExam = (subjectId: string) =>
-  useTimetableWrite(subjectId, ({ id, classCode, input }: { id?: string; classCode?: string; input: ExamSessionInput }) =>
-    id ? send<ExamSessionDto>('patch', `/exams/${id}`, input) : send<ExamSessionDto>('post', `/subjects/${subjectId}/exams`, { ...input, classCode }),
+export const useSaveExam = (classId: string) =>
+  useTimetableWrite(({ id, subjectId, input }: { id?: string; subjectId: string; input: ExamSessionInput }) =>
+    id ? send<ExamSessionDto>('patch', `/exams/${id}`, input) : send<ExamSessionDto>('post', `/classes/${classId}/exams`, { ...input, subjectId }),
   );
-export const useDeleteExam = (subjectId: string) => useTimetableWrite(subjectId, (id: string) => send<{ batchId: string }>('delete', `/exams/${id}`));
+export const useDeleteExam = () => useTimetableWrite((id: string) => send<{ batchId: string }>('delete', `/exams/${id}`));
 
-export const useSaveLecturerLink = (subjectId: string, universityId: string) =>
-  useTimetableWrite(subjectId, (input: { code: string; url: string | null }) => send<LecturerLinkDto>('put', `/universities/${universityId}/lecturer-links`, input));
+export const useSaveLecturerLink = (universityId: string) =>
+  useTimetableWrite((input: { code: string; url: string | null }) => send<LecturerLinkDto>('put', `/universities/${universityId}/lecturer-links`, input));
 
 export const useTimetableSettings = (universityId: string | undefined) =>
   useQuery({
@@ -70,7 +102,7 @@ export const useSaveTimetableSettings = (universityId: string) => {
     mutationFn: (input: TimetableSettings) => send<TimetableSettings>('put', `/universities/${universityId}/settings`, input),
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: ['admin', 'timetable-settings', universityId] });
-      void client.invalidateQueries({ queryKey: ['admin', 'timetable'] });
+      void client.invalidateQueries({ queryKey: ROOT });
       void client.invalidateQueries({ queryKey: ['timetable'] });
     },
   });

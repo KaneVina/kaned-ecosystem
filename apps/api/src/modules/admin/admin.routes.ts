@@ -8,6 +8,11 @@ import {
   lecturerLinkInputSchema,
   sessionImportSchema,
   timetableSettingsSchema,
+  timetableClassInputSchema,
+  timetableClassUpdateSchema,
+  classExamImportSchema,
+  classExamCreateSchema,
+  classSessionCreateSchema,
   taskTypeInputSchema,
   userBanSchema,
   userHistoryClearSchema,
@@ -74,6 +79,7 @@ import * as eyeActivity from '../activity/activity.service.js';
 import * as lecturerAdmin from '../lecturers/lecturers.service.js';
 import * as noticeAdmin from '../notices/notices.service.js';
 import * as timetable from '../timetable/timetable.service.js';
+import * as ttClasses from '../timetable/classes.service.js';
 import * as taskAdmin from '../tasks/tasks.service.js';
 
 /**
@@ -290,6 +296,25 @@ adminRouter.get('/timetable/universities/:universityId/lecturer-links', async (r
 );
 adminRouter.put('/timetable/universities/:universityId/lecturer-links', validateBody(lecturerLinkInputSchema), async (req, res) =>
   res.json(await timetable.setLecturerLink(actor(req), String(req.params.universityId), req.body.code, req.body.url)),
+);
+/* Timetable by class: terms, the classes of a term (each with several subjects), a class's sessions and exams. */
+adminRouter.get('/timetable/universities/:universityId/terms', async (req, res) => res.json(await ttClasses.listTerms(String(req.params.universityId))));
+adminRouter.get('/timetable/universities/:universityId/classes', async (req, res) =>
+  res.json(await ttClasses.listClasses(String(req.params.universityId), String(req.query.term ?? ''))),
+);
+adminRouter.post('/timetable/classes', validateBody(timetableClassInputSchema), async (req, res) => res.status(201).json(await ttClasses.createClass(actor(req), req.body)));
+adminRouter.get('/timetable/classes/:id', async (req, res) => res.json(await ttClasses.classDetail(String(req.params.id))));
+adminRouter.patch('/timetable/classes/:id', validateBody(timetableClassUpdateSchema), async (req, res) => res.json(await ttClasses.updateClass(actor(req), String(req.params.id), req.body)));
+adminRouter.delete('/timetable/classes/:id', async (req, res) => {
+  await ttClasses.deleteClass(actor(req), String(req.params.id));
+  res.status(204).end();
+});
+adminRouter.post('/timetable/classes/:id/sessions', validateBody(classSessionCreateSchema), async (req, res) =>
+  res.status(201).json(await ttClasses.createClassSession(actor(req), String(req.params.id), req.body)),
+);
+adminRouter.post('/timetable/classes/:id/exams', validateBody(classExamCreateSchema), async (req, res) => res.status(201).json(await ttClasses.createClassExam(actor(req), String(req.params.id), req.body)));
+adminRouter.post('/timetable/classes/:id/exams/import', validateBody(classExamImportSchema), async (req, res) =>
+  res.json(await ttClasses.importClassExams(actor(req), String(req.params.id), req.body)),
 );
 adminRouter.get('/timetable/universities/:universityId/settings', async (req, res) => res.json(await timetable.settingsFor(String(req.params.universityId))));
 adminRouter.put('/timetable/universities/:universityId/settings', adminOnly, validateBody(timetableSettingsSchema), async (req, res) =>

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { BookOpen, CalendarClock, CalendarPlus, CalendarRange, Landmark, Pencil, Plus, Route as RouteIcon, Trash2, Pin, Sparkles } from 'lucide-react';
 import { TimetableSettingsEditor } from './timetable/TimetableSettingsEditor';
 import { ActionMenu, EmptyBlock } from './ui';
@@ -48,7 +48,8 @@ export function UniversityDetailPage() {
   const { data: uni, isError } = useUniversityAdmin(id);
   const { data: faculties = [], isLoading: loadingFac } = useFacultiesAdmin(id);
   const { data: terms = [], isLoading: loadingTerms } = useTermsAdmin(id);
-  const [tab, setTab] = useState<'programmes' | 'terms' | 'timetable'>('programmes');
+  const [params] = useSearchParams();
+  const [tab, setTab] = useState<'programmes' | 'terms' | 'timetable'>(() => (params.get('tab') === 'timetable' ? 'timetable' : params.get('tab') === 'terms' ? 'terms' : 'programmes'));
   const [uniForm, setUniForm] = useState(false);
   const [facForm, setFacForm] = useState<{ faculty?: AdminFacultyDto } | null>(null);
   const [majForm, setMajForm] = useState<{ major?: AdminMajorDto; facultyId?: string } | null>(null);

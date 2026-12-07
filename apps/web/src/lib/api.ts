@@ -123,6 +123,9 @@ export interface NormalisedApiError extends Error {
 
 /** Everything that fails ends up as the same shape, so UI can trust it. */
 export function toApiError(error: unknown): NormalisedApiError {
+  // The response interceptor already normalised it; keep its status and field errors.
+  if (!axios.isAxiosError(error) && error instanceof Error && typeof (error as Partial<NormalisedApiError>).status === 'number' && typeof (error as Partial<NormalisedApiError>).code === 'string')
+    return error as NormalisedApiError;
   const err = new Error() as NormalisedApiError;
 
   if (axios.isAxiosError<ApiErrorBody>(error)) {
