@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { Trash2, Award, BookOpen, CalendarX2, ClipboardList, Flame, Info, ListChecks, PieChart, Route as RouteIcon, Shuffle, X } from 'lucide-react';
+import { Trash2, Award, BookOpen, CalendarDays, CalendarX2, ClipboardList, Flame, Info, ListChecks, PieChart, Route as RouteIcon, Shuffle, X } from 'lucide-react';
 import {
   assessmentItemSchema,
   describeRequirement,
@@ -21,6 +21,7 @@ import { ConfirmDialog, Sheet, type ConfirmState } from './ui';
 import { RequirementList, type CodeOption } from './RequirementEditor';
 import { PassCriteriaEditor } from './PassCriteriaEditor';
 import { AssessmentEditor } from './AssessmentEditor';
+import { TimetableAdmin } from './timetable/TimetableAdmin';
 
 const DIFF = ['Chưa rõ', 'Dễ', 'Vừa', 'Khá khó', 'Khó', 'Rất khó'];
 const SECTIONS = [
@@ -28,6 +29,7 @@ const SECTIONS = [
   { id: 'traits', label: 'Đặc điểm', icon: Flame },
   { id: 'programme', label: 'Trong chương trình', icon: RouteIcon },
   { id: 'scores', label: 'Điểm & qua môn', icon: PieChart },
+  { id: 'timetable', label: 'Thời khoá biểu', icon: CalendarDays },
   { id: 'syllabus', label: 'Đề cương', icon: BookOpen },
 ] as const;
 
@@ -341,7 +343,7 @@ export function SubjectEditor({
       ) : (
         <div className="se" ref={body}>
           <nav className="se-nav" aria-label="Các phần">
-            {SECTIONS.map((s) => (
+            {SECTIONS.filter((s) => s.id !== 'timetable' || editing).map((s) => (
               <button key={s.id} type="button" className={cn(active === s.id && 'is-on', errors[s.id] && 'is-bad')} onClick={() => go(s.id)}>
                 <s.icon className="ic ic-sm" />
                 {s.label}
@@ -588,6 +590,12 @@ export function SubjectEditor({
                 <PassCriteriaEditor value={crit} onChange={setCrit} />
               </div>
             </Section>
+
+            {editing && subjectId && d.universityId && (
+              <Section id="timetable" title="Thời khoá biểu" icon={CalendarDays} note="Lịch học và lịch thi của các lớp học môn này, dán từ FLM/FAP. Lưu riêng, không cần bấm Lưu môn học.">
+                <TimetableAdmin subjectId={subjectId} universityId={d.universityId} subjectCode={d.code} />
+              </Section>
+            )}
 
             <Section id="syllabus" title="Đề cương" icon={ClipboardList} error={errors.syllabus} note="Hiện ở mục “Môn này học gì” cho sinh viên.">
               <Field label="Mô tả" htmlFor="se-desc" optional error={errors.description}>

@@ -8,7 +8,7 @@
  * is a new table pointing at users and subjects; nothing here has to change.
  */
 import { relations, sql } from 'drizzle-orm';
-import type { AssessmentItem, DeckContent, DeckProgress, MeetDay, MeetSlots, PassCriteriaValues, PassCriterion, PeStoredConfig, Requirement, VecSettings } from '@kaned/shared';
+import type { AssessmentItem, DeckContent, DeckProgress, MeetDay, MeetSlots, PassCriteriaValues, PassCriterion, PeStoredConfig, Requirement, TimetableSettings, VecSettings } from '@kaned/shared';
 import {
   type AnyPgColumn,
   bigint,
@@ -1557,4 +1557,123 @@ export const noticeStars = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => ({ pk: primaryKey({ columns: [t.noticeId, t.userId] }) }),
+);
+
+/* ─────────────────────────────── timetable ─────────────────────────────── */
+
+/** Per school: the slot table and the building letters of its rooms. A school without a row uses the defaults. */
+export const timetableSettings = pgTable('timetable_settings', {
+  universityId: text('university_id')
+    .primaryKey()
+    .references(() => universities.id, { onDelete: 'cascade' }),
+  data: jsonb('data').$type<TimetableSettings>().notNull(),
+  updatedAt: updatedAt(),
+});
+
+/**
+ * The link a lecturer teaches from (Meet, Teams, Zoom), by lecturer code, so it also works for a code that
+ * has no profile. Sessions inherit it unless they carry their own.
+ */
+export const lecturerLinks = pgTable(
+  'lecturer_links',
+  {
+    universityId: text('university_id')
+      .notNull()
+      .references(() => universities.id, { onDelete: 'cascade' }),
+    /** Lower case, so "KieuNTT10" and "kieuntt10" are the same lecturer. */
+    code: varchar('code', { length: 32 }).notNull(),
+    url: text('url').notNull(),
+    updatedAt: updatedAt(),
+  },
+  (t) => ({ pk: primaryKey({ columns: [t.universityId, t.code] }) }),
+);
+
+/** One class session of a class in a subject, as FLM lists it. Dates and times are Vietnam's, without a time zone. */
+export const classSessions = pgTable(
+  'class_sessions',
+  {
+    id: id(),
+    subjectId: text('subject_id')
+      .notNull()
+      .references(() => subjects.id, { onDelete: 'cascade' }),
+    classCode: varchar('class_code', { length: 40 }).notNull(),
+    termCode: varchar('term_code', { length: 16 }).notNull(),
+    date: date('date', { mode: 'string' }).notNull(),
+    /** Minutes from midnight. */
+    startMin: integer('start_min').notNull(),
+    endMin: integer('end_min').notNull(),
+    room: varchar('room', { length: 32 }),
+    lecturerCode: varchar('lecturer_code', { length: 32 }),
+    /** Overrides the lecturer's link for this session. */
+    link: text('link'),
+    note: text('note'),
+    importId: text('import_id'),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => ({
+    key: uniqueIndex('class_sessions_key_idx').on(t.subjectId, t.classCode, t.date, t.startMin),
+    rangeIdx: index('class_sessions_class_date_idx').on(t.classCode, t.date),
+  }),
+);
+
+/** One exam sitting. A later attempt has no room until it is published, which is valid data. */
+export const examSessions = pgTable(
+  'exam_sessions',
+  {
+    id: id(),
+    subjectId: text('subject_id')
+      .notNull()
+      .references(() => subjects.id, { onDelete: 'cascade' }),
+    classCode: varchar('class_code', { length: 40 }).notNull(),
+    termCode: varchar('term_code', { length: 16 }).notNull(),
+    date: date('date', { mode: 'string' }).notNull(),
+    startMin: integer('start_min').notNull(),
+    endMin: integer('end_min').notNull(),
+    room: varchar('room', { length: 32 }),
+    /** As FAP writes it: Practical_Exam, Multiple_Choices… */
+    form: varchar('form', { length: 40 }).notNull().default(''),
+    /** FE, 2NDFE… */
+    examType: varchar('exam_type', { length: 20 }).notNull().default(''),
+    gradeDate: date('grade_date', { mode: 'string' }),
+    attendanceNote: text('attendance_note'),
+    note: text('note'),
+    importId: text('import_id'),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => ({
+    key: uniqueIndex('exam_sessions_key_idx').on(t.subjectId, t.classCode, t.date, t.startMin, t.form, t.examType),
+    rangeIdx: index('exam_sessions_class_date_idx').on(t.classCode, t.date),
+  }),
+);
+
+/** Each paste that was saved, with what it replaced, so it can be undone. */
+export const timetableImports = pgTable('timetable_imports', {
+  id: id(),
+  /** SESSIONS | EXAMS */
+  kind: varchar('kind', { length: 10 }).notNull(),
+  subjectId: text('subject_id')
+    .notNull()
+    .references(() => subjects.id, { onDelete: 'cascade' }),
+  actorId: text('actor_id').references(() => users.id, { onDelete: 'set null' }),
+  /** Ids of the rows this import added. */
+  added: jsonb('added').$type<string[]>().notNull().default([]),
+  /** The rows as they were before: removed by "replace" or overwritten by "merge". */
+  previous: jsonb('previous').$type<Record<string, unknown>[]>().notNull().default([]),
+  undoneAt: timestamp('undone_at', { withTimezone: true }),
+  createdAt: createdAt(),
+});
+
+/** The classes a learner follows ("Lớp của tôi"), e.g. SE1903 and EXE201_G03. */
+export const userClasses = pgTable(
+  'user_classes',
+  {
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    classCode: varchar('class_code', { length: 40 }).notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => ({ pk: primaryKey({ columns: [t.userId, t.classCode] }) }),
 );

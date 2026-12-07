@@ -21,3 +21,4 @@ export * from './meet.js';
 export * from './studentId.js';
 export * from './pathway.js';
 export * from './notices.js';
+export * from './timetable.js';

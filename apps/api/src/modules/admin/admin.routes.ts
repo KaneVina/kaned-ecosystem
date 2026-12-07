@@ -2,6 +2,12 @@ import { Router, type Request } from 'express';
 import { z } from 'zod';
 import {
   noticeInputSchema,
+  classSessionInputSchema,
+  examImportSchema,
+  examSessionInputSchema,
+  lecturerLinkInputSchema,
+  sessionImportSchema,
+  timetableSettingsSchema,
   userBanSchema,
   userHistoryClearSchema,
   academicTermInputSchema,
@@ -66,6 +72,7 @@ import * as deckEvents from '../decks/events.service.js';
 import * as eyeActivity from '../activity/activity.service.js';
 import * as lecturerAdmin from '../lecturers/lecturers.service.js';
 import * as noticeAdmin from '../notices/notices.service.js';
+import * as timetable from '../timetable/timetable.service.js';
 
 /**
  * /api/admin — the dashboard's API.
@@ -252,6 +259,29 @@ adminRouter.patch('/users/:id/role', adminOnly, validateBody(userRoleSchema), as
 
 /* lecturer directory: anyone on staff reads, admins change and import */
 /* Academic notice board. */
+/* Timetable: pasted class sessions and exam sittings per subject, the school's slot table, lecturer links. */
+adminRouter.get('/timetable/subjects/:subjectId', async (req, res) => res.json(await timetable.adminForSubject(String(req.params.subjectId))));
+adminRouter.post('/timetable/sessions/import', validateBody(sessionImportSchema), async (req, res) => res.json(await timetable.importSessions(actor(req), req.body)));
+adminRouter.post('/timetable/exams/import', validateBody(examImportSchema), async (req, res) => res.json(await timetable.importExams(actor(req), req.body)));
+adminRouter.post('/timetable/imports/:id/undo', async (req, res) => res.json(await timetable.undoImport(actor(req), String(req.params.id))));
+adminRouter.post('/timetable/subjects/:subjectId/sessions', validateBody(classSessionInputSchema), async (req, res) =>
+  res.status(201).json(await timetable.createSession(actor(req), String(req.params.subjectId), req.body)),
+);
+adminRouter.patch('/timetable/sessions/:id', validateBody(classSessionInputSchema), async (req, res) => res.json(await timetable.updateSession(actor(req), String(req.params.id), req.body)));
+adminRouter.delete('/timetable/sessions/:id', async (req, res) => res.json(await timetable.deleteSession(actor(req), String(req.params.id))));
+adminRouter.post('/timetable/subjects/:subjectId/exams', validateBody(examSessionInputSchema.and(z.object({ classCode: z.string().trim().min(1).max(40) }))), async (req, res) =>
+  res.status(201).json(await timetable.createExam(actor(req), String(req.params.subjectId), String(req.body.classCode).replace(/\s+/g, '').toUpperCase(), req.body)),
+);
+adminRouter.patch('/timetable/exams/:id', validateBody(examSessionInputSchema), async (req, res) => res.json(await timetable.updateExam(actor(req), String(req.params.id), req.body)));
+adminRouter.delete('/timetable/exams/:id', async (req, res) => res.json(await timetable.deleteExam(actor(req), String(req.params.id))));
+adminRouter.put('/timetable/universities/:universityId/lecturer-links', validateBody(lecturerLinkInputSchema), async (req, res) =>
+  res.json(await timetable.setLecturerLink(actor(req), String(req.params.universityId), req.body.code, req.body.url)),
+);
+adminRouter.get('/timetable/universities/:universityId/settings', async (req, res) => res.json(await timetable.settingsFor(String(req.params.universityId))));
+adminRouter.put('/timetable/universities/:universityId/settings', adminOnly, validateBody(timetableSettingsSchema), async (req, res) =>
+  res.json(await timetable.saveSettings(actor(req), String(req.params.universityId), req.body)),
+);
+
 adminRouter.get('/notices', async (_req, res) => res.json(await noticeAdmin.listAdmin()));
 adminRouter.get('/notices/:id/readers', async (req, res) => res.json(await noticeAdmin.readers(String(req.params.id))));
 adminRouter.post('/notices', validateBody(noticeInputSchema), async (req, res) => res.status(201).json({ id: await noticeAdmin.create(actor(req)!, req.body) }));
