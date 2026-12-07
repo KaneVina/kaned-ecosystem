@@ -45,13 +45,12 @@ const schema = z.object({
   CLOUDINARY_API_KEY: z.string().optional().default(''),
   CLOUDINARY_API_SECRET: z.string().optional().default(''),
   CLOUDINARY_FOLDER: z.string().optional().default('kaned/documents'),
-  /** Cloudflare R2 holds video files (free egress), so they stay off Cloudinary's small quota. */
-  R2_ACCOUNT_ID: z.string().optional().default(''),
-  R2_ACCESS_KEY_ID: z.string().optional().default(''),
-  R2_SECRET_ACCESS_KEY: z.string().optional().default(''),
-  R2_BUCKET: z.string().optional().default(''),
-  /** Tests only: a local S3-compatible server instead of https://<account>.r2.cloudflarestorage.com. */
-  R2_ENDPOINT: z.string().optional().default(''),
+  /** Video files go to an S3-compatible store (Backblaze B2, Cloudflare R2, ...), off Cloudinary's small quota. */
+  VIDEO_S3_ENDPOINT: z.string().optional().default(''),
+  VIDEO_S3_REGION: z.string().optional().default(''),
+  VIDEO_S3_BUCKET: z.string().optional().default(''),
+  VIDEO_S3_ACCESS_KEY_ID: z.string().optional().default(''),
+  VIDEO_S3_SECRET_ACCESS_KEY: z.string().optional().default(''),
   /** Virtual Exam Center. Set to false to switch the whole feature off. */
   VEC_ENABLED: z.enum(['true', 'false']).default('true'),
   /** Secret for POST /api/vec/internal/tick, called by an external scheduler. Empty = endpoint off. */
@@ -79,7 +78,7 @@ export const env = {
   corsOrigins,
   webUrl,
   apiPublicUrl: trimSlash(raw.API_PUBLIC_URL ?? webUrl),
-  r2Enabled: Boolean(raw.R2_ACCESS_KEY_ID && raw.R2_SECRET_ACCESS_KEY && raw.R2_BUCKET && (raw.R2_ACCOUNT_ID || raw.R2_ENDPOINT)),
+  videoStoreEnabled: Boolean(raw.VIDEO_S3_ENDPOINT && raw.VIDEO_S3_ACCESS_KEY_ID && raw.VIDEO_S3_SECRET_ACCESS_KEY && raw.VIDEO_S3_BUCKET),
   cloudinaryEnabled: Boolean(
     raw.CLOUDINARY_CLOUD_NAME && raw.CLOUDINARY_API_KEY && raw.CLOUDINARY_API_SECRET,
   ),

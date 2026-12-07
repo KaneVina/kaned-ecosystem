@@ -3,7 +3,7 @@ import { v2 as cloudinary } from 'cloudinary';
 import type { UploadSignatureDto } from '@kaned/shared';
 import { env } from '../env.js';
 import { ApiError } from './errors.js';
-import { r2, videoContentType } from './r2.js';
+import { videoStore, videoContentType } from './videoStore.js';
 
 if (env.cloudinaryEnabled) {
   cloudinary.config({
@@ -22,20 +22,20 @@ export const storage = {
    * bytes out of the API is what lets the server stay on a small Render plan.
    */
   signUpload(userId: string, filename: string): UploadSignatureDto {
-    // Video files go to Cloudflare R2, never to Cloudinary's small quota.
+    // Video files go to the S3-compatible video store, never to Cloudinary's small quota.
     if (/\.(mp4|webm|mov)$/i.test(filename)) {
-      if (!r2.enabled) throw ApiError.badRequest('Chưa cấu hình Cloudflare R2 nên chưa tải video lên được. Hãy dán link YouTube hoặc báo quản trị viên.');
-      const key = r2.newKey(userId, filename);
+      if (!videoStore.enabled) throw ApiError.badRequest('Chưa cấu hình kho lưu video nên chưa tải video lên được. Hãy dán link YouTube hoặc báo quản trị viên.');
+      const key = videoStore.newKey(userId, filename);
       return {
         cloudName: '',
         apiKey: '',
         timestamp: Math.floor(Date.now() / 1000),
         signature: '',
         folder: '',
-        publicId: `r2:${key}`,
-        mode: 'r2',
-        uploadUrl: r2.uploadUrl(key),
-        fileUrl: r2.objectUrl(key),
+        publicId: `vs:${key}`,
+        mode: 'video',
+        uploadUrl: videoStore.uploadUrl(key),
+        fileUrl: videoStore.objectUrl(key),
         contentType: videoContentType(filename),
       };
     }
@@ -113,7 +113,7 @@ export const storage = {
   },
 
   async destroy(publicId: string): Promise<void> {
-    if (r2.isKey(publicId)) return r2.remove(r2.keyOf(publicId));
+    if (videoStore.isKey(publicId)) return videoStore.remove(videoStore.keyOf(publicId));
     if (!env.cloudinaryEnabled || !publicId) return;
     try {
       await cloudinary.uploader.destroy(publicId, { resource_type: 'raw' });
@@ -130,7 +130,7 @@ export const storage = {
    * expires; everything else keeps its public URL (Office's viewer needs one).
    */
   deliveryUrl(doc: { fileUrl: string; filePublicId?: string | null; format: string }, options: { attachment?: boolean } = {}): string {
-    if (r2.enabled && r2.isKey(doc.filePublicId)) return r2.readUrl(r2.keyOf(doc.filePublicId), { attachment: options.attachment });
+    if (videoStore.enabled && videoStore.isKey(doc.filePublicId)) return videoStore.readUrl(videoStore.keyOf(doc.filePublicId), { attachment: options.attachment });
     if (!env.cloudinaryEnabled || !doc.filePublicId) return doc.fileUrl;
     const m = /\/(image|raw)\/upload\//.exec(doc.fileUrl);
     if (!m || !/^(PDF|ZIP)$/.test(doc.format)) return doc.fileUrl;

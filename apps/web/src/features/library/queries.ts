@@ -188,8 +188,8 @@ export async function uploadToCloudinary(
     mimeType: file.type,
   });
 
-  // Video files go straight to Cloudflare R2 with a signed address; only the small cover picture uses Cloudinary.
-  if (signature.mode === 'r2') {
+  // Video files go straight to the video store with a signed address; only the small cover picture uses Cloudinary.
+  if (signature.mode === 'video') {
     await new Promise<void>((resolve, reject) => {
       const request = new XMLHttpRequest();
       request.open('PUT', signature.uploadUrl);

@@ -303,13 +303,13 @@ export interface UploadSignatureDto {
   signature: string;
   folder: string;
   publicId: string;
-  /** When Cloudinary is not configured the API answers with a local fallback; video files go to Cloudflare R2. */
-  mode: 'cloudinary' | 'local' | 'r2';
-  /** Cloudinary: the upload endpoint. R2: a signed address to PUT the file to. */
+  /** When Cloudinary is not configured the API answers with a local fallback; video files go to an S3-compatible video store. */
+  mode: 'cloudinary' | 'local' | 'video';
+  /** Cloudinary: the upload endpoint. Video store: a signed address to PUT the file to. */
   uploadUrl: string;
-  /** R2 only: the object's address, to keep as the document's fileUrl. */
+  /** Video store only: the object's address, to keep as the document's fileUrl. */
   fileUrl?: string;
-  /** R2 only: the Content-Type to send with the PUT. */
+  /** Video store only: the Content-Type to send with the PUT. */
   contentType?: string;
 }
 

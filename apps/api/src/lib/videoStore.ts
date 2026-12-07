@@ -2,14 +2,14 @@ import crypto from 'node:crypto';
 import { env } from '../env.js';
 
 /**
- * Cloudflare R2, spoken to over its S3 API with signed (presigned) addresses: no SDK, so the
- * function stays small. Video files live here because R2 serves them with free egress; everything
- * else stays on Cloudinary. A document row marks an R2 file by a filePublicId that starts with "r2:".
+ * Video files live on any S3-compatible store (Backblaze B2, Cloudflare R2, ...), reached with signed
+ * (presigned) addresses: no SDK, so the function stays small. Everything else stays on Cloudinary.
+ * A document row marks a video in this store by a filePublicId that starts with "vs:".
  */
-export const R2_PREFIX = 'r2:';
-const REGION = 'auto';
+export const STORE_PREFIX = 'vs:';
+const REGION = env.VIDEO_S3_REGION || 'auto';
 
-const endpoint = (env.R2_ENDPOINT || `https://${env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`).replace(/\/+$/, '');
+const endpoint = env.VIDEO_S3_ENDPOINT.replace(/\/+$/, '');
 const sha256 = (s: string) => crypto.createHash('sha256').update(s).digest('hex');
 const hmac = (key: crypto.BinaryLike, s: string) => crypto.createHmac('sha256', key).update(s).digest();
 const enc = (s: string) => encodeURIComponent(s).replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
@@ -20,11 +20,11 @@ function presign(method: 'GET' | 'PUT' | 'DELETE' | 'HEAD', key: string, expires
   const stamp = now.toISOString().replace(/[:-]|\.\d{3}/g, ''); // 20260101T000000Z
   const day = stamp.slice(0, 8);
   const scope = `${day}/${REGION}/s3/aws4_request`;
-  const path = `${url.pathname.replace(/\/$/, '')}/${enc(env.R2_BUCKET)}/${key.split('/').map(enc).join('/')}`;
+  const path = `${url.pathname.replace(/\/$/, '')}/${enc(env.VIDEO_S3_BUCKET)}/${key.split('/').map(enc).join('/')}`;
   const query: Record<string, string> = {
     ...extra,
     'X-Amz-Algorithm': 'AWS4-HMAC-SHA256',
-    'X-Amz-Credential': `${env.R2_ACCESS_KEY_ID}/${scope}`,
+    'X-Amz-Credential': `${env.VIDEO_S3_ACCESS_KEY_ID}/${scope}`,
     'X-Amz-Date': stamp,
     'X-Amz-Expires': String(Math.min(Math.max(1, Math.floor(expires)), 7 * 24 * 3600)),
     'X-Amz-SignedHeaders': 'host',
@@ -35,7 +35,7 @@ function presign(method: 'GET' | 'PUT' | 'DELETE' | 'HEAD', key: string, expires
     .join('&');
   const canonical = [method, path, canonicalQuery, `host:${url.host}\n`, 'host', 'UNSIGNED-PAYLOAD'].join('\n');
   const toSign = ['AWS4-HMAC-SHA256', stamp, scope, sha256(canonical)].join('\n');
-  const signingKey = hmac(hmac(hmac(hmac(`AWS4${env.R2_SECRET_ACCESS_KEY}`, day), REGION), 's3'), 'aws4_request');
+  const signingKey = hmac(hmac(hmac(hmac(`AWS4${env.VIDEO_S3_SECRET_ACCESS_KEY}`, day), REGION), 's3'), 'aws4_request');
   const signature = crypto.createHmac('sha256', signingKey).update(toSign).digest('hex');
   return `${url.protocol}//${url.host}${path}?${canonicalQuery}&X-Amz-Signature=${signature}`;
 }
@@ -43,10 +43,10 @@ function presign(method: 'GET' | 'PUT' | 'DELETE' | 'HEAD', key: string, expires
 const VIDEO_TYPES: Record<string, string> = { mp4: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime' };
 export const videoContentType = (filename: string) => VIDEO_TYPES[(filename.split('.').pop() ?? '').toLowerCase()] ?? 'video/mp4';
 
-export const r2 = {
-  enabled: env.r2Enabled,
-  isKey: (publicId?: string | null): publicId is string => Boolean(publicId?.startsWith(R2_PREFIX)),
-  keyOf: (publicId: string) => publicId.slice(R2_PREFIX.length),
+export const videoStore = {
+  enabled: env.videoStoreEnabled,
+  isKey: (publicId?: string | null): publicId is string => Boolean(publicId?.startsWith(STORE_PREFIX)),
+  keyOf: (publicId: string) => publicId.slice(STORE_PREFIX.length),
 
   /** A new object name under the uploader's folder. */
   newKey(userId: string, filename: string): string {
@@ -54,13 +54,13 @@ export const r2 = {
     return `videos/${userId}/${Date.now()}-${crypto.randomBytes(6).toString('hex')}.${ext}`;
   },
 
-  /** Where the browser PUTs the file itself, straight to R2 (valid for an hour). */
+  /** Where the browser PUTs the file itself, straight to the store (valid for an hour). */
   uploadUrl: (key: string) => presign('PUT', key, 3600),
 
   /** The object's plain address (not readable without a signature; stored as the document's fileUrl). */
-  objectUrl: (key: string) => `${endpoint}/${enc(env.R2_BUCKET)}/${key.split('/').map(enc).join('/')}`,
+  objectUrl: (key: string) => `${endpoint}/${enc(env.VIDEO_S3_BUCKET)}/${key.split('/').map(enc).join('/')}`,
 
-  /** A temporary link to read the file; video players seek with byte ranges, which R2 serves. */
+  /** A temporary link to read the file; video players seek with byte ranges, which the store serves. */
   readUrl(key: string, options: { attachment?: boolean; filename?: string; expires?: number } = {}): string {
     const name = (options.filename || key.split('/').pop() || 'video').replace(/[^\w.\- ]+/g, '_');
     return presign('GET', key, options.expires ?? 12 * 3600, {
