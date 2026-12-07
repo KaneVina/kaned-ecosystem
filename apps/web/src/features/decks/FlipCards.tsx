@@ -159,7 +159,7 @@ export function FlipCards() {
     return (
       <div className="dk-flip-wrap">
         {header}
-        <StudyEmpty scope={F.scope} custom={Boolean(F.custom)} onAll={() => startFlip()} kw={F.slice.kw} onClearKw={() => startFlip({ ch: F.ch, scope: F.scope, order: F.order, slice: { ...F.slice, kw: '' } })} />
+        <StudyEmpty scope={F.scope} custom={Boolean(F.custom)} onAll={() => startFlip()} filtered={Boolean(F.slice.tf || F.slice.multi)} kw={F.slice.kw} onClearKw={() => startFlip({ ch: F.ch, scope: F.scope, order: F.order, slice: { ...F.slice, kw: '' } })} />
       </div>
     );
   }

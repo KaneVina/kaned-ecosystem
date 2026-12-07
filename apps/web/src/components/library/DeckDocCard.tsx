@@ -110,27 +110,29 @@ export function DeckDocRow({ d }: { d: DeckSummaryDto }) {
           </Link>
         </h3>
         <div className="row-meta">
-          <span>
+          <span className="row-chip">
             <Layers className="ic ic-xs" />
             {fmtInt(d.questionCount)} câu{d.chapterCount ? ` · ${fmtInt(d.chapterCount)} chương` : ''}
           </span>
           {d.tipCount > 0 && (
-            <span>
+            <span className="row-chip">
               <Lightbulb className="ic ic-xs" />
               {fmtInt(d.tipCount)} mẹo nhớ
             </span>
           )}
-          <span>{d.subject.university.code}</span>
+          <span className="row-chip">{d.subject.university.code}</span>
         </div>
       </div>
-      <div className="row-stats">
-        <span className={cn('dd-pct', !started && 'is-new')}>{started ? `${p}% đã thuộc` : 'Chưa học'}</span>
-        <span className="t-xs">Cập nhật {timeShort(d.updatedAt)}</span>
-      </div>
-      <div className="row-actions">
+      <div className="row-side">
+        <div className="row-stats">
+          <span className={cn('dd-pct', !started && 'is-new')}>{started ? `${p}% đã thuộc` : 'Chưa học'}</span>
+          <span className="t-xs">Cập nhật {timeShort(d.updatedAt)}</span>
+        </div>
+        <div className="row-actions is-solo">
         <Link className="btn btn-soft btn-sm dd-go" to={`/app/flashcards/${d.id}`}>
           {started ? 'Học tiếp' : 'Ôn ngay'}
         </Link>
+        </div>
       </div>
     </article>
   );

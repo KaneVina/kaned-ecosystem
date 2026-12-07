@@ -156,6 +156,7 @@ function DeckStudy({ deck, mode }: { deck: DeckDetailDto; mode: Mode }) {
         min: p.slice.min,
         kw: p.slice.kw?.trim() ? `${p.slice.kw.trim().slice(0, 60)}${p.slice.cs ? ' [Aa]' : ''}${p.slice.ww ? ' [ab]' : ''}${p.slice.kwIn === 'q' ? ' [đề bài]' : p.slice.kwIn === 'a' ? ' [đáp án]' : ''}` : null,
         tf: p.slice.tf ?? null,
+        multi: p.slice.multi ?? null,
         custom: p.custom ? p.custom.ids.length : null,
         pool: p.ids.length,
       });

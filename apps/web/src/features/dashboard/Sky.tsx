@@ -2,9 +2,11 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { fmtToday } from '@/lib/format';
 import { cn } from '@/lib/cn';
 import { reportPlace } from '@/lib/activity';
+import { useSkyFx, useSkySnowEnabled } from '@/lib/skyFxPref';
+import { SkyFx } from './SkyFx';
 import './sky.css';
 
-function useNow(ms: number) {
+export function useNow(ms: number) {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     // Line ticks up with the wall clock rather than drifting from mount time.
@@ -143,10 +145,10 @@ function starPoints(cx: number, cy: number, R: number, r: number) {
 
 /* ── Sky ─────────────────────────────────────────────────────────── */
 
-type Phase = 'dawn' | 'day' | 'dusk' | 'night';
-type Weather = 'clear' | 'rain' | 'rainbow';
+export type Phase = 'dawn' | 'day' | 'dusk' | 'night';
+export type Weather = 'clear' | 'rain' | 'rainbow' | 'snow';
 
-function rand(seed: number) {
+export function rand(seed: number) {
   let t = (seed + 0x6d2b79f5) | 0;
   t = Math.imul(t ^ (t >>> 15), t | 1);
   t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
@@ -157,7 +159,7 @@ const SLOT = 20; // minutes
 const rainy = (slot: number) => rand(slot * 7919) < 0.1;
 
 /** Every 20 minutes the sky may change: now and then a shower, often followed by a rainbow. */
-function weatherAt(d: Date, h: number): Weather {
+export function weatherAt(d: Date, h: number): Weather {
   const slot = Math.floor(d.getTime() / 60_000 / SLOT);
   const daylight = h >= 7 && h < 17;
   if (rainy(slot)) return 'rain';
@@ -165,14 +167,14 @@ function weatherAt(d: Date, h: number): Weather {
   return 'clear';
 }
 
-function phaseOf(h: number): Phase {
+export function phaseOf(h: number): Phase {
   if (h >= 5 && h < 7.5) return 'dawn';
   if (h >= 7.5 && h < 16.5) return 'day';
   if (h >= 16.5 && h < 18.75) return 'dusk';
   return 'night';
 }
 
-function starLevel(h: number) {
+export function starLevel(h: number) {
   if (h >= 22 || h < 4) return 1;
   if (h >= 19) return 0.55;
   if (h >= 18.5) return 0.25;
@@ -180,17 +182,18 @@ function starLevel(h: number) {
   return 0;
 }
 
-/** `?sky=21.5` or `?sky=8,rain` previews another hour or weather. */
-function override(): { h?: number; w?: Weather } {
+/** `?sky=21.5` or `?sky=8,rain` previews another hour or weather; `snow` and `petals` turn those effects on. */
+export function override(): { h?: number; w?: Weather; petals?: boolean } {
   const v = new URLSearchParams(window.location.search).get('sky');
   if (!v) return {};
-  const [hs, ws] = v.split(',');
+  const [hs, ...rest] = v.split(',');
   const h = Number(hs);
-  return { h: Number.isFinite(h) ? ((h % 24) + 24) % 24 : undefined, w: ws === 'rain' || ws === 'rainbow' || ws === 'clear' ? ws : undefined };
+  const w = rest.find((x): x is Weather => x === 'rain' || x === 'rainbow' || x === 'clear' || x === 'snow');
+  return { h: Number.isFinite(h) ? ((h % 24) + 24) % 24 : undefined, w, petals: rest.includes('petals') || undefined };
 }
 
 // Fixed star field (x%, y%, size px, twinkle delay s), denser to the right.
-const STARS = Array.from({ length: 26 }, (_, i) => ({
+export const STARS = Array.from({ length: 26 }, (_, i) => ({
   x: 38 + rand(i * 31 + 1) * 60,
   y: 6 + rand(i * 17 + 3) * 58,
   s: 3 + Math.round(rand(i * 13 + 5) * 5),
@@ -210,7 +213,12 @@ export function SkyScene() {
   const o = useMemo(override, []);
   const h = o.h ?? now.getHours() + now.getMinutes() / 60;
   const phase = phaseOf(h);
-  const weather = o.w ?? weatherAt(now, h);
+  const fx = useSkyFx();
+  const snowOn = useSkySnowEnabled();
+  const base = o.w ?? weatherAt(now, h);
+  const weather: Weather = !o.w && snowOn && base === 'clear' ? 'snow' : base;
+  // Cherry blossom season (Feb to Apr, around Tết), or `?sky=…,petals`.
+  const petals = Boolean(o.petals) || (now.getMonth() >= 1 && now.getMonth() <= 3);
 
   const sunT = (h - 5.5) / 13; // 5:30 → 18:30
   const sunUp = sunT >= -0.02 && sunT <= 1.02;
@@ -224,7 +232,7 @@ export function SkyScene() {
 
   return (
     <div
-      className={cn('sky', `is-${phase}`, `w-${weather}`, sunUp && 'sun-up', moonUp && 'moon-up')}
+      className={cn('sky', `is-${phase}`, `w-${weather}`, sunUp && 'sun-up', moonUp && 'moon-up', fx && 'has-fx')}
       style={{
         ['--sx' as string]: sun.x,
         ['--sl' as string]: sun.lift,
@@ -280,6 +288,7 @@ export function SkyScene() {
           ))}
         </div>
       </div>
+      {fx && <SkyFx phase={phase} weather={weather} stars={stars} petals={petals} />}
     </div>
   );
 }

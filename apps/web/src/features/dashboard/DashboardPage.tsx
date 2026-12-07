@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, BookMarked, Building2, GraduationCap, Layers, ChevronRight, Library, Lock, Sparkles } from 'lucide-react';
 import type { DocumentSummaryDto } from '@kaned/shared';
@@ -20,6 +20,7 @@ import { ProfileQuest } from '@/components/profile/ProfileQuest';
 import { NoticeBoard } from '@/features/notices/NoticeBoard';
 import { StudyBoard } from './StudyBoard';
 import { DateClock, SkyScene } from './Sky';
+import { useHeadingFx } from './useHeadingFx';
 
 const GREETINGS = ['hôm nay học gì?', 'ôn môn nào trước?', 'tìm đề thi cũ nhé?', 'GPA kỳ này lên nào!'];
 
@@ -60,6 +61,8 @@ export function DashboardPage() {
 
   const firstName = user?.name.trim().split(/\s+/).slice(-1)[0] ?? 'bạn';
   const hello = useMemo(() => dayGreeting(), []);
+  const hiRef = useRef<HTMLHeadingElement>(null);
+  useHeadingFx(hiRef);
   const summary = plan?.summary;
   const blocked = summary?.blocked ?? [];
 
@@ -69,7 +72,7 @@ export function DashboardPage() {
         <SkyScene />
         <div className="container">
           <DateClock />
-          <h1 className="t-display dash-hi" aria-label={`${hello} ${firstName}, hôm nay học gì?`}>
+          <h1 ref={hiRef} className="t-display dash-hi" aria-label={`${hello} ${firstName}, hôm nay học gì?`}>
                 <span aria-hidden>
                   {hello} <span className="hi-name">{firstName}</span>,{' '}
                 </span>

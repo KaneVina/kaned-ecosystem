@@ -206,6 +206,17 @@ export const isPreviewableLink = (raw: string) => {
   return p.id === 'youtube' || p.id === 'canva';
 };
 
+/**
+ * The in-page preview address of a Google Drive file or a Docs, Slides or Sheets document
+ * (drive.google.com/file/d/ID/preview, /document/d/ID/preview, /presentation/d/ID/embed,
+ * /spreadsheets/d/ID/preview), or null for anything else, folders included.
+ */
+export function googleFileEmbed(raw: string): string | null {
+  const p = detectLinkProvider(raw);
+  if (!p.id.startsWith('google-') || p.folderId || p.kind === 'folder') return null;
+  return p.embedUrl;
+}
+
 /** Links an internal document never shows to viewers, whatever the download setting. */
 export const isAlwaysHiddenLink = (raw: string) => {
   const id = detectLinkProvider(raw).id;

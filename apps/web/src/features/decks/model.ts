@@ -60,28 +60,30 @@ export interface Slice {
   kwIn?: 'all' | 'q' | 'a';
   /** Only true/false questions; 'T' or 'F' also by their right answer. */
   tf?: 'any' | 'T' | 'F';
+  /** Only questions with two or more right answers. */
+  multi?: boolean;
 }
 
-const TF_PREFIX = /^\s*(\*\*)?\s*(true\s*(or|\/)\s*false|đúng\s*(hay|hoặc|\/)\s*sai)\b/i;
 const tfWord = (s: string) => {
   const w = s.trim().replace(/[.:!]+$/, '').toLowerCase();
   return w === 'true' || w === 'đúng' ? 'T' : w === 'false' || w === 'sai' ? 'F' : null;
 };
-/** A true/false question: 'T' or 'F' for its right answer, '?' when that is not one word, null otherwise. */
-export function tfOf(q: Pick<DeckQuestion, 'text' | 'options' | 'answers'>): 'T' | 'F' | '?' | null {
+/** A true/false question by structure: exactly two options, True and False (Đúng/Sai), and one right answer. Returns that answer, else null. */
+export function tfOf(q: Pick<DeckQuestion, 'text' | 'options' | 'answers'>): 'T' | 'F' | null {
+  if (q.options.length !== 2 || q.answers.length !== 1) return null;
   const words = q.options.map(tfWord);
-  const byOptions = q.options.length === 2 && words.includes('T') && words.includes('F');
-  if (!byOptions && !TF_PREFIX.test(q.text)) return null;
-  if (q.answers.length !== 1) return '?';
-  return words[q.answers[0]] ?? '?';
+  if (!words.includes('T') || !words.includes('F')) return null;
+  return words[q.answers[0]];
 }
 export const tfMatch = (q: Pick<DeckQuestion, 'text' | 'options' | 'answers'>, tf: Slice['tf']) => {
   if (!tf) return true;
   const v = tfOf(q);
   return tf === 'any' ? v != null : v === tf;
 };
+/** Questions that need two or more right answers (counted from the parsed answer list, never from the text). */
+export const isMultiAnswer = (q: Pick<DeckQuestion, 'answers'>) => new Set(q.answers).size >= 2;
 export const NO_SLICE: Slice = { term: null, min: 0 };
-export const sliceActive = (s: Slice) => Boolean(s.term) || s.min > 1 || Boolean(s.kw?.trim()) || Boolean(s.tf);
+export const sliceActive = (s: Slice) => Boolean(s.term) || s.min > 1 || Boolean(s.kw?.trim()) || Boolean(s.tf) || Boolean(s.multi);
 
 /** Which questions (by index) contain the slice's keyword; null when there is none. */
 function keywordHits(m: DeckModel, s: Slice): ((i: number) => boolean) | null {
@@ -459,6 +461,7 @@ export function poolOf(m: DeckModel, state: DeckProgress, ch: number, scope: Sco
     (q, i) =>
       (!hit || hit(i)) &&
       tfMatch(q, slice.tf) &&
+      (!slice.multi || isMultiAnswer(q)) &&
       (!ch || q.chapter === ch) &&
       (!choiceOnly || !q.written) &&
       matchesTermFilter(q.seen, slice.term) &&

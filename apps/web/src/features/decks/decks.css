@@ -1433,3 +1433,19 @@ label.dk-set-row:hover { background: var(--paper-2); }
 }
 .dk-deck-top { position: relative; z-index: 3; }
 .dk-drow-tags { position: relative; z-index: 3; }
+
+/* "Tra cứu": search and jump-to-question share one row, as wide as the toolbar below. */
+.dk-searchrow { display: flex; align-items: flex-start; gap: 12px; margin: 0 0 16px; }
+.dk-browse .dk-searchrow .dk-bigsearch { flex: 1 1 0; min-width: 0; margin: 0; }
+.dk-jump { flex: none; width: 172px; margin: 0; }
+.dk-jump .input-lg { padding-right: 46px; font-variant-numeric: tabular-nums; }
+.dk-jump-go { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; display: grid; place-items: center; border-radius: 9px; background: var(--brand); color: #fff; transition: opacity .15s, transform .15s; }
+.dk-jump-go:hover:not(:disabled) { transform: translateY(-50%) scale(1.06); }
+.dk-jump-go:disabled { opacity: .35; cursor: default; }
+.dk-jump-go:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.dk-jumpmsg { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: -6px 0 14px; font-size: 13.5px; color: #B54708; }
+.dk-qitem:focus { outline: none; }
+.dk-qitem.is-flash { animation: dkFlash 1.5s ease-out; }
+@keyframes dkFlash { 0%, 45% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 55%, transparent), var(--sh-1); border-color: var(--brand); } 100% { box-shadow: 0 0 0 3px transparent, var(--sh-1); } }
+@media (max-width: 640px) { .dk-searchrow { flex-wrap: wrap; } .dk-jump { width: 100%; } .dk-browse .dk-searchrow .dk-bigsearch { flex: 1 1 100%; } }
+@media (prefers-reduced-motion: reduce) { .dk-qitem.is-flash { animation: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 55%, transparent), var(--sh-1); } .dk-jump-go { transition: none; } }
