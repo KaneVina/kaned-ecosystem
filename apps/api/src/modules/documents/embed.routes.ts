@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { Readable } from 'node:stream';
 import { eq } from 'drizzle-orm';
 import { db } from '../../db/index.js';
 import { documents } from '../../db/schema.js';
@@ -65,4 +66,80 @@ embedRouter.get('/:token/file', async (req, res) => {
   if (buf.length > PASS_MAX) return res.redirect(302, url);
   res.set({ 'Content-Type': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'Content-Disposition': 'inline', 'X-Content-Type-Options': 'nosniff' });
   res.send(buf);
+});
+
+/**
+ * GET /api/embed/:token/video — an internal video file, streamed through Kaned so the storage
+ * address never reaches the browser. The host caps one response at a few MB, so the file goes out
+ * in byte-range pieces (always a 206): players ask for the next piece as they play or seek.
+ * Only the page's own <video> asks for it, with the same short-lived token as the page.
+ */
+const VIDEO_PIECE = 4_000_000;
+embedRouter.get('/:token/video', async (req, res) => {
+  const dest = req.get('sec-fetch-dest');
+  const site = req.get('sec-fetch-site');
+  if ((dest && dest !== 'video') || (site && site !== 'same-origin')) return res.status(403).end();
+  const token = readEmbedToken(req.params.token);
+  if (!token) return res.status(403).end();
+  const row = await db.query.documents.findFirst({
+    where: eq(documents.id, token.documentId),
+    columns: { id: true, format: true, fileUrl: true, filePublicId: true, status: true },
+  });
+  if (!row || row.status === 'REMOVED' || row.format !== 'VIDEO') return res.status(404).end();
+
+  // "bytes=a-b", "bytes=a-" or "bytes=-n"; anything else (or none) starts from the top.
+  const m = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range ?? ''));
+  let range: string;
+  let start = 0;
+  if (m && m[1] === '' && m[2] !== '') {
+    range = `bytes=-${Math.min(Number(m[2]), VIDEO_PIECE)}`;
+    start = -1;
+  } else {
+    start = m && m[1] !== '' ? Number(m[1]) : 0;
+    const asked = m && m[2] !== '' ? Number(m[2]) : Infinity;
+    range = `bytes=${start}-${Math.min(asked, start + VIDEO_PIECE - 1)}`;
+  }
+
+  const url = storage.deliveryUrl({ fileUrl: row.fileUrl, filePublicId: row.filePublicId, format: row.format });
+  const ac = new AbortController();
+  res.on('close', () => ac.abort());
+  let up: Response;
+  try {
+    up = await fetch(url, { headers: { range }, signal: ac.signal });
+  } catch {
+    return res.status(502).end();
+  }
+  if (up.status === 416) return res.status(416).set('Content-Range', up.headers.get('content-range') ?? '').end();
+  if (!up.body || (up.status !== 206 && !(up.status === 200 && start === 0))) return res.status(502).end();
+
+  res.set({ 'Content-Type': up.headers.get('content-type') ?? 'video/mp4', 'Accept-Ranges': 'bytes', 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex', 'X-Content-Type-Options': 'nosniff', 'Content-Disposition': 'inline', 'Cross-Origin-Resource-Policy': 'same-origin' });
+  let stream: Readable = Readable.fromWeb(up.body as never);
+  if (up.status === 206) {
+    res.status(206);
+    for (const h of ['content-length', 'content-range']) {
+      const v = up.headers.get(h);
+      if (v) res.set(h, v);
+    }
+  } else {
+    // The storage host ignored the range: cut the first piece off the whole file.
+    const total = Number(up.headers.get('content-length') || 0);
+    const n = Math.min(total || VIDEO_PIECE, VIDEO_PIECE);
+    res.status(206).set({ 'Content-Length': String(n), 'Content-Range': `bytes 0-${n - 1}/${total || '*'}` });
+    let sent = 0;
+    const whole = stream;
+    stream = Readable.from(
+      (async function* () {
+        for await (const chunk of whole) {
+          const buf = chunk as Buffer;
+          if (sent + buf.length >= n) {
+            yield buf.subarray(0, n - sent);
+            return;
+          }
+          sent += buf.length;
+          yield buf;
+        }
+      })(),
+    );
+  }
+  stream.on('error', () => res.destroy()).pipe(res);
 });

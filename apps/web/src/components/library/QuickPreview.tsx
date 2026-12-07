@@ -8,6 +8,7 @@ import { RatingInline } from '@/components/ui/Stars';
 import { GithubViewer } from '@/components/library/GithubViewer';
 import { EmbedFrame, LinkViewer } from '@/components/library/LinkViewer';
 import { FileViewer, fileEmbedUrl } from '@/components/library/FileViewer';
+import { VideoViewer } from '@/components/library/VideoViewer';
 import { Skeleton } from '@/components/ui/Feedback';
 import { detectLinkProvider, googleFileEmbed, isPreviewableLink } from '@kaned/shared';
 import { useGithubDocument } from '@/components/library/useGithubDocument';
@@ -74,6 +75,13 @@ function FilePreview({ doc, onDownload }: { doc: DocumentSummaryDto; onDownload:
     return (
       <div className="pv-link">
         <Skeleton style={{ height: 'min(60vh, 520px)', borderRadius: 14 }} />
+      </div>
+    );
+  }
+  if (detail.data?.format === 'VIDEO') {
+    return (
+      <div className="pv-link">
+        <VideoViewer doc={detail.data} onDownload={onDownload} />
       </div>
     );
   }

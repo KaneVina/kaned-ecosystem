@@ -238,6 +238,8 @@ export interface ProtectedEmbedDto {
   tall: boolean;
   /** Word files: where the page may fetch the file to draw it in its original layout (src is the fallback). */
   docx?: string;
+  /** Video files: where the page streams the video from (never the storage address). */
+  video?: string;
 }
 
 export interface DocumentDetailDto extends DocumentSummaryDto {

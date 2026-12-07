@@ -11,6 +11,7 @@ import {
   DOCUMENT_TYPES,
   FILE_FORMATS,
   MAX_UPLOAD_BYTES,
+  MAX_VIDEO_BYTES,
   REGIONS,
   ROLES,
   SEMESTERS,
@@ -313,7 +314,7 @@ export const adminDocumentUpdateSchema = updateDocumentBase
       format: z.enum(FILE_FORMATS),
       fileUrl: z.string().url().max(2000),
       filePublicId: z.string().max(300),
-      fileBytes: z.coerce.number().int().min(1).max(MAX_UPLOAD_BYTES),
+      fileBytes: z.coerce.number().int().min(1).max(MAX_VIDEO_BYTES),
       pages: z.coerce.number().int().min(1).max(5000).optional(),
     })
     .optional(),

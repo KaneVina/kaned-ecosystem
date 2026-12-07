@@ -99,6 +99,7 @@ export const storage = {
     try {
       await cloudinary.uploader.destroy(publicId, { resource_type: 'raw' });
       await cloudinary.uploader.destroy(publicId, { resource_type: 'image' });
+      await cloudinary.uploader.destroy(publicId, { resource_type: 'video' });
     } catch {
       // A missing remote file must not stop the row from being deleted.
     }
@@ -126,6 +127,10 @@ export const storage = {
   /** Cloudinary can render page 1 of a PDF as a JPEG — used for the card thumbnail. */
   thumbnailFor(publicId: string, format?: string): string | null {
     if (!env.cloudinaryEnabled || !publicId) return null;
+    // A video's poster is a frame a few seconds in.
+    if (format === 'VIDEO') {
+      return cloudinary.url(publicId, { resource_type: 'video', format: 'jpg', transformation: [{ start_offset: '2', width: 640, crop: 'limit', quality: 'auto' }] });
+    }
     // Cloudinary can draw a page only from a PDF.
     if (format && format !== 'PDF') return null;
     // Word / PowerPoint / Excel files are stored raw; Cloudinary can only draw PDFs and images.

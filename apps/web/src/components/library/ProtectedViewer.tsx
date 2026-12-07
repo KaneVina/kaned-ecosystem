@@ -1,11 +1,11 @@
 import { useRef, useState } from 'react';
-import { FileText, Maximize2, ShieldCheck } from 'lucide-react';
+import { FileText, Film, Maximize2, ShieldCheck } from 'lucide-react';
 import { linkProviderLabel, type DocumentDetailDto, type LinkProviderId, type ProtectedEmbedDto } from '@kaned/shared';
 import { ProviderIcon } from './LinkViewer';
 import { cn } from '@/lib/cn';
 import { Watermark } from './Watermark';
 import { DocxView } from './DocxView';
-import { AmbientToggle, ImageGlow } from '@/components/ui/Ambient';
+import { AmbientToggle, AmbientVideo, ImageGlow } from '@/components/ui/Ambient';
 import { useAmbient } from '@/lib/ambientPref';
 import { BASE_URL } from '@/lib/api';
 
@@ -20,6 +20,8 @@ export function ProtectedViewer({ doc, embed }: { doc: DocumentDetailDto; embed:
   /** Word files are drawn in the page; if that fails, the server's reading page takes over. */
   const [docxFailed, setDocxFailed] = useState(false);
   const asDocx = Boolean(embed.docx) && !docxFailed;
+  const asVideo = Boolean(embed.video);
+  const [videoFailed, setVideoFailed] = useState(false);
   const isFile = embed.provider === 'file';
   const provider = isFile ? null : (embed.provider as LinkProviderId);
   const [ambient] = useAmbient();
@@ -31,7 +33,7 @@ export function ProtectedViewer({ doc, embed }: { doc: DocumentDetailDto; embed:
     <section className="panel link-viewer is-protected" aria-label="Xem tài liệu">
       <header className="lv-bar">
         <span className={cn('lv-ic', provider && `is-${provider}`)}>
-          {provider ? <ProviderIcon p={{ id: provider, label: linkProviderLabel(provider), host: '', embedUrl: null, ratio: 1 }} /> : <FileText className="ic ic-sm" />}
+          {provider ? <ProviderIcon p={{ id: provider, label: linkProviderLabel(provider), host: '', embedUrl: null, ratio: 1 }} /> : asVideo ? <Film className="ic ic-sm" /> : <FileText className="ic ic-sm" />}
         </span>
         <div className="lv-where">
           <b>{embed.label}</b>
@@ -47,14 +49,22 @@ export function ProtectedViewer({ doc, embed }: { doc: DocumentDetailDto; embed:
       <div className={cn('lv-stage', embed.tall && 'is-tall', glow && 'is-ambient')} ref={box}>
         <div
           className={cn('lv-frame', loaded && 'is-loaded')}
-          style={isFile ? { height: 'min(86vh, 1100px)' } : { aspectRatio: String(embed.ratio) }}
+          style={asVideo ? { height: 'min(84vh, 820px)', maxHeight: 'none' } : isFile ? { height: 'min(86vh, 1100px)' } : { aspectRatio: String(embed.ratio) }}
         >
           {glow && <ImageGlow srcs={[`${BASE_URL}/api/documents/${doc.id}/cover`]} />}
           <div className="lv-loading" aria-hidden>
             <span className="spin" />
             Đang mở {embed.label.toLowerCase()}…
           </div>
-          {asDocx ? (
+          {asVideo ? (
+            videoFailed ? (
+              <div className="lv-loading" style={{ opacity: 1 }}>
+                Không mở được video này.
+              </div>
+            ) : (
+              <AmbientVideo src={embed.video!} poster={doc.thumbnailUrl ? `${BASE_URL}/api/documents/${doc.id}/cover` : undefined} protect onReady={() => setLoaded(true)} onFail={() => setVideoFailed(true)} />
+            )
+          ) : asDocx ? (
             <DocxView src={embed.docx!} onReady={() => setLoaded(true)} onFail={() => setDocxFailed(true)} />
           ) : (
             <iframe

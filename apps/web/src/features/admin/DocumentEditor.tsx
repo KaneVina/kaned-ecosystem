@@ -10,6 +10,7 @@ import {
   isWebUrl,
   normalizeGithubInput,
   MAX_UPLOAD_BYTES,
+  MAX_VIDEO_BYTES,
   MIME_TO_FORMAT,
   type AdminDocumentDto,
   type DocumentStatus,
@@ -35,7 +36,7 @@ import { VisibilityFields } from './VisibilityFields';
 import type { Visibility } from '@kaned/shared';
 import { Sheet } from './ui';
 
-const EXT: Record<string, FileFormat> = { pdf: 'PDF', docx: 'DOCX', pptx: 'PPTX', xlsx: 'XLSX', html: 'HTML', htm: 'HTML', md: 'MD', markdown: 'MD', drawio: 'DRAWIO', dio: 'DRAWIO' };
+const EXT: Record<string, FileFormat> = { pdf: 'PDF', docx: 'DOCX', pptx: 'PPTX', xlsx: 'XLSX', html: 'HTML', htm: 'HTML', md: 'MD', markdown: 'MD', drawio: 'DRAWIO', dio: 'DRAWIO', mp4: 'VIDEO', webm: 'VIDEO', mov: 'VIDEO' };
 
 interface Draft {
   source: 'file' | 'link' | 'github';
@@ -165,8 +166,9 @@ export function DocumentEditor({ doc, open, onClose, defaults }: { doc: AdminDoc
 
   const accept = (f: File) => {
     const format = MIME_TO_FORMAT[f.type] ?? EXT[(f.name.split('.').pop() ?? '').toLowerCase()];
-    if (!format) return setErrors((e) => ({ ...e, fileUrl: 'Chỉ nhận PDF, DOCX, PPTX, XLSX, HTML, MD hoặc draw.io.' }));
-    if (f.size > MAX_UPLOAD_BYTES) return setErrors((e) => ({ ...e, fileUrl: `Tệp vượt quá ${fmtBytes(MAX_UPLOAD_BYTES)}.` }));
+    if (!format) return setErrors((e) => ({ ...e, fileUrl: 'Chỉ nhận PDF, DOCX, PPTX, XLSX, HTML, MD, draw.io hoặc video (mp4, webm, mov).' }));
+    const limit = format === 'VIDEO' ? MAX_VIDEO_BYTES : MAX_UPLOAD_BYTES;
+    if (f.size > limit) return setErrors((e) => ({ ...e, fileUrl: `Tệp vượt quá ${fmtBytes(limit)}.` }));
     setFile({ file: f, format });
     setErrors(({ fileUrl: _, ...rest }) => rest);
     if (!draft.title.trim()) set('title', f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim().slice(0, 150));
@@ -381,7 +383,7 @@ export function DocumentEditor({ doc, open, onClose, defaults }: { doc: AdminDoc
               ref={replacePicker}
               type="file"
               hidden
-              accept=".pdf,.docx,.pptx,.xlsx,.html,.htm,.md,.markdown,.drawio,.dio"
+              accept=".pdf,.docx,.pptx,.xlsx,.html,.htm,.md,.markdown,.drawio,.dio,.mp4,.webm,.mov"
               onChange={(e) => {
                 const f = e.target.files?.[0];
                 if (f) accept(f);
@@ -427,12 +429,12 @@ export function DocumentEditor({ doc, open, onClose, defaults }: { doc: AdminDoc
               >
                 <FileUp className="ic ic-lg" />
                 <b>Kéo thả tệp vào đây, hoặc bấm để chọn</b>
-                <span>PDF, DOCX, PPTX, XLSX, HTML, MD, draw.io · tối đa {fmtBytes(MAX_UPLOAD_BYTES)}</span>
+                <span>PDF, DOCX, PPTX, XLSX, HTML, MD, draw.io · tối đa {fmtBytes(MAX_UPLOAD_BYTES)} · video mp4 tối đa {fmtBytes(MAX_VIDEO_BYTES)}</span>
                 <input
                   ref={picker}
                   type="file"
                   hidden
-                  accept=".pdf,.docx,.pptx,.xlsx,.html,.htm,.md,.markdown,.drawio,.dio"
+                  accept=".pdf,.docx,.pptx,.xlsx,.html,.htm,.md,.markdown,.drawio,.dio,.mp4,.webm,.mov"
                   onChange={(e) => {
                     const f = e.target.files?.[0];
                     if (f) accept(f);

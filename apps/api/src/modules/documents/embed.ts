@@ -65,6 +65,7 @@ export function protectedEmbed(row: Row, userId: string): ProtectedEmbedDto | nu
     return { src, ratio: p.ratio, provider: p.id, label, tall: p.kind === 'short' };
   }
   if (row.format === 'GITHUB') return null;
+  if (row.format === 'VIDEO') return { src, ratio: 16 / 9, provider: 'file', label: 'Video', tall: false, video: `/api/embed/${token}/video` };
   if (row.format === 'PDF' || OFFICE.has(row.format) || row.format === 'HTML' || row.format === 'MD' || row.format === 'DRAWIO') {
     return {
       src,

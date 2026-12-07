@@ -33,6 +33,7 @@ import { SectionHead } from '@/components/ui/Panel';
 import { Viewer } from '@/components/paper/Paper';
 import { LinkViewer } from '@/components/library/LinkViewer';
 import { ProtectedViewer } from '@/components/library/ProtectedViewer';
+import { VideoViewer } from '@/components/library/VideoViewer';
 import { InternalBadge } from '@/components/library/InternalBadge';
 import { LecturerDialog } from '@/features/lecturers/LecturerDialog';
 import { SubjectDialog } from './SubjectDialog';
@@ -261,6 +262,8 @@ export function DocumentDetailPage() {
               </>
             ) : isLink ? (
               <LinkViewer doc={data} url={data.fileUrl} onOpen={startDownload} />
+            ) : data.format === 'VIDEO' ? (
+              <VideoViewer doc={data} onDownload={startDownload} />
             ) : fileEmbedUrl(data) ? (
               <FileViewer doc={data} embedUrl={fileEmbedUrl(data)!} onDownload={startDownload} />
             ) : (

@@ -5,6 +5,7 @@ import {
   DOCUMENT_TYPES,
   FILE_FORMATS,
   MAX_UPLOAD_BYTES,
+  MAX_VIDEO_BYTES,
   SEMESTERS,
 } from './domain.js';
 
@@ -153,7 +154,7 @@ export const createDocumentBase = z.object({
   // format LINK or GITHUB, the address of a document hosted elsewhere (no public id, 0 bytes).
   fileUrl: z.string().trim().url('Dán một liên kết hợp lệ, bắt đầu bằng https://').max(2000),
   filePublicId: z.string().max(300).default(''),
-  fileBytes: z.coerce.number().int().min(0).max(MAX_UPLOAD_BYTES).default(0),
+  fileBytes: z.coerce.number().int().min(0).max(MAX_VIDEO_BYTES).default(0),
   /** Real page count (PDF, slides…). */
   pages: countField(5000),
   /** For folders, archives and bundles: how many files. */
@@ -229,7 +230,7 @@ export type SubjectQuery = z.infer<typeof subjectQuerySchema>;
 
 export const uploadSignatureSchema = z.object({
   filename: z.string().trim().min(1).max(200),
-  bytes: z.coerce.number().int().min(1).max(MAX_UPLOAD_BYTES),
+  bytes: z.coerce.number().int().min(1).max(MAX_VIDEO_BYTES),
   mimeType: z.string().trim().max(120).optional(),
 });
 export type UploadSignatureInput = z.infer<typeof uploadSignatureSchema>;

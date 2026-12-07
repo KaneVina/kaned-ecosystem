@@ -34,7 +34,7 @@ export const DOCUMENT_TYPE_LABELS: Record<DocumentType, { en: string; vi: string
  * LINK is a document that lives elsewhere (Google Slides, Canva, YouTube…);
  * GITHUB is one kept in a GitHub repository, folder or file.
  */
-export const FILE_FORMATS = ['PDF', 'DOCX', 'PPTX', 'XLSX', 'HTML', 'MD', 'DRAWIO', 'LINK', 'GITHUB'] as const;
+export const FILE_FORMATS = ['PDF', 'DOCX', 'PPTX', 'XLSX', 'HTML', 'MD', 'DRAWIO', 'VIDEO', 'LINK', 'GITHUB'] as const;
 export type FileFormat = (typeof FILE_FORMATS)[number];
 
 /** Formats stored as an address instead of an uploaded file. */
@@ -43,7 +43,7 @@ export const isExternalFormat = (format: string): format is (typeof EXTERNAL_FOR
   format === 'LINK' || format === 'GITHUB';
 
 /** Formats that are uploaded as files. */
-export const UPLOAD_FORMATS = ['PDF', 'DOCX', 'PPTX', 'XLSX', 'HTML', 'MD', 'DRAWIO'] as const;
+export const UPLOAD_FORMATS = ['PDF', 'DOCX', 'PPTX', 'XLSX', 'HTML', 'MD', 'DRAWIO', 'VIDEO'] as const;
 
 export const FILE_FORMAT_LABELS: Record<FileFormat, string> = {
   PDF: 'PDF',
@@ -53,6 +53,7 @@ export const FILE_FORMAT_LABELS: Record<FileFormat, string> = {
   HTML: 'HTML',
   MD: 'Markdown',
   DRAWIO: 'draw.io',
+  VIDEO: 'Video',
   LINK: 'Liên kết',
   GITHUB: 'GitHub',
 };
@@ -67,6 +68,7 @@ export const FILE_FORMAT_COLORS: Record<FileFormat, string> = {
   HTML: '#C2410C',
   MD: '#475467',
   DRAWIO: '#F08705',
+  VIDEO: '#7C3AED',
 };
 
 export const MIME_TO_FORMAT: Record<string, FileFormat> = {
@@ -82,9 +84,14 @@ export const MIME_TO_FORMAT: Record<string, FileFormat> = {
   'text/x-markdown': 'MD',
   'application/vnd.jgraph.mxfile': 'DRAWIO',
   'application/x-drawio': 'DRAWIO',
+  'video/mp4': 'VIDEO',
+  'video/webm': 'VIDEO',
+  'video/quicktime': 'VIDEO',
 };
 
 export const MAX_UPLOAD_BYTES = 50 * 1024 * 1024; // 50 MB
+/** A video file may be larger (Cloudinary's free plan accepts up to 100 MB per video). */
+export const MAX_VIDEO_BYTES = 100 * 1024 * 1024;
 
 export const SEMESTERS = ['S1', 'S2', 'SUMMER'] as const;
 export type Semester = (typeof SEMESTERS)[number];

@@ -101,7 +101,20 @@ export function VideoGlow({ video }: { video: RefObject<HTMLVideoElement | null>
 }
 
 /** A video file with the light around it that follows its picture. */
-export function AmbientVideo({ src, onReady, onFail }: { src: string; onReady?: () => void; onFail?: () => void }) {
+export function AmbientVideo({
+  src,
+  poster,
+  protect,
+  onReady,
+  onFail,
+}: {
+  src: string;
+  poster?: string;
+  /** Internal files: no download button, no picture-in-picture, no right-click menu. */
+  protect?: boolean;
+  onReady?: () => void;
+  onFail?: () => void;
+}) {
   const [ambient] = useAmbient();
   const ref = useRef<HTMLVideoElement>(null);
   return (
@@ -110,7 +123,17 @@ export function AmbientVideo({ src, onReady, onFail }: { src: string; onReady?: 
       <div className="amb-video-box">
         <div className="amb-video-fit">
           {ambient && <VideoGlow video={ref} />}
-          <video ref={ref} src={src} controls playsInline onLoadedData={onReady} onError={onFail} />
+          <video
+            ref={ref}
+            src={src}
+            poster={poster}
+            controls
+            playsInline
+            preload="metadata"
+            onLoadedData={onReady}
+            onError={onFail}
+            {...(protect ? { controlsList: 'nodownload noremoteplayback', disablePictureInPicture: true, onContextMenu: (e: React.MouseEvent) => e.preventDefault() } : {})}
+          />
         </div>
       </div>
     </div>

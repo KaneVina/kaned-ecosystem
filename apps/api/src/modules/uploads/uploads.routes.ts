@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import multer from 'multer';
-import { MAX_UPLOAD_BYTES, uploadSignatureSchema } from '@kaned/shared';
+import { MAX_UPLOAD_BYTES, MAX_VIDEO_BYTES, uploadSignatureSchema } from '@kaned/shared';
 import { idempotentWrites } from '../../middleware/idempotency.js';
 import { requireAuth } from '../../middleware/auth.js';
 import { validateBody } from '../../middleware/validate.js';
@@ -22,8 +22,9 @@ uploadsRouter.use(requireAuth, idempotentWrites());
  * to Cloudinary, so a 50 MB upload never passes through the API.
  */
 uploadsRouter.post('/signature', validateBody(uploadSignatureSchema), (req, res) => {
-  if (req.body.bytes > MAX_UPLOAD_BYTES) {
-    throw ApiError.tooLarge('That file is larger than the 50 MB limit.');
+  const isVideo = /\.(mp4|webm|mov)$/i.test(req.body.filename);
+  if (req.body.bytes > (isVideo ? MAX_VIDEO_BYTES : MAX_UPLOAD_BYTES)) {
+    throw ApiError.tooLarge(isVideo ? 'Video lớn hơn giới hạn 100 MB.' : 'That file is larger than the 50 MB limit.');
   }
   res.json(storage.signUpload(req.user!.id, req.body.filename));
 });

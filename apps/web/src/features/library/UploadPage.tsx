@@ -22,6 +22,7 @@ import {
 import {
   createDocumentBase,
   MAX_UPLOAD_BYTES,
+  MAX_VIDEO_BYTES,
   MIME_TO_FORMAT,
   type CreateDocumentInput,
   type DocumentSummaryDto,
@@ -65,6 +66,9 @@ const EXT_TO_FORMAT: Record<string, FileFormat> = {
   markdown: "MD",
   drawio: "DRAWIO",
   dio: "DRAWIO",
+  mp4: "VIDEO",
+  webm: "VIDEO",
+  mov: "VIDEO",
 };
 
 /** The form's own schema: the API's, minus what the upload fills in, plus the rights box. */
@@ -186,19 +190,20 @@ export function UploadPage() {
     const format = MIME_TO_FORMAT[f.type] ?? EXT_TO_FORMAT[ext];
     if (!format) {
       setFileError(
-        `“${f.name}” là tệp .${ext || "?"}. Chỉ hỗ trợ PDF, Word, PowerPoint, Excel, HTML, draw.io hoặc Markdown.`,
+        `“${f.name}” là tệp .${ext || "?"}. Chỉ hỗ trợ PDF, Word, PowerPoint, Excel, HTML, draw.io, Markdown hoặc video (mp4, webm, mov).`,
       );
       toast.error(
         "Định dạng không hỗ trợ",
-        "Hỗ trợ PDF, DOCX, PPTX, XLSX, HTML, MD và draw.io.",
+        "Hỗ trợ PDF, DOCX, PPTX, XLSX, HTML, MD, draw.io và video.",
       );
       return;
     }
-    if (f.size > MAX_UPLOAD_BYTES) {
+    const limit = format === "VIDEO" ? MAX_VIDEO_BYTES : MAX_UPLOAD_BYTES;
+    if (f.size > limit) {
       setFileError(
-        `Tệp nặng ${fmtBytes(f.size)}, vượt giới hạn ${fmtBytes(MAX_UPLOAD_BYTES)}. Hãy nén hoặc tách nhỏ tệp.`,
+        `Tệp nặng ${fmtBytes(f.size)}, vượt giới hạn ${fmtBytes(limit)}. Hãy nén hoặc tách nhỏ tệp.`,
       );
-      toast.error("File quá lớn", `Giới hạn ${fmtBytes(MAX_UPLOAD_BYTES)}.`);
+      toast.error("File quá lớn", `Giới hạn ${fmtBytes(limit)}.`);
       return;
     }
     setFileError("");
@@ -401,9 +406,9 @@ export function UploadPage() {
                 <h2 className="t-h3">Nguồn tài liệu</h2>
                 <p>
                   {source === "file"
-                    ? `PDF, Word, PowerPoint, Excel, HTML, Markdown (.md) hoặc draw.io (.drawio), tối đa ${fmtBytes(MAX_UPLOAD_BYTES)}.`
+                    ? `PDF, Word, PowerPoint, Excel, HTML, Markdown (.md), draw.io (.drawio) hoặc video mp4 (tối đa ${fmtBytes(MAX_VIDEO_BYTES)}); các tệp còn lại tối đa ${fmtBytes(MAX_UPLOAD_BYTES)}.`
                     : source === "link"
-                      ? "Google Slides, Docs, Drive, Canva, YouTube, Notion… hoặc bất kỳ trang nào."
+                      ? "Google Slides, Docs, Drive, Canva, YouTube, Notion… hoặc bất kỳ trang nào. Video có thể dán link YouTube hoặc chọn tệp mp4 ở mục Tệp."
                       : "Tài liệu trên GitHub. Người xem có danh sách tệp, nút tải ZIP và lệnh git."}
                 </p>
               </div>
@@ -518,7 +523,7 @@ export function UploadPage() {
                     ref={input}
                     type="file"
                     hidden
-                    accept=".pdf,.docx,.pptx,.xlsx,.html,.htm,.md,.markdown,.drawio,.dio"
+                    accept=".pdf,.docx,.pptx,.xlsx,.html,.htm,.md,.markdown,.drawio,.dio,.mp4,.webm,.mov"
                     onChange={(e) => {
                       const f = e.target.files?.[0];
                       if (f) accept(f);
@@ -541,7 +546,8 @@ export function UploadPage() {
                     <span className="ft ft-docx">DOCX</span>
                     <span className="ft ft-pptx">PPTX</span>
                     <span className="ft ft-xlsx">XLSX</span>
-                    <span>Tối đa {fmtBytes(MAX_UPLOAD_BYTES)}</span>
+                    <span className="ft">MP4</span>
+                    <span>Tối đa {fmtBytes(MAX_UPLOAD_BYTES)} (video {fmtBytes(MAX_VIDEO_BYTES)})</span>
                   </p>
                   <span className="dz-drop">
                     <FileUp className="ic ic-xl" />
