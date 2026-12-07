@@ -182,6 +182,8 @@ export function SubjectSessions({ detail, subject, readOnly }: { detail: Timetab
   const [mode, setMode] = useState<ImportMode>('merge');
   const [adding, setAdding] = useState(false);
   const sessions = useMemo(() => detail.sessions.filter((s) => s.subject.id === subject.id), [detail.sessions, subject.id]);
+  // The link a subject's sessions open with: one per lecturer, changeable here at any time.
+  const savedLecturers = useMemo(() => [...new Set(sessions.map((s) => s.lecturer?.code).filter(Boolean) as string[])], [sessions]);
 
   const read = (t: string) => {
     setText(t);
@@ -245,6 +247,8 @@ export function SubjectSessions({ detail, subject, readOnly }: { detail: Timetab
           </button>
         </div>
       )}
+
+      {!readOnly && !pasting && savedLecturers.length > 0 && <LecturerLinks codes={savedLecturers} detail={detail} />}
 
       {pasting && (
         <div className="tta-import">
@@ -357,9 +361,9 @@ function LecturerLinks({ codes, detail }: { codes: string[]; detail: TimetableCl
     <div className="tta-links">
       <h5>
         <Link2 className="ic ic-xs" />
-        Link vào học theo giảng viên
+        Link vào học chung
       </h5>
-      <p className="se-hint">Mỗi giảng viên thường dạy qua một link (Meet, Teams, Zoom). Các buổi của họ dùng link này, trừ buổi có link riêng.</p>
+      <p className="se-hint">Mỗi giảng viên dạy qua một link (Meet, Teams, Zoom): mọi buổi của họ mở link này. Buổi nào khác link thì bấm sửa buổi đó và điền link riêng.</p>
       {codes.map((c) => {
         const cur = known.get(c.toLowerCase());
         return (

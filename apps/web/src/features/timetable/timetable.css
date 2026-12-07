@@ -551,3 +551,53 @@ html.amb-page .tt-tag, [data-theme='dark'] .tt-tag { color: #1c0b09; }
 }
 .tk-go { min-width: 116px; justify-content: center; }
 .tk-go-none { width: 116px; }
+
+/* ─────────────── Colours by kind, cards filling their cell ───────────────
+   One colour per kind, the same as the layer dots above the calendar: lịch học blue, lịch thi red,
+   nhiệm vụ purple. Past items go grey; what runs now gets a green ring. No side bar: the colour fills the cell. */
+:is(.tt-card, .tt-chip, .tt-detail, .tt-mday-dots i).is-class {
+  --tt-card-bg: color-mix(in srgb, var(--brand) 9%, var(--paper));
+  --tt-card-hover: color-mix(in srgb, var(--brand) 15%, var(--paper));
+  --tt-card-edge: var(--brand);
+  --tt-card-ink: color-mix(in srgb, var(--brand) 82%, #000);
+}
+:is(.tt-card, .tt-chip, .tt-detail, .tt-mday-dots i).is-exam {
+  --tt-card-bg: color-mix(in srgb, var(--tt-exam) 8%, var(--paper));
+  --tt-card-hover: color-mix(in srgb, var(--tt-exam) 14%, var(--paper));
+  --tt-card-edge: var(--tt-exam);
+  --tt-card-ink: var(--tt-exam);
+}
+:is(.tt-card, .tt-chip, .tt-detail, .tt-mday-dots i).is-task {
+  --tt-card-bg: var(--tt-task-bg);
+  --tt-card-hover: color-mix(in srgb, var(--tt-task) 14%, var(--paper));
+  --tt-card-edge: var(--tt-task);
+  --tt-card-ink: var(--tt-task);
+}
+:is(html.amb-page, [data-theme='dark']) :is(.tt-card, .tt-chip, .tt-detail, .tt-mday-dots i).is-class {
+  --tt-card-bg: color-mix(in srgb, var(--brand) 22%, var(--paper));
+  --tt-card-hover: color-mix(in srgb, var(--brand) 30%, var(--paper));
+  --tt-card-ink: color-mix(in srgb, var(--brand) 40%, #fff);
+}
+:is(html.amb-page, [data-theme='dark']) :is(.tt-card, .tt-chip, .tt-detail, .tt-mday-dots i).is-exam {
+  --tt-card-bg: color-mix(in srgb, var(--tt-exam) 18%, var(--paper));
+  --tt-card-hover: color-mix(in srgb, var(--tt-exam) 26%, var(--paper));
+}
+.tt-card::before { display: none; }
+.tt-card,
+.tt-card.is-exam,
+.tt-card.is-task { border: 0; background: var(--tt-card-bg); }
+.tt-card:hover { transform: none; box-shadow: none; background: var(--tt-card-hover, var(--tt-card-bg)); }
+.tt-card:focus-visible { outline-offset: -2px; }
+.tt-card-time { color: var(--ink-2); }
+.tt-card .tt-room.is-online { padding: 0; background: none; color: var(--ink-2); }
+.tt-card.is-today { box-shadow: none; }
+.tt-card.is-past,
+.tt-card.is-task.is-past { background: var(--sunk); opacity: 1; }
+.tt-card.is-past :is(.tt-card-meta, .tt-room, .tt-lect) { color: var(--ink-3); }
+.tt-card.is-live { background: var(--tt-card-bg); box-shadow: inset 0 0 0 2px var(--tt-live); }
+.tt-card.is-task.is-overdue { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--tt-late) 55%, transparent); }
+/* In the week grid a card is the cell: no gap, no rounding; two in one slot share it. */
+.tt-week .tt-cell { padding: 0; gap: 0; }
+.tt-week .tt-card { flex: 1 1 auto; border-radius: 0; padding: 10px 12px; gap: 5px; }
+.tt-week .tt-card + .tt-card { border-top: 2px solid var(--paper); }
+.tt-week .tt-cell .tt-more { margin: 4px 8px 6px; }
