@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { CheckCircle2, Clock, ExternalLink, FileCheck2, Flag, MapPin, Radio, Wifi } from 'lucide-react';
+import { CheckCircle2, Clock, ExternalLink, FileCheck2, Flag, MapPin, Radio, User, Users, Wifi } from 'lucide-react';
 import type { RoomInfo } from '@kaned/shared';
 import { TASK_STATUS_LABELS, TIME_STATE_LABELS, examFormLabel, fmtClock, fmtCountdown, fmtRange, isOverdue, roomLongLabel, timeState } from '@kaned/shared';
 import { cn } from '@/lib/cn';
@@ -113,7 +113,7 @@ export function ItemCard({ it, now, onOpen, dense, next }: { it: CalItem; now: N
       <span className="tt-card-top" aria-hidden>
         {it.kind === 'exam' && <span className="tt-card-kind">Thi</span>}
         <b>{it.code}</b>
-        {it.room && (
+        {it.room ? (
           <span className={cn('tt-mode', it.online && 'is-online')} title={roomLongLabel(it.room)}>
             {it.online ? (
               <>
@@ -124,26 +124,38 @@ export function ItemCard({ it, now, onOpen, dense, next }: { it: CalItem; now: N
               <RoomCode room={it.room} />
             )}
           </span>
+        ) : null}
+      </span>
+      <span className="tt-card-rows" aria-hidden>
+        <span>
+          <Clock className="ic ic-xs" />
+          {fmtRange(it.start, it.end)}
+        </span>
+        {!it.room && (
+          <span className="tt-card-noroom">
+            <MapPin className="ic ic-xs" />
+            Chưa có phòng
+          </span>
+        )}
+        {!dense && who && (
+          <span>
+            <User className="ic ic-xs" />
+            {who}
+          </span>
+        )}
+        {!dense && it.exam && (
+          <span>
+            <FileCheck2 className="ic ic-xs" />
+            {[examFormLabel(it.exam.form), it.exam.examType].filter(Boolean).join(' · ')}
+          </span>
+        )}
+        {!dense && it.classCode && (
+          <span className="tt-card-class">
+            <Users className="ic ic-xs" />
+            {it.classCode}
+          </span>
         )}
       </span>
-      <span className="tt-card-time" aria-hidden>
-        {fmtRange(it.start, it.end)}
-      </span>
-      {!dense && (
-        <span className={cn('tt-card-meta', it.exam && 'is-stack')} aria-hidden>
-          {it.exam ? (
-            <>
-              {!it.room && <span className="is-none">Chưa có phòng</span>}
-              <span>{[examFormLabel(it.exam.form), it.exam.examType].filter(Boolean).join(' · ')}</span>
-            </>
-          ) : (
-            <>
-              {who && <span>{who}</span>}
-              {it.classCode && <span>{it.classCode}</span>}
-            </>
-          )}
-        </span>
-      )}
       {(t.live || (next && !t.live)) && (
         <span className="tt-card-now" aria-hidden>
           {t.live ? (it.kind === 'exam' ? 'Đang thi' : 'Đang học') : 'Tiếp theo'}

@@ -15,6 +15,7 @@ import type {
   TimetableImportResult,
   TimetableSettings,
   TimetableTermDto,
+  SubjectEnsure,
 } from '@kaned/shared';
 import { http, withKey } from '@/lib/api';
 
@@ -107,3 +108,6 @@ export const useSaveTimetableSettings = (universityId: string) => {
     },
   });
 };
+
+/** The subject with this code at the school, created from the one it stands in for when missing. */
+export const ensureSubject = (input: SubjectEnsure) => send<{ id: string; code: string; name: string; nameVi: string }>('post', '/subjects/ensure', input);

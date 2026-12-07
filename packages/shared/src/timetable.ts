@@ -880,3 +880,17 @@ export interface TimetableClassDetailDto extends TimetableAdminDto {
   class: TimetableClassDto;
   term: TimetableTermDto;
 }
+
+/** A subject a class needs that the catalogue may not have yet: an alternative of a curriculum subject (SEP490 for SE_GRA_ELE). */
+export const subjectEnsureSchema = z.object({
+  universityId: z.string().min(1),
+  code: z
+    .string()
+    .trim()
+    .min(2)
+    .max(24)
+    .regex(/^[A-Za-z0-9_.-]+$/, 'Mã môn chỉ gồm chữ, số và dấu gạch.'),
+  /** The curriculum subject it stands in for: a new subject takes its faculty, names and credits. */
+  likeSubjectId: z.string().min(1).optional(),
+});
+export type SubjectEnsure = z.input<typeof subjectEnsureSchema>;

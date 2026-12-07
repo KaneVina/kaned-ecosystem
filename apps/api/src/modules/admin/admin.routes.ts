@@ -13,6 +13,7 @@ import {
   classExamImportSchema,
   classExamCreateSchema,
   classSessionCreateSchema,
+  subjectEnsureSchema,
   taskTypeInputSchema,
   userBanSchema,
   userHistoryClearSchema,
@@ -302,6 +303,7 @@ adminRouter.get('/timetable/universities/:universityId/terms', async (req, res) 
 adminRouter.get('/timetable/universities/:universityId/classes', async (req, res) =>
   res.json(await ttClasses.listClasses(String(req.params.universityId), String(req.query.term ?? ''))),
 );
+adminRouter.post('/timetable/subjects/ensure', validateBody(subjectEnsureSchema), async (req, res) => res.json(await ttClasses.ensureSubject(actor(req), req.body)));
 adminRouter.post('/timetable/classes', validateBody(timetableClassInputSchema), async (req, res) => res.status(201).json(await ttClasses.createClass(actor(req), req.body)));
 adminRouter.get('/timetable/classes/:id', async (req, res) => res.json(await ttClasses.classDetail(String(req.params.id))));
 adminRouter.patch('/timetable/classes/:id', validateBody(timetableClassUpdateSchema), async (req, res) => res.json(await ttClasses.updateClass(actor(req), String(req.params.id), req.body)));

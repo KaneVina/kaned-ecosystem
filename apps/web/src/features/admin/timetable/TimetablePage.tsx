@@ -22,7 +22,7 @@ import { Agenda, DayStrip, WeekView, useIsNarrow } from '../../timetable/Calenda
 import { ItemDetail } from '../../timetable/Drawer';
 import { toItems, useNow, type CalItem } from '../../timetable/model';
 import '../../timetable/timetable.css';
-import { useCreateClass, useDeleteClass, useTimetableClass, useTimetableClasses, useTimetableTerms, useUpdateClass } from './api';
+import { ensureSubject, useCreateClass, useDeleteClass, useTimetableClass, useTimetableClasses, useTimetableTerms, useUpdateClass } from './api';
 import { ClassExams, ExamEditor, SessionEditor, SubjectSessions } from './TimetableAdmin';
 
 /**
@@ -474,6 +474,9 @@ function ClassWeek({ detail, readOnly, onSubject }: { detail: TimetableClassDeta
 /* ─────────────────────────────── create / edit a class ─────────────────────────────── */
 
 type PickedSubject = { id: string; code: string; name: string; nameVi: string };
+type PlanOption = { code: string; subject?: PickedSubject };
+type PlanEntry = { key: string; single?: PickedSubject; main?: PickedSubject; options?: PlanOption[] };
+const toPicked = (s: PickedSubject): PickedSubject => ({ id: s.id, code: s.code, name: s.name, nameVi: s.nameVi });
 
 function ClassForm({
   open,
@@ -507,7 +510,47 @@ function ClassForm({
   const found = useSubjectsAdmin({ universityId, q: dq, page: 1, pageSize: 8 }, dq.length > 0);
   const fromCurriculum = useMemo(() => (curriculum.data && termNo ? curriculum.data.subjects.filter((s) => s.termNo === termNo) : []), [curriculum.data, termNo]);
   const pickedIds = new Set(picked.map((p) => p.id));
-  const addable = fromCurriculum.filter((s) => !pickedIds.has(s.id));
+  // A curriculum term lists plain subjects and combos: a subject with alternatives (SE_GRA_ELE: EXE401, SEP490…)
+  // or several subjects sharing a choice group. A class studies one option of each combo.
+  const plan = useMemo(() => {
+    const out: PlanEntry[] = [];
+    const doneGroups = new Set<string>();
+    for (const s of fromCurriculum) {
+      const sub = toPicked(s);
+      if (s.choiceGroup) {
+        if (doneGroups.has(s.choiceGroup)) continue;
+        doneGroups.add(s.choiceGroup);
+        const members = fromCurriculum.filter((m) => m.choiceGroup === s.choiceGroup);
+        const options: PlanOption[] = members.map((m) => ({ code: m.code, subject: toPicked(m) }));
+        for (const m of members) for (const a of m.alternatives) if (!options.some((o) => o.code.toLowerCase() === a.toLowerCase())) options.push({ code: a });
+        out.push(options.length > 1 ? { key: `g:${s.choiceGroup}`, main: sub, options } : { key: s.id, single: sub });
+      } else if (s.alternatives.length) {
+        out.push({ key: s.id, main: sub, options: [{ code: s.code, subject: sub }, ...s.alternatives.filter((a) => a.toLowerCase() !== s.code.toLowerCase()).map((code) => ({ code }))] });
+      } else out.push({ key: s.id, single: sub });
+    }
+    return out;
+  }, [fromCurriculum]);
+  const [choice, setChoice] = useState<Record<string, string>>({});
+  const [taking, setTaking] = useState(false);
+  const pickedCodes = new Set(picked.map((p) => p.code.toLowerCase()));
+  const chosenOf = (e: PlanEntry) => choice[e.key] ?? e.options!.find((o) => pickedCodes.has(o.code.toLowerCase()))?.code ?? e.options![0].code;
+  const addable = plan.filter((e) => (e.single ? !pickedIds.has(e.single.id) : !pickedCodes.has(chosenOf(e).toLowerCase())));
+  const take = async () => {
+    setTaking(true);
+    try {
+      for (const e of addable) {
+        if (e.single) add(e.single);
+        else {
+          const opt = e.options!.find((o) => o.code === chosenOf(e))!;
+          add(opt.subject ?? (await ensureSubject({ universityId, code: opt.code, likeSubjectId: e.main!.id })));
+        }
+      }
+    } catch (err) {
+      toast.error('Chưa lấy được môn', toApiError(err).message);
+    } finally {
+      setTaking(false);
+    }
+  };
   const busy = create.isPending || update.isPending;
 
   const add = (s: PickedSubject) => setPicked((l) => (l.some((x) => x.id === s.id) ? l : [...l, { id: s.id, code: s.code, name: s.name, nameVi: s.nameVi }]));
@@ -602,11 +645,33 @@ function ClassForm({
                 ))}
               </select>
             </label>
-            <button type="button" className="btn btn-secondary" disabled={!addable.length} onClick={() => addable.forEach(add)}>
+            <button type="button" className={cn('btn btn-secondary', taking && 'is-loading')} disabled={!addable.length || taking} onClick={() => void take()}>
               <Plus className="ic ic-sm" />
-              {!majorId || !termNo ? 'Lấy môn' : curriculum.isLoading ? 'Đang tải…' : addable.length ? `Lấy ${addable.length} môn` : fromCurriculum.length ? 'Đã lấy đủ' : 'Kỳ này chưa có môn'}
+              {!majorId || !termNo ? 'Lấy môn' : curriculum.isLoading ? 'Đang tải…' : addable.length ? `Lấy ${addable.length} môn` : plan.length ? 'Đã lấy đủ' : 'Kỳ này chưa có môn'}
             </button>
           </div>
+          {plan.some((e) => e.options) && (
+            <div className="ttp-combos">
+              {plan
+                .filter((e) => e.options)
+                .map((e) => (
+                  <div key={e.key} className="ttp-combo" role="radiogroup" aria-label={`${e.main!.code}: lớp học môn nào`}>
+                    <span className="ttp-combo-head">
+                      <b>{e.main!.code}</b> có môn thay thế. Lớp học môn nào?
+                    </span>
+                    <div className="ttp-combo-opts">
+                      {e.options!.map((o, k) => (
+                        <label key={o.code} className={cn('ttp-opt', chosenOf(e) === o.code && 'is-on')}>
+                          <input type="radio" name={`combo-${e.key}`} checked={chosenOf(e) === o.code} onChange={() => setChoice((c) => ({ ...c, [e.key]: o.code }))} />
+                          {o.code}
+                          {k === 0 && <small>môn chính</small>}
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+            </div>
+          )}
         </fieldset>
 
         <div className="field">

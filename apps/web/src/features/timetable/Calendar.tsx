@@ -124,7 +124,6 @@ export function WeekView({
         <div className="tt-week-row is-tasks" role="row">
           <div className="tt-rowhead" role="rowheader">
             <b>Nhiệm vụ</b>
-            <small>thời gian · hạn chót</small>
           </div>
           {days.map((d) => (
             <div key={d} role="cell" className={cn('tt-cell is-taskcell', d === now.date && 'is-today')}>
@@ -152,9 +151,8 @@ export function WeekView({
         const nowRow = nowRows.has(r.key);
         return (
           <div key={r.key} className={cn('tt-week-row', nowRow && 'is-now-row')} role="row">
-            <div className="tt-rowhead" role="rowheader">
+            <div className="tt-rowhead" role="rowheader" title={r.sub ?? undefined}>
               <b>{r.label}</b>
-              {r.sub && <small>{r.sub}</small>}
               {nowRow && <span className="tt-now-pill">Bây giờ</span>}
             </div>
             {days.map((d) => {

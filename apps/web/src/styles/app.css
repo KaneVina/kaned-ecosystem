@@ -2769,3 +2769,14 @@ html.amb-page .nav-links a:hover { background: rgba(255, 255, 255, .08); }
   .ttp-subject-head { grid-template-columns: auto minmax(0, 1fr) auto; }
   .ttp-subject-head .ttp-chip { display: none; }
 }
+.ttp-combos { display: grid; gap: 10px; margin-top: 12px; }
+.ttp-combo { display: grid; gap: 8px; padding: 10px 12px; border-radius: 10px; background: var(--paper); border: 1px solid var(--line); }
+.ttp-combo-head { font-size: 13px; color: var(--ink-2); }
+.ttp-combo-head b { color: var(--ink); }
+.ttp-combo-opts { display: flex; flex-wrap: wrap; gap: 6px; }
+.ttp-opt { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 9px; border: 1px solid var(--line); background: var(--paper); font-size: 13.5px; font-weight: 700; color: var(--ink); cursor: pointer; transition: border-color .15s, background-color .15s; }
+.ttp-opt:hover { border-color: var(--line-2); }
+.ttp-opt.is-on { border-color: var(--brand); background: var(--brand-50); color: var(--brand-700, var(--brand)); }
+.ttp-opt input { accent-color: var(--brand); margin: 0; }
+.ttp-opt small { font-size: 11.5px; font-weight: 500; color: var(--ink-3); }
+.ttp-opt:has(input:focus-visible) { outline: 2px solid var(--brand); outline-offset: 2px; }

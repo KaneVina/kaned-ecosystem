@@ -15,6 +15,7 @@ import {
   type classSessionCreateSchema,
   type timetableClassInputSchema,
   type timetableClassUpdateSchema,
+  type subjectEnsureSchema,
 } from '@kaned/shared';
 import type { z } from 'zod';
 import { db } from '../../db/index.js';
@@ -349,4 +350,43 @@ export async function importClassExams(actorId: string, classId: string, input: 
   });
   await logActivity(actorId, 'update', 'timetable', c.id, `Lịch thi lớp ${c.code} kỳ ${c.termCode}: thêm ${result.added}, cập nhật ${result.updated}${result.removed ? `, thay ${result.removed}` : ''}`);
   return result;
+}
+
+/**
+ * The subject with this code at the school, created when missing. Curricula list alternatives by code only
+ * (SE_GRA_ELE: EXE401, SEP490…), and a class studies one of them; a new one copies the subject it stands in for.
+ */
+export async function ensureSubject(actorId: string, input: z.output<typeof subjectEnsureSchema>) {
+  const pick = { id: subjects.id, code: subjects.code, name: subjects.name, nameVi: subjects.nameVi };
+  const [found] = await db
+    .select(pick)
+    .from(subjects)
+    .where(and(eq(subjects.universityId, input.universityId), sql`lower(${subjects.code}) = lower(${input.code})`))
+    .limit(1);
+  if (found) return found;
+  const [like] = input.likeSubjectId
+    ? await db
+        .select()
+        .from(subjects)
+        .where(and(eq(subjects.id, input.likeSubjectId), eq(subjects.universityId, input.universityId)))
+        .limit(1)
+    : [];
+  const [row] = await db
+    .insert(subjects)
+    .values({
+      universityId: input.universityId,
+      code: input.code.toUpperCase(),
+      name: like?.name ?? input.code.toUpperCase(),
+      nameVi: like?.nameVi ?? input.code.toUpperCase(),
+      credits: like?.credits ?? 3,
+      facultyId: like?.facultyId ?? null,
+    })
+    .onConflictDoNothing()
+    .returning(pick);
+  if (!row) {
+    const [again] = await db.select(pick).from(subjects).where(and(eq(subjects.universityId, input.universityId), eq(subjects.code, input.code.toUpperCase()))).limit(1);
+    return again;
+  }
+  await logActivity(actorId, 'create', 'subject', row.id, `Thêm môn ${row.code}${like ? ` (thay thế cho ${like.code})` : ''} từ thời khoá biểu`);
+  return row;
 }
