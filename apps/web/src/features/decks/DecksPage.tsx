@@ -269,28 +269,30 @@ export function DecksPage() {
           />
         ) : (
           <>
-            <Today decks={data} srs={srs} name={user?.name ?? ''} onShowDue={() => setShow('due')} />
+            <div className="dk-top">
+              <Today decks={data} srs={srs} name={user?.name ?? ''} onShowDue={() => setShow('due')} />
 
-            <div className="dk-searchrow">
-              <DeckSearch
-                value={q}
-                onChange={setQ}
-                opt={opt}
-                onOpt={setOpt}
-                hints={hints}
-                subjects={subjects}
-                decks={data}
-                onDeck={(d) => navigate(`/app/flashcards/${d.id}`)}
-              />
-              <DeckFilter
-                universities={universities}
-                unis={unis}
-                onUnis={setUnis}
-                peOnly={peOnly}
-                onPeOnly={setPeOnly}
-                count={filterCount}
-                peTotal={data.filter((d) => (d.peCount ?? 0) > 0).length}
-              />
+              <div className="dk-searchrow">
+                <DeckSearch
+                  value={q}
+                  onChange={setQ}
+                  opt={opt}
+                  onOpt={setOpt}
+                  hints={hints}
+                  subjects={subjects}
+                  decks={data}
+                  onDeck={(d) => navigate(`/app/flashcards/${d.id}`)}
+                />
+                <DeckFilter
+                  universities={universities}
+                  unis={unis}
+                  onUnis={setUnis}
+                  peOnly={peOnly}
+                  onPeOnly={setPeOnly}
+                  count={filterCount}
+                  peTotal={data.filter((d) => (d.peCount ?? 0) > 0).length}
+                />
+              </div>
             </div>
 
             <div className="dk-toolbar" role="toolbar" aria-label="Lọc và sắp xếp bộ đề">

@@ -1449,3 +1449,15 @@ label.dk-set-row:hover { background: var(--paper-2); }
 @keyframes dkFlash { 0%, 45% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 55%, transparent), var(--sh-1); border-color: var(--brand); } 100% { box-shadow: 0 0 0 3px transparent, var(--sh-1); } }
 @media (max-width: 640px) { .dk-searchrow { flex-wrap: wrap; } .dk-jump { width: 100%; } .dk-browse .dk-searchrow .dk-bigsearch { flex: 1 1 100%; } }
 @media (prefers-reduced-motion: reduce) { .dk-qitem.is-flash { animation: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 55%, transparent), var(--sh-1); } .dk-jump-go { transition: none; } }
+
+/* One block: the "Hôm nay" card on top, a tinted search + filter bar docked underneath. */
+.dk-top { border: 1px solid var(--line); border-radius: 20px; background: var(--paper); box-shadow: var(--sh-2); }
+.dk-top > .dk-today { border: 0; border-radius: 19px 19px 0 0; box-shadow: none; }
+.dk-top > .dk-searchrow { margin: 0; padding: 14px clamp(14px, 2vw, 20px); align-items: stretch; gap: 10px; border-top: 1px solid var(--line); border-radius: 0 0 19px 19px; background: var(--sunk); }
+.dk-top .dk-searchrow .ex-search-box .input-lg { height: 48px; border-radius: 12px; background: var(--paper); border: 1px solid var(--line-2); box-shadow: 0 1px 2px rgba(16, 24, 40, .05); }
+.dk-top .dk-searchrow .ex-search-box .input-lg:focus { border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-100, rgba(36, 72, 216, .16)); }
+.dk-top .dk-filter-btn { height: 48px; border-radius: 12px; box-shadow: 0 1px 2px rgba(16, 24, 40, .05); }
+.dk-top + .dk-toolbar { margin-top: 22px; }
+@media (max-width: 640px) {
+  .dk-top > .dk-searchrow { padding: 10px; gap: 8px; }
+}

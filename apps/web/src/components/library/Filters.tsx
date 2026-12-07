@@ -144,7 +144,7 @@ export function Filters({
               <div className="tg">
                 {termGroups.map((g) => (
                   <div key={g.year} className="tg-row">
-                    <span className="tg-year">{g.year}</span>
+                    <span className="tg-year">{g.year.replace(/\s*[-–]\s*/, " – ")}</span>
                     <div className="fchips">
                       {g.list.map((t) => (
                         <button
@@ -154,7 +154,7 @@ export function Filters({
                           aria-pressed={filters.termId?.includes(t.id) ?? false}
                           onClick={() => set({ termId: toggle(filters.termId, t.id) })}
                         >
-                          {t.name}
+                          <span className="fchip-name">{t.name.replace(/([A-Za-z])(\d)/, '$1 $2')}</span>
                           {t.state === 'current' && <em className="fchip-tag">Hiện tại</em>}
                         </button>
                       ))}
