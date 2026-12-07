@@ -75,9 +75,11 @@ export function WeekView({
   onOpenDay: (d: string) => void;
 }) {
   const { rows, rowOf } = useMemo(() => weekRows(items, settings), [items, settings]);
+  const taskByDay = useMemo(() => byDay(items.filter((it) => it.kind === 'task')), [items]);
   const cells = useMemo(() => {
     const m = new Map<string, CalItem[]>();
     for (const it of items) {
+      if (it.kind === 'task') continue;
       const k = `${rowOf(it)}|${it.date}`;
       m.set(k, [...(m.get(k) ?? []), it]);
     }
@@ -117,6 +119,34 @@ export function WeekView({
           </div>
         ))}
       </div>
+      {taskByDay.size > 0 && (
+        <div className="tt-week-row is-tasks" role="row">
+          <div className="tt-rowhead" role="rowheader">
+            <b>Nhiệm vụ</b>
+            <small>thời gian · hạn chót</small>
+          </div>
+          {days.map((d) => (
+            <div key={d} role="cell" className={cn('tt-cell is-taskcell', d === now.date && 'is-today')}>
+              {(() => {
+                const list = taskByDay.get(d) ?? [];
+                const shown = list.length > 3 ? list.slice(0, 2) : list;
+                return (
+                  <>
+                    {shown.map((it) => (
+                      <ItemCard key={it.id} it={it} now={now} onOpen={onOpen} />
+                    ))}
+                    {list.length > shown.length && (
+                      <button type="button" className="tt-more" onClick={() => onOpenDay(d)}>
+                        +{list.length - shown.length} nhiệm vụ nữa
+                      </button>
+                    )}
+                  </>
+                );
+              })()}
+            </div>
+          ))}
+        </div>
+      )}
       {rows.map((r) => {
         const nowRow = nowRows.has(r.key);
         return (

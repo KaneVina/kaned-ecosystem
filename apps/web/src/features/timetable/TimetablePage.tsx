@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { CalendarDays, ChevronLeft, ChevronRight, FileCheck2, Filter, Plus, Search, SlidersHorizontal, Users, WifiOff, X } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, ClipboardList, FileCheck2, Pencil, Filter, Plus, Search, SlidersHorizontal, Users, WifiOff, X } from 'lucide-react';
 import { DEFAULT_TIMETABLE_SETTINGS, TIME_STATES, TIME_STATE_LABELS, addDays, fmtDate, fmtDayMonth, weekStart, type TimeState } from '@kaned/shared';
 import { PageHead } from '@/components/ui/Panel';
 import { Modal } from '@/components/ui/Modal';
@@ -12,6 +12,9 @@ import { useKnownClasses, useMyClasses, useSaveMyClasses, useTimetableRange } fr
 import { Agenda, DayStrip, MonthView, WeekView, nowSummary, useIsNarrow } from './Calendar';
 import { DayList, Drawer, ItemDetail, JoinButton } from './Drawer';
 import { ExamsTab } from './ExamsTab';
+import { useTaskDetail, useTasksRange } from './tasks/api';
+import { TaskDetail, TaskLink } from './tasks/TaskDetail';
+import { TaskEditForm, TasksTab } from './tasks/TasksTab';
 import {
   LAYERS,
   MONTHS_VI,
@@ -31,10 +34,11 @@ import {
 import './timetable.css';
 
 type View = 'week' | 'month';
-type Tab = 'calendar' | 'exams';
+type Tab = 'calendar' | 'exams' | 'tasks';
 const TABS: Array<{ key: Tab; label: string; icon: typeof CalendarDays }> = [
   { key: 'calendar', label: 'Lịch', icon: CalendarDays },
   { key: 'exams', label: 'Lịch thi', icon: FileCheck2 },
+  { key: 'tasks', label: 'Nhiệm vụ', icon: ClipboardList },
 ];
 const isDate = (v: string | null): v is string => Boolean(v && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)));
 
@@ -92,8 +96,9 @@ export default function TimetablePage() {
 
   const classes = useMyClasses();
   const q = useTimetableRange(range.from, range.to, [range.prev, range.next]);
+  const taskQ = useTasksRange(range.from, range.to);
   const settings = q.data?.settings ?? DEFAULT_TIMETABLE_SETTINGS;
-  const all = useMemo(() => (q.data ? toItems(q.data.sessions, q.data.exams, settings) : []), [q.data, settings]);
+  const all = useMemo(() => (q.data ? toItems(q.data.sessions, q.data.exams, settings, taskQ.data ?? []) : []), [q.data, settings, taskQ.data]);
   const items = useMemo(() => applyFilters(all, filters, now), [all, filters, now]);
   const subjects = useMemo(() => [...new Set(all.map((i) => i.code))].sort(), [all]);
 
@@ -122,7 +127,16 @@ export default function TimetablePage() {
   const setView = (v: View) => setParam({ view: v === 'week' ? null : v });
 
   /* detail */
-  const [open, setOpen] = useState<CalItem | null>(null);
+  const [openItem, setOpen] = useState<CalItem | null>(null);
+  const [taskId, setTaskId] = useState<string | null>(null);
+  // A task opens its own detail; classes and exams open theirs.
+  const open = openItem && !openItem.task ? openItem : null;
+  useEffect(() => {
+    if (openItem?.task) {
+      setTaskId(openItem.task.id);
+      setOpen(null);
+    }
+  }, [openItem]);
   const [day, setDay] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -228,6 +242,11 @@ export default function TimetablePage() {
           </p>
         )}
 
+        {tab === 'tasks' && (
+          <div role="tabpanel" id="tt-panel-tasks" aria-labelledby="tt-tab-tasks">
+            <TasksTab onOpen={setTaskId} narrow={narrow} />
+          </div>
+        )}
         {tab === 'exams' && (
           <div role="tabpanel" id="tt-panel-exams" aria-labelledby="tt-tab-exams">
             <ExamsTab now={now} onOpen={setOpen} narrow={narrow} />
@@ -439,7 +458,10 @@ export default function TimetablePage() {
       >
         {open && <ItemDetail it={open} now={now} settings={settings} />}
       </Drawer>
-      <Drawer open={Boolean(day) && !open} onClose={() => setDay(null)} label={day ? `Lịch ngày ${fmtDate(day)}` : ''}>
+      <Drawer open={Boolean(taskId)} onClose={() => setTaskId(null)} label="Nhiệm vụ" wide footer={taskId ? <TaskFooter id={taskId} /> : undefined}>
+        {taskId && <TaskDetail id={taskId} />}
+      </Drawer>
+      <Drawer open={Boolean(day) && !open && !taskId} onClose={() => setDay(null)} label={day ? `Lịch ngày ${fmtDate(day)}` : ''}>
         {day && <DayList date={day} items={dayItems} now={now} onOpen={setOpen} />}
       </Drawer>
       <ClassPicker open={picking} onClose={() => setPicking(false)} current={classes.data ?? []} />
@@ -644,5 +666,26 @@ function ClassPicker({ open, onClose, current }: { open: boolean; onClose: () =>
         </ul>
       </div>
     </Modal>
+  );
+}
+
+/** "Xem ngay" and, for leaders and deputies, "Sửa". */
+function TaskFooter({ id }: { id: string }) {
+  const { data } = useTaskDetail(id);
+  const [editing, setEditing] = useState(false);
+  if (!data) return null;
+  const manage = data.myRole === 'LEADER' || data.myRole === 'DEPUTY';
+  if (!data.link && !manage) return null;
+  return (
+    <>
+      <TaskLink link={data.link} className="tt-join" />
+      {manage && (
+        <button type="button" className="btn btn-secondary" onClick={() => setEditing(true)}>
+          <Pencil className="ic ic-sm" />
+          Sửa
+        </button>
+      )}
+      {editing && <TaskEditForm open={editing} onClose={() => setEditing(false)} task={data} />}
+    </>
   );
 }

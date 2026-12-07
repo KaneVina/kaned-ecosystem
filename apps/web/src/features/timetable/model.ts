@@ -12,6 +12,7 @@ import {
   type ExamSessionDto,
   type RoomInfo,
   type TimeState,
+  type TaskDto,
   type TimetableSettings,
 } from '@kaned/shared';
 
@@ -39,6 +40,9 @@ export interface CalItem {
   hue: number;
   session?: ClassSessionDto;
   exam?: ExamSessionDto;
+  task?: TaskDto;
+  /** A task shows on its event time and on its deadline. */
+  taskWhen?: 'event' | 'deadline';
 }
 
 /* ─────────────────────────────── the clock ─────────────────────────────── */
@@ -74,8 +78,16 @@ export function subjectHue(code: string): number {
 
 /* ─────────────────────────────── items ─────────────────────────────── */
 
-export function toItems(sessions: ClassSessionDto[], exams: ExamSessionDto[], settings: TimetableSettings): CalItem[] {
+export function toItems(sessions: ClassSessionDto[], exams: ExamSessionDto[], settings: TimetableSettings, tasks: TaskDto[] = []): CalItem[] {
   const out: CalItem[] = [];
+  for (const t of tasks) {
+    for (const when of ['event', 'deadline'] as const) {
+      const iso = when === 'event' ? t.eventAt : t.deadlineAt;
+      if (!iso) continue;
+      const n = vnNow(Date.parse(iso));
+      out.push({ kind: 'task', id: `${t.id}-${when}`, date: n.date, start: n.min, end: n.min, code: t.code, title: t.content, classCode: null, room: null, online: false, hue: 268, task: t, taskWhen: when });
+    }
+  }
   for (const s of sessions) {
     const room = parseRoom(s.room, settings);
     out.push({ kind: 'class', id: s.id, date: s.date, start: s.start, end: s.end, code: s.subject.code, title: s.subject.name, classCode: s.classCode, room, online: Boolean(room?.online), hue: subjectHue(s.subject.code), session: s });
@@ -142,9 +154,11 @@ export const filtersActive = (f: Filters) => f.layers.length !== 3 || f.subjects
 export function applyFilters(items: CalItem[], f: Filters, now: { date: string; min: number }): CalItem[] {
   return items.filter((it) => {
     if (!f.layers.includes(it.kind)) return false;
-    if (f.subjects.length && !f.subjects.includes(it.code)) return false;
-    if (f.mode === 'online' && !it.online) return false;
-    if (f.mode === 'offline' && (it.online || !it.room)) return false;
+    if (it.kind !== 'task') {
+      if (f.subjects.length && !f.subjects.includes(it.code)) return false;
+      if (f.mode === 'online' && !it.online) return false;
+      if (f.mode === 'offline' && (it.online || !it.room)) return false;
+    }
     if (f.states.length && !f.states.includes(timeState(it.date, it.start, it.end, now).state)) return false;
     return true;
   });
@@ -173,6 +187,7 @@ export function weekRows(items: CalItem[], settings: TimetableSettings): { rows:
     return slot ? `s${slot}` : `t${it.start}-${it.end}`;
   };
   for (const it of items) {
+    if (it.kind === 'task') continue;
     const key = rowOf(it);
     if (rows.has(key)) continue;
     const slot = key.startsWith('s') ? Number(key.slice(1)) : null;

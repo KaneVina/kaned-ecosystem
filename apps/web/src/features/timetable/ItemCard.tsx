@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
-import { CheckCircle2, Clock, FileCheck2, MapPin, Radio, User, Wifi } from 'lucide-react';
-import { TIME_STATE_LABELS, examFormLabel, fmtCountdown, fmtRange, roomLongLabel, timeState } from '@kaned/shared';
+import { CheckCircle2, ClipboardList, Clock, FileCheck2, Flag, MapPin, Radio, User, Wifi } from 'lucide-react';
+import { TASK_STATUS_LABELS, TIME_STATE_LABELS, examFormLabel, fmtClock, fmtCountdown, fmtRange, isOverdue, roomLongLabel, timeState } from '@kaned/shared';
 import { cn } from '@/lib/cn';
 import type { CalItem } from './model';
 
@@ -8,6 +8,7 @@ type Now = { date: string; min: number };
 
 /** A short spoken summary for a card, so screen readers get the state too (never colour alone). */
 export function itemLabel(it: CalItem, now: Now) {
+  if (it.task) return `Nhiệm vụ ${it.code}, ${it.taskWhen === 'deadline' ? 'hạn chót' : 'thời gian'} ${fmtClock(it.start)}: ${it.title}, ${TASK_STATUS_LABELS[it.task.status]}${isOverdue(it.task) ? ', quá hạn' : ''}`;
   const t = timeState(it.date, it.start, it.end, now);
   const what = it.kind === 'exam' ? `Lịch thi ${it.code}` : `Buổi học ${it.code}${it.classCode ? ` lớp ${it.classCode}` : ''}`;
   const where = it.room ? roomLongLabel(it.room) : 'chưa có phòng';
@@ -73,6 +74,7 @@ export function RoomBadge({ it }: { it: CalItem }) {
 
 /** A class session or an exam in the week grid or the day list. */
 export function ItemCard({ it, now, onOpen, dense }: { it: CalItem; now: Now; onOpen: (it: CalItem) => void; dense?: boolean }) {
+  if (it.task) return <TaskItemCard it={it} now={now} onOpen={onOpen} />;
   const t = timeState(it.date, it.start, it.end, now);
   const progress = t.live ? Math.min(100, Math.max(0, ((now.min - it.start) / (it.end - it.start)) * 100)) : 0;
   return (
@@ -117,8 +119,40 @@ export function ItemCard({ it, now, onOpen, dense }: { it: CalItem; now: Now; on
   );
 }
 
+/** A task on the calendar: its code, whether this is its time or its deadline, and its status. */
+function TaskItemCard({ it, now, onOpen }: { it: CalItem; now: Now; onOpen: (it: CalItem) => void }) {
+  const task = it.task!;
+  const over = isOverdue(task);
+  return (
+    <button type="button" className={cn('tt-card is-task', task.status === 'DONE' && 'is-past', over && 'is-overdue')} onClick={() => onOpen(it)} aria-label={itemLabel(it, now)}>
+      <span className="tt-card-top">
+        <ClipboardList className="ic ic-xs tt-card-ic" aria-hidden />
+        <b>{task.code}</b>
+      </span>
+      <span className="tt-card-time">
+        {it.taskWhen === 'deadline' ? <Flag className="ic ic-xs" aria-hidden /> : <Clock className="ic ic-xs" aria-hidden />}
+        {it.taskWhen === 'deadline' ? 'Hạn ' : ''}
+        {fmtClock(it.start)}
+      </span>
+      <span className="tt-card-task">{task.content}</span>
+      <span className="tt-card-foot">
+        <span className={cn('tk-status is-sm', `is-${task.status.toLowerCase()}`)}>{TASK_STATUS_LABELS[task.status]}</span>
+        {over && <span className="tk-overdue is-sm">Quá hạn</span>}
+      </span>
+    </button>
+  );
+}
+
 /** One line in the month view. */
 export function ItemChip({ it, now, onOpen }: { it: CalItem; now: Now; onOpen: (it: CalItem) => void }) {
+  if (it.task)
+    return (
+      <button type="button" className={cn('tt-chip is-task', it.task.status === 'DONE' && 'is-past', isOverdue(it.task) && 'is-overdue')} onClick={() => onOpen(it)} aria-label={itemLabel(it, now)}>
+        {it.taskWhen === 'deadline' ? <Flag className="ic ic-xs" aria-hidden /> : <span className="tt-diamond" aria-hidden />}
+        <span className="tt-chip-time">{fmtClock(it.start)}</span>
+        <span className="tt-chip-code">{it.code}</span>
+      </button>
+    );
   const t = timeState(it.date, it.start, it.end, now);
   return (
     <button type="button" className={cn('tt-chip', `is-${it.kind}`, `is-${t.state}`, t.live && 'is-live')} style={{ '--h': it.hue } as CSSProperties} onClick={() => onOpen(it)} aria-label={itemLabel(it, now)}>

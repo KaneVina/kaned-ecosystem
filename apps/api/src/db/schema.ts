@@ -1677,3 +1677,105 @@ export const userClasses = pgTable(
   },
   (t) => ({ pk: primaryKey({ columns: [t.userId, t.classCode] }) }),
 );
+
+/* ─────────────────────────────── tasks ─────────────────────────────── */
+
+/** Kinds of task; the letter goes into the code (T + letter + counter). */
+export const taskTypes = pgTable('task_types', {
+  letter: varchar('letter', { length: 1 }).primaryKey(),
+  name: text('name').notNull(),
+  builtin: boolean('builtin').notNull().default(false),
+  createdAt: createdAt(),
+});
+
+/** One counter per type letter, so codes are unique and never reused: TT-001, TT-002… */
+export const taskCounters = pgTable('task_counters', {
+  letter: varchar('letter', { length: 1 }).primaryKey(),
+  last: integer('last').notNull().default(0),
+});
+
+export const taskGroups = pgTable('task_groups', {
+  id: id(),
+  name: text('name').notNull(),
+  description: text('description'),
+  createdBy: text('created_by').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+/** LEADER (the creator), DEPUTY (appointed by the leader), MEMBER. */
+export const taskGroupMembers = pgTable(
+  'task_group_members',
+  {
+    groupId: text('group_id')
+      .notNull()
+      .references(() => taskGroups.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    role: varchar('role', { length: 10 }).notNull().default('MEMBER'),
+    addedAt: timestamp('added_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => ({ pk: primaryKey({ columns: [t.groupId, t.userId] }), userIdx: index('task_group_members_user_idx').on(t.userId) }),
+);
+
+export const tasks = pgTable(
+  'tasks',
+  {
+    id: id(),
+    /** TT-001: generated on creation, unique, never changed. */
+    code: varchar('code', { length: 16 }).notNull().unique(),
+    typeLetter: varchar('type_letter', { length: 1 })
+      .notNull()
+      .references(() => taskTypes.letter),
+    groupId: text('group_id')
+      .notNull()
+      .references(() => taskGroups.id, { onDelete: 'cascade' }),
+    content: text('content').notNull(),
+    details: text('details'),
+    eventAt: timestamp('event_at', { withTimezone: true }),
+    deadlineAt: timestamp('deadline_at', { withTimezone: true }),
+    /** NOT_STARTED | STARTED | DONE | SUSPENDED */
+    status: varchar('status', { length: 12 }).notNull().default('NOT_STARTED'),
+    link: text('link'),
+    createdBy: text('created_by').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => ({ groupIdx: index('tasks_group_idx').on(t.groupId) }),
+);
+
+/** Who a task is given to. */
+export const taskAssignees = pgTable(
+  'task_assignees',
+  {
+    taskId: text('task_id')
+      .notNull()
+      .references(() => tasks.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    addedAt: timestamp('added_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => ({ pk: primaryKey({ columns: [t.taskId, t.userId] }) }),
+);
+
+/** A person's large tasks (no parent) and their subtasks (parent = the large task). */
+export const taskWork = pgTable(
+  'task_work',
+  {
+    id: id(),
+    taskId: text('task_id')
+      .notNull()
+      .references(() => tasks.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    parentId: text('parent_id').references((): AnyPgColumn => taskWork.id, { onDelete: 'cascade' }),
+    title: text('title').notNull(),
+    done: boolean('done').notNull().default(false),
+    position: integer('position').notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (t) => ({ taskIdx: index('task_work_task_idx').on(t.taskId) }),
+);

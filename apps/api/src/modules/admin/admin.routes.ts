@@ -8,6 +8,7 @@ import {
   lecturerLinkInputSchema,
   sessionImportSchema,
   timetableSettingsSchema,
+  taskTypeInputSchema,
   userBanSchema,
   userHistoryClearSchema,
   academicTermInputSchema,
@@ -73,6 +74,7 @@ import * as eyeActivity from '../activity/activity.service.js';
 import * as lecturerAdmin from '../lecturers/lecturers.service.js';
 import * as noticeAdmin from '../notices/notices.service.js';
 import * as timetable from '../timetable/timetable.service.js';
+import * as taskAdmin from '../tasks/tasks.service.js';
 
 /**
  * /api/admin — the dashboard's API.
@@ -259,6 +261,15 @@ adminRouter.patch('/users/:id/role', adminOnly, validateBody(userRoleSchema), as
 
 /* lecturer directory: anyone on staff reads, admins change and import */
 /* Academic notice board. */
+/* Task types (Thuyết trình, Bài tập…): the letter goes into task codes, so it must stay unique. */
+adminRouter.get('/task-types', async (_req, res) => res.json(await taskAdmin.listTypes()));
+adminRouter.post('/task-types', adminOnly, validateBody(taskTypeInputSchema), async (req, res) => res.status(201).json(await taskAdmin.createType(req.body)));
+adminRouter.patch('/task-types/:letter', adminOnly, validateBody(taskTypeInputSchema.pick({ name: true })), async (req, res) => res.json(await taskAdmin.renameType(String(req.params.letter), req.body.name)));
+adminRouter.delete('/task-types/:letter', adminOnly, async (req, res) => {
+  await taskAdmin.deleteType(String(req.params.letter));
+  res.status(204).end();
+});
+
 /* Timetable: pasted class sessions and exam sittings per subject, the school's slot table, lecturer links. */
 adminRouter.get('/timetable/subjects/:subjectId', async (req, res) => res.json(await timetable.adminForSubject(String(req.params.subjectId))));
 adminRouter.post('/timetable/sessions/import', validateBody(sessionImportSchema), async (req, res) => res.json(await timetable.importSessions(actor(req), req.body)));

@@ -18,6 +18,7 @@ import { translateRouter } from './modules/translate/translate.routes.js';
 import { usersRouter } from './modules/users/users.routes.js';
 import { vecRouter } from './modules/vec/vec.routes.js';
 import { timetableRouter } from './modules/timetable/timetable.routes.js';
+import { tasksRouter } from './modules/tasks/tasks.routes.js';
 
 /**
  * One place that shows the whole surface of the API. A new module is one
@@ -36,6 +37,7 @@ api.use('/embed', embedRouter);
 api.use('/decks', decksRouter);
 api.use('/notices', noticesRouter);
 api.use('/timetable', timetableRouter);
+api.use('/tasks', tasksRouter);
 api.use('/grades', gradesRouter);
 api.use('/links', linksRouter);
 api.use('/announcement', announcementRouter);

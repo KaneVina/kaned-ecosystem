@@ -13,7 +13,7 @@ type Now = { date: string; min: number };
 const reduceMotion = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** A side panel on wide screens and a bottom sheet on phones, with focus kept inside and Escape to close. */
-export function Drawer({ open, onClose, label, children, footer }: { open: boolean; onClose: () => void; label: string; children: ReactNode; footer?: ReactNode }) {
+export function Drawer({ open, onClose, label, children, footer, wide }: { open: boolean; onClose: () => void; label: string; children: ReactNode; footer?: ReactNode; wide?: boolean }) {
   const [mounted, setMounted] = useState(open);
   const [shown, setShown] = useState(false);
   const panel = useRef<HTMLDivElement>(null);
@@ -36,13 +36,20 @@ export function Drawer({ open, onClose, label, children, footer }: { open: boole
     returnTo.current?.focus?.({ preventScroll: true });
     return () => window.clearTimeout(t);
   }, [open]);
+  // Escape closes the drawer wherever focus is (a dialog opened over it closes first).
+  useEffect(() => {
+    if (!open) return;
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('.modal-wrap')) return;
+      e.preventDefault();
+      onClose();
+    };
+    window.addEventListener('keydown', onEsc);
+    return () => window.removeEventListener('keydown', onEsc);
+  }, [open, onClose]);
   const onKey = useCallback(
     (e: React.KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.stopPropagation();
-        onClose();
-        return;
-      }
+      if (e.key === 'Escape') return;
       if (e.key !== 'Tab' || !panel.current) return;
       const items = panel.current.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])');
       if (!items.length) return;
@@ -62,7 +69,7 @@ export function Drawer({ open, onClose, label, children, footer }: { open: boole
   return createPortal(
     <div className={cn('tt-drawer-wrap', shown && 'is-shown')} onKeyDown={onKey}>
       <div className="tt-drawer-backdrop" onClick={onClose} aria-hidden />
-      <div className="tt-drawer" role="dialog" aria-modal="true" aria-label={label} ref={panel} tabIndex={-1}>
+      <div className={cn('tt-drawer', wide && 'is-wide')} role="dialog" aria-modal="true" aria-label={label} ref={panel} tabIndex={-1}>
         <button type="button" className="btn btn-ghost btn-icon tt-drawer-x" onClick={onClose} aria-label="Đóng">
           <X className="ic" />
         </button>
