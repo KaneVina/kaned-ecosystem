@@ -5,6 +5,9 @@ import { ProviderIcon } from './LinkViewer';
 import { cn } from '@/lib/cn';
 import { Watermark } from './Watermark';
 import { DocxView } from './DocxView';
+import { AmbientToggle, ImageGlow } from '@/components/ui/Ambient';
+import { useAmbient } from '@/lib/ambientPref';
+import { BASE_URL } from '@/lib/api';
 
 /**
  * An internal document, shown through Kaned's own embed page (see the API's
@@ -19,6 +22,10 @@ export function ProtectedViewer({ doc, embed }: { doc: DocumentDetailDto; embed:
   const asDocx = Boolean(embed.docx) && !docxFailed;
   const isFile = embed.provider === 'file';
   const provider = isFile ? null : (embed.provider as LinkProviderId);
+  const [ambient] = useAmbient();
+  // A video gets the soft light around it, from the cover Kaned serves itself (the original address stays hidden).
+  const canGlow = provider === 'youtube' && Boolean(doc.thumbnailUrl);
+  const glow = canGlow && ambient;
 
   return (
     <section className="panel link-viewer is-protected" aria-label="Xem tài liệu">
@@ -31,16 +38,18 @@ export function ProtectedViewer({ doc, embed }: { doc: DocumentDetailDto; embed:
           <span className="clamp-1">{doc.title}</span>
         </div>
         <span className="spacer" />
+        {canGlow && <AmbientToggle />}
         <button type="button" className="btn btn-secondary btn-sm" onClick={() => box.current?.requestFullscreen?.()}>
           <Maximize2 className="ic ic-sm" />
           Toàn màn hình
         </button>
       </header>
-      <div className={cn('lv-stage', embed.tall && 'is-tall')} ref={box}>
+      <div className={cn('lv-stage', embed.tall && 'is-tall', glow && 'is-ambient')} ref={box}>
         <div
           className={cn('lv-frame', loaded && 'is-loaded')}
           style={isFile ? { height: 'min(86vh, 1100px)' } : { aspectRatio: String(embed.ratio) }}
         >
+          {glow && <ImageGlow srcs={[`${BASE_URL}/api/documents/${doc.id}/cover`]} />}
           <div className="lv-loading" aria-hidden>
             <span className="spin" />
             Đang mở {embed.label.toLowerCase()}…

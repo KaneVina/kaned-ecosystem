@@ -2434,3 +2434,8 @@ a.dash-tool:hover .dash-tool-art svg { transform: scale(1.05); }
   .amb-glow img { transition: none; }
   .amb-toggle { transition: none; }
 }
+.amb-glow:has(> img:only-child) img.is-on { animation: amb-breathe 9s ease-in-out infinite alternate; }
+@keyframes amb-breathe { from { opacity: .7; transform: scale(1); } to { opacity: .95; transform: scale(1.06); } }
+.link-viewer.is-protected .lv-stage.is-ambient:fullscreen { padding: 0; }
+.link-viewer.is-protected .lv-stage.is-ambient:fullscreen .amb-glow { display: none; }
+@media (prefers-reduced-motion: reduce) { .amb-glow:has(> img:only-child) img.is-on { animation: none; } }
