@@ -7,7 +7,7 @@ const GLYPHS = 'ABCDEGHIKLMNOPQRSTUVXYĐƠƯÂÊÔ0123456789#%&*+=/<>';
  * layout: every word is laid out underneath (hidden) so the box keeps the width of the longest. Screen readers
  * hear the first word only; with reduced motion the words simply swap.
  */
-export function TextScramble({ words, interval = 3200, className }: { words: string[]; interval?: number; className?: string }) {
+export function TextScramble({ words, interval = 5200, className }: { words: string[]; interval?: number; className?: string }) {
   const [text, setText] = useState<Array<{ ch: string; scrambled: boolean }>>(() => [...words[0]].map((ch) => ({ ch, scrambled: false })));
   const index = useRef(0);
   const frame = useRef(0);
@@ -20,10 +20,11 @@ export function TextScramble({ words, interval = 3200, className }: { words: str
       const len = Math.max(from.length, to.length);
       // Each letter waits a little, scrambles a little, then settles; later letters settle later.
       const plan = Array.from({ length: len }, (_, i) => {
-        const start = Math.floor(Math.random() * 10) + i * 0.6;
-        return { from: from[i] ?? '', to: to[i] ?? '', start, end: start + 10 + Math.floor(Math.random() * 12), glyph: '' };
+        const start = Math.floor(Math.random() * 14) + i * 1.1;
+        return { from: from[i] ?? '', to: to[i] ?? '', start, end: start + 18 + Math.floor(Math.random() * 16), glyph: '' };
       });
       let f = 0;
+      let beat = 0;
       const tick = () => {
         let done = 0;
         const out = plan.map((p) => {
@@ -32,14 +33,16 @@ export function TextScramble({ words, interval = 3200, className }: { words: str
             return { ch: p.to, scrambled: false };
           }
           if (f >= p.start) {
-            if (!p.glyph || Math.random() < 0.3) p.glyph = p.to === ' ' ? ' ' : GLYPHS[Math.floor(Math.random() * GLYPHS.length)];
+            if (!p.glyph || Math.random() < 0.15) p.glyph = p.to === ' ' ? ' ' : GLYPHS[Math.floor(Math.random() * GLYPHS.length)];
             return { ch: p.glyph, scrambled: p.to !== ' ' };
           }
           return { ch: p.from, scrambled: false };
         });
         setText(out.filter((c) => c.ch !== ''));
         if (done < plan.length) {
-          f += 1;
+          // One step every other frame (about 30 a second) so the letters can be seen turning.
+          beat += 1;
+          if (beat % 2 === 0) f += 1;
           frame.current = requestAnimationFrame(tick);
         }
       };
