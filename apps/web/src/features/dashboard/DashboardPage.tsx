@@ -1,7 +1,7 @@
 import { HomeSchedule } from '@/features/timetable/HomeSchedule';
 import { useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, BookMarked, Building2, GraduationCap, Layers, ChevronRight, Library, Lock, Sparkles } from 'lucide-react';
+import { ArrowRight, BookMarked, Building2, GraduationCap, Layers, ChevronRight, Library, Lock, PenLine, Sparkles } from 'lucide-react';
 import type { DocumentSummaryDto } from '@kaned/shared';
 import { DocCard, DocCardSkeleton } from '@/components/library/DocCard';
 import { QuickPreview } from '@/components/library/QuickPreview';
@@ -165,7 +165,22 @@ export function DashboardPage() {
                     </p>
                   </>
                 ) : (
-                  <p className="t-small">Chưa có môn nào đủ điều kiện. Hãy hoàn thành các môn tiên quyết trước.</p>
+                  <div className="dash-plan-empty">
+                    <span className="dash-plan-empty-ic" aria-hidden>
+                      <PenLine className="ic" />
+                    </span>
+                    <div className="dash-plan-empty-text">
+                      <b>Chưa có môn nào mở cho kỳ tới</b>
+                      <p>
+                        Nhập điểm các môn bạn đã học để Kaned biết bạn đủ điều kiện môn nào.
+                        {blocked.length > 0 && ` Hiện có ${blocked.length} môn đang chờ môn tiên quyết.`}
+                      </p>
+                    </div>
+                    <Link className="btn btn-primary btn-sm" to="/app/subjects">
+                      Nhập điểm
+                      <ArrowRight className="ic ic-sm" />
+                    </Link>
+                  </div>
                 )}
               </div>
 

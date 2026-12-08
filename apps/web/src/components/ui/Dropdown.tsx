@@ -101,6 +101,29 @@ export function Dropdown({
     });
   }, [open, portal, align, shown]);
 
+  // In-place menus slide sideways when they would spill past the edge of the window.
+  const [shift, setShift] = useState(0);
+  useLayoutEffect(() => {
+    if (!open || portal) return;
+    const fit = () => {
+      const menu = menuRef.current;
+      if (!menu) return;
+      menu.style.marginLeft = '0px';
+      // Measured without the opening scale: the anchor's place plus the menu's own offset and width.
+      const left = (ref.current?.getBoundingClientRect().left ?? 0) + menu.offsetLeft;
+      const right = left + menu.offsetWidth;
+      const room = document.documentElement.clientWidth - 12;
+      let dx = 0;
+      if (right > room) dx = room - right;
+      if (left + dx < 12) dx = 12 - left;
+      menu.style.marginLeft = '';
+      setShift(Math.round(dx));
+    };
+    fit();
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
+  }, [open, portal]);
+
   return (
     <div className="menu-anchor" ref={ref} onPointerEnter={enter} onPointerLeave={leave}>
       {trigger({
@@ -119,7 +142,7 @@ export function Dropdown({
             style={
               portal
                 ? { position: 'fixed', top: pos?.top ?? -9999, left: pos?.left ?? 'auto', right: pos?.right ?? 'auto', transformOrigin: pos?.origin, zIndex: 130, ...(width ? { width } : {}) }
-                : { ...(align === 'left' ? { left: 0, right: 'auto', transformOrigin: 'top left' } : {}), ...(width ? { width } : {}) }
+                : { ...(align === 'left' ? { left: 0, right: 'auto', transformOrigin: 'top left' } : {}), ...(width ? { width } : {}), ...(shift ? { marginLeft: shift } : {}) }
             }
             onClick={(e) => {
               if ((e.target as HTMLElement).closest('[role=menuitem]')) setOpen(false);
