@@ -662,3 +662,5 @@ html.amb-page .tt-tag, [data-theme='dark'] .tt-tag { color: #1c0b09; }
   .tt-week .tt-card-class { display: none; }
 }
 .tt-card-rows > .tt-card-noroom { font-style: italic; color: var(--ink-3); }
+/* A form opened from the drawer (Sửa nhiệm vụ) must sit above it. */
+body:has(.tt-drawer-wrap) .modal-wrap { z-index: 1010; }
