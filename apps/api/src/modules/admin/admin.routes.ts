@@ -78,6 +78,7 @@ import * as folders from './folders.service.js';
 import { getCurriculum } from '../catalog/catalog.service.js';
 import * as deckAdmin from '../decks/decks.service.js';
 import * as deckEvents from '../decks/events.service.js';
+import * as deckLocks from '../decks/locks.service.js';
 import * as eyeActivity from '../activity/activity.service.js';
 import * as lecturerAdmin from '../lecturers/lecturers.service.js';
 import * as noticeAdmin from '../notices/notices.service.js';
@@ -381,6 +382,9 @@ adminRouter.get('/decks/:id/events', async (req, res) => {
   const userId = typeof req.query.user === 'string' && req.query.user ? req.query.user : undefined;
   res.json(await deckEvents.listEvents(req.params.id, { page, pageSize: 40, kind, userId }));
 });
+/* The live K-Key of a locked deck: staff read it out to a learner, or throw it away for a new one. */
+adminRouter.get('/decks/:id/key', async (req, res) => res.json(await deckLocks.readKey(req.params.id)));
+adminRouter.post('/decks/:id/key/rotate', async (req, res) => res.json(await deckLocks.rotateKey(actor(req), req.params.id)));
 adminRouter.get('/decks/:id/learners', async (req, res) => res.json(await deckAdmin.deckLearners(req.params.id)));
 adminRouter.post('/decks', adminOnly, validateBody(deckInputSchema), async (req, res) => res.status(201).json(await deckAdmin.createDeck(actor(req), req.body)));
 adminRouter.patch('/decks/:id', adminOnly, validateBody(deckUpdateSchema), async (req, res) => res.json(await deckAdmin.updateDeck(actor(req), req.params.id, req.body)));

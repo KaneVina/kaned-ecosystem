@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { CircleCheckBig, Layers, LayoutDashboard, Lightbulb, RotateCcw, Search, Settings2, Timer } from 'lucide-react';
+import { ChevronLeft, CircleCheckBig, Layers, LayoutDashboard, Lightbulb, RotateCcw, Search, Settings2, Timer } from 'lucide-react';
 import { STAFF_ROLES, type CertificateDto, type CertificateKind, type DeckDetailDto } from '@kaned/shared';
 import { CompletionCelebration } from '@/features/certificates/CompletionCelebration';
 import { useCertificateClaims } from '@/features/certificates/api';
@@ -15,7 +15,7 @@ import { track } from './track';
 import { fmtInt } from '@/lib/format';
 import { cn } from '@/lib/cn';
 import { useSubjectColor } from './colors';
-import { useDeck } from './api';
+import { useDeck, useDecks } from './api';
 import { DeckContext, MODES, type BrowseState, type DeckCtx, type Mode, type StartOptions } from './context';
 import {
   countsOf,
@@ -38,6 +38,7 @@ import { FlipCards } from './FlipCards';
 import { Exam } from './Exam';
 import { TipsView } from './TipsView';
 import { Browse } from './Browse';
+import { UnlockPanel, isLocked } from './UnlockDeck';
 import './decks.css';
 
 const TABS: Array<{ mode: Mode; label: string; icon: typeof Layers }> = [
@@ -51,7 +52,7 @@ const TABS: Array<{ mode: Mode; label: string; icon: typeof Layers }> = [
 
 export function DeckPage() {
   const { id = '', mode: rawMode } = useParams();
-  const { data, isLoading, isError, refetch } = useDeck(id);
+  const { data, isLoading, isError, error, refetch } = useDeck(id);
 
   if (isLoading) {
     return (
@@ -62,6 +63,7 @@ export function DeckPage() {
       </div>
     );
   }
+  if (isError && (error as { code?: string } | null)?.code === 'DECK_LOCKED') return <LockedDeck id={id} onOpened={() => void refetch()} />;
   if (isError || !data) {
     return (
       <div className="container" style={{ paddingTop: 48 }}>
@@ -72,6 +74,29 @@ export function DeckPage() {
   const mode = (MODES as readonly string[]).includes(rawMode ?? '') ? (rawMode as Mode) : 'overview';
   // Keyed by deck: switching decks starts fresh sessions.
   return <DeckStudy key={data.id} deck={data} mode={mode} />;
+}
+
+/** A locked deck opened by link: the unlock screen in the page, the deck read from the list. */
+function LockedDeck({ id, onOpened }: { id: string; onOpened: () => void }) {
+  const { data: list, isLoading } = useDecks();
+  const d = list?.find((x) => x.id === id);
+  return (
+    <div className="container dk-locked-page">
+      <Link to="/app/flashcards" className="link dk-locked-back">
+        <ChevronLeft className="ic ic-sm" />
+        Ôn tập
+      </Link>
+      {isLoading ? (
+        <Skeleton style={{ height: 360, borderRadius: 18 }} />
+      ) : d && isLocked(d) ? (
+        <div className="dk-locked-card">
+          <UnlockPanel d={d} onOpened={onOpened} />
+        </div>
+      ) : (
+        <ErrorState title="Bộ ôn tập đang khoá" description="Mở bằng chứng chỉ hoặc K-Key từ admin." onRetry={onOpened} />
+      )}
+    </div>
+  );
 }
 
 function DeckStudy({ deck, mode }: { deck: DeckDetailDto; mode: Mode }) {

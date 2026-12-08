@@ -1,11 +1,12 @@
 import { Router, type Request } from 'express';
 import { z } from 'zod';
-import { deckEventsBodySchema, deckListQuerySchema, deckProgressSchema, studySettingsSchema, STAFF_ROLES, type DeckListQuery } from '@kaned/shared';
+import { deckEventsBodySchema, deckListQuerySchema, deckUnlockSchema, deckProgressSchema, studySettingsSchema, STAFF_ROLES, type DeckListQuery } from '@kaned/shared';
 import { requireAuth } from '../../middleware/auth.js';
 import { parsedQuery, validateBody, validateQuery } from '../../middleware/validate.js';
 import * as service from './decks.service.js';
 import * as events from './events.service.js';
 import * as certs from './certificates.service.js';
+import * as locks from './locks.service.js';
 import * as studySettings from './settings.service.js';
 
 /**
@@ -19,7 +20,7 @@ decksRouter.use(requireAuth);
 const isStaff = (req: Request) => STAFF_ROLES.includes(req.user!.role);
 
 decksRouter.get('/', validateQuery(deckListQuerySchema), async (req, res) => {
-  res.json(await service.listDecks(req.user!.id, parsedQuery<DeckListQuery>(res)));
+  res.json(await service.listDecks(req.user!.id, parsedQuery<DeckListQuery>(res), isStaff(req)));
 });
 
 /** The learner's certificates from finished decks. */
@@ -43,6 +44,11 @@ decksRouter.put('/settings', validateBody(studySettingsSchema), async (req, res)
 /** Issue what the learner has earned for this deck: completion (all right) and expert (subject passed). */
 decksRouter.post('/:id/certificates', validateBody(z.object({ state: deckProgressSchema.nullable() })), async (req, res) => {
   res.json(await certs.claim(req.user!.id, req.params.id, req.body.state));
+});
+
+/** Open a locked deck with the K-Key an admin read out; the key is used up on success. */
+decksRouter.post('/:id/unlock', validateBody(deckUnlockSchema), async (req, res) => {
+  res.json(await locks.unlock(req.user!.id, req.params.id, req.body.key));
 });
 
 decksRouter.get('/:id', async (req, res) => {

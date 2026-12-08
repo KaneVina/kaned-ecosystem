@@ -1,0 +1,258 @@
+import { useEffect, useRef, useState, type ClipboardEvent, type CSSProperties, type KeyboardEvent } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { ArrowRight, Award, CircleCheck, KeyRound, Layers, Lock, LockOpen, X } from 'lucide-react';
+import { K_KEY_LENGTH, normaliseKKey, type DeckLockDto, type DeckSummaryDto } from '@kaned/shared';
+import { Modal } from '@/components/ui/Modal';
+import { http, type NormalisedApiError } from '@/lib/api';
+import { cn } from '@/lib/cn';
+import { fmtInt } from '@/lib/format';
+import { useSubjectColor } from './colors';
+
+/** The deck is locked for this learner: a lock is set and neither its certificates nor a K-Key opened it. */
+export const isLocked = (d: Pick<DeckSummaryDto, 'lock'>): d is { lock: DeckLockDto } => Boolean(d.lock && !d.lock.open);
+
+/** What opens the deck, in a few words: "chứng chỉ PRF192", "K-Key", or both. */
+export function lockParts(lock: DeckLockDto) {
+  return { certs: lock.subjects.map((s) => s.code), key: lock.key };
+}
+
+function useUnlock(deckId: string) {
+  const qc = useQueryClient();
+  return useMutation<DeckLockDto, NormalisedApiError, string>({
+    mutationFn: async (key) => (await http.post<DeckLockDto>(`/decks/${deckId}/unlock`, { key })).data,
+    onSuccess: (lock) => {
+      for (const [k, list] of qc.getQueriesData<DeckSummaryDto[]>({ queryKey: ['decks', 'list'] }))
+        if (list) qc.setQueryData(k, list.map((d) => (d.id === deckId ? { ...d, lock } : d)));
+      void qc.invalidateQueries({ queryKey: ['decks'] });
+    },
+  });
+}
+
+/** Six boxes for a K-Key: typing moves on, backspace moves back, a pasted key fills them all. Case does not matter. */
+function KKeyInput({ value, onChange, onComplete, invalid, disabled }: { value: string; onChange: (v: string) => void; onComplete: (v: string) => void; invalid?: boolean; disabled?: boolean }) {
+  const boxes = useRef<Array<HTMLInputElement | null>>([]);
+  const focus = (i: number) => boxes.current[Math.max(0, Math.min(K_KEY_LENGTH - 1, i))]?.focus();
+  useEffect(() => {
+    focus(Math.min(value.length, K_KEY_LENGTH - 1));
+    // Focus once, where typing goes on.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const set = (next: string, at: number) => {
+    const v = normaliseKKey(next);
+    onChange(v);
+    if (v.length === K_KEY_LENGTH) onComplete(v);
+    else focus(at);
+  };
+  const type = (box: number, raw: string) => {
+    const typed = normaliseKKey(raw);
+    if (!typed) return;
+    // No gaps: a character typed past the end lands in the first empty box.
+    const i = Math.min(box, value.length);
+    // A box takes one character; more (autofill, fast typing) flows into the boxes after it.
+    const chars = value.padEnd(K_KEY_LENGTH, ' ').split('');
+    typed.split('').forEach((c, k) => {
+      if (i + k < K_KEY_LENGTH) chars[i + k] = c;
+    });
+    const joined = chars.join('');
+    const filled = joined.indexOf(' ') === -1 ? joined : joined.slice(0, joined.indexOf(' '));
+    set(filled, i + typed.length);
+  };
+  const key = (i: number, e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Backspace') {
+      e.preventDefault();
+      if (value[i]) set(value.slice(0, i) + value.slice(i + 1), i);
+      else if (i > 0) set(value.slice(0, i - 1) + value.slice(i), i - 1);
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      focus(i - 1);
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      focus(i + 1);
+    }
+  };
+  const paste = (e: ClipboardEvent<HTMLInputElement>) => {
+    e.preventDefault();
+    const v = normaliseKKey(e.clipboardData.getData('text'));
+    if (v) set(v, v.length);
+  };
+  return (
+    <div className={cn('kk-boxes', invalid && 'is-invalid')} role="group" aria-label="Nhập K-Key, 6 ký tự">
+      {Array.from({ length: K_KEY_LENGTH }, (_, i) => (
+        <input
+          key={i}
+          ref={(el) => {
+            boxes.current[i] = el;
+          }}
+          className={cn('kk-box', value[i] && 'is-filled')}
+          value={value[i] ?? ''}
+          inputMode="text"
+          autoCapitalize="characters"
+          autoComplete={i === 0 ? 'one-time-code' : 'off'}
+          spellCheck={false}
+          maxLength={K_KEY_LENGTH}
+          disabled={disabled}
+          aria-label={`Ký tự ${i + 1}`}
+          onChange={(e) => type(i, e.target.value.slice(value[i] ? 1 : 0) || e.target.value)}
+          onKeyDown={(e) => key(i, e)}
+          onPaste={paste}
+          onFocus={(e) => e.target.select()}
+        />
+      ))}
+    </div>
+  );
+}
+
+/**
+ * The unlock screen: the deck on the left (a quarter), the K-Key on the right. A deck that opens
+ * only with certificates says which, and where to earn them.
+ */
+export function UnlockPanel({ d, onOpened, onClose }: { d: DeckSummaryDto & { lock: DeckLockDto }; onOpened: () => void; onClose?: () => void }) {
+  const color = useSubjectColor(d.subject.code);
+  const unlock = useUnlock(d.id);
+  const [value, setValue] = useState('');
+  const [done, setDone] = useState(false);
+  const [shake, setShake] = useState(0);
+  const lock = d.lock;
+  const submit = (v: string) => {
+    if (v.length !== K_KEY_LENGTH || unlock.isPending) return;
+    unlock.mutate(v, {
+      onSuccess: (l) => {
+        if (!l.open) return;
+        setDone(true);
+        window.setTimeout(onOpened, 700);
+      },
+      onError: () => {
+        setValue('');
+        setShake((n) => n + 1);
+      },
+    });
+  };
+  const error = unlock.error?.message;
+
+  return (
+    <div className="kk" style={{ ['--uni' as string]: color } as CSSProperties}>
+      {onClose && (
+        <button type="button" className="icon-btn kk-x" onClick={onClose} aria-label="Đóng">
+          <X className="ic" />
+        </button>
+      )}
+      <aside className="kk-deck">
+        <span className="kk-code">{d.subject.code}</span>
+        <h3>{d.title}</h3>
+        <p className="kk-subj">{d.subject.nameVi}</p>
+        <p className="kk-facts">
+          <Layers className="ic ic-xs" />
+          {fmtInt(d.questionCount)} câu
+          {d.chapterCount > 0 && <span>{fmtInt(d.chapterCount)} chương</span>}
+        </p>
+        <div className="kk-ways">
+          <span className="kk-ways-h">Cách mở khoá</span>
+          {lock.subjects.map((s) => (
+            <Link key={s.id} to={`/app/subjects/${s.code}`} className={cn('kk-way', s.held && 'is-ok')} title={s.nameVi}>
+              {s.held ? <CircleCheck className="ic ic-xs" /> : <Award className="ic ic-xs" />}
+              <span>
+                Chứng chỉ <b>{s.code}</b>
+              </span>
+            </Link>
+          ))}
+          {lock.subjects.length > 0 && lock.key && <span className="kk-or">hoặc</span>}
+          {lock.key && (
+            <span className="kk-way is-key">
+              <KeyRound className="ic ic-xs" />
+              <span>K-Key từ admin</span>
+            </span>
+          )}
+        </div>
+      </aside>
+
+      <section className="kk-main">
+        {lock.key ? (
+          <>
+            <span className={cn('kk-badge', done && 'is-done')} aria-hidden>
+              {done ? <LockOpen className="ic" /> : <KeyRound className="ic" />}
+            </span>
+            <h2 className="kk-title">K-Key</h2>
+            <p className="kk-lead">Liên hệ admin để lấy K-Key cho bộ ôn tập này.</p>
+            <ul className="kk-rules" aria-label="Quy tắc K-Key">
+              <li>6 ký tự chữ và số</li>
+              <li>Dùng trong 3 phút</li>
+              <li>Chỉ một lần nhập</li>
+            </ul>
+            <form
+              className="kk-form"
+              onSubmit={(e) => {
+                e.preventDefault();
+                submit(value);
+              }}
+            >
+              <div key={shake} className={cn(shake > 0 && 'kk-shake')}>
+                <KKeyInput
+                  value={value}
+                  onChange={(v) => {
+                    setValue(v);
+                    if (unlock.isError) unlock.reset();
+                  }}
+                  onComplete={submit}
+                  invalid={Boolean(error)}
+                  disabled={unlock.isPending || done}
+                />
+              </div>
+              <p className={cn('kk-msg', error && 'is-error', done && 'is-done')} role="status" aria-live="polite">
+                {done ? 'Đã mở khoá. Đang vào bộ ôn tập…' : error ?? 'Không phân biệt chữ hoa, chữ thường. Có thể dán cả mã.'}
+              </p>
+              <button type="submit" className="btn btn-primary kk-go" disabled={value.length !== K_KEY_LENGTH || unlock.isPending || done}>
+                {unlock.isPending ? 'Đang kiểm tra…' : done ? 'Đã mở' : 'Mở khoá'}
+                {!unlock.isPending && !done && <ArrowRight className="ic ic-sm" />}
+              </button>
+            </form>
+          </>
+        ) : (
+          <>
+            <span className="kk-badge" aria-hidden>
+              <Lock className="ic" />
+            </span>
+            <h2 className="kk-title">Cần chứng chỉ</h2>
+            <p className="kk-lead">
+              Hoàn thành bộ ôn tập của {lock.subjects.length > 1 ? 'các môn' : 'môn'} {lock.subjects.map((s) => s.code).join(', ')} để nhận chứng chỉ. Có đủ chứng chỉ, bộ này tự mở.
+            </p>
+            <div className="kk-certs">
+              {lock.subjects.map((s) => (
+                <Link key={s.id} to={`/app/subjects/${s.code}`} className={cn('kk-cert', s.held && 'is-ok')}>
+                  {s.held ? <CircleCheck className="ic ic-sm" /> : <Award className="ic ic-sm" />}
+                  <span>
+                    <b>{s.code}</b>
+                    <small>{s.held ? 'Đã có chứng chỉ' : s.nameVi}</small>
+                  </span>
+                  {!s.held && <ArrowRight className="ic ic-sm" />}
+                </Link>
+              ))}
+            </div>
+          </>
+        )}
+      </section>
+    </div>
+  );
+}
+
+/** The unlock screen in a dialog; once open, goes where the learner was heading. */
+export function UnlockDialog({ d, to, onClose }: { d: (DeckSummaryDto & { lock: DeckLockDto }) | null; to?: string; onClose: () => void }) {
+  const navigate = useNavigate();
+  const last = useRef(d);
+  if (d) last.current = d;
+  const shown = d ?? last.current;
+  return (
+    <Modal open={Boolean(d)} onClose={onClose} title={shown ? `Mở khoá ${shown.subject.code}` : 'Mở khoá'} bare className="kk-modal">
+      {shown && (
+        <UnlockPanel
+          d={shown}
+          onClose={onClose}
+          onOpened={() => {
+            onClose();
+            navigate(to ?? `/app/flashcards/${shown.id}`);
+          }}
+        />
+      )}
+    </Modal>
+  );
+}

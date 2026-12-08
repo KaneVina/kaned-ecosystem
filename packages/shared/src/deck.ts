@@ -647,6 +647,13 @@ export const deckInputSchema = z.object({
   description: z.string().trim().max(600).nullish(),
   status: z.enum(DECK_STATUSES).default('PUBLISHED'),
   visibility: z.enum(['public', 'unlisted', 'private']).default('public'),
+  /** Who may open the deck: anyone, or holders of these subjects' certificates, or whoever enters the live K-Key. */
+  lock: z
+    .object({
+      certSubjectIds: z.array(z.string().min(1)).max(10).default([]),
+      key: z.boolean().default(false),
+    })
+    .optional(),
 });
 export type DeckInput = z.infer<typeof deckInputSchema>;
 export const deckUpdateSchema = deckInputSchema.partial();
@@ -735,6 +742,37 @@ export interface DeckSummaryDto {
   progress: DeckProgressSummary | null;
   /** Starred by this learner: listed under "Đang học" even before studying. */
   starred?: boolean;
+  /** Set when the deck is locked behind certificates or a K-Key (open or not for this learner). */
+  lock?: DeckLockDto | null;
+}
+
+/** A K-Key: six letters and digits, read without regard to case. Letters and digits that look alike are left out. */
+export const K_KEY_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+export const K_KEY_LENGTH = 6;
+export const K_KEY_TTL_MS = 3 * 60_000;
+export const normaliseKKey = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, K_KEY_LENGTH);
+export const deckUnlockSchema = z.object({ key: z.string().trim().min(1).max(12) });
+
+/** What stands between a learner and a locked deck. */
+export interface DeckLockDto {
+  /** Certificates (completion or expert) needed, all of them; `held` when the learner has it. */
+  subjects: Array<{ id: string; code: string; nameVi: string; held: boolean }>;
+  /** The deck also opens with a K-Key from an admin. */
+  key: boolean;
+  /** The learner may open it: every certificate held, or a K-Key entered before. */
+  open: boolean;
+  /** How it opened, when it did. */
+  via: 'cert' | 'key' | null;
+}
+
+/** The live K-Key, for staff. */
+export interface DeckKeyDto {
+  key: string;
+  expiresAt: string;
+  /** Server clock when read, so the countdown does not drift with the viewer's clock. */
+  now: string;
+  /** Learners who opened the deck with a K-Key so far. */
+  unlocked: number;
 }
 
 export interface DeckDetailDto extends DeckSummaryDto {
@@ -743,7 +781,9 @@ export interface DeckDetailDto extends DeckSummaryDto {
   state: DeckProgress | null;
 }
 
-export interface AdminDeckDto extends Omit<DeckSummaryDto, 'progress'> {
+export interface AdminDeckDto extends Omit<DeckSummaryDto, 'progress' | 'lock'> {
+  /** The deck's lock as set by an admin: subjects whose certificate opens it, and whether a K-Key does. */
+  lock: { certSubjects: Array<{ id: string; code: string; nameVi: string }>; key: boolean } | null;
   learners: number;
   /** Study sessions by all learners together. */
   sessions: number;

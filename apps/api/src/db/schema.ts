@@ -713,6 +713,10 @@ export const decks = pgTable(
     questionCount: integer('question_count').notNull().default(0),
     tipCount: integer('tip_count').notNull().default(0),
     chapterCount: integer('chapter_count').notNull().default(0),
+    /** Locked until the learner holds a certificate in every one of these subjects (or enters a K-Key). */
+    lockCertSubjectIds: text('lock_cert_subject_ids').array().notNull().default(sql`'{}'::text[]`),
+    /** Locked until the learner enters the deck's current K-Key (or holds the certificates above). */
+    lockKey: boolean('lock_key').notNull().default(false),
     createdById: text('created_by_id').references(() => users.id, { onDelete: 'set null' }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
@@ -758,6 +762,46 @@ export const deckSettings = pgTable('deck_settings', {
   data: jsonb('data').$type<Record<string, unknown>>().notNull(),
   updatedAt: updatedAt(),
 });
+
+/** The one live K-Key of a locked deck: six letters and digits, good for three minutes and one use. */
+export const deckKeys = pgTable('deck_keys', {
+  deckId: text('deck_id')
+    .primaryKey()
+    .references(() => decks.id, { onDelete: 'cascade' }),
+  key: varchar('key', { length: 6 }).notNull(),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+});
+
+/** Learners who opened a locked deck with a K-Key: open for good. */
+export const deckUnlocks = pgTable(
+  'deck_unlocks',
+  {
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    deckId: text('deck_id')
+      .notNull()
+      .references(() => decks.id, { onDelete: 'cascade' }),
+    createdAt: createdAt(),
+  },
+  (t) => ({ pk: primaryKey({ columns: [t.userId, t.deckId] }) }),
+);
+
+/** Wrong K-Keys per learner and deck, counted in a ten-minute window. */
+export const deckKeyTries = pgTable(
+  'deck_key_tries',
+  {
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    deckId: text('deck_id')
+      .notNull()
+      .references(() => decks.id, { onDelete: 'cascade' }),
+    misses: integer('misses').notNull().default(0),
+    since: timestamp('since', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({ pk: primaryKey({ columns: [t.userId, t.deckId] }) }),
+);
 
 /** Decks a learner starred to keep under "Đang học" before (or without) studying them. */
 export const deckStars = pgTable(

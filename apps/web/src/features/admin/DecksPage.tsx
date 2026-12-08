@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Activity, CircleAlert, Download, Users, Eye, EyeOff, FileText, FileUp, Layers, Pencil, Plus, Trash2, TriangleAlert, Upload } from 'lucide-react';
+import { Activity, Award, CircleAlert, KeyRound, Lock, X, Download, Users, Eye, EyeOff, FileText, FileUp, Layers, Pencil, Plus, Trash2, TriangleAlert, Upload } from 'lucide-react';
 import { DECK_TEMPLATE, chapterTag, parseDeck, type AdminDeckDto, type DeckStatus } from '@kaned/shared';
 import PE_GUIDE from '../../../../../docs/deck-format-pe.md?raw';
 import { SearchSelect } from '@/components/ui/SearchSelect';
@@ -18,6 +18,7 @@ import { Avatar } from '@/components/ui/Avatar';
 import { useCreateDeck, useDeckAdmin, useDeckLearners, useDecksAdmin, useDeleteDeck, useUpdateDeck } from './api';
 import { ActionMenu, AdminHead, ConfirmDialog, EmptyBlock, EmptyRow, SearchBox, Sheet, TableSkeleton, UniMark, useDebounced, type ConfirmState } from './ui';
 import { useAdminCrumbs } from './AdminShell';
+import { DeckKeyDialog, DeckKeyPanel } from './DeckKeyPanel';
 
 function download(name: string, text: string) {
   const url = URL.createObjectURL(new Blob([text], { type: 'text/markdown;charset=utf-8' }));
@@ -58,6 +59,7 @@ export function DecksPage() {
   const [activityOf, setActivityOf] = useState<AdminDeckDto | null>(null);
   const editing = params.get('edit');
   const creating = params.get('new') === '1';
+  const [keyOf, setKeyOf] = useState<AdminDeckDto | null>(null);
   useAdminCrumbs([{ label: 'Bộ đề ôn tập' }]);
 
   const close = () => setParams({}, { replace: true });
@@ -152,6 +154,12 @@ export function DecksPage() {
                       <b className="clamp-1">
                         {d.title} <VisibilityBadge value={d.visibility} />
                       </b>
+                      {d.lock && (
+                        <span className="dke-lock-tag" title="Người học cần chứng chỉ hoặc K-Key để mở">
+                          <Lock className="ic ic-xs" />
+                          {[d.lock.certSubjects.length ? `Chứng chỉ ${d.lock.certSubjects.map((x) => x.code).join(', ')}` : '', d.lock.key ? 'K-Key' : ''].filter(Boolean).join(' hoặc ')}
+                        </span>
+                      )}
                       {d.description && <small className="muted clamp-1">{d.description}</small>}
                     </td>
                     <td>
@@ -181,6 +189,7 @@ export function DecksPage() {
                         items={[
                           { label: 'Xem người học', icon: Users, onSelect: () => setLearnersOf(d), hidden: !d.learners },
                           { label: 'Hoạt động người học', icon: Activity, onSelect: () => setActivityOf(d) },
+                          { label: 'Xem K-Key', icon: KeyRound, onSelect: () => setKeyOf(d), hidden: !d.lock?.key },
                           { label: 'Mở như sinh viên', icon: Eye, onSelect: () => navigate(`/app/flashcards/${d.id}`) },
                           { label: 'Sửa / thay file', icon: Pencil, onSelect: () => setParams({ edit: d.id }), hidden: !isAdmin },
                           { label: 'Tải file .md', icon: Download, onSelect: () => void exportDeck(d) },
@@ -223,6 +232,7 @@ export function DecksPage() {
       <DeckEditor open={creating || Boolean(editing)} id={editing} onClose={close} />
       <LearnersSheet deck={learnersOf} onClose={() => setLearnersOf(null)} />
       <DeckActivitySheet deck={activityOf} onClose={() => setActivityOf(null)} />
+      <DeckKeyDialog deck={keyOf} onClose={() => setKeyOf(null)} />
       <ConfirmDialog state={confirm} onClose={() => setConfirm(null)} />
     </>
   );
@@ -253,6 +263,8 @@ function DeckEditor({ open, id, onClose }: { open: boolean; id: string | null; o
   const [description, setDescription] = useState('');
   const [status, setStatus] = useState<DeckStatus>('PUBLISHED');
   const [visibility, setVisibility] = useState<Visibility>('public');
+  const [lockCerts, setLockCerts] = useState<string[]>([]);
+  const [lockKey, setLockKey] = useState(false);
   const [drag, setDrag] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const touched = useRef({ title: false, description: false, subject: false });
@@ -271,6 +283,8 @@ function DeckEditor({ open, id, onClose }: { open: boolean; id: string | null; o
       setDescription('');
       setStatus('PUBLISHED');
       setVisibility('public');
+      setLockCerts([]);
+      setLockKey(false);
     }
   }, [open, id]);
   useEffect(() => {
@@ -283,6 +297,8 @@ function DeckEditor({ open, id, onClose }: { open: boolean; id: string | null; o
     setDescription(existing.description ?? '');
     setStatus(existing.status);
     setVisibility(existing.visibility ?? 'public');
+    setLockCerts(existing.lock?.certSubjects.map((x) => x.id) ?? []);
+    setLockKey(existing.lock?.key ?? false);
   }, [open, existing]);
 
   // Parsing a large file on every keystroke would lag; wait for a pause.
@@ -335,12 +351,13 @@ function DeckEditor({ open, id, onClose }: { open: boolean; id: string | null; o
             description: description.trim() || null,
             status,
             visibility,
+            lock: { certSubjectIds: lockCerts, key: lockKey },
             ...(source !== existing.source ? { source } : {}),
           },
         });
         toast.success('Đã lưu bộ đề', `${fmtInt(parsed.content.questions.length)} câu, ${fmtInt(parsed.content.tips.length)} mẹo.`);
       } else {
-        await create.mutateAsync({ subjectId, source, title: title.trim(), description: description.trim() || null, status, visibility });
+        await create.mutateAsync({ subjectId, source, title: title.trim(), description: description.trim() || null, status, visibility, lock: { certSubjectIds: lockCerts, key: lockKey } });
         toast.success('Đã nhập bộ đề', `${fmtInt(parsed.content.questions.length)} câu, ${fmtInt(parsed.content.tips.length)} mẹo — ${status === 'PUBLISHED' ? 'sinh viên đã thấy trong Luyện đề' : 'đang là bản nháp'}.`);
       }
       onClose();
@@ -547,6 +564,65 @@ function DeckEditor({ open, id, onClose }: { open: boolean; id: string | null; o
           <div className="field">
             <span className="label">Ai được xem</span>
             <VisibilityFields value={visibility} onChange={setVisibility} kind="deck" itemId={id} />
+          </div>
+          <div className="field">
+            <span className="label">Điều kiện mở</span>
+            <div className="dke-lock">
+              <div className="dke-lock-row">
+                <span className="dke-lock-ic is-cert" aria-hidden>
+                  <Award className="ic ic-sm" />
+                </span>
+                <div className="dke-lock-body">
+                  <b>Có chứng chỉ môn khác</b>
+                  <small>Người học có chứng chỉ (Hoàn thành hoặc Chuyên gia) của mọi môn dưới đây thì bộ này tự mở.</small>
+                  {lockCerts.length > 0 && (
+                    <div className="dke-lock-chips">
+                      {lockCerts.map((cid) => {
+                        const sub = subjectPage?.items.find((x) => x.id === cid) ?? existing?.lock?.certSubjects.find((x) => x.id === cid);
+                        return (
+                          <span key={cid} className="dke-lock-chip">
+                            <b>{sub?.code ?? '…'}</b>
+                            <button type="button" aria-label={`Bỏ ${sub?.code ?? 'môn này'}`} onClick={() => setLockCerts((l) => l.filter((x) => x !== cid))}>
+                              <X className="ic ic-xs" />
+                            </button>
+                          </span>
+                        );
+                      })}
+                    </div>
+                  )}
+                  <SearchSelect
+                    id="dke-lock-subject"
+                    value=""
+                    disabled={!universityId}
+                    placeholder={universityId ? 'Thêm môn cần chứng chỉ' : 'Chọn trường trước'}
+                    searchPlaceholder="Gõ mã môn, vd. PRF192"
+                    options={(subjectPage?.items ?? [])
+                      .filter((x) => x.id !== subjectId && !lockCerts.includes(x.id))
+                      .map((x) => ({ value: x.id, code: x.code, label: x.nameVi, keywords: x.name }))}
+                    onChange={(v) => v && setLockCerts((l) => (l.includes(v) ? l : [...l, v]))}
+                  />
+                </div>
+              </div>
+              <label className="dke-lock-row is-check">
+                <span className="dke-lock-ic is-key" aria-hidden>
+                  <KeyRound className="ic ic-sm" />
+                </span>
+                <span className="dke-lock-body">
+                  <b>Mở bằng K-Key</b>
+                  <small>Admin đọc mã 6 ký tự cho người học. Mỗi mã dùng 3 phút, một lần.</small>
+                </span>
+                <input type="checkbox" className="dke-lock-toggle" checked={lockKey} onChange={(e) => setLockKey(e.target.checked)} />
+              </label>
+              <p className="hint">
+                {lockCerts.length || lockKey
+                  ? lockCerts.length && lockKey
+                    ? 'Có cả hai: người học chỉ cần một trong hai là mở được.'
+                    : 'Bộ này sẽ khoá với người học chưa đủ điều kiện. Họ vẫn thấy thẻ trong trang Ôn tập.'
+                  : 'Không đặt điều kiện: ai được xem cũng học được ngay.'}
+              </p>
+              {id && lockKey && existing?.lock?.key && <DeckKeyPanel deckId={id} />}
+              {lockKey && !(id && existing?.lock?.key) && <p className="hint">Lưu bộ đề rồi mở lại (hoặc chọn “Xem K-Key” trong danh sách) để thấy mã.</p>}
+            </div>
           </div>
 
           <details className="dke-guide">

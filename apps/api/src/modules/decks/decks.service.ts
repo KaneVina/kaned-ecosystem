@@ -20,6 +20,7 @@ import { deckProgress, deckStars, decks, subjects, universities, users } from '.
 import { ApiError } from '../../lib/errors.js';
 import { logActivity } from '../../lib/activity.js';
 import * as certs from './certificates.service.js';
+import * as locks from './locks.service.js';
 
 /* Every column but the heavy ones, for lists. */
 const listColumns = {
@@ -38,6 +39,8 @@ const listColumns = {
        or jsonb_array_length(coalesce(q->'options', '[]'::jsonb)) < 2
        or exists (select 1 from jsonb_array_elements(coalesce(c.j->'chapters', '[]'::jsonb)) ch
                   where ch->>'pe' = 'true' and ch->>'n' = q->>'chapter'))`,
+  lockCertSubjectIds: decks.lockCertSubjectIds,
+  lockKey: decks.lockKey,
   createdById: decks.createdById,
   createdAt: decks.createdAt,
   updatedAt: decks.updatedAt,
@@ -59,6 +62,8 @@ type ListRow = {
   tipCount: number;
   chapterCount: number;
   peCount: number;
+  lockCertSubjectIds: string[];
+  lockKey: boolean;
   createdById: string | null;
   createdAt: Date;
   updatedAt: Date;
@@ -129,7 +134,7 @@ const progressSummary = (p: { state: DeckProgress; seen: number; ok: number; bad
 
 /* ─────────────────────────────── learners ─────────────────────────────── */
 
-export async function listDecks(userId: string, query: DeckListQuery): Promise<DeckSummaryDto[]> {
+export async function listDecks(userId: string, query: DeckListQuery, isStaff = false): Promise<DeckSummaryDto[]> {
   const rows = (await db
     .select(listColumns)
     .from(decks)
@@ -158,9 +163,12 @@ export async function listDecks(userId: string, query: DeckListQuery): Promise<D
     .from(deckStars)
     .where(and(eq(deckStars.userId, userId), inArray(deckStars.deckId, rows.map((r) => r.id))));
   const starred = new Set(stars.map((s) => s.deckId));
+  const lockBy = await locks.locksFor(userId, rows.map((r) => r.id));
+  // Staff see each lock, but nothing is locked for them.
+  if (isStaff) for (const [id, l] of lockBy) lockBy.set(id, { ...l, open: true });
   return rows.map((r) => {
     const p = byDeck.get(r.id);
-    return { ...summaryOf(r), progress: p ? progressSummary(p) : null, starred: starred.has(r.id) };
+    return { ...summaryOf(r), progress: p ? progressSummary(p) : null, starred: starred.has(r.id), lock: lockBy.get(r.id) ?? null };
   });
 }
 
@@ -181,18 +189,22 @@ export async function getDeck(userId: string, id: string, isStaff: boolean): Pro
     .limit(1)) as Array<ListRow & { content: DeckDetailDto['content'] }>;
   if (!row || (row.status !== 'PUBLISHED' && !isStaff)) throw ApiError.notFound('Không tìm thấy bộ đề này.');
   if (!(await canOpen('deck', row, { id: userId, role: isStaff ? 'ADMIN' : 'USER' }))) throw ApiError.forbidden('Bộ đề riêng tư: bạn chưa được thêm vào danh sách xem.');
+  await locks.assertOpen(userId, id, isStaff);
+  const found = (await locks.locksFor(userId, [id])).get(id);
+  const lock = found ? { ...found, open: true } : null;
   const [p] = await db
     .select()
     .from(deckProgress)
     .where(and(eq(deckProgress.userId, userId), eq(deckProgress.deckId, id)))
     .limit(1);
-  return { ...summaryOf(row), content: row.content, progress: p ? progressSummary(p) : null, state: p?.state ?? null };
+  return { ...summaryOf(row), content: row.content, progress: p ? progressSummary(p) : null, state: p?.state ?? null, lock };
 }
 
 export async function saveProgress(userId: string, id: string, state: DeckProgress, isStaff: boolean): Promise<DeckProgressSummary> {
   const [deck] = await db.select({ id: decks.id, status: decks.status, visibility: decks.visibility }).from(decks).where(eq(decks.id, id)).limit(1);
   if (!deck || (deck.status !== 'PUBLISHED' && !isStaff)) throw ApiError.notFound('Không tìm thấy bộ đề này.');
   if (!(await canOpen('deck', deck, { id: userId, role: isStaff ? 'ADMIN' : 'USER' }))) throw ApiError.forbidden('Bộ đề riêng tư.');
+  await locks.assertOpen(userId, id, isStaff);
   const marks = Object.values(state.st);
   const counts = {
     seen: marks.length,
@@ -253,14 +265,19 @@ async function adminRows(where?: SQL) {
   if (!rows.length) return [];
   const ids = rows.map((r) => r.id);
   const creatorIds = [...new Set(rows.map((r) => r.createdById).filter((x): x is string => Boolean(x)))];
-  const [learners, creators] = await Promise.all([
+  const lockSubjectIds = [...new Set(rows.flatMap((r) => r.lockCertSubjectIds ?? []))];
+  const [learners, creators, lockSubjects] = await Promise.all([
     db
       .select({ deckId: deckProgress.deckId, value: count(), sessions: sum(deckProgress.sessions) })
       .from(deckProgress)
       .where(inArray(deckProgress.deckId, ids))
       .groupBy(deckProgress.deckId),
     creatorIds.length ? db.select({ id: users.id, name: users.name }).from(users).where(inArray(users.id, creatorIds)) : Promise.resolve([]),
+    lockSubjectIds.length
+      ? db.select({ id: subjects.id, code: subjects.code, nameVi: subjects.nameVi }).from(subjects).where(inArray(subjects.id, lockSubjectIds))
+      : Promise.resolve([]),
   ]);
+  const lockSubjectBy = new Map(lockSubjects.map((s) => [s.id, s]));
   const learnersBy = new Map(learners.map((l) => [l.deckId, Number(l.value)]));
   const sessionsBy = new Map(learners.map((l) => [l.deckId, Number(l.sessions ?? 0)]));
   const creatorBy = new Map(creators.map((c) => [c.id, c]));
@@ -271,6 +288,13 @@ async function adminRows(where?: SQL) {
       sessions: sessionsBy.get(r.id) ?? 0,
       createdBy: r.createdById ? (creatorBy.get(r.createdById) ?? null) : null,
       createdAt: r.createdAt.toISOString(),
+      lock:
+        (r.lockCertSubjectIds?.length ?? 0) > 0 || r.lockKey
+          ? {
+              certSubjects: (r.lockCertSubjectIds ?? []).map((id) => lockSubjectBy.get(id)).filter((x): x is { id: string; code: string; nameVi: string } => Boolean(x)),
+              key: r.lockKey,
+            }
+          : null,
     }),
   );
 }
@@ -322,6 +346,15 @@ async function assertSubject(subjectId: string) {
   return s.code;
 }
 
+/** Subjects whose certificate opens a deck: they must exist, and not be the deck's own subject. */
+async function lockSubjectIds(ids: string[], ownSubjectId: string) {
+  const want = [...new Set(ids)].filter((x) => x !== ownSubjectId);
+  if (!want.length) return [];
+  const found = await db.select({ id: subjects.id }).from(subjects).where(inArray(subjects.id, want));
+  if (found.length !== want.length) throw ApiError.badRequest('Có môn điều kiện không còn tồn tại.', { lock: 'Chọn lại môn điều kiện' });
+  return want;
+}
+
 /** Writes answer with the list row, not the file, to keep stored replies small. */
 async function adminRow(id: string): Promise<AdminDeckDto> {
   const [dto] = await adminRows(eq(decks.id, id));
@@ -340,6 +373,7 @@ export async function createDeck(actorId: string, input: DeckInput): Promise<Adm
       description: input.description?.trim() || null,
       status: input.status,
       visibility: input.visibility ?? 'public',
+      ...(input.lock ? { lockCertSubjectIds: await lockSubjectIds(input.lock.certSubjectIds, input.subjectId), lockKey: input.lock.key } : {}),
       source: input.source,
       content,
       ...countsOf(content),
@@ -351,7 +385,7 @@ export async function createDeck(actorId: string, input: DeckInput): Promise<Adm
 }
 
 export async function updateDeck(actorId: string, id: string, input: DeckUpdate): Promise<AdminDeckDto> {
-  const [before] = await db.select({ title: decks.title, status: decks.status }).from(decks).where(eq(decks.id, id)).limit(1);
+  const [before] = await db.select({ title: decks.title, status: decks.status, subjectId: decks.subjectId }).from(decks).where(eq(decks.id, id)).limit(1);
   if (!before) throw ApiError.notFound('Không tìm thấy bộ đề này.');
   const content = input.source !== undefined ? readSource(input.source) : null;
   if (input.subjectId) await assertSubject(input.subjectId);
@@ -363,6 +397,7 @@ export async function updateDeck(actorId: string, id: string, input: DeckUpdate)
       ...(input.description !== undefined ? { description: input.description?.trim() || null } : {}),
       ...(input.status ? { status: input.status } : {}),
       ...(input.visibility ? { visibility: input.visibility } : {}),
+      ...(input.lock ? { lockCertSubjectIds: await lockSubjectIds(input.lock.certSubjectIds, input.subjectId ?? before.subjectId), lockKey: input.lock.key } : {}),
       ...(content ? { source: input.source!, content, ...countsOf(content) } : {}),
       updatedAt: new Date(),
     })

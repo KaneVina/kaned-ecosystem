@@ -4,6 +4,7 @@ import type {
   AdminUserDeckDto,
   UserHistoryKind,
   AdminDeckDetailDto,
+  DeckKeyDto,
   DeckLearnerDto,
   DeckEventDto,
   DeckInsightsDto,
@@ -349,6 +350,17 @@ export const useDeckEvents = (id: string | null, p: { page: number; kind?: strin
 
 export const useCreateDeck = () => useWrite((input: DeckInput, key) => send<AdminDeckDto>('post', '/decks', key, input));
 export const useUpdateDeck = () => useWrite(({ id, input }: { id: string; input: DeckUpdate }, key) => send<AdminDeckDto>('patch', `/decks/${id}`, key, input));
+/** The live K-Key of a deck: read every few seconds, so a key someone just used is replaced on screen. */
+export const useDeckKey = (id: string | null) =>
+  useQuery({
+    queryKey: [...adminKeys.all, 'deck-key', id],
+    enabled: Boolean(id),
+    queryFn: () => get<DeckKeyDto>(`/decks/${id}/key`),
+    refetchInterval: 4000,
+    refetchIntervalInBackground: false,
+    staleTime: 0,
+  });
+export const useRotateDeckKey = () => useWrite((id: string, key) => send<DeckKeyDto>('post', `/decks/${id}/key/rotate`, key));
 export const useDeleteDeck = () => useWrite((id: string, key) => send<void>('delete', `/decks/${id}`, key));
 
 /* lecturer directory */

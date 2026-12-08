@@ -2,7 +2,10 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNod
 import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
+  Award,
   BookOpen,
+  KeyRound,
+  Lock,
   Check,
   Search,
   SlidersHorizontal,
@@ -35,6 +38,7 @@ import { useSubjectColor } from './colors';
 import { exactPattern, exactTerms, fmtScore, highlight, summaryCounts, useStudySettings, type Terms } from './model';
 import { SearchOpts } from '@/components/ui/SearchOpts';
 import { Typewriter } from '@/components/ui/Typewriter';
+import { UnlockDialog, isLocked } from './UnlockDeck';
 import './decks.css';
 
 type Show = 'all' | 'studying' | 'new' | 'due' | 'done';
@@ -879,12 +883,69 @@ function useTilt<T extends HTMLElement>() {
   return ref;
 }
 
+/** For a locked deck: every way in opens the unlock dialog instead, then goes on to where the learner was heading. */
+function useLockGate(d: DeckSummaryDto) {
+  const [to, setTo] = useState<string | null>(null);
+  const locked = isLocked(d);
+  const gate = (path: string) => (e: { preventDefault: () => void; stopPropagation: () => void }) => {
+    if (!locked) return;
+    e.preventDefault();
+    e.stopPropagation();
+    setTo(path);
+  };
+  // Stays mounted after the deck opens, so the dialog can show it and go on.
+  const dialog = locked || to ? <UnlockDialog d={to ? (d as Parameters<typeof UnlockDialog>[0]['d']) : null} to={to ?? undefined} onClose={() => setTo(null)} /> : null;
+  return { locked, gate, dialog };
+}
+
+/** "Mở khoá: chứng chỉ PRF192 hoặc nhập K-Key", in place of the three study modes. */
+function LockRow({ d, onOpen, compact }: { d: DeckSummaryDto; onOpen: (e: { preventDefault: () => void; stopPropagation: () => void }) => void; compact?: boolean }) {
+  const lock = d.lock!;
+  const first = lock.subjects[0];
+  const more = lock.subjects.length - 1;
+  const label = `Mở khoá ${d.subject.code}: ${[lock.subjects.length ? `chứng chỉ ${lock.subjects.map((s) => s.code).join(', ')}` : '', lock.key ? 'nhập K-Key' : ''].filter(Boolean).join(' hoặc ')}`;
+  if (compact)
+    return (
+      <nav className="dk-drow-quick" aria-label={label}>
+        <button type="button" className="dk-drow-lock" onClick={onOpen} title={label}>
+          <Lock className="ic ic-sm" />
+          <span>Mở khoá</span>
+        </button>
+      </nav>
+    );
+  return (
+    <nav className="dk-quick dk-lockrow" aria-label={label}>
+      {first && (
+        <button type="button" className="is-cert" onClick={onOpen} title={lock.subjects.map((s) => `Chứng chỉ ${s.code}: ${s.nameVi}`).join('\n')}>
+          <Award className="ic ic-xs" />
+          <span>
+            <i className="dk-lock-pre">Chứng chỉ </i>
+            {first.code}
+            {more > 0 && <em>+{more}</em>}
+          </span>
+        </button>
+      )}
+      {first && lock.key && <span className="dk-lock-or">hoặc</span>}
+      {lock.key && (
+        <button type="button" className="is-key" onClick={onOpen} title="Nhập K-Key do admin cấp">
+          <KeyRound className="ic ic-xs" />
+          <span>
+            <i className="dk-lock-pre">Nhập </i>K-Key
+          </span>
+        </button>
+      )}
+    </nav>
+  );
+}
+
 function DeckCard({ d, srs, terms, i }: { d: DeckSummaryDto; srs: boolean; terms: string[]; i: number }) {
   const f = useCardFacts(d, srs);
   const tilt = useTilt<HTMLElement>();
   const color = useSubjectColor(d.subject.code);
+  const { locked, gate, dialog } = useLockGate(d);
   return (
-    <article ref={tilt} className="dk-deck" style={{ ['--uni' as string]: color, '--i': Math.min(i, 12) } as CSSProperties}>
+    <article ref={tilt} className={cn('dk-deck', locked && 'is-locked')} style={{ ['--uni' as string]: color, '--i': Math.min(i, 12) } as CSSProperties}>
+      {dialog}
       <div className="dk-deck-top">
         <span className="dk-code">
           <Hl text={d.subject.code} terms={terms} />
@@ -896,7 +957,7 @@ function DeckCard({ d, srs, terms, i }: { d: DeckSummaryDto; srs: boolean; terms
         <StarBtn d={d} />
       </div>
       <h3>
-        <Link to={`/app/flashcards/${d.id}`} className="dk-deck-link">
+        <Link to={`/app/flashcards/${d.id}`} className="dk-deck-link" onClick={gate(`/app/flashcards/${d.id}`)}>
           <Hl text={d.title} terms={terms} />
         </Link>
       </h3>
@@ -932,8 +993,13 @@ function DeckCard({ d, srs, terms, i }: { d: DeckSummaryDto; srs: boolean; terms
         <GrowBar ok={f.okp} bad={f.badp} />
         <div className="dk-deck-foot">
           <span>{f.started ? `${Math.round(f.okp)}% đã thuộc${f.bad ? ` · ${fmtInt(f.bad)} sai` : ''}` : d.starred ? 'Đã đánh dấu, chưa học' : 'Chưa học'}</span>
-          <Link to={`/app/flashcards/${d.id}`} className={cn('dk-deck-go', f.done && 'is-done')} tabIndex={-1}>
-            {f.done ? (
+          <Link to={`/app/flashcards/${d.id}`} className={cn('dk-deck-go', f.done && 'is-done', locked && 'is-locked')} tabIndex={-1} onClick={gate(`/app/flashcards/${d.id}`)}>
+            {locked ? (
+              <>
+                <Lock className="ic ic-xs" />
+                Mở khoá
+              </>
+            ) : f.done ? (
               <>
                 <CircleCheckBig className="ic ic-xs" />
                 Đã hoàn thành – Ôn lại
@@ -949,14 +1015,18 @@ function DeckCard({ d, srs, terms, i }: { d: DeckSummaryDto; srs: boolean; terms
         {f.started && <small className="dk-deck-when">Học lần cuối {timeAgo(f.p!.updatedAt)}</small>}
       </div>
 
-      <nav className="dk-quick" aria-label={`Chế độ học ${d.subject.code}`}>
-        {QUICK.map((m) => (
-          <Link key={m.mode} to={`/app/flashcards/${d.id}/${m.mode}`} className={`is-${m.mode}`} title={m.hint}>
-            <m.Icon className="ic ic-xs" />
-            {m.label}
-          </Link>
-        ))}
-      </nav>
+      {locked ? (
+        <LockRow d={d} onOpen={gate(`/app/flashcards/${d.id}`)} />
+      ) : (
+        <nav className="dk-quick" aria-label={`Chế độ học ${d.subject.code}`}>
+          {QUICK.map((m) => (
+            <Link key={m.mode} to={`/app/flashcards/${d.id}/${m.mode}`} className={`is-${m.mode}`} title={m.hint}>
+              <m.Icon className="ic ic-xs" />
+              {m.label}
+            </Link>
+          ))}
+        </nav>
+      )}
     </article>
   );
 }
@@ -964,18 +1034,26 @@ function DeckCard({ d, srs, terms, i }: { d: DeckSummaryDto; srs: boolean; terms
 function DeckRow({ d, srs, terms, i }: { d: DeckSummaryDto; srs: boolean; terms: string[]; i: number }) {
   const f = useCardFacts(d, srs);
   const color = useSubjectColor(d.subject.code);
+  const { locked, gate, dialog } = useLockGate(d);
   return (
-    <article className="dk-drow" style={{ ['--uni' as string]: color, '--i': Math.min(i, 12) } as CSSProperties}>
+    <article className={cn('dk-drow', locked && 'is-locked')} style={{ ['--uni' as string]: color, '--i': Math.min(i, 12) } as CSSProperties}>
+      {dialog}
       <span className="dk-code">
         <Hl text={d.subject.code} terms={terms} />
       </span>
       <div className="dk-drow-main">
-        <Link to={`/app/flashcards/${d.id}`} className="dk-deck-link">
+        <Link to={`/app/flashcards/${d.id}`} className="dk-deck-link" onClick={gate(`/app/flashcards/${d.id}`)}>
           <b className="clamp-1">
             <Hl text={d.title} terms={terms} />
           </b>
         </Link>
         <small className="clamp-1">
+          {locked && (
+            <span className="dk-drow-why">
+              <Lock className="ic ic-xs" />
+              {[d.lock!.subjects.length ? `Chứng chỉ ${d.lock!.subjects.map((s) => s.code).join(', ')}` : '', d.lock!.key ? 'K-Key' : ''].filter(Boolean).join(' hoặc ')}
+            </span>
+          )}
           {fmtInt(d.questionCount)} câu · cập nhật {fmtRelative(d.updatedAt)}
           {f.started ? ` · học ${timeAgo(f.p!.updatedAt)}` : ''}
         </small>
@@ -988,15 +1066,19 @@ function DeckRow({ d, srs, terms, i }: { d: DeckSummaryDto; srs: boolean; terms:
       </div>
       <div className="dk-drow-prog">
         <GrowBar ok={f.okp} bad={f.badp} />
-        <small>{f.done ? 'Hoàn thành' : f.started ? `${Math.round(f.okp)}%` : 'Chưa học'}</small>
+        <small>{locked ? 'Đang khoá' : f.done ? 'Hoàn thành' : f.started ? `${Math.round(f.okp)}%` : 'Chưa học'}</small>
       </div>
-      <nav className="dk-drow-quick" aria-label={`Mở nhanh ${d.subject.code}`}>
-        {QUICK.map((m) => (
-          <Link key={m.mode} to={`/app/flashcards/${d.id}/${m.mode}`} title={m.label} aria-label={m.label}>
-            <m.Icon className="ic ic-sm" />
-          </Link>
-        ))}
-      </nav>
+      {locked ? (
+        <LockRow d={d} onOpen={gate(`/app/flashcards/${d.id}`)} compact />
+      ) : (
+        <nav className="dk-drow-quick" aria-label={`Mở nhanh ${d.subject.code}`}>
+          {QUICK.map((m) => (
+            <Link key={m.mode} to={`/app/flashcards/${d.id}/${m.mode}`} title={m.label} aria-label={m.label}>
+              <m.Icon className="ic ic-sm" />
+            </Link>
+          ))}
+        </nav>
+      )}
     </article>
   );
 }
