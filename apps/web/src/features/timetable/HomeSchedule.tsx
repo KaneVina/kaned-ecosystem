@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CalendarDays, ChevronRight, ExternalLink, User } from 'lucide-react';
-import { WEEKDAY_LONG, WEEKDAY_SHORT, addDays, fmtClock, fmtDate, fmtDayMonth, fmtRange, roomLongLabel, timeState, weekStart, weekdayIndex } from '@kaned/shared';
+import { WEEKDAY_LONG, WEEKDAY_SHORT, addDays, holidayOn, fmtClock, fmtDate, fmtDayMonth, fmtRange, roomLongLabel, timeState, weekStart, weekdayIndex } from '@kaned/shared';
 import { cn } from '@/lib/cn';
 import { useMyClasses, useTimetableRange } from './api';
 import { useTasksRange } from './tasks/api';
 import { RoomCode } from './ItemCard';
+import { HolidayNote } from './Calendar';
 import { toItems, useNow, type CalItem } from './model';
 import './timetable.css';
 
@@ -28,6 +29,8 @@ export function HomeSchedule() {
   const items = useMemo(() => (q.data ? toItems(q.data.sessions, q.data.exams, q.data.settings, tasks.data ?? []) : []), [q.data, tasks.data]);
   const list = items.filter((it) => it.date === day);
   const noClasses = classes.data && classes.data.length === 0;
+  const holidays = q.data?.settings.holidays;
+  const off = holidayOn(day, holidays);
 
   return (
     <section className="hs tt-scope" aria-labelledby="hs-title">
@@ -56,6 +59,7 @@ export function HomeSchedule() {
       ) : (
         <div className="hs-body">
           <div className="hs-day" aria-live="polite">
+            {off && <HolidayNote h={off} />}
             {q.isLoading ? (
               <div className="hs-skel" aria-busy="true" />
             ) : list.length ? (
@@ -65,7 +69,7 @@ export function HomeSchedule() {
                 ))}
               </ul>
             ) : (
-              <p className="hs-none">{day === now.date ? 'Hôm nay không có lịch.' : 'Ngày này không có lịch.'}</p>
+              !off && <p className="hs-none">{day === now.date ? 'Hôm nay không có lịch.' : 'Ngày này không có lịch.'}</p>
             )}
           </div>
 
@@ -75,11 +79,13 @@ export function HomeSchedule() {
               const n = (k: CalItem['kind']) => its.filter((it) => it.kind === k).length;
               return (
                 <li key={d}>
-                  <button type="button" className={cn('hs-wd', d === now.date && 'is-today', d === day && 'is-on', d < now.date && 'is-past')} aria-pressed={d === day} onClick={() => setPicked(d)}>
+                  <button type="button" className={cn('hs-wd', d === now.date && 'is-today', d === day && 'is-on', d < now.date && 'is-past', holidayOn(d, holidays) && 'is-holiday')} aria-pressed={d === day} onClick={() => setPicked(d)}>
                     <span className="hs-wd-name">{WEEKDAY_SHORT[weekdayIndex(d)]}</span>
                     <span className="hs-wd-date">{fmtDayMonth(d)}</span>
                     <span className="hs-wd-sum">
-                      {its.length === 0 ? (
+                      {holidayOn(d, holidays) && its.length === 0 ? (
+                        <span className="is-holiday">Nghỉ lễ</span>
+                      ) : its.length === 0 ? (
                         <span className="hs-wd-free">Trống</span>
                       ) : (
                         <>

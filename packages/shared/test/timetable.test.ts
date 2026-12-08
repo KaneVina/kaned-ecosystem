@@ -18,6 +18,7 @@ import {
   timeState,
   vnInstant,
   vnNow,
+  parseHolidaysPaste,
 } from '../src/index.js';
 
 // Copied from FLM's attendance report, exactly as pasted: stray tabs, line breaks after the row number,
@@ -157,4 +158,16 @@ test('a header copied without its "#" cell still lines up with numbered rows', (
   assert.equal(r.rows[0].room, 'A506');
   assert.equal(r.rows[0].classCode, 'SE1903');
   assert.ok(r.rows.every((x) => !x.issues.some((i) => i.level === 'error')));
+});
+
+test('a holiday notice reads into named date ranges', () => {
+  const r = parseHolidaysPaste(
+    '- Tết Âm lịch: Từ thứ Hai ngày 01/02/2027 đến hết thứ Bảy ngày 13/02/2027 (tức từ ngày 25 tháng Chạp).\nThe Lunar New Year Holiday: From Monday, February 1st, 2027.\n- Ngày Chiến thắng (thứ Sáu ngày 30/4/2027) & Ngày Quốc tế lao động (thứ Bảy ngày 01/5/2027): Từ thứ Sáu ngày 30/4/2027 đến hết thứ Hai ngày 03/5/2027\n- Ngày Tổ quốc tri ân (thứ Ba ngày 27/7/2027): Lịch nghỉ lễ ngày 27/7/2027 sẽ được thông báo sau.\n- Ngày Văn hóa Việt Nam (thứ Tư ngày 24/11/2027): Thứ Tư ngày 24/11/2027.',
+  );
+  assert.deepEqual(r.holidays, [
+    { name: 'Tết Âm lịch', from: '2027-02-01', to: '2027-02-13' },
+    { name: 'Ngày Chiến thắng & Ngày Quốc tế lao động', from: '2027-04-30', to: '2027-05-03' },
+    { name: 'Ngày Văn hóa Việt Nam', from: '2027-11-24', to: '2027-11-24' },
+  ]);
+  assert.deepEqual(r.skipped, ['Ngày Tổ quốc tri ân']);
 });

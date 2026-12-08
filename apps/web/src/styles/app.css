@@ -2782,3 +2782,13 @@ html.amb-page .nav-links a:hover { background: rgba(255, 255, 255, .08); }
 .ttp-opt:has(input:focus-visible) { outline: 2px solid var(--brand); outline-offset: 2px; }
 .ttp-singles { margin-top: 12px; }
 .ttp-opt.is-skip { font-weight: 500; color: var(--ink-3); }
+.tts-paste { display: grid; gap: 8px; margin-bottom: 12px; }
+.tts-hol td:first-child { width: 42%; }
+.tts-days { white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--ink-3); }
+.tts section.tts-holidays { grid-column: 1 / -1; }
+.tts-hol td:first-child { width: auto; }
+.tts-hol td:first-child .input { width: 100%; min-width: 200px; }
+.tts-hol td:nth-child(2), .tts-hol td:nth-child(3) { width: 170px; }
+.tts-hol td:nth-child(4) { width: 70px; }
+.tts-holidays .ase-actions { justify-content: flex-start; }
+.tts-holidays > .btn-ghost { justify-self: start; }

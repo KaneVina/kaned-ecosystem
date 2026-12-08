@@ -53,16 +53,17 @@ export type ClassRow = typeof timetableClasses.$inferSelect;
 export async function settingsFor(universityId: string | null): Promise<TimetableSettings> {
   if (!universityId) return DEFAULT_TIMETABLE_SETTINGS;
   const [row] = await db.select({ data: timetableSettings.data }).from(timetableSettings).where(eq(timetableSettings.universityId, universityId)).limit(1);
-  return row?.data ?? DEFAULT_TIMETABLE_SETTINGS;
+  return row?.data ? { ...DEFAULT_TIMETABLE_SETTINGS, ...row.data, holidays: row.data.holidays ?? [] } : DEFAULT_TIMETABLE_SETTINGS;
 }
 
 export async function saveSettings(actorId: string, universityId: string, data: TimetableSettings) {
   const slots = [...data.slots].sort((a, b) => a.no - b.no);
   if (new Set(slots.map((s) => s.no)).size !== slots.length) throw ApiError.badRequest('Mỗi slot chỉ có một dòng.');
   if (new Set(data.buildings.map((b) => b.prefix)).size !== data.buildings.length) throw ApiError.badRequest('Mỗi ký hiệu toà chỉ dùng một lần.');
-  const clean = { ...data, slots };
+  const holidays = [...(data.holidays ?? [])].sort((a, b) => a.from.localeCompare(b.from));
+  const clean = { ...data, slots, holidays };
   await db.insert(timetableSettings).values({ universityId, data: clean }).onConflictDoUpdate({ target: timetableSettings.universityId, set: { data: clean, updatedAt: new Date() } });
-  await logActivity(actorId, 'update', 'timetable', universityId, 'Cập nhật bảng slot và toà nhà');
+  await logActivity(actorId, 'update', 'timetable', universityId, 'Cập nhật slot, toà nhà và ngày nghỉ');
   return clean;
 }
 

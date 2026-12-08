@@ -89,7 +89,7 @@ export default function AdminTimetablePage() {
           {universityId && user?.role === 'ADMIN' && (
             <Link className="btn btn-secondary" to={`/admin/universities/${universityId}?tab=timetable`}>
               <Settings2 className="ic ic-sm" />
-              Slot và toà nhà
+              Slot, toà nhà, ngày nghỉ
             </Link>
           )}
         </div>
@@ -449,8 +449,8 @@ function ClassWeek({ detail, readOnly, onSubject }: { detail: TimetableClassDeta
         </div>
       ) : narrow ? (
         <>
-          <DayStrip days={days} items={inWeek} now={now} focusDate={focus} setFocusDate={setFocus} onOpenDay={setFocus} />
-          <Agenda date={focus} items={inWeek} now={now} onOpen={setOpen} />
+          <DayStrip days={days} items={inWeek} now={now} focusDate={focus} setFocusDate={setFocus} onOpenDay={setFocus} holidays={detail.settings.holidays} />
+          <Agenda date={focus} items={inWeek} now={now} onOpen={setOpen} holidays={detail.settings.holidays} />
         </>
       ) : (
         <WeekView days={days} items={inWeek} settings={detail.settings} now={now} focusDate={focus} setFocusDate={setFocus} onOpen={setOpen} onOpenDay={setFocus} />

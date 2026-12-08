@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
-import { WEEKDAY_LONG, WEEKDAY_SHORT, addDays, fmtDayMonth, timeState, weekdayIndex, type TimetableSettings } from '@kaned/shared';
+import { WEEKDAY_LONG, WEEKDAY_SHORT, addDays, fmtDate, fmtDayMonth, holidayOn, timeState, weekdayIndex, type Holiday, type TimetableSettings } from '@kaned/shared';
 import { cn } from '@/lib/cn';
 import { ItemCard, ItemChip, itemLabel } from './ItemCard';
 import { weekRows, type CalItem } from './model';
@@ -103,7 +103,7 @@ export function WeekView({
           <span className="sr-only">Giờ</span>
         </div>
         {days.map((d) => (
-          <div key={d} role="columnheader" className={cn('tt-dayhead', d === now.date && 'is-today', d < now.date && 'is-past')}>
+          <div key={d} role="columnheader" className={cn('tt-dayhead', d === now.date && 'is-today', d < now.date && 'is-past', holidayOn(d, settings.holidays) && 'is-holiday')}>
             <button
               type="button"
               data-date={d}
@@ -112,10 +112,15 @@ export function WeekView({
               onKeyDown={(e) => onKey(e, d)}
               onClick={() => onOpenDay(d)}
               onFocus={() => d !== focusDate && setFocusDate(d)}
-              aria-label={`${WEEKDAY_LONG[weekdayIndex(d)]} ${fmtDayMonth(d)}${d === now.date ? ', hôm nay' : ''}`}
+              aria-label={`${WEEKDAY_LONG[weekdayIndex(d)]} ${fmtDayMonth(d)}${d === now.date ? ', hôm nay' : ''}${holidayOn(d, settings.holidays) ? `, nghỉ lễ ${holidayOn(d, settings.holidays)!.name}` : ''}`}
             >
               <span className="tt-dayhead-wd">{WEEKDAY_SHORT[weekdayIndex(d)]}</span>
               <span className="tt-dayhead-d">{fmtDayMonth(d)}</span>
+              {holidayOn(d, settings.holidays) && (
+                <span className="tt-holiday-tag" title={holidayOn(d, settings.holidays)!.name}>
+                  {holidayOn(d, settings.holidays)!.name}
+                </span>
+              )}
             </button>
           </div>
         ))}
@@ -126,7 +131,7 @@ export function WeekView({
             <b>Nhiệm vụ</b>
           </div>
           {days.map((d) => (
-            <div key={d} role="cell" className={cn('tt-cell is-taskcell', d === now.date && 'is-today')}>
+            <div key={d} role="cell" className={cn('tt-cell is-taskcell', d === now.date && 'is-today', holidayOn(d, settings.holidays) && 'is-holiday')}>
               {(() => {
                 const list = taskByDay.get(d) ?? [];
                 const shown = list.length > 3 ? list.slice(0, 2) : list;
@@ -158,7 +163,7 @@ export function WeekView({
             {days.map((d) => {
               const list = cells.get(`${r.key}|${d}`) ?? [];
               return (
-                <div key={d} role="cell" className={cn('tt-cell', d === now.date && 'is-today', nowRow && d === now.date && 'is-now')}>
+                <div key={d} role="cell" className={cn('tt-cell', d === now.date && 'is-today', nowRow && d === now.date && 'is-now', holidayOn(d, settings.holidays) && 'is-holiday')}>
                   {list.length === 0 ? (
                     <span className="tt-empty-dash" aria-label="Trống">
                       –
@@ -188,7 +193,9 @@ export function MonthView({
   onOpen,
   onOpenDay,
   compact,
+  holidays,
 }: {
+  holidays?: Holiday[];
   days: string[];
   month: string;
   items: CalItem[];
@@ -230,7 +237,8 @@ export function MonthView({
                   tabIndex={d === focusDate ? 0 : -1}
                   aria-selected={d === focusDate}
                   aria-label={label}
-                  className={cn('tt-mday', out && 'is-out', d === now.date && 'is-today', d === focusDate && 'is-selected', d < now.date && 'is-past')}
+                  className={cn('tt-mday', out && 'is-out', d === now.date && 'is-today', d === focusDate && 'is-selected', d < now.date && 'is-past', holidayOn(d, holidays) && 'is-holiday')}
+                  title={holidayOn(d, holidays)?.name}
                   onKeyDown={(e) => onKey(e, d)}
                   onClick={() => setFocusDate(d)}
                 >
@@ -269,7 +277,7 @@ export function MonthView({
 /* ─────────────────────────────── phones ─────────────────────────────── */
 
 /** A strip of the week's days with markers, and the chosen day's list under it. */
-export function DayStrip({ days, items, now, focusDate, setFocusDate, onOpenDay }: { days: string[]; items: CalItem[]; now: Now; focusDate: string; setFocusDate: (d: string) => void; onOpenDay: (d: string) => void }) {
+export function DayStrip({ days, items, now, focusDate, setFocusDate, onOpenDay, holidays }: { days: string[]; items: CalItem[]; now: Now; focusDate: string; setFocusDate: (d: string) => void; onOpenDay: (d: string) => void; holidays?: Holiday[] }) {
   const map = useMemo(() => byDay(items), [items]);
   const onKey = useDayKeys(focusDate, setFocusDate, onOpenDay);
   return (
@@ -285,7 +293,7 @@ export function DayStrip({ days, items, now, focusDate, setFocusDate, onOpenDay 
             data-roving=""
             aria-selected={d === focusDate}
             tabIndex={d === focusDate ? 0 : -1}
-            className={cn('tt-strip-day', d === now.date && 'is-today', d === focusDate && 'is-selected', d < now.date && 'is-past')}
+            className={cn('tt-strip-day', d === now.date && 'is-today', d === focusDate && 'is-selected', d < now.date && 'is-past', holidayOn(d, holidays) && 'is-holiday')}
             onClick={() => setFocusDate(d)}
             onKeyDown={(e) => onKey(e, d)}
             aria-label={`${WEEKDAY_LONG[weekdayIndex(d)]} ${fmtDayMonth(d)}${d === now.date ? ', hôm nay' : ''}, ${list.length ? `${list.length} lịch` : 'không có lịch'}`}
@@ -305,8 +313,9 @@ export function DayStrip({ days, items, now, focusDate, setFocusDate, onOpenDay 
 }
 
 /** The chosen day's sessions as a list (phones), with the one running now first in view. */
-export function Agenda({ date, items, now, onOpen }: { date: string; items: CalItem[]; now: Now; onOpen: (it: CalItem) => void }) {
+export function Agenda({ date, items, now, onOpen, holidays }: { date: string; items: CalItem[]; now: Now; onOpen: (it: CalItem) => void; holidays?: Holiday[] }) {
   const list = items.filter((it) => it.date === date);
+  const off = holidayOn(date, holidays);
   const nextOne = nextKey(items, now);
   return (
     <section className="tt-agenda-wrap" aria-label={`Lịch ${WEEKDAY_LONG[weekdayIndex(date)]} ${fmtDayMonth(date)}`}>
@@ -314,6 +323,7 @@ export function Agenda({ date, items, now, onOpen }: { date: string; items: CalI
         {WEEKDAY_LONG[weekdayIndex(date)]}, {fmtDayMonth(date)}
         {date === now.date && <span className="tt-today-pill">Hôm nay</span>}
       </h3>
+      {off && <HolidayNote h={off} />}
       {list.length ? (
         <div className="tt-agenda">
           {list.map((it) => (
@@ -340,4 +350,14 @@ export function nowSummary(items: CalItem[], now: Now) {
   if (live) return `Đang diễn ra: ${itemLabel(live, now)}`;
   const next = today.find((it) => it.start > now.min);
   return next ? `Tiếp theo hôm nay: ${itemLabel(next, now)}` : '';
+}
+
+/** "Nghỉ lễ · Tết Âm lịch · 01/02 – 13/02" for a day the school is off. */
+export function HolidayNote({ h }: { h: Holiday }) {
+  return (
+    <p className="tt-holiday-note">
+      <b>Nghỉ lễ</b> {h.name}
+      <small>{h.from === h.to ? fmtDate(h.from) : `${fmtDate(h.from)} – ${fmtDate(h.to)}`}</small>
+    </p>
+  );
 }

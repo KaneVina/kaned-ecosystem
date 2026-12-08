@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { CalendarDays, ChevronLeft, ChevronRight, ClipboardList, FileCheck2, Pencil, Filter, Plus, Search, SlidersHorizontal, Users, WifiOff, X } from 'lucide-react';
-import { DEFAULT_TIMETABLE_SETTINGS, TIME_STATES, TIME_STATE_LABELS, addDays, fmtDate, fmtDayMonth, weekStart, type TimeState } from '@kaned/shared';
+import { DEFAULT_TIMETABLE_SETTINGS, TIME_STATES, TIME_STATE_LABELS, addDays, fmtDate, fmtDayMonth, weekStart, type Holiday, type TimeState } from '@kaned/shared';
 import { PageHead } from '@/components/ui/Panel';
 import { Modal } from '@/components/ui/Modal';
 import { ErrorState } from '@/components/ui/Feedback';
@@ -9,7 +9,7 @@ import { cn } from '@/lib/cn';
 import { toApiError } from '@/lib/api';
 import { useToast } from '@/providers/ToastProvider';
 import { useKnownClasses, useMyClasses, useSaveMyClasses, useTimetableRange } from './api';
-import { Agenda, DayStrip, MonthView, WeekView, nowSummary, useIsNarrow } from './Calendar';
+import { Agenda, DayStrip, HolidayNote, MonthView, WeekView, nowSummary, useIsNarrow } from './Calendar';
 import { DayList, Drawer, ItemDetail, JoinButton } from './Drawer';
 import { ExamsTab } from './ExamsTab';
 import { useTaskDetail, useTasksRange } from './tasks/api';
@@ -394,9 +394,10 @@ export default function TimetablePage() {
                   {narrow ? (
                     <>
                       {view === 'week' ? (
-                        <DayStrip days={range.days} items={items} now={now} focusDate={date} setFocusDate={setFocusDate} onOpenDay={setDay} />
+                        <DayStrip days={range.days} items={items} now={now} focusDate={date} setFocusDate={setFocusDate} onOpenDay={setDay} holidays={settings.holidays} />
                       ) : (
                         <MonthView
+                          holidays={settings.holidays}
                           compact
                           days={range.days}
                           month={range.month}
@@ -408,7 +409,7 @@ export default function TimetablePage() {
                           onOpenDay={setDay}
                         />
                       )}
-                      <Agenda date={date} items={items} now={now} onOpen={setOpen} />
+                      <Agenda date={date} items={items} now={now} onOpen={setOpen} holidays={settings.holidays} />
                     </>
                   ) : view === 'week' ? (
                     items.length ? (
@@ -428,10 +429,12 @@ export default function TimetablePage() {
                         onClear={() => setFilters({ layers: ['class', 'exam', 'task'], subjects: [], mode: 'all', states: [] })}
                         onNext={() => go(1)}
                         what="tuần"
+                        holidays={(settings.holidays ?? []).filter((h) => h.to >= range.days[0] && h.from <= range.days[6])}
                       />
                     )
                   ) : (
                     <MonthView
+                          holidays={settings.holidays}
                       days={range.days}
                       month={range.month}
                       items={items}
@@ -525,10 +528,17 @@ function FilterPanel({ filters, subjects, onChange }: { filters: Filters; subjec
   );
 }
 
-function EmptyRange({ filtered, onClear, onNext, what }: { filtered: boolean; onClear: () => void; onNext: () => void; what: string }) {
+function EmptyRange({ filtered, onClear, onNext, what, holidays = [] }: { filtered: boolean; onClear: () => void; onNext: () => void; what: string; holidays?: Holiday[] }) {
   return (
     <div className="tt-blank is-quiet">
       <CalendarDays className="ic" aria-hidden />
+      {holidays.length > 0 && !filtered && (
+        <div className="tt-blank-hol">
+          {holidays.map((h) => (
+            <HolidayNote key={h.from} h={h} />
+          ))}
+        </div>
+      )}
       <h3>{filtered ? `Không có lịch nào khớp bộ lọc trong ${what} này` : `${what === 'tuần' ? 'Tuần' : 'Tháng'} này không có lịch`}</h3>
       <div className="tt-blank-acts">
         {filtered && (

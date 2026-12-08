@@ -122,13 +122,25 @@ export const buildingDefSchema = z.object({
 export type BuildingDef = z.infer<typeof buildingDefSchema>;
 
 /** Per school: the slot table (class sessions only) and the building letters. Editable by admins. */
+/** A day or run of days the whole school is off (Tết, Quốc khánh, nghỉ hè). */
+export const holidaySchema = z
+  .object({
+    name: z.string().trim().min(1, 'Nhập tên ngày nghỉ.').max(120),
+    from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày chưa đúng.'),
+    to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày chưa đúng.'),
+  })
+  .refine((h) => h.to >= h.from, { message: 'Ngày kết thúc phải sau ngày bắt đầu.', path: ['to'] });
+export type Holiday = z.infer<typeof holidaySchema>;
+
 export const timetableSettingsSchema = z.object({
   slots: z.array(slotDefSchema).max(20),
   buildings: z.array(buildingDefSchema).max(26),
   /** Room codes starting with these are online, e.g. ON13. */
   onlinePrefixes: z.array(z.string().trim().toUpperCase().min(1).max(6)).max(6),
+  /** School-wide days off, for every class. */
+  holidays: z.array(holidaySchema).max(80).default([]),
 });
-export type TimetableSettings = z.infer<typeof timetableSettingsSchema>;
+export type TimetableSettings = z.output<typeof timetableSettingsSchema>;
 
 export const DEFAULT_TIMETABLE_SETTINGS: TimetableSettings = {
   slots: [
@@ -146,6 +158,7 @@ export const DEFAULT_TIMETABLE_SETTINGS: TimetableSettings = {
     { prefix: 'D', name: 'Delta' },
   ],
   onlinePrefixes: ['ON'],
+  holidays: [],
 };
 
 export const hhmmToMin = (s: string) => Number(s.slice(0, 2)) * 60 + Number(s.slice(3, 5));
@@ -894,3 +907,41 @@ export const subjectEnsureSchema = z.object({
   likeSubjectId: z.string().min(1).optional(),
 });
 export type SubjectEnsure = z.input<typeof subjectEnsureSchema>;
+
+/** The school holiday a date falls in, if any. */
+export function holidayOn(date: string, holidays: Holiday[] | undefined): Holiday | null {
+  return holidays?.find((h) => date >= h.from && date <= h.to) ?? null;
+}
+
+/**
+ * Reads a holiday notice as schools post it, one line per holiday:
+ * "- Tết Âm lịch: Từ thứ Hai ngày 01/02/2027 đến hết thứ Bảy ngày 13/02/2027 (…)."
+ * The name is what comes before the colon (dates in brackets dropped); the days are the first and last date
+ * after it. English lines and lines whose days are "thông báo sau" are left out and reported.
+ */
+export function parseHolidaysPaste(text: string): { holidays: Holiday[]; skipped: string[] } {
+  const holidays: Holiday[] = [];
+  const skipped: string[] = [];
+  const iso = (d: string) => {
+    const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(d);
+    return m ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : null;
+  };
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim().replace(/^[-–•*]\s*/, '');
+    if (!line || !/\d{1,2}\/\d{1,2}\/\d{4}/.test(line)) continue;
+    const colon = line.indexOf(':');
+    const head = colon > 0 ? line.slice(0, colon) : line;
+    const body = colon > 0 ? line.slice(colon + 1) : line;
+    const name = head.replace(/\([^)]*\)/g, '').replace(/\s+/g, ' ').trim().replace(/[.,;]$/, '');
+    if (/thông báo sau/i.test(body)) {
+      skipped.push(name);
+      continue;
+    }
+    const dates = [...body.replace(/\([^)]*\)/g, '').matchAll(/\d{1,2}\/\d{1,2}\/\d{4}/g)].map((m) => iso(m[0])).filter(Boolean) as string[];
+    if (!dates.length || !name) continue;
+    const from = dates[0];
+    const to = /đến/i.test(body) ? dates[dates.length - 1] : from;
+    holidays.push({ name, from, to: to >= from ? to : from });
+  }
+  return { holidays, skipped };
+}
