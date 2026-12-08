@@ -20,6 +20,7 @@ import { cn } from '@/lib/cn';
 import { toApiError } from '@/lib/api';
 import { useMyExams } from './api';
 import { RoomBadge, StateChip } from './ItemCard';
+import { MyExamRoom } from './ExamRoom';
 import { toItems, type CalItem } from './model';
 
 type Now = { date: string; min: number };
@@ -138,7 +139,7 @@ export function ExamsTab({ now, onOpen, narrow }: { now: Now; onOpen: (it: CalIt
                   {WEEKDAY_LONG[weekdayIndex(it.date)]}, {fmtDate(it.date)} · {fmtRange(it.start, it.end)}
                 </span>
                 <span className="tt-exam-card-meta">
-                  <RoomBadge it={it} />
+                  <MyExamRoom it={it} compact />
                   <span>{examFormLabel(it.exam!.form)}</span>
                   <span className="tt-type">{it.exam!.examType}</span>
                 </span>
@@ -183,7 +184,7 @@ export function ExamsTab({ now, onOpen, narrow }: { now: Now; onOpen: (it: CalIt
                     </th>
                     <td className="tt-num">{fmtRange(it.start, it.end)}</td>
                     <td>
-                      <RoomBadge it={it} />
+                      <MyExamRoom it={it} compact />
                     </td>
                     <td>
                       <b className="tt-exam-code">{it.code}</b>

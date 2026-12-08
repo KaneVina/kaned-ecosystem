@@ -767,3 +767,8 @@ body:has(.tt-drawer-wrap) .modal-wrap { z-index: 1010; }
 .hs-wd-sum .is-holiday { background: var(--tt-hol-bg); color: var(--tt-hol); }
 .tt-blank-hol { display: grid; gap: 6px; width: min(520px, 100%); margin: 4px auto 8px; text-align: left; }
 .tt-blank-hol .tt-holiday-note { margin: 0; }
+.tt-myroom { display: inline-flex; align-items: center; gap: 6px; }
+.tt-myroom-edit { display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px; border: 0; border-radius: 6px; background: none; font: inherit; font-size: 12px; font-weight: 600; color: var(--brand); cursor: pointer; }
+.tt-myroom-edit:hover { background: var(--brand-50); }
+.tt-myroom-form { display: inline-flex; align-items: center; gap: 4px; }
+.tt-myroom-form .input { width: 96px; text-transform: uppercase; }

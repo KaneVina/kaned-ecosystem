@@ -1,6 +1,7 @@
 import { and, asc, eq, gte, ilike, inArray, lte, or, sql } from 'drizzle-orm';
 import {
   DEFAULT_TIMETABLE_SETTINGS,
+  ALL_CLASSES,
   classSessionInputSchema,
   dateTermProblem,
   examSessionInputSchema,
@@ -36,6 +37,7 @@ import {
   timetableImports,
   timetableSettings,
   userClasses,
+  userExamRooms,
   users,
 } from '../../db/schema.js';
 import { ApiError } from '../../lib/errors.js';
@@ -183,6 +185,7 @@ export async function examDtos(raw: ExamRow[]): Promise<ExamSessionDto[]> {
 export async function ensureClasses(tx: Tx | typeof db, universityId: string, list: Array<{ termCode: string; classCode: string; subjectId: string }>) {
   const seen = new Map<string, { termCode: string; classCode: string; subjects: Set<string> }>();
   for (const l of list) {
+    if (l.classCode === ALL_CLASSES) continue;
     const k = `${l.termCode}|${l.classCode}`;
     if (!seen.has(k)) seen.set(k, { termCode: l.termCode, classCode: l.classCode, subjects: new Set() });
     seen.get(k)!.subjects.add(l.subjectId);
@@ -257,6 +260,51 @@ function ofMyClasses(t: typeof classSessions | typeof examSessions, rows: Array<
   return or(all.length ? inArray(t.classCode, all) : undefined, ...some.map((r) => and(eq(t.classCode, r.classCode), inArray(t.subjectId, r.subjectIds!))));
 }
 
+/**
+ * Exams set for a whole subject (class '*') reach the learners whose classes study that subject in that term,
+ * within the subjects they take in the class.
+ */
+async function subjectWideExams(universityId: string | null | undefined, rows: Array<{ classCode: string; subjectIds: string[] | null }>) {
+  if (!universityId || !rows.length) return undefined;
+  const links = await db
+    .select({ termCode: timetableClasses.termCode, code: timetableClasses.code, subjectId: timetableClassSubjects.subjectId })
+    .from(timetableClasses)
+    .innerJoin(timetableClassSubjects, eq(timetableClassSubjects.classId, timetableClasses.id))
+    .where(and(eq(timetableClasses.universityId, universityId), inArray(timetableClasses.code, rows.map((r) => r.classCode))));
+  const byTerm = new Map<string, Set<string>>();
+  for (const l of links) {
+    const r = rows.find((x) => x.classCode === l.code);
+    if (r?.subjectIds && !r.subjectIds.includes(l.subjectId)) continue;
+    if (!byTerm.has(l.termCode)) byTerm.set(l.termCode, new Set());
+    byTerm.get(l.termCode)!.add(l.subjectId);
+  }
+  if (!byTerm.size) return undefined;
+  return or(...[...byTerm.entries()].map(([termCode, ids]) => and(eq(examSessions.classCode, ALL_CLASSES), eq(examSessions.termCode, termCode), inArray(examSessions.subjectId, [...ids]))));
+}
+
+/** The learner's exams with the room they entered in place of the shared one. */
+async function withMyRooms(userId: string, exams: ExamSessionDto[]): Promise<ExamSessionDto[]> {
+  if (!exams.length) return exams;
+  const mine = await db
+    .select({ examId: userExamRooms.examId, room: userExamRooms.room })
+    .from(userExamRooms)
+    .where(and(eq(userExamRooms.userId, userId), inArray(userExamRooms.examId, exams.map((e) => e.id))));
+  const m = new Map(mine.map((r) => [r.examId, r.room]));
+  return exams.map((e) => ({ ...e, myRoom: m.get(e.id) ?? null, room: m.get(e.id) ?? e.room }));
+}
+
+export async function setMyExamRoom(userId: string, examId: string, room: string | null) {
+  const [e] = await db.select({ id: examSessions.id }).from(examSessions).where(eq(examSessions.id, examId)).limit(1);
+  if (!e) throw ApiError.notFound('Không tìm thấy buổi thi này.');
+  if (!room) await db.delete(userExamRooms).where(and(eq(userExamRooms.userId, userId), eq(userExamRooms.examId, examId)));
+  else
+    await db
+      .insert(userExamRooms)
+      .values({ userId, examId, room })
+      .onConflictDoUpdate({ target: [userExamRooms.userId, userExamRooms.examId], set: { room, updatedAt: new Date() } });
+  return { examId, room };
+}
+
 export async function setMyClasses(userId: string, classes: string[]) {
   const list = [...new Set(classes)];
   await db.transaction(async (tx) => {
@@ -303,6 +351,7 @@ export async function knownClasses(userId: string, q: string | undefined) {
   const [a, b, c] = await Promise.all([pick(classSessions), pick(examSessions), set]);
   const byClass = new Map<string, Set<string>>();
   for (const r of [...a, ...b, ...c]) {
+    if (r.classCode === ALL_CLASSES) continue;
     if (!byClass.has(r.classCode)) byClass.set(r.classCode, new Set());
     byClass.get(r.classCode)!.add(r.subjectCode);
   }
@@ -316,6 +365,7 @@ export async function range(userId: string, from: string, to: string) {
   const classes = rows.map((r) => r.classCode);
   const settings = await settingsFor(me?.universityId ?? null);
   if (!classes.length) return { classes, sessions: [] as ClassSessionDto[], exams: [] as ExamSessionDto[], settings, today: vnNow().date };
+  const wide = await subjectWideExams(me?.universityId, rows);
   const inSchool = (t: typeof classSessions | typeof examSessions) =>
     me?.universityId ? inArray(t.subjectId, db.select({ id: subjects.id }).from(subjects).where(eq(subjects.universityId, me.universityId))) : undefined;
   const [s, e] = await Promise.all([
@@ -327,10 +377,10 @@ export async function range(userId: string, from: string, to: string) {
     db
       .select()
       .from(examSessions)
-      .where(and(ofMyClasses(examSessions, rows), gte(examSessions.date, from), lte(examSessions.date, to), inSchool(examSessions)))
+      .where(and(or(ofMyClasses(examSessions, rows), wide), gte(examSessions.date, from), lte(examSessions.date, to), inSchool(examSessions)))
       .orderBy(asc(examSessions.date), asc(examSessions.startMin)),
   ]);
-  return { classes, sessions: await sessionDtos(s), exams: await examDtos(e), settings, today: vnNow().date };
+  return { classes, sessions: await sessionDtos(s), exams: await withMyRooms(userId, await examDtos(e)), settings, today: vnNow().date };
 }
 
 /** Every exam of the learner's classes from a year back, for the exam table. */
@@ -344,13 +394,13 @@ export async function myExams(userId: string) {
     .from(examSessions)
     .where(
       and(
-        ofMyClasses(examSessions, mine),
+        or(ofMyClasses(examSessions, mine), await subjectWideExams(me?.universityId, mine)),
         gte(examSessions.date, since),
         me?.universityId ? inArray(examSessions.subjectId, db.select({ id: subjects.id }).from(subjects).where(eq(subjects.universityId, me.universityId))) : undefined,
       ),
     )
     .orderBy(asc(examSessions.date), asc(examSessions.startMin));
-  return examDtos(rows);
+  return withMyRooms(userId, await examDtos(rows));
 }
 
 /* ──────────────────────────────────── admin ──────────────────────────────────── */

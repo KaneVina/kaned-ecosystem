@@ -17,6 +17,7 @@ import type {
   TimetableTermDto,
   SubjectEnsure,
   ClassMemberDto,
+  TermExamsDto,
 } from '@kaned/shared';
 import { http, withKey } from '@/lib/api';
 
@@ -126,3 +127,12 @@ export const useClassPeopleSearch = (classId: string, q: string) =>
 export const useSetClassMember = (classId: string) =>
   useTimetableWrite(({ userId, subjectIds }: { userId: string; subjectIds: string[] | null }) => send<ClassMemberDto>('put', `/classes/${classId}/members/${userId}`, { subjectIds }));
 export const useRemoveClassMember = (classId: string) => useTimetableWrite((userId: string) => send<void>('delete', `/classes/${classId}/members/${userId}`));
+
+/** Exams can be saved for a class (/classes/:id/exams) or for whole subjects of a term (/universities/:u/terms/:t/exams). */
+export const useImportExamsTo = (url: string) => useTimetableWrite((input: ClassExamImport) => send<TimetableImportResult>('post', `${url}/import`, input));
+export const useSaveExamTo = (url: string) =>
+  useTimetableWrite(({ id, subjectId, input }: { id?: string; subjectId: string; input: ExamSessionInput }) =>
+    id ? send<ExamSessionDto>('patch', `/exams/${id}`, input) : send<ExamSessionDto>('post', url, { ...input, subjectId }),
+  );
+export const useTermExams = (universityId: string | undefined, term: string | undefined) =>
+  useQuery({ queryKey: [...ROOT, 'term-exams', universityId ?? '', term ?? ''], queryFn: () => get<TermExamsDto>(`/universities/${universityId}/terms/${term}/exams`), enabled: Boolean(universityId && term) });

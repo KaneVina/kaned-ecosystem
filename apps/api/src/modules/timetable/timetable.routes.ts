@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { myClassesSchema, timetableRangeQuery } from '@kaned/shared';
+import { examRoomSchema, myClassesSchema, timetableRangeQuery } from '@kaned/shared';
 import { requireAuth } from '../../middleware/auth.js';
 import { parsedQuery, validateBody, validateQuery } from '../../middleware/validate.js';
 import * as service from './timetable.service.js';
@@ -19,3 +19,6 @@ timetableRouter.get('/range', validateQuery(timetableRangeQuery), async (req, re
   res.json(await service.range(req.user!.id, q.from, q.to));
 });
 timetableRouter.get('/exams', async (req, res) => res.json(await service.myExams(req.user!.id)));
+timetableRouter.put('/exams/:id/room', validateBody(examRoomSchema), async (req, res) =>
+  res.json(await service.setMyExamRoom(req.user!.id, String(req.params.id), (req.body as z.output<typeof examRoomSchema>).room)),
+);

@@ -15,6 +15,7 @@ import {
   classSessionCreateSchema,
   subjectEnsureSchema,
   classMemberSchema,
+  termExamImportSchema,
   taskTypeInputSchema,
   userBanSchema,
   userHistoryClearSchema,
@@ -303,6 +304,13 @@ adminRouter.put('/timetable/universities/:universityId/lecturer-links', validate
 adminRouter.get('/timetable/universities/:universityId/terms', async (req, res) => res.json(await ttClasses.listTerms(String(req.params.universityId))));
 adminRouter.get('/timetable/universities/:universityId/classes', async (req, res) =>
   res.json(await ttClasses.listClasses(String(req.params.universityId), String(req.query.term ?? ''))),
+);
+adminRouter.get('/timetable/universities/:universityId/terms/:term/exams', async (req, res) => res.json(await ttClasses.termExams(String(req.params.universityId), String(req.params.term))));
+adminRouter.post('/timetable/universities/:universityId/terms/:term/exams/import', validateBody(termExamImportSchema), async (req, res) =>
+  res.json(await ttClasses.importTermExams(actor(req), String(req.params.universityId), String(req.params.term), req.body)),
+);
+adminRouter.post('/timetable/universities/:universityId/terms/:term/exams', validateBody(classExamCreateSchema), async (req, res) =>
+  res.status(201).json(await ttClasses.createTermExam(actor(req), String(req.params.universityId), String(req.params.term), req.body)),
 );
 adminRouter.get('/timetable/classes/:id/members', async (req, res) => res.json(await ttClasses.classMembers(String(req.params.id))));
 adminRouter.get('/timetable/classes/:id/people', async (req, res) => res.json(await ttClasses.findPeople(String(req.params.id), String(req.query.q ?? ''))));

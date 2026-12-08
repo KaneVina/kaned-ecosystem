@@ -775,6 +775,8 @@ export interface ExamSessionDto {
   gradeDate: string | null;
   attendanceNote: string | null;
   note: string | null;
+  /** The learner's own exam room, when they entered one (learner views only). */
+  myRoom?: string | null;
 }
 
 export interface LecturerLinkDto {
@@ -958,4 +960,43 @@ export interface ClassMemberDto {
 export const classMemberSchema = z.object({
   /** null: every subject of the class. */
   subjectIds: z.array(z.string().min(1)).max(40).nullable(),
+});
+
+/** class_code of an exam set for a subject in every class of the term. */
+export const ALL_CLASSES = '*';
+
+/** A term's exam table: one paste, several subjects, each row for every class studying that subject. */
+export const termExamImportSchema = z.object({
+  mode: z.enum(IMPORT_MODES).default('merge'),
+  rows: z
+    .array(examSessionInputSchema.and(z.object({ subjectId: z.string().min(1) })))
+    .min(1, 'Chưa có dòng nào để lưu.')
+    .max(400),
+});
+export type TermExamImport = z.input<typeof termExamImportSchema>;
+
+export interface TermExamSubjectDto {
+  id: string;
+  code: string;
+  name: string;
+  nameVi: string;
+  classes: string[];
+}
+
+export interface TermExamsDto {
+  term: TimetableTermDto;
+  subjects: TermExamSubjectDto[];
+  exams: ExamSessionDto[];
+  settings: TimetableSettings;
+  terms: TermRange[];
+  today: string;
+}
+
+export const examRoomSchema = z.object({
+  room: z
+    .string()
+    .trim()
+    .max(20)
+    .transform((v) => v.replace(/\s+/g, '').toUpperCase() || null)
+    .nullable(),
 });

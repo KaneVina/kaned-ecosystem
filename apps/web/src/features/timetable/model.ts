@@ -94,7 +94,7 @@ export function toItems(sessions: ClassSessionDto[], exams: ExamSessionDto[], se
   }
   for (const e of exams) {
     const room = parseRoom(e.room, settings);
-    out.push({ kind: 'exam', id: e.id, date: e.date, start: e.start, end: e.end, code: e.subject.code, title: e.subject.name, classCode: e.classCode, room, online: Boolean(room?.online), hue: subjectHue(e.subject.code), exam: e });
+    out.push({ kind: 'exam', id: e.id, date: e.date, start: e.start, end: e.end, code: e.subject.code, title: e.subject.name, classCode: e.classCode === '*' ? null : e.classCode, room, online: Boolean(room?.online), hue: subjectHue(e.subject.code), exam: e });
   }
   return out.sort((a, b) => a.date.localeCompare(b.date) || a.start - b.start || a.kind.localeCompare(b.kind));
 }

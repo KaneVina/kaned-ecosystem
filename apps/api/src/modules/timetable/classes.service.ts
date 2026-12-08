@@ -17,6 +17,9 @@ import {
   type timetableClassUpdateSchema,
   type subjectEnsureSchema,
   type ClassMemberDto,
+  type TermExamsDto,
+  type termExamImportSchema,
+  ALL_CLASSES,
 } from '@kaned/shared';
 import type { z } from 'zod';
 import { db } from '../../db/index.js';
@@ -451,4 +454,110 @@ export async function findPeople(classId: string, q: string) {
     .where(and(or(eq(users.universityId, c.universityId), sql`${users.universityId} is null`), or(ilike(users.name, like), ilike(users.email, like))))
     .orderBy(asc(users.name))
     .limit(12);
+}
+
+/* ─────────────────────────────── exams by subject ─────────────────────────────── */
+
+/** A term's exams set per subject (every class), with the subjects its classes study. */
+export async function termExams(universityId: string, termCode: string): Promise<TermExamsDto> {
+  const term = termCode.toUpperCase();
+  const [terms, ranges, settings, links, rows] = await Promise.all([
+    listTerms(universityId),
+    termsFor(universityId),
+    settingsFor(universityId),
+    db
+      .select({ id: subjects.id, code: subjects.code, name: subjects.name, nameVi: subjects.nameVi, cls: timetableClasses.code })
+      .from(timetableClasses)
+      .innerJoin(timetableClassSubjects, eq(timetableClassSubjects.classId, timetableClasses.id))
+      .innerJoin(subjects, eq(subjects.id, timetableClassSubjects.subjectId))
+      .where(and(eq(timetableClasses.universityId, universityId), eq(timetableClasses.termCode, term))),
+    db
+      .select()
+      .from(examSessions)
+      .innerJoin(subjects, eq(subjects.id, examSessions.subjectId))
+      .where(and(eq(subjects.universityId, universityId), eq(examSessions.termCode, term), eq(examSessions.classCode, ALL_CLASSES)))
+      .orderBy(asc(examSessions.date), asc(examSessions.startMin)),
+  ]);
+  const bySubject = new Map<string, { id: string; code: string; name: string; nameVi: string; classes: Set<string> }>();
+  for (const l of links) {
+    if (!bySubject.has(l.id)) bySubject.set(l.id, { id: l.id, code: l.code, name: l.name, nameVi: l.nameVi, classes: new Set() });
+    bySubject.get(l.id)!.classes.add(l.cls);
+  }
+  for (const r of rows) if (!bySubject.has(r.subjects.id)) bySubject.set(r.subjects.id, { id: r.subjects.id, code: r.subjects.code, name: r.subjects.name, nameVi: r.subjects.nameVi, classes: new Set() });
+  return {
+    term: terms.find((t) => t.code === term) ?? { code: term, name: term, startsOn: null, endsOn: null, current: false, next: false, writable: false, classCount: 0 },
+    subjects: [...bySubject.values()].map((x) => ({ ...x, classes: [...x.classes].sort() })).sort((a, b) => a.code.localeCompare(b.code)),
+    exams: await examDtos(rows.map((r) => r.exam_sessions)),
+    settings,
+    terms: ranges,
+    today: vnNow().date,
+  };
+}
+
+/** Saves a term's exam table for whole subjects. "replace" drops earlier ones of the pasted subjects that are gone. */
+export async function importTermExams(actorId: string, universityId: string, termCode: string, input: z.output<typeof termExamImportSchema>): Promise<TimetableImportResult> {
+  const term = termCode.toUpperCase();
+  const terms = await termsFor(universityId);
+  assertWritable(term, terms);
+  for (const [i, r] of input.rows.entries()) {
+    const t = termForDate(r.date, terms);
+    if (t !== term) throw ApiError.badRequest(`Dòng ${i + 1}: ngày thi thuộc kỳ ${t}, không thuộc kỳ ${term}.`);
+  }
+  await checkSubjects(universityId, [...new Set(input.rows.map((r) => r.subjectId))]);
+  const key = (subjectId: string, r: { date: string; start: number; form: string; examType: string }) => `${subjectId}|${examKey(r)}`;
+  const rows = dedupe(input.rows, (r) => key(r.subjectId, r));
+  const subjectIds = [...new Set(rows.map((r) => r.subjectId))];
+  const result = await db.transaction(async (tx) => {
+    const [imp] = await tx.insert(timetableImports).values({ kind: 'EXAMS', subjectId: subjectIds.length === 1 ? subjectIds[0] : null, actorId }).returning({ id: timetableImports.id });
+    const existing = (
+      await tx
+        .select()
+        .from(examSessions)
+        .where(and(eq(examSessions.classCode, ALL_CLASSES), eq(examSessions.termCode, term), inArray(examSessions.subjectId, subjectIds)))
+    ).map(fixExam);
+    const byKey = new Map(existing.map((e) => [key(e.subjectId, { date: e.date, start: e.startMin, form: e.form, examType: e.examType }), e]));
+    const previous: ExamRow[] = [];
+    let removed = 0;
+    if (input.mode === 'replace') {
+      const keep = new Set(rows.map((r) => key(r.subjectId, r)));
+      const gone = existing.filter((e) => !keep.has(key(e.subjectId, { date: e.date, start: e.startMin, form: e.form, examType: e.examType })));
+      if (gone.length) {
+        previous.push(...gone);
+        removed = gone.length;
+        await tx.delete(examSessions).where(inArray(examSessions.id, gone.map((e) => e.id)));
+      }
+    }
+    const added: string[] = [];
+    let updated = 0;
+    let unchanged = 0;
+    for (const r of rows) {
+      const v = examValues(r, r.subjectId, ALL_CLASSES, term, imp.id);
+      const old = byKey.get(key(r.subjectId, r));
+      if (old) {
+        if (sameExam(old, v)) {
+          unchanged += 1;
+          continue;
+        }
+        previous.push(old);
+        updated += 1;
+        await tx.update(examSessions).set(v).where(eq(examSessions.id, old.id));
+      } else {
+        const [row] = await tx.insert(examSessions).values(v).returning({ id: examSessions.id });
+        added.push(row.id);
+      }
+    }
+    await tx.update(timetableImports).set({ added, previous: previous as unknown as Record<string, unknown>[] }).where(eq(timetableImports.id, imp.id));
+    return { batchId: imp.id, added: added.length, updated, unchanged, removed };
+  });
+  await logActivity(actorId, 'update', 'timetable', universityId, `Lịch thi theo môn kỳ ${term}: thêm ${result.added}, cập nhật ${result.updated}${result.removed ? `, thay ${result.removed}` : ''}`);
+  return result;
+}
+
+export async function createTermExam(actorId: string, universityId: string, termCode: string, input: z.output<typeof classExamCreateSchema>) {
+  const term = termCode.toUpperCase();
+  const terms = await termsFor(universityId);
+  assertWritable(term, terms);
+  if (termForDate(input.date, terms) !== term) throw ApiError.badRequest(`Ngày thi không thuộc kỳ ${term}.`);
+  await checkSubjects(universityId, [input.subjectId]);
+  return createExam(actorId, input.subjectId, ALL_CLASSES, input);
 }

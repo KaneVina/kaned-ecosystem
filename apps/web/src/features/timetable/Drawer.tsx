@@ -6,6 +6,7 @@ import { WEEKDAY_LONG, daysBetween, examFormLabel, examTypeLabel, fmtCountdown, 
 import { cn } from '@/lib/cn';
 import { useScrollLock } from '@/lib/scrollLock';
 import { ItemCard, RoomBadge, StateChip } from './ItemCard';
+import { MyExamRoom } from './ExamRoom';
 import type { CalItem } from './model';
 
 type Now = { date: string; min: number };
@@ -124,7 +125,13 @@ export function ItemDetail({ it, now, settings }: { it: CalItem; now: Now; setti
           {slot ? <span className="tt-muted"> · Slot {slot}</span> : it.kind === 'class' ? <span className="tt-muted"> · ngoài giờ slot</span> : null}
         </Row>
         <Row icon={MapPin} label={it.kind === 'exam' ? 'Phòng thi' : 'Phòng'}>
-          {it.room ? (
+          {it.exam ? (
+            <>
+              <MyExamRoom it={it} />
+              {it.room && <span className="tt-muted"> {roomLongLabel(it.room)}</span>}
+              {!it.exam.myRoom && <span className="tt-hint">Phòng thi chia theo danh sách: xem phòng của bạn rồi nhập vào đây.</span>}
+            </>
+          ) : it.room ? (
             <>
               <RoomBadge it={it} /> <span className="tt-muted">{roomLongLabel(it.room)}</span>
             </>

@@ -25,6 +25,7 @@ import '../../timetable/timetable.css';
 import { ensureSubject, useCreateClass, useDeleteClass, useTimetableClass, useTimetableClasses, useTimetableTerms, useUpdateClass } from './api';
 import { ClassExams, ExamEditor, SessionEditor, SubjectSessions } from './TimetableAdmin';
 import { ClassPeople } from './ClassPeople';
+import { TermExams } from './TermExams';
 
 /**
  * Admin → Thời khoá biểu. Pick a term, set up its classes (a class studies several subjects), open a class
@@ -42,6 +43,7 @@ export default function AdminTimetablePage() {
   const term = terms.data?.find((t) => t.code === termCode);
   const classes = useTimetableClasses(universityId, termCode);
   const classId = params.get('class') ?? undefined;
+  const mode = params.get('mode') === 'exams' ? 'exams' : 'classes';
   const narrow = useIsNarrow();
   const [q, setQ] = useState('');
   const [form, setForm] = useState<{ cls?: TimetableClassDto } | null>(null);
@@ -108,6 +110,18 @@ export default function AdminTimetablePage() {
         ))}
       </div>
 
+      <div className="seg ttp-mode" role="tablist" aria-label="Nhập theo">
+        <button type="button" role="tab" aria-selected={mode === 'classes'} aria-pressed={mode === 'classes'} onClick={() => set({ mode: null })}>
+          <GraduationCap className="ic ic-sm" /> Lớp và lịch học
+        </button>
+        <button type="button" role="tab" aria-selected={mode === 'exams'} aria-pressed={mode === 'exams'} onClick={() => set({ mode: 'exams' })}>
+          <CalendarClock className="ic ic-sm" /> Lịch thi theo môn
+        </button>
+      </div>
+
+      {mode === 'exams' && universityId && termCode ? (
+        <TermExams universityId={universityId} term={termCode} />
+      ) : (
       <div className="ttp-body">
         <aside className="ttp-side" aria-label={`Các lớp kỳ ${termCode ?? ''}`}>
           <div className="ttp-side-head">
@@ -179,12 +193,14 @@ export default function AdminTimetablePage() {
 
         <section className="ttp-main" aria-label="Lớp đang mở">
           {classId ? (
-            <ClassPanel key={classId} classId={classId} onBack={() => set({ class: null })} onEdit={(cls) => setForm({ cls })} onDeleted={() => set({ class: null })} />
+            <ClassPanel key={classId} classId={classId} onBack={() => set({ class: null })} onEdit={(cls) => setForm({ cls })} onDeleted={() => set({ class: null })} onExamsByTerm={() => set({ mode: 'exams' })} />
           ) : (
             !narrow && list && list.length > 0 && <EmptyBlock icon={CalendarDays} title="Chọn một lớp" text="Chọn lớp bên trái để xem lịch tuần, dán lịch từng môn và lịch thi." />
           )}
         </section>
       </div>
+
+      )}
 
       {universityId && term && form && (
         <ClassForm
@@ -207,7 +223,7 @@ export default function AdminTimetablePage() {
 
 type Tab = 'week' | 'subjects' | 'exams' | 'people';
 
-function ClassPanel({ classId, onBack, onEdit, onDeleted }: { classId: string; onBack: () => void; onEdit: (c: TimetableClassDto) => void; onDeleted: () => void }) {
+function ClassPanel({ classId, onBack, onEdit, onDeleted, onExamsByTerm }: { classId: string; onBack: () => void; onEdit: (c: TimetableClassDto) => void; onDeleted: () => void; onExamsByTerm: () => void }) {
   const { data, isLoading, isError, refetch } = useTimetableClass(classId);
   const [params, setParams] = useSearchParams();
   const tab = (params.get('view') as Tab | null) ?? 'week';
@@ -345,7 +361,15 @@ function ClassPanel({ classId, onBack, onEdit, onDeleted }: { classId: string; o
       ) : tab === 'people' ? (
         <ClassPeople detail={data} />
       ) : (
-        <ClassExams detail={data} readOnly={readOnly} />
+        <>
+          <p className="tta-note ttp-exam-hint">
+            Lịch thi giờ nhập theo môn, một lần cho mọi lớp.{' '}
+            <button type="button" className="btn btn-ghost btn-sm" onClick={onExamsByTerm}>
+              Mở Lịch thi theo môn
+            </button>
+          </p>
+          <ClassExams detail={data} readOnly={readOnly} />
+        </>
       )}
       <ConfirmDialog state={confirm} onClose={() => setConfirm(null)} />
     </div>

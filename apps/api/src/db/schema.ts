@@ -1714,6 +1714,22 @@ export const userClasses = pgTable(
   (t) => ({ pk: primaryKey({ columns: [t.userId, t.classCode] }) }),
 );
 
+/** The exam room a learner was given (rooms go by list, not by class). */
+export const userExamRooms = pgTable(
+  'user_exam_rooms',
+  {
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    examId: text('exam_id')
+      .notNull()
+      .references(() => examSessions.id, { onDelete: 'cascade' }),
+    room: varchar('room', { length: 20 }).notNull(),
+    updatedAt: updatedAt(),
+  },
+  (t) => ({ pk: primaryKey({ columns: [t.userId, t.examId] }) }),
+);
+
 /* ─────────────────────────────── tasks ─────────────────────────────── */
 
 /** Kinds of task; the letter goes into the code (T + letter + counter). */

@@ -2829,3 +2829,15 @@ html.amb-page .nav-links a:hover { background: rgba(255, 255, 255, .08); }
   .ttp-subject-bar { flex-wrap: wrap; padding: 0 12px 10px 0; }
   .ttp-subject-acts { width: 100%; padding-left: 14px; }
 }
+.ttp-mode { justify-self: start; }
+.ttp-mode button { display: inline-flex; align-items: center; gap: 6px; }
+.ttp-exam-hint { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 8px 12px; border-radius: 10px; background: var(--brand-50); color: var(--ink-2); }
+.tte { display: grid; gap: 14px; padding: 18px; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); }
+.tte-head h2 { margin: 0; font-size: 18px; }
+.tte-head p { margin: 4px 0 0; font-size: 13px; color: var(--ink-3); }
+.tte-subjects { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.tte-subjects li { display: grid; gap: 1px; padding: 7px 11px; border-radius: 10px; border: 1px dashed var(--line-2); background: var(--paper-2); }
+.tte-subjects li.has-exams { border-style: solid; border-color: color-mix(in srgb, var(--brand) 30%, var(--paper)); background: var(--brand-50); }
+.tte-subjects b { font-size: 13.5px; color: var(--ink); }
+.tte-subjects small { font-size: 11.5px; color: var(--ink-3); }
+.tta-item .tta-room { justify-self: start; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }

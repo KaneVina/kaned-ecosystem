@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 import { AlertTriangle, CalendarPlus, Check, ClipboardPaste, Link2, Pencil, Plus, Trash2, X } from 'lucide-react';
 import {
   WEEKDAY_LONG,
@@ -30,7 +30,11 @@ import {
 import { cn } from '@/lib/cn';
 import { toApiError } from '@/lib/api';
 import { useToast } from '@/providers/ToastProvider';
-import { useDeleteExam, useDeleteSession, useImportClassExams, useImportSessions, useSaveExam, useSaveLecturerLink, useSaveSession, useUndoImport } from './api';
+import { useDeleteExam, useDeleteSession, useImportExamsTo, useImportSessions, useSaveExamTo, useSaveLecturerLink, useSaveSession, useUndoImport } from './api';
+
+/** Where exams are saved and how the scope reads in sentences: a class by default, or a term's whole subjects. */
+export const ExamTarget = createContext<{ url: string; label: string } | null>(null);
+const useExamTarget = (d: TimetableClassDetailDto) => useContext(ExamTarget) ?? { url: `/classes/${d.class.id}/exams`, label: `lớp ${d.class.code}` };
 
 /*
  * The pieces of a class's timetable on the admin page: paste a subject's session table from FLM, paste the
@@ -576,7 +580,8 @@ export function ClassExams({ detail, readOnly }: { detail: TimetableClassDetailD
   const cls = detail.class;
   const toast = useToast();
   const undoToast = useUndoToast();
-  const save = useImportClassExams(cls.id);
+  const target = useExamTarget(detail);
+  const save = useImportExamsTo(target.url);
   const [pasting, setPasting] = useState(false);
   const [text, setText] = useState('');
   const [rows, setRows] = useState<ExamRowDraft[]>([]);
@@ -602,14 +607,14 @@ export function ClassExams({ detail, readOnly }: { detail: TimetableClassDetailD
       if (!r.date) issues.push({ level: 'error', field: 'date', message: 'Thiếu ngày thi.' });
       if (r.start === null || r.end === null) issues.push({ level: 'error', field: 'time', message: 'Giờ thi chưa đúng, ví dụ 12h50-15h00.' });
       if (!r.subjectId)
-        issues.push({ level: 'error', field: 'subjectId', message: r.subjectCode ? `Môn ${r.subjectCode} chưa có trong lớp ${cls.code}: thêm môn vào lớp hoặc chọn môn khác.` : 'Chọn môn cho dòng này.' });
+        issues.push({ level: 'error', field: 'subjectId', message: r.subjectCode ? `Môn ${r.subjectCode} chưa có trong ${target.label}: thêm môn vào lớp hoặc chọn môn khác.` : 'Chọn môn cho dòng này.' });
       const key = ekey(r.subjectId, r);
       if ((seen.get(key) ?? 0) > 1) issues.push({ level: 'warning', message: 'Trùng một dòng khác trong bảng; chỉ dòng cuối được lưu.' });
       const old = existing.get(key);
       const status: RowStatus = !old ? 'new' : old.end === r.end && old.room === r.room && old.gradeDate === r.gradeDate && old.note === r.note && old.attendanceNote === r.attendanceNote ? 'same' : 'update';
       return { r, issues: dedupeIssues(issues), status, dup: (seen.get(key) ?? 0) > 1 };
     });
-  }, [rows, existing, detail, cls.code]);
+  }, [rows, existing, detail, target.label]);
   const errors = checked.filter((c) => c.issues.some((i) => i.level === 'error')).length;
   const warnings = checked.filter((c) => c.issues.some((i) => i.level === 'warning')).length;
   const patch = (uid: string, p: Partial<ExamRowDraft>) => setRows((l) => l.map((r) => (r.uid === uid ? { ...r, ...p, issues: r.issues.filter((i) => !Object.keys(p).some((k) => i.field === k || (k === 'start' && i.field === 'time'))) } : r)));
@@ -633,7 +638,7 @@ export function ClassExams({ detail, readOnly }: { detail: TimetableClassDetailD
       },
       {
         onSuccess: (res) => {
-          undoToast(`Đã lưu lịch thi lớp ${cls.code}`, res, summary(res));
+          undoToast(`Đã lưu lịch thi ${target.label}`, res, summary(res));
           read('');
           setPasting(false);
         },
@@ -660,7 +665,7 @@ export function ClassExams({ detail, readOnly }: { detail: TimetableClassDetailD
         <div className="tta-import">
           <PasteBox
             id={`tt-exams-${cls.id}`}
-            label={`Copy bảng lịch thi của lớp ${cls.code} trên FAP (cả dòng tiêu đề) rồi dán vào đây`}
+            label={`Copy bảng lịch thi (${target.label}) trên FAP, cả dòng tiêu đề, rồi dán vào đây`}
             placeholder={EXAM_PLACEHOLDER}
             value={text}
             onChange={read}
@@ -755,7 +760,7 @@ export function ClassExams({ detail, readOnly }: { detail: TimetableClassDetailD
                   </tbody>
                 </table>
               </div>
-              <ModePick mode={mode} onChange={setMode} what={`các môn trong bảng của lớp ${cls.code}`} />
+              <ModePick mode={mode} onChange={setMode} what={`các môn trong bảng (${target.label})`} />
               <div className="tta-foot">
                 <span>{errors ? `Sửa hoặc bỏ ${errors} dòng lỗi trước khi lưu.` : 'Dán lại cùng một bảng sẽ không tạo buổi thi trùng.'}</span>
                 <button type="button" className="btn btn-ghost btn-sm" onClick={() => (read(''), setPasting(false))}>
@@ -778,6 +783,7 @@ export function ClassExams({ detail, readOnly }: { detail: TimetableClassDetailD
 const dedupeIssues = (l: PasteIssue[]) => l.filter((x, i) => l.findIndex((y) => y.message === x.message) === i);
 
 function ExamList({ detail, readOnly, adding, onAdded }: { detail: TimetableClassDetailDto; readOnly: boolean; adding: boolean; onAdded: () => void }) {
+  const target = useExamTarget(detail);
   const [editing, setEditing] = useState<string | null>(null);
   const del = useDeleteExam();
   const undoToast = useUndoToast();
@@ -792,7 +798,7 @@ function ExamList({ detail, readOnly, adding, onAdded }: { detail: TimetableClas
       <div className="tta-empty">
         <CalendarPlus className="ic" aria-hidden />
         <p>
-          <b>Lớp {detail.class.code} chưa có lịch thi.</b>
+          <b>Chưa có lịch thi ({target.label}).</b>
           {readOnly ? 'Kỳ này chỉ xem được.' : 'Dán bảng lịch thi từ FAP; môn được nhận theo cột “Môn thi”.'}
         </p>
       </div>
@@ -818,7 +824,7 @@ function ExamList({ detail, readOnly, adding, onAdded }: { detail: TimetableClas
                     <small>{WEEKDAY_LONG[weekdayIndex(s.date)]}</small>
                   </span>
                   <span className="tta-time-chip">{fmtRange(s.start, s.end)}</span>
-                  <RoomText room={s.room} settings={detail.settings} />
+                  {s.classCode === '*' && !s.room ? <span className="tta-room is-none">Theo danh sách</span> : <RoomText room={s.room} settings={detail.settings} />}
                   <span className="tta-lect" title={`${s.form} · ${s.examType}`}>
                     {examFormLabel(s.form)} · <b>{s.examType || '—'}</b>
                   </span>
@@ -849,7 +855,7 @@ function ExamList({ detail, readOnly, adding, onAdded }: { detail: TimetableClas
 }
 
 export function ExamEditor({ detail, exam, onDone }: { detail: TimetableClassDetailDto; exam?: ExamSessionDto; onDone: () => void }) {
-  const save = useSaveExam(detail.class.id);
+  const save = useSaveExamTo(useExamTarget(detail).url);
   const toast = useToast();
   const [d, setD] = useState({
     subjectId: exam?.subject.id ?? detail.class.subjects[0]?.id ?? '',
