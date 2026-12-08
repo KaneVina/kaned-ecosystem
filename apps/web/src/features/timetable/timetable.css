@@ -295,8 +295,6 @@ html.amb-page .tt-tag, [data-theme='dark'] .tt-tag { color: #1c0b09; }
   .tt-title { margin-left: auto; }
   .tt-title h2 { font-size: 15.5px; }
   .tt-tools { width: 100%; justify-content: space-between; }
-  .tt-layers { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 2px 16px; }
-  .tt-layers::-webkit-scrollbar { display: none; }
   .tt-layer { flex: none; min-height: 40px; }
   .tt-row { grid-template-columns: 112px minmax(0, 1fr); }
   .tt-legend { display: none; }
@@ -890,3 +888,35 @@ body:has(.tt-drawer-wrap) .modal-wrap { z-index: 1010; }
 .tt-count.is-live { background: color-mix(in srgb, var(--tt-live) 12%, var(--paper)); color: color-mix(in srgb, var(--tt-live) 80%, #000); }
 .tt-count.is-past { background: none; padding: 0; font-weight: 500; color: var(--ink-3); }
 .tt-myroom .tt-muted { white-space: nowrap; }
+
+/* Toolbar: one joined stepper, a title that opens the date picker, and the keys and legend at the foot. */
+.tt-step { display: inline-flex; align-items: stretch; height: 38px; padding: 3px; gap: 2px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); box-shadow: var(--sh-1); }
+.tt-step > button { display: inline-grid; place-items: center; min-width: 32px; padding: 0 8px; border: 0; border-radius: 9px; background: transparent; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--ink-2); cursor: pointer; transition: background-color .15s, color .15s; }
+.tt-step > button:hover { background: var(--sunk); color: var(--ink); }
+.tt-step > button:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+.tt-step > button:active { transform: scale(.96); }
+.tt-step-today { padding: 0 12px !important; }
+.tt-step-today[aria-pressed='true'] { background: color-mix(in srgb, var(--brand) 10%, var(--paper)) !important; color: var(--brand) !important; }
+.tt-title { margin-left: 10px; }
+.tt-pick { display: grid; gap: 1px; padding: 4px 10px 5px; margin: -4px 0; border: 0; border-radius: 10px; background: transparent; font: inherit; text-align: left; color: var(--ink); cursor: pointer; transition: background-color .15s; }
+.tt-pick:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.tt-pick:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+.tt-pick-row { display: inline-flex; align-items: center; gap: 8px; }
+.tt-pick-row .ic { color: var(--ink-4); transition: color .15s; }
+.tt-pick:hover .tt-pick-row .ic { color: var(--brand); }
+.tt-when { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-4); line-height: 1.2; }
+.tt-when.is-now { color: var(--brand); }
+.tt-filters-foot { grid-column: 1 / -1; display: flex; justify-content: flex-end; margin-top: -4px; }
+.tt-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 24px; margin-top: 4px; }
+.tt-foot .tt-legend { margin: 0; }
+.tt-foot .tt-keys { margin-left: auto; display: inline-flex; align-items: center; gap: 16px; font-size: 12.5px; color: var(--ink-3); }
+.tt-foot .tt-keys > span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.tt-foot .tt-keys > span > kbd + kbd { margin-left: -1px; }
+.tt-foot .tt-keys kbd { min-width: 20px; text-align: center; font-size: 11px; }
+@media (max-width: 719px) {
+  .tt-nav { justify-content: space-between; }
+  .tt-title { margin-left: 0; }
+  .tt-pick { text-align: right; justify-items: end; }
+}
+.tt-filters fieldset { align-content: flex-start; }
+.tt-step-today { white-space: nowrap; }

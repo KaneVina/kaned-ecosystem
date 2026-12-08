@@ -198,6 +198,9 @@ export default function TimetablePage() {
     view === 'week'
       ? `${fmtDayMonth(range.days[0])} – ${fmtDate(range.days[6])}`
       : `${MONTHS_VI[Number(range.month.slice(5, 7)) - 1]}, ${range.month.slice(0, 4)}`;
+  const relative = relativeLabel(view, range.from, now.date);
+  const counts = { class: 0, exam: 0, task: 0 } as Record<LayerKey, number>;
+  for (const i of all) counts[i.kind as LayerKey] = (counts[i.kind as LayerKey] ?? 0) + 1;
   const showsToday = now.date >= range.from && now.date <= range.to && (view === 'week' || date.slice(0, 7) === now.date.slice(0, 7));
   const dayItems = day ? items.filter((i) => i.date === day) : [];
   const noClasses = classes.isSuccess && classes.data.length === 0;
@@ -264,33 +267,22 @@ export default function TimetablePage() {
           <div role="tabpanel" id="tt-panel-calendar" aria-labelledby="tt-tab-calendar" className="tt-cal">
             <div className="tt-toolbar">
               <div className="tt-nav">
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-icon btn-sm"
-                  onClick={() => go(-1)}
-                  aria-label={view === 'week' ? 'Tuần trước' : 'Tháng trước'}
-                  title="Trước (P)"
-                >
-                  <ChevronLeft className="ic ic-sm" />
-                </button>
-                <button type="button" className="btn btn-secondary btn-sm" onClick={goToday} aria-pressed={showsToday} title="Hôm nay (T)">
-                  Hôm nay
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-icon btn-sm"
-                  onClick={() => go(1)}
-                  aria-label={view === 'week' ? 'Tuần sau' : 'Tháng sau'}
-                  title="Sau (N)"
-                >
-                  <ChevronRight className="ic ic-sm" />
-                </button>
+                <div className="tt-step" role="group" aria-label="Chuyển khoảng thời gian">
+                  <button type="button" onClick={() => go(-1)} aria-label={view === 'week' ? 'Tuần trước' : 'Tháng trước'} title="Trước (P)">
+                    <ChevronLeft className="ic ic-sm" />
+                  </button>
+                  <button type="button" className="tt-step-today" onClick={goToday} aria-pressed={showsToday} title="Hôm nay (T)">
+                    Hôm nay
+                  </button>
+                  <button type="button" onClick={() => go(1)} aria-label={view === 'week' ? 'Tuần sau' : 'Tháng sau'} title="Sau (N)">
+                    <ChevronRight className="ic ic-sm" />
+                  </button>
+                </div>
                 <div className="tt-title">
-                  <h2 aria-live="polite">{title}</h2>
                   <button
                     type="button"
-                    className="btn btn-ghost btn-icon btn-sm"
-                    aria-label="Chọn ngày"
+                    className="tt-pick"
+                    aria-label={`${title}. Chọn ngày`}
                     onClick={() => {
                       const el = dateInput.current;
                       if (!el) return;
@@ -301,12 +293,17 @@ export default function TimetablePage() {
                       }
                     }}
                   >
-                    <CalendarDays className="ic ic-sm" />
+                    <span className={cn('tt-when', relative.now && 'is-now')}>{relative.label}</span>
+                    <span className="tt-pick-row">
+                      <h2 aria-live="polite">{title}</h2>
+                      <CalendarDays className="ic ic-sm" aria-hidden />
+                    </span>
                   </button>
                   <input
                     ref={dateInput}
                     type="date"
                     className="tt-date-input"
+                    tabIndex={-1}
                     value={date}
                     aria-label="Đến ngày"
                     onChange={(e) => isDate(e.target.value) && setParam({ date: e.target.value === now.date ? null : e.target.value })}
@@ -340,43 +337,7 @@ export default function TimetablePage() {
               </div>
             </div>
 
-            <div className="tt-layers" role="group" aria-label="Hiện trên lịch">
-              {LAYERS.map((l) => {
-                const on = filters.layers.includes(l.key);
-                const n = all.filter((i) => i.kind === l.key).length;
-                return (
-                  <button
-                    key={l.key}
-                    type="button"
-                    className={cn('tt-layer', `is-${l.key}`)}
-                    aria-pressed={on}
-                    onClick={() => {
-                      const layers: LayerKey[] = on ? filters.layers.filter((x) => x !== l.key) : [...filters.layers, l.key];
-                      setFilters({ ...filters, layers: layers.length ? layers : [l.key] });
-                    }}
-                  >
-                    <span className="tt-layer-dot" aria-hidden />
-                    {l.label}
-                    <span className="tt-layer-n">{n}</span>
-                  </button>
-                );
-              })}
-              {filtersActive(filters) && (
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-sm"
-                  onClick={() => setFilters({ layers: ['class', 'exam', 'task'], subjects: [], mode: 'all', states: [] })}
-                >
-                  <X className="ic ic-sm" />
-                  Xoá bộ lọc
-                </button>
-              )}
-              <span className="tt-keys" aria-hidden>
-                <kbd>T</kbd> hôm nay · <kbd>N</kbd>/<kbd>P</kbd> sau/trước · <kbd>W</kbd>/<kbd>M</kbd> tuần/tháng
-              </span>
-            </div>
-
-            {filtersOpen && <FilterPanel filters={filters} subjects={subjects} onChange={setFilters} />}
+            {filtersOpen && <FilterPanel filters={filters} subjects={subjects} counts={counts} onChange={setFilters} />}
 
             <p className="sr-only" aria-live="polite">
               {live}
@@ -456,7 +417,14 @@ export default function TimetablePage() {
                 </div>
               )}
             </div>
-            <Legend />
+            <div className="tt-foot">
+              <Legend />
+              <span className="tt-keys" aria-hidden>
+                <span><kbd>T</kbd> hôm nay</span>
+                <span><kbd>N</kbd><kbd>P</kbd> sau, trước</span>
+                <span><kbd>W</kbd><kbd>M</kbd> tuần, tháng</span>
+              </span>
+            </div>
           </div>
         )}
       </div>
@@ -480,10 +448,48 @@ export default function TimetablePage() {
   );
 }
 
-function FilterPanel({ filters, subjects, onChange }: { filters: Filters; subjects: string[]; onChange: (f: Filters) => void }) {
+function relativeLabel(view: View, from: string, today: string): { label: string; now: boolean } {
+  const ms = (d: string) => Date.UTC(Number(d.slice(0, 4)), Number(d.slice(5, 7)) - 1, Number(d.slice(8, 10)));
+  if (view === 'week') {
+    const n = Math.round((ms(weekStart(from)) - ms(weekStart(today))) / (7 * 864e5));
+    if (n === 0) return { label: 'Tuần này', now: true };
+    if (n === 1) return { label: 'Tuần sau', now: false };
+    if (n === -1) return { label: 'Tuần trước', now: false };
+    return { label: n > 0 ? `${n} tuần nữa` : `${-n} tuần trước`, now: false };
+  }
+  const n = (Number(from.slice(0, 4)) - Number(today.slice(0, 4))) * 12 + Number(from.slice(5, 7)) - Number(today.slice(5, 7));
+  if (n === 0) return { label: 'Tháng này', now: true };
+  if (n === 1) return { label: 'Tháng sau', now: false };
+  if (n === -1) return { label: 'Tháng trước', now: false };
+  return { label: n > 0 ? `${n} tháng nữa` : `${-n} tháng trước`, now: false };
+}
+
+function FilterPanel({ filters, subjects, counts, onChange }: { filters: Filters; subjects: string[]; counts: Record<LayerKey, number>; onChange: (f: Filters) => void }) {
   const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
   return (
     <div id="tt-filters" className="tt-filters" role="region" aria-label="Bộ lọc">
+      <fieldset>
+        <legend>Hiện trên lịch</legend>
+        {LAYERS.map((l) => {
+          const on = filters.layers.includes(l.key);
+          return (
+            <button
+              key={l.key}
+              type="button"
+              className={cn('tt-layer', `is-${l.key}`)}
+              aria-pressed={on}
+              onClick={() => {
+                const layers: LayerKey[] = on ? filters.layers.filter((x) => x !== l.key) : [...filters.layers, l.key];
+                onChange({ ...filters, layers: layers.length ? layers : [l.key] });
+              }}
+            >
+              <span className="tt-layer-dot" aria-hidden />
+              {l.label}
+              <span className="tt-layer-n">{counts[l.key] ?? 0}</span>
+            </button>
+          );
+        })}
+      </fieldset>
       <fieldset>
         <legend>
           <Filter className="ic ic-xs" aria-hidden /> Môn học
@@ -532,6 +538,14 @@ function FilterPanel({ filters, subjects, onChange }: { filters: Filters; subjec
           </button>
         ))}
       </fieldset>
+      {filtersActive(filters) && (
+        <div className="tt-filters-foot">
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => onChange({ layers: ['class', 'exam', 'task'], subjects: [], mode: 'all', states: [] })}>
+            <X className="ic ic-sm" />
+            Xoá bộ lọc
+          </button>
+        </div>
+      )}
     </div>
   );
 }
