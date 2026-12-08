@@ -113,8 +113,8 @@ export function ItemCard({ it, now, onOpen, dense, next }: { it: CalItem; now: N
       <span className="tt-card-top" aria-hidden>
         {it.kind === 'exam' && <span className="tt-card-kind">Thi</span>}
         <b>{it.code}</b>
-        {it.room && !it.online && (
-          <span className="tt-mode" title={roomLongLabel(it.room)}>
+        {it.kind === 'class' && it.room && !it.online && (
+          <span className="tt-mode is-top" title={roomLongLabel(it.room)}>
             <RoomCode room={it.room} />
           </span>
         )}
@@ -124,12 +124,20 @@ export function ItemCard({ it, now, onOpen, dense, next }: { it: CalItem; now: N
           <Clock className="ic ic-xs" />
           {fmtRange(it.start, it.end)}
         </span>
-        {!it.room && (
+        {/* An exam's room sits under its time; a class's moves here when the card is too narrow for the corner. */}
+        {it.room && !it.online ? (
+          <span className={cn('tt-card-room', it.kind === 'class' && 'is-alt')} title={roomLongLabel(it.room)}>
+            <MapPin className="ic ic-xs" />
+            <span className="tt-mode">
+              <RoomCode room={it.room} />
+            </span>
+          </span>
+        ) : !it.room ? (
           <span className="tt-card-noroom">
             <MapPin className="ic ic-xs" />
             Chưa có phòng
           </span>
-        )}
+        ) : null}
         {!dense && who && (
           <span>
             <User className="ic ic-xs" />

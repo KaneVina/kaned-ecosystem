@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type Reac
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { BookOpen, CalendarDays, Clock, ExternalLink, FileCheck2, GraduationCap, Hash, Layers, MapPin, MessageSquareText, User, Users, X } from 'lucide-react';
-import { WEEKDAY_LONG, daysBetween, examFormLabel, examTypeLabel, fmtCountdown, fmtDate, fmtRange, isRetakeType, roomLongLabel, slotFor, timeState, weekdayIndex, type TimetableSettings } from '@kaned/shared';
+import { WEEKDAY_LONG, WEEKDAY_SHORT, daysBetween, examFormLabel, examTypeLabel, fmtCountdown, fmtDate, fmtRange, isRetakeType, roomLongLabel, slotFor, timeState, weekdayIndex, type TimetableSettings } from '@kaned/shared';
 import { cn } from '@/lib/cn';
 import { useScrollLock } from '@/lib/scrollLock';
 import { ItemCard, RoomBadge, StateChip } from './ItemCard';
@@ -105,6 +105,12 @@ export function ItemDetail({ it, now, settings }: { it: CalItem; now: Now; setti
   return (
     <article className={cn('tt-detail', `is-${it.kind}`)} style={{ '--h': it.hue } as CSSProperties}>
       <header className="tt-detail-head">
+        <span className="tt-detail-tile" aria-hidden>
+          <small>{WEEKDAY_SHORT[weekdayIndex(it.date)]}</small>
+          <b>{Number(it.date.slice(8))}</b>
+          <small>Th{Number(it.date.slice(5, 7))}</small>
+        </span>
+        <div className="tt-detail-title">
         <span className="tt-detail-kind">
           {it.kind === 'exam' ? <FileCheck2 className="ic ic-sm" aria-hidden /> : <BookOpen className="ic ic-sm" aria-hidden />}
           {it.kind === 'exam' ? 'Lịch thi' : 'Buổi học'}
@@ -115,6 +121,7 @@ export function ItemDetail({ it, now, settings }: { it: CalItem; now: Now; setti
         </h2>
         <p>{it.title}</p>
         <StateChip it={it} now={now} />
+        </div>
       </header>
       <dl className="tt-rows">
         <Row icon={CalendarDays} label="Ngày">
@@ -128,7 +135,7 @@ export function ItemDetail({ it, now, settings }: { it: CalItem; now: Now; setti
           {it.exam ? (
             <>
               <MyExamRoom it={it} />
-              {it.room && <span className="tt-muted"> {roomLongLabel(it.room)}</span>}
+              {it.room && <span className="tt-muted tt-room-long">{roomLongLabel(it.room)}</span>}
               {!it.exam.myRoom && <span className="tt-hint">Phòng thi chia theo danh sách: xem phòng của bạn rồi nhập vào đây.</span>}
             </>
           ) : it.room ? (

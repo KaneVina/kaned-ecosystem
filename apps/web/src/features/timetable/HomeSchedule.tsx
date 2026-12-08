@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CalendarDays, ChevronRight, ExternalLink, User } from 'lucide-react';
+import { CalendarDays, ChevronRight, ExternalLink, User, Users } from 'lucide-react';
 import { WEEKDAY_LONG, WEEKDAY_SHORT, addDays, holidayOn, fmtClock, fmtDate, fmtDayMonth, fmtRange, roomLongLabel, timeState, weekStart, weekdayIndex } from '@kaned/shared';
 import { cn } from '@/lib/cn';
 import { useMyClasses, useTimetableRange } from './api';
@@ -32,17 +32,54 @@ export function HomeSchedule() {
   const holidays = q.data?.settings.holidays;
   const off = holidayOn(day, holidays);
 
+  const nOf = (its: CalItem[], k: CalItem['kind']) => its.filter((it) => it.kind === k).length;
+  // Where "now" falls in today's list: before the first thing that has not started yet.
+  const nowAt = day === now.date ? list.findIndex((it) => it.kind !== 'task' && it.start > now.min) : -1;
+
   return (
-    <section className="hs tt-scope" aria-labelledby="hs-title">
-      <header className="hs-head">
-        <div>
+    <section className="hs2 tt-scope" aria-labelledby="hs-title">
+      <ol className="hs2-ribbon" aria-label="Các ngày trong tuần">
+        {days.map((d) => {
+          const its = items.filter((it) => it.date === d);
+          const hol = holidayOn(d, holidays);
+          return (
+            <li key={d}>
+              <button
+                type="button"
+                className={cn('hs2-day', d === now.date && 'is-today', d === day && 'is-on', d < now.date && 'is-past', hol && 'is-holiday')}
+                aria-pressed={d === day}
+                aria-label={`${WEEKDAY_LONG[weekdayIndex(d)]} ${fmtDayMonth(d)}${hol ? `, nghỉ lễ ${hol.name}` : its.length ? `, ${its.length} lịch` : ', trống'}`}
+                onClick={() => setPicked(d)}
+              >
+                <small>{WEEKDAY_SHORT[weekdayIndex(d)]}</small>
+                <b>{d.slice(8)}</b>
+                <span className="hs2-dots" aria-hidden>
+                  {nOf(its, 'class') > 0 && <i className="is-class" />}
+                  {nOf(its, 'exam') > 0 && <i className="is-exam" />}
+                  {nOf(its, 'task') > 0 && <i className="is-task" />}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+
+      <header className="hs2-head">
+        <div className="hs2-title">
           <h2 id="hs-title">Lịch học</h2>
           <p>
-            {day === now.date ? 'Hôm nay, ' : ''}
-            {WEEKDAY_LONG[weekdayIndex(day)]} {fmtDate(day)}
+            {day === now.date ? 'Hôm nay · ' : ''}
+            {WEEKDAY_LONG[weekdayIndex(day)]}, {fmtDate(day)}
           </p>
         </div>
-        <Link className="link" to={`/app/timetable?date=${day}`}>
+        {list.length > 0 && (
+          <ul className="hs2-sum" aria-label="Trong ngày">
+            {nOf(list, 'class') > 0 && <li className="is-class">{nOf(list, 'class')} buổi học</li>}
+            {nOf(list, 'exam') > 0 && <li className="is-exam">{nOf(list, 'exam')} buổi thi</li>}
+            {nOf(list, 'task') > 0 && <li className="is-task">{nOf(list, 'task')} nhiệm vụ</li>}
+          </ul>
+        )}
+        <Link className="hs2-open" to={`/app/timetable?date=${day}`}>
           Mở thời khoá biểu
           <ChevronRight className="ic ic-sm" />
         </Link>
@@ -57,49 +94,26 @@ export function HomeSchedule() {
           </Link>
         </div>
       ) : (
-        <div className="hs-body">
-          <div className="hs-day" aria-live="polite">
-            {off && <HolidayNote h={off} />}
-            {q.isLoading ? (
-              <div className="hs-skel" aria-busy="true" />
-            ) : list.length ? (
-              <ul className="hs-list">
-                {list.map((it) => (
-                  <DayRow key={`${it.kind}-${it.id}`} it={it} now={now} />
-                ))}
-              </ul>
-            ) : (
-              !off && <p className="hs-none">{day === now.date ? 'Hôm nay không có lịch.' : 'Ngày này không có lịch.'}</p>
-            )}
-          </div>
-
-          <ol className="hs-week" aria-label="Tuần này">
-            {days.map((d) => {
-              const its = items.filter((it) => it.date === d);
-              const n = (k: CalItem['kind']) => its.filter((it) => it.kind === k).length;
-              return (
-                <li key={d}>
-                  <button type="button" className={cn('hs-wd', d === now.date && 'is-today', d === day && 'is-on', d < now.date && 'is-past', holidayOn(d, holidays) && 'is-holiday')} aria-pressed={d === day} onClick={() => setPicked(d)}>
-                    <span className="hs-wd-name">{WEEKDAY_SHORT[weekdayIndex(d)]}</span>
-                    <span className="hs-wd-date">{fmtDayMonth(d)}</span>
-                    <span className="hs-wd-sum">
-                      {holidayOn(d, holidays) && its.length === 0 ? (
-                        <span className="is-holiday">Nghỉ lễ</span>
-                      ) : its.length === 0 ? (
-                        <span className="hs-wd-free">Trống</span>
-                      ) : (
-                        <>
-                          {n('class') > 0 && <span className="is-class">{n('class')} buổi học</span>}
-                          {n('exam') > 0 && <span className="is-exam">{n('exam')} thi</span>}
-                          {n('task') > 0 && <span className="is-task">{n('task')} nhiệm vụ</span>}
-                        </>
-                      )}
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ol>
+        <div className="hs2-body" aria-live="polite">
+          {off && <HolidayNote h={off} />}
+          {q.isLoading ? (
+            <div className="hs-skel" aria-busy="true" />
+          ) : list.length ? (
+            <ol className="hs2-line">
+              {list.map((it, i) => (
+                <Fragment key={`${it.kind}-${it.id}`}>
+                  {i === nowAt && (
+                    <li className="hs2-now" aria-label={`Bây giờ ${fmtClock(now.min)}`}>
+                      <span>{fmtClock(now.min)}</span>
+                    </li>
+                  )}
+                  <DayRow it={it} now={now} />
+                </Fragment>
+              ))}
+            </ol>
+          ) : (
+            !off && <p className="hs-none">{day === now.date ? 'Hôm nay không có lịch. Nghỉ ngơi thôi.' : 'Ngày này không có lịch.'}</p>
+          )}
         </div>
       )}
     </section>
@@ -111,55 +125,57 @@ function DayRow({ it, now }: { it: CalItem; now: ReturnType<typeof useNow> }) {
   const tone = it.task ? (t.state === 'past' ? 'past' : 'task') : t.live ? 'live' : t.state === 'past' ? 'past' : it.kind;
   const link = it.kind === 'class' && it.online && t.state !== 'past' ? it.session?.link : null;
   return (
-    <li className={cn('hs-row', `tone-${tone}`)}>
-      <span className="hs-time">
-        {it.task ? (
-          <>
-            <b>{fmtClock(it.start)}</b>
-            <small>{it.taskWhen === 'deadline' ? 'Hạn chót' : 'Bắt đầu'}</small>
-          </>
-        ) : (
-          <>
-            <b>{fmtClock(it.start)}</b>
-            <small>{fmtClock(it.end)}</small>
-          </>
-        )}
+    <li className={cn('hs2-item', `tone-${tone}`)}>
+      <span className="hs2-time">
+        <b>{fmtClock(it.start)}</b>
+        <small>{it.task ? (it.taskWhen === 'deadline' ? 'hạn chót' : 'bắt đầu') : fmtClock(it.end)}</small>
       </span>
-      <span className="hs-main">
-        <span className="hs-title">
-          {it.kind === 'exam' && <span className="tt-card-kind">Thi</span>}
-          <b>{it.code}</b>
-          <span>{it.title}</span>
-        </span>
-        <span className="hs-meta">
-          {t.live && <span className="hs-live">{it.kind === 'exam' ? 'Đang thi' : 'Đang học'}</span>}
-          {it.session?.lecturer && (
-            <span>
-              <User className="ic ic-xs" aria-hidden />
-              {it.session.lecturer.code}
-            </span>
-          )}
-          {it.classCode && <span>{it.classCode}</span>}
-          {it.task && <span>{it.task.group.name}</span>}
-          {!it.task && !it.room && <span className="is-none">Chưa có phòng</span>}
-          {it.kind !== 'task' && <span className="sr-only">{fmtRange(it.start, it.end)}</span>}
-        </span>
-      </span>
-      <span className="hs-where">
-        {it.room && !it.online && (
-          <span className="tt-mode" title={roomLongLabel(it.room)}>
-            <RoomCode room={it.room} />
+      <span className="hs2-rail" aria-hidden />
+      <div className="hs2-card">
+        <div className="hs2-card-main">
+          <span className="hs2-card-title">
+            {it.kind === 'exam' && <span className="tt-card-kind">Thi</span>}
+            <b>{it.code}</b>
+            <span>{it.title}</span>
           </span>
-        )}
-        {link ? (
-          <a className="tt-card-join hs-join" href={link} target="_blank" rel="noreferrer" aria-label={`Vào học online ${it.code} (mở link trong tab mới)`}>
-            Online
-            <ExternalLink className="ic ic-xs" aria-hidden />
-          </a>
-        ) : it.online && !it.task ? (
-          <span className="hs-online">Online</span>
-        ) : null}
-      </span>
+          <span className="hs2-card-meta">
+            {t.live && <span className="hs-live">{it.kind === 'exam' ? 'Đang thi' : 'Đang học'}</span>}
+            {it.session?.lecturer && (
+              <span>
+                <User className="ic ic-xs" aria-hidden />
+                {it.session.lecturer.code}
+              </span>
+            )}
+            {it.classCode && (
+              <span>
+                <Users className="ic ic-xs" aria-hidden />
+                {it.classCode}
+              </span>
+            )}
+            {it.task && <span>{it.task.group.name}</span>}
+            {it.kind !== 'task' && <span className="sr-only">{fmtRange(it.start, it.end)}</span>}
+          </span>
+        </div>
+        <span className="hs2-where">
+          {it.room && !it.online ? (
+            <span className="tt-mode" title={roomLongLabel(it.room)}>
+              <RoomCode room={it.room} />
+            </span>
+          ) : !it.task && !it.room ? (
+            <span className="hs2-noroom">Chưa có phòng</span>
+          ) : null}
+          {it.online && !it.task && (link ? (
+            <a className="tt-card-join hs-join" href={link} target="_blank" rel="noreferrer" aria-label={`Vào học online ${it.code} (mở link trong tab mới)`}>
+              Online
+              <ExternalLink className="ic ic-xs" aria-hidden />
+            </a>
+          ) : (
+            <span className="tt-card-join is-off hs-join" title="Giảng viên chưa có link vào học">
+              Online
+            </span>
+          ))}
+        </span>
+      </div>
     </li>
   );
 }

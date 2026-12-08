@@ -8,11 +8,11 @@ import { ErrorState } from '@/components/ui/Feedback';
 import { cn } from '@/lib/cn';
 import { toApiError } from '@/lib/api';
 import { useToast } from '@/providers/ToastProvider';
-import { useKnownClasses, useMyClasses, useSaveMyClasses, useTimetableRange } from './api';
+import { useKnownClasses, useMyClasses, useMyExams, useSaveMyClasses, useTimetableRange } from './api';
 import { Agenda, DayStrip, HolidayNote, MonthView, WeekView, nowSummary, useIsNarrow } from './Calendar';
 import { DayList, Drawer, ItemDetail, JoinButton } from './Drawer';
 import { ExamsTab } from './ExamsTab';
-import { useTaskDetail, useTasksRange } from './tasks/api';
+import { useTaskDetail, useTaskGroups, useTaskTypes, useTasks, useTasksRange } from './tasks/api';
 import { TaskDetail, TaskLink } from './tasks/TaskDetail';
 import { TaskEditForm, TasksTab } from './tasks/TasksTab';
 import {
@@ -97,6 +97,11 @@ export default function TimetablePage() {
   const classes = useMyClasses();
   const q = useTimetableRange(range.from, range.to, [range.prev, range.next]);
   const taskQ = useTasksRange(range.from, range.to);
+  // Load the other tabs' data now, so switching to Lịch thi or Nhiệm vụ shows it at once.
+  useTasks();
+  useTaskGroups();
+  useTaskTypes();
+  useMyExams();
   const settings = q.data?.settings ?? DEFAULT_TIMETABLE_SETTINGS;
   const all = useMemo(() => (q.data ? toItems(q.data.sessions, q.data.exams, settings, taskQ.data ?? []) : []), [q.data, settings, taskQ.data]);
   const items = useMemo(() => applyFilters(all, filters, now), [all, filters, now]);

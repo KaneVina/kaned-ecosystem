@@ -148,7 +148,7 @@ const LINKS = [
   { to: '/app', label: 'Tổng quan', end: true },
   { to: '/app/library', label: 'Thư viện' },
   { to: '/app/subjects', label: 'Môn học' },
-  { to: '/app/saved', label: 'Đã lưu' },
+  { to: '/app/timetable', label: 'Thời khoá biểu' },
 ];
 
 function ToolsMenu() {
@@ -376,10 +376,9 @@ export function AppShell() {
               <Compass className="ic" />
               Thư viện học liệu
             </NavLink>
-            <NavLink to="/app/saved">
-              <Bookmark className="ic" />
-              Đã lưu
-              <span className="menu-count">{saved?.length ?? 0}</span>
+            <NavLink to="/app/timetable">
+              <CalendarDays className="ic" />
+              Thời khoá biểu
             </NavLink>
             <p className="drawer-label">Công cụ</p>
             {TOOLS.map((tool) =>

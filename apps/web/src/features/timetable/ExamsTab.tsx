@@ -54,6 +54,14 @@ export function ExamsTab({ now, onOpen, narrow }: { now: Now; onOpen: (it: CalIt
     };
     return [...list].sort((a, b) => cmp[sort.key](a, b) * sort.dir);
   }, [items, subject, type, state, sort, now]);
+  // Exams still to come first (soonest on top), then the ones already sat.
+  const groups = useMemo(() => {
+    const isPast = (it: CalItem) => timeState(it.date, it.start, it.end, now).state === 'past' && !timeState(it.date, it.start, it.end, now).live;
+    return [
+      { key: 'up', title: 'Sắp thi', rows: rows.filter((it) => !isPast(it)) },
+      { key: 'past', title: 'Đã thi', rows: rows.filter(isPast).reverse() },
+    ];
+  }, [rows, now]);
 
   if (q.isError && !q.data) return <ErrorState description={toApiError(q.error).message} onRetry={() => void q.refetch()} />;
   if (!q.data)
@@ -126,114 +134,129 @@ export function ExamsTab({ now, onOpen, narrow }: { now: Now; onOpen: (it: CalIt
 
       {rows.length === 0 ? (
         <p className="tt-agenda-empty">Không có buổi thi nào khớp bộ lọc.</p>
-      ) : narrow ? (
-        <ul className="tt-exam-cards">
-          {rows.map((it) => (
-            <li key={it.id}>
-              <button type="button" className={cn('tt-exam-card', it === next && 'is-next', `is-${timeState(it.date, it.start, it.end, now).state}`)} style={{ '--h': it.hue } as CSSProperties} onClick={() => onOpen(it)}>
-                <span className="tt-exam-card-top">
-                  <b>{it.code}</b>
-                  <StateChip it={it} now={now} size="sm" showLater />
-                </span>
-                <span className="tt-exam-card-when">
-                  {WEEKDAY_LONG[weekdayIndex(it.date)]}, {fmtDate(it.date)} · {fmtRange(it.start, it.end)}
-                </span>
-                <span className="tt-exam-card-meta">
-                  <MyExamRoom it={it} compact />
-                  <span>{examFormLabel(it.exam!.form)}</span>
-                  <span className="tt-type">{it.exam!.examType}</span>
-                </span>
-                {it.exam!.gradeDate && (
-                  <span className="tt-muted">
-                    Công bố điểm {fmtDate(it.exam!.gradeDate)} · {gradeIn(it.exam!.gradeDate, now.date)}
-                  </span>
-                )}
-              </button>
-            </li>
-          ))}
-        </ul>
       ) : (
-        <div className="tt-exam-wrap">
-          <table className="tt-exam-table">
-            <caption className="sr-only">Lịch thi, sắp xếp được theo cột</caption>
-            <thead>
-              <tr>
-                {head('date', 'Ngày')}
-                <th scope="col">Giờ</th>
-                <th scope="col">Phòng</th>
-                {head('subject', 'Môn thi')}
-                <th scope="col">Hình thức</th>
-                {head('type', 'Loại thi')}
-                {head('grade', 'Công bố điểm')}
-                <th scope="col">Ghi chú</th>
-                <th scope="col">Trạng thái</th>
-                <th scope="col">
-                  <span className="sr-only">Chi tiết</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((it) => {
-                const e = it.exam!;
-                const st = timeState(it.date, it.start, it.end, now);
-                return (
-                  <tr key={it.id} className={cn(it === next && 'is-next', `is-${st.state}`, st.live && 'is-live')} style={{ '--h': it.hue } as CSSProperties} onClick={() => onOpen(it)}>
-                    <th scope="row" className="tt-exam-date">
-                      <b>{fmtDate(it.date)}</b>
-                      <small>{WEEKDAY_LONG[weekdayIndex(it.date)]}</small>
-                    </th>
-                    <td className="tt-num">{fmtRange(it.start, it.end)}</td>
-                    <td>
-                      <MyExamRoom it={it} compact />
-                    </td>
-                    <td>
-                      <b className="tt-exam-code">{it.code}</b>
-                      <small className="tt-exam-name">{it.title}</small>
-                    </td>
-                    <td title={e.form}>{examFormLabel(e.form) || '—'}</td>
-                    <td>
-                      {e.examType ? (
-                        <span className="tt-type" title={examTypeLabel(e.examType)}>
-                          {e.examType}
-                        </span>
-                      ) : (
-                        '—'
-                      )}
-                      {e.examType && <small className="tt-exam-name">{examTypeLabel(e.examType)}</small>}
-                    </td>
-                    <td>
-                      {e.gradeDate ? (
-                        <>
-                          <span className="tt-num">{fmtDate(e.gradeDate)}</span>
-                          <small className={cn('tt-exam-name', daysBetween(now.date, e.gradeDate) >= 0 && 'is-due')}>{gradeIn(e.gradeDate, now.date)}</small>
-                        </>
-                      ) : (
-                        <span className="tt-muted">—</span>
-                      )}
-                    </td>
-                    <td className="tt-exam-note">{[e.attendanceNote, e.note].filter(Boolean).join(' · ') || <span className="tt-muted">—</span>}</td>
-                    <td>
-                      <StateChip it={it} now={now} size="sm" showLater />
-                    </td>
-                    <td>
-                      <button
-                        type="button"
-                        className="btn btn-ghost btn-icon btn-sm"
-                        aria-label={`Xem chi tiết buổi thi ${it.code} ngày ${fmtDate(it.date)}`}
-                        onClick={(ev) => {
-                          ev.stopPropagation();
-                          onOpen(it);
-                        }}
-                      >
-                        <ChevronRight className="ic ic-sm" />
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        groups.map((g) =>
+          g.rows.length === 0 ? null : (
+            <section key={g.key} className={cn('tt-exam-sec', `is-${g.key}`)} aria-label={g.title}>
+              <h3 className="tt-exam-sec-title">
+                {g.title} <span>{g.rows.length}</span>
+              </h3>
+              {narrow ? (
+                <ul className="tt-exam-cards">
+                  {g.rows.map((it) => {
+                    const c = countdown(it, now);
+                    return (
+                      <li key={it.id}>
+                        <button type="button" className={cn('tt-exam-card', it === next && 'is-next', `is-${timeState(it.date, it.start, it.end, now).state}`)} style={{ '--h': it.hue } as CSSProperties} onClick={() => onOpen(it)}>
+                          <span className="tt-exam-card-top">
+                            <b>{it.code}</b>
+                            <span className={cn('tt-count', `is-${c.tone}`)}>{c.text}</span>
+                          </span>
+                          <span className="tt-exam-card-when">
+                            {WEEKDAY_LONG[weekdayIndex(it.date)]}, {fmtDate(it.date)} · {fmtRange(it.start, it.end)}
+                          </span>
+                          <span className="tt-exam-card-meta">
+                            <MyExamRoom it={it} compact />
+                            <span>{examFormLabel(it.exam!.form)}</span>
+                            <span className="tt-type">{it.exam!.examType}</span>
+                          </span>
+                          {it.exam!.gradeDate && (
+                            <span className="tt-muted">
+                              Công bố điểm {fmtDate(it.exam!.gradeDate)} · {gradeIn(it.exam!.gradeDate, now.date)}
+                            </span>
+                          )}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : (
+                <div className="tt-exam-wrap">
+                  <table className="tt-exam-table">
+                    <caption className="sr-only">{g.title}, sắp xếp được theo cột</caption>
+                    <thead>
+                      <tr>
+                        {head('date', 'Ngày')}
+                        <th scope="col">Giờ</th>
+                        <th scope="col">{g.key === 'past' ? 'Đã thi' : 'Đếm ngược'}</th>
+                        <th scope="col">Phòng</th>
+                        {head('subject', 'Môn thi')}
+                        <th scope="col">Hình thức</th>
+                        {head('type', 'Loại thi')}
+                        {head('grade', 'Công bố điểm')}
+                        <th scope="col">Ghi chú</th>
+                        <th scope="col">
+                          <span className="sr-only">Chi tiết</span>
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {g.rows.map((it) => {
+                        const e = it.exam!;
+                        const st = timeState(it.date, it.start, it.end, now);
+                        const c = countdown(it, now);
+                        return (
+                          <tr key={it.id} className={cn(it === next && 'is-next', `is-${st.state}`, st.live && 'is-live')} style={{ '--h': it.hue } as CSSProperties} onClick={() => onOpen(it)}>
+                            <th scope="row" className="tt-exam-date">
+                              <b>{fmtDate(it.date)}</b>
+                              <small>{WEEKDAY_LONG[weekdayIndex(it.date)]}</small>
+                            </th>
+                            <td className="tt-num">{fmtRange(it.start, it.end)}</td>
+                            <td>
+                              <span className={cn('tt-count', `is-${c.tone}`)}>{c.text}</span>
+                            </td>
+                            <td>
+                              <MyExamRoom it={it} compact />
+                            </td>
+                            <td>
+                              <b className="tt-exam-code">{it.code}</b>
+                              <small className="tt-exam-name">{it.title}</small>
+                            </td>
+                            <td title={e.form}>{examFormLabel(e.form) || '—'}</td>
+                            <td>
+                              {e.examType ? (
+                                <span className="tt-type" title={examTypeLabel(e.examType)}>
+                                  {e.examType}
+                                </span>
+                              ) : (
+                                '—'
+                              )}
+                              {e.examType && <small className="tt-exam-name">{examTypeLabel(e.examType)}</small>}
+                            </td>
+                            <td>
+                              {e.gradeDate ? (
+                                <>
+                                  <span className="tt-num">{fmtDate(e.gradeDate)}</span>
+                                  <small className={cn('tt-exam-name', daysBetween(now.date, e.gradeDate) >= 0 && 'is-due')}>{gradeIn(e.gradeDate, now.date)}</small>
+                                </>
+                              ) : (
+                                <span className="tt-muted">—</span>
+                              )}
+                            </td>
+                            <td className="tt-exam-note">{[e.attendanceNote, e.note].filter(Boolean).join(' · ') || <span className="tt-muted">—</span>}</td>
+                            <td>
+                              <button
+                                type="button"
+                                className="btn btn-ghost btn-icon btn-sm"
+                                aria-label={`Xem chi tiết buổi thi ${it.code} ngày ${fmtDate(it.date)}`}
+                                onClick={(ev) => {
+                                  ev.stopPropagation();
+                                  onOpen(it);
+                                }}
+                              >
+                                <ChevronRight className="ic ic-sm" />
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+          ),
+        )
       )}
     </div>
   );
@@ -259,4 +282,17 @@ function NextExam({ it, now, onOpen }: { it: CalItem; now: Now; onOpen: (it: Cal
       <span className="tt-next-count">{st.live ? 'Đang thi' : st.state === 'today' ? 'Hôm nay' : fmtCountdown(st.startsInMin)}</span>
     </button>
   );
+}
+
+/** How far off an exam is: "còn 4 ngày", "còn 2 giờ 10 phút", "Đang thi", or how long ago it was. */
+function countdown(it: CalItem, now: { date: string; min: number }): { text: string; tone: 'soon' | 'later' | 'live' | 'past' } {
+  const st = timeState(it.date, it.start, it.end, now);
+  if (st.live) return { text: 'Đang thi', tone: 'live' };
+  const d = daysBetween(now.date, it.date);
+  if (d > 0 || (d === 0 && it.start > now.min)) {
+    const mins = d * 1440 + it.start - now.min;
+    return { text: fmtCountdown(mins), tone: mins <= 3 * 1440 ? 'soon' : 'later' };
+  }
+  const ago = -d;
+  return { text: ago === 0 ? 'Hôm nay' : ago === 1 ? 'Hôm qua' : `${ago} ngày trước`, tone: 'past' };
 }
