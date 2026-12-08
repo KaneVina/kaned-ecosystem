@@ -22,6 +22,7 @@ export function Dropdown({
   width,
   hover = false,
   portal = false,
+  centered = false,
 }: {
   trigger: (props: TriggerProps) => ReactNode;
   children: ReactNode;
@@ -32,6 +33,8 @@ export function Dropdown({
   hover?: boolean;
   /** Draw the menu on <body> at fixed coordinates, so a table or panel with overflow cannot clip it. */
   portal?: boolean;
+  /** Centre an in-place menu on the window instead of hanging it off the trigger. */
+  centered?: boolean;
 }) {
   const menuRef = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ top: number; left?: number; right?: number; origin: string } | null>(null);
@@ -85,7 +88,7 @@ export function Dropdown({
         window.removeEventListener('resize', onFar);
       }
     };
-  }, [open, portal]);
+  }, [open, portal, centered]);
 
   // Portal menus sit next to the trigger, flip above it when there is no room below.
   useLayoutEffect(() => {
@@ -113,8 +116,8 @@ export function Dropdown({
       const left = (ref.current?.getBoundingClientRect().left ?? 0) + menu.offsetLeft;
       const right = left + menu.offsetWidth;
       const room = document.documentElement.clientWidth - 12;
-      let dx = 0;
-      if (right > room) dx = room - right;
+      let dx = centered ? (document.documentElement.clientWidth - menu.offsetWidth) / 2 - left : 0;
+      if (right + dx > room) dx = room - right;
       if (left + dx < 12) dx = 12 - left;
       menu.style.marginLeft = '';
       setShift(Math.round(dx));
@@ -122,7 +125,7 @@ export function Dropdown({
     fit();
     window.addEventListener('resize', fit);
     return () => window.removeEventListener('resize', fit);
-  }, [open, portal]);
+  }, [open, portal, centered]);
 
   return (
     <div className="menu-anchor" ref={ref} onPointerEnter={enter} onPointerLeave={leave}>
@@ -142,7 +145,7 @@ export function Dropdown({
             style={
               portal
                 ? { position: 'fixed', top: pos?.top ?? -9999, left: pos?.left ?? 'auto', right: pos?.right ?? 'auto', transformOrigin: pos?.origin, zIndex: 130, ...(width ? { width } : {}) }
-                : { ...(align === 'left' ? { left: 0, right: 'auto', transformOrigin: 'top left' } : {}), ...(width ? { width } : {}), ...(shift ? { marginLeft: shift } : {}) }
+                : { ...(align === 'left' ? { left: 0, right: 'auto', transformOrigin: 'top left' } : {}), ...(width ? { width } : {}), ...(shift ? { marginLeft: shift } : {}), ...(centered ? { transformOrigin: 'top center' } : {}) }
             }
             onClick={(e) => {
               if ((e.target as HTMLElement).closest('[role=menuitem]')) setOpen(false);

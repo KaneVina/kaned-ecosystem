@@ -157,6 +157,7 @@ function ToolsMenu() {
       align="left"
       hover
       className="menu-tools"
+      centered
       trigger={(props) => (
         <button type="button" className="nav-apps" {...props}>
           <LayoutGrid className="ic ic-sm" />
