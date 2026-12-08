@@ -748,3 +748,4 @@ body:has(.tt-drawer-wrap) .modal-wrap { z-index: 1010; }
 .tt-card-top { flex-wrap: wrap; row-gap: 4px; }
 .hs-time small { white-space: nowrap; }
 .hs-row { grid-template-columns: 72px minmax(0, 1fr) auto; }
+.tt-card-join { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

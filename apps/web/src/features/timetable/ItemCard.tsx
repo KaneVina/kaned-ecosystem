@@ -162,8 +162,8 @@ export function ItemCard({ it, now, onOpen, dense, next }: { it: CalItem; now: N
               <ExternalLink className="ic ic-xs" aria-hidden />
             </a>
           ) : (
-            <span className="tt-card-join is-off" aria-hidden>
-              Online · chưa có link
+            <span className="tt-card-join is-off" title="Giảng viên chưa có link vào học" aria-hidden>
+              Online
             </span>
           )}
         </span>
