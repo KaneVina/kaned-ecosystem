@@ -2841,3 +2841,10 @@ html.amb-page .nav-links a:hover { background: rgba(255, 255, 255, .08); }
 .tte-subjects b { font-size: 13.5px; color: var(--ink); }
 .tte-subjects small { font-size: 11.5px; color: var(--ink-3); }
 .tta-item .tta-room { justify-self: start; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+/* Scrambling page titles: one line, the width of the longest word. */
+.scramble { display: inline-grid; white-space: nowrap; vertical-align: bottom; max-width: 100%; }
+.scramble-sizer, .scramble-live { grid-area: 1 / 1; }
+.scramble-sizer { display: grid; visibility: hidden; }
+.scramble-sizer > span { grid-area: 1 / 1; }
+.scramble-ch { color: color-mix(in srgb, var(--brand) 70%, var(--ink-3)); font-variant-numeric: tabular-nums; }
+.t-h1:has(.scramble) { white-space: nowrap; font-size: clamp(20px, 5.8vw, 36px); }

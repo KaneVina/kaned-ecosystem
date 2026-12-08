@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import { useSearchParams } from 'react-router-dom';
 import { CalendarDays, ChevronLeft, ChevronRight, ClipboardList, FileCheck2, Pencil, Filter, Plus, Search, SlidersHorizontal, Users, WifiOff, X } from 'lucide-react';
 import { DEFAULT_TIMETABLE_SETTINGS, TIME_STATES, TIME_STATE_LABELS, addDays, fmtDate, fmtDayMonth, weekStart, type Holiday, type TimeState } from '@kaned/shared';
+import { TextScramble } from '@/components/ui/TextScramble';
 import { PageHead } from '@/components/ui/Panel';
 import { Modal } from '@/components/ui/Modal';
 import { ErrorState } from '@/components/ui/Feedback';
@@ -43,6 +44,8 @@ const TABS: Array<{ key: Tab; label: string; icon: typeof CalendarDays }> = [
 const isDate = (v: string | null): v is string => Boolean(v && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)));
 
 /** "Thời khoá biểu": the learner's week (or month) of classes, exams and tasks. */
+
+const TIMETABLE_TITLES = ['Thời khoá biểu', 'Lịch thi', 'Nhiệm vụ'];
 export default function TimetablePage() {
   const [params, setParams] = useSearchParams();
   const now = useNow();
@@ -205,7 +208,7 @@ export default function TimetablePage() {
     <>
       <PageHead
         crumbs={[{ label: 'Tổng quan', to: '/app' }, { label: 'Thời khoá biểu' }]}
-        title="Thời khoá biểu"
+        title={<TextScramble words={TIMETABLE_TITLES} />}
         description="Lịch học, lịch thi và nhiệm vụ của các lớp bạn theo, cập nhật theo giờ Việt Nam."
         actions={
           <button type="button" className="btn btn-secondary btn-sm" onClick={() => setPicking(true)}>

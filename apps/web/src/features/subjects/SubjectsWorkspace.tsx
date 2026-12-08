@@ -10,6 +10,7 @@ import {
   type PlannerSubject,
   type SubjectStatus,
 } from '@kaned/shared';
+import { TextScramble } from '@/components/ui/TextScramble';
 import { PageHead } from '@/components/ui/Panel';
 import { EmptyState, ErrorState, Skeleton, Progress } from '@/components/ui/Feedback';
 import { useCurriculum, useMajors } from '@/features/catalog/queries';
@@ -54,6 +55,8 @@ function ViewSwitch({ view, onChange }: { view: View; onChange: (v: View) => voi
 
 const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase();
 
+
+const SUBJECT_TITLES = ['Môn học', 'Điều kiện', 'Điểm thành phần', 'Tư vấn lộ trình tốt nghiệp'];
 export function SubjectsWorkspace() {
   const { code: codeParam } = useParams();
   const navigate = useNavigate();
@@ -227,7 +230,7 @@ export function SubjectsWorkspace() {
   if (!majorId) {
     return (
       <>
-        <PageHead crumbs={[{ label: 'Tổng quan', to: '/app' }, { label: 'Môn học' }]} title="Môn học & điều kiện" />
+        <PageHead crumbs={[{ label: 'Tổng quan', to: '/app' }, { label: 'Môn học' }]} title={<TextScramble words={SUBJECT_TITLES} />} />
         <div className="container">
           <EmptyState
             title="Chọn ngành để xem chương trình học"
@@ -269,7 +272,7 @@ export function SubjectsWorkspace() {
       <PageHead
         scene={<SubjectsScene />}
         crumbs={[{ label: 'Tổng quan', to: '/app' }, { label: 'Môn học' }]}
-        title="Môn học & điều kiện"
+        title={<TextScramble words={SUBJECT_TITLES} />}
         description={
           curriculum
             ? `${curriculum.major.nameVi} — ${subjects.length} môn, ${summary.totalCredits} tín chỉ. Nhập điểm từng môn để biết kỳ tới học được môn nào.`
