@@ -1,4 +1,4 @@
-import { and, asc, count, eq, inArray, max, min, ne, sql } from 'drizzle-orm';
+import { and, asc, count, eq, ilike, inArray, max, min, ne, or, sql } from 'drizzle-orm';
 import {
   examKey,
   termForDate,
@@ -16,10 +16,11 @@ import {
   type timetableClassInputSchema,
   type timetableClassUpdateSchema,
   type subjectEnsureSchema,
+  type ClassMemberDto,
 } from '@kaned/shared';
 import type { z } from 'zod';
 import { db } from '../../db/index.js';
-import { academicTerms, classSessions, examSessions, majors, subjects, timetableClassSubjects, timetableClasses, timetableImports, userClasses } from '../../db/schema.js';
+import { academicTerms, classSessions, examSessions, majors, subjects, timetableClassSubjects, timetableClasses, timetableImports, userClasses, users } from '../../db/schema.js';
 import { ApiError } from '../../lib/errors.js';
 import { logActivity } from '../../lib/activity.js';
 import {
@@ -389,4 +390,65 @@ export async function ensureSubject(actorId: string, input: z.output<typeof subj
   }
   await logActivity(actorId, 'create', 'subject', row.id, `Thêm môn ${row.code}${like ? ` (thay thế cho ${like.code})` : ''} từ thời khoá biểu`);
   return row;
+}
+
+/* ─────────────────────────────── learners of a class ─────────────────────────────── */
+
+const personCols = { id: users.id, name: users.name, email: users.email, avatarUrl: users.avatarUrl };
+
+/** Learners of the class's school who follow it, with the subjects they take in it (null: all). */
+export async function classMembers(classId: string): Promise<ClassMemberDto[]> {
+  const c = await classOf(classId);
+  const rows = await db
+    .select({ ...personCols, subjectIds: userClasses.subjectIds, assignedBy: userClasses.assignedBy, at: userClasses.createdAt })
+    .from(userClasses)
+    .innerJoin(users, eq(users.id, userClasses.userId))
+    .where(and(eq(userClasses.classCode, c.code), eq(users.universityId, c.universityId)))
+    .orderBy(asc(users.name));
+  return rows.map((r) => ({
+    user: { id: r.id, name: r.name, email: r.email, avatarUrl: r.avatarUrl },
+    subjectIds: r.subjectIds?.length ? r.subjectIds : null,
+    byStaff: Boolean(r.assignedBy),
+    since: r.at.toISOString(),
+  }));
+}
+
+/** Puts a learner in the class, for all its subjects (null) or some; again to change the subjects. */
+export async function setClassMember(actorId: string, classId: string, userId: string, subjectIds: string[] | null) {
+  const c = await classOf(classId);
+  const [u] = await db.select({ id: users.id, name: users.name, universityId: users.universityId }).from(users).where(eq(users.id, userId)).limit(1);
+  if (!u) throw ApiError.notFound('Không tìm thấy tài khoản này.');
+  if (u.universityId && u.universityId !== c.universityId) throw ApiError.badRequest(`${u.name} học trường khác, không thêm vào lớp ${c.code} được.`);
+  if (subjectIds) {
+    const inClass = new Set((await db.select({ id: timetableClassSubjects.subjectId }).from(timetableClassSubjects).where(eq(timetableClassSubjects.classId, c.id))).map((r) => r.id));
+    if (!subjectIds.length) throw ApiError.badRequest('Chọn ít nhất một môn, hoặc chọn tất cả môn.');
+    if (subjectIds.some((id) => !inClass.has(id))) throw ApiError.badRequest(`Có môn không thuộc lớp ${c.code}.`);
+  }
+  const ids = subjectIds ? [...new Set(subjectIds)] : null;
+  await db
+    .insert(userClasses)
+    .values({ userId, classCode: c.code, subjectIds: ids, assignedBy: actorId })
+    .onConflictDoUpdate({ target: [userClasses.userId, userClasses.classCode], set: { subjectIds: ids, assignedBy: actorId } });
+  await logActivity(actorId, 'update', 'timetable', c.id, `Thêm ${u.name} vào lớp ${c.code}${ids ? ` (${ids.length} môn)` : ' (tất cả môn)'}`);
+  return (await classMembers(classId)).find((m) => m.user.id === userId)!;
+}
+
+export async function removeClassMember(actorId: string, classId: string, userId: string) {
+  const c = await classOf(classId);
+  await db.delete(userClasses).where(and(eq(userClasses.userId, userId), eq(userClasses.classCode, c.code)));
+  await logActivity(actorId, 'update', 'timetable', c.id, `Bỏ một sinh viên khỏi lớp ${c.code}`);
+}
+
+/** Accounts of the class's school (or with no school yet) matching a name or email, for "Thêm sinh viên". */
+export async function findPeople(classId: string, q: string) {
+  const c = await classOf(classId);
+  const term = q.trim();
+  if (term.length < 2) return [];
+  const like = `%${term.replace(/[%_\\]/g, (m) => `\\${m}`)}%`;
+  return db
+    .select(personCols)
+    .from(users)
+    .where(and(or(eq(users.universityId, c.universityId), sql`${users.universityId} is null`), or(ilike(users.name, like), ilike(users.email, like))))
+    .orderBy(asc(users.name))
+    .limit(12);
 }

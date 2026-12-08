@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, ilike, inArray, lte, sql } from 'drizzle-orm';
+import { and, asc, eq, gte, ilike, inArray, lte, or, sql } from 'drizzle-orm';
 import {
   DEFAULT_TIMETABLE_SETTINGS,
   classSessionInputSchema,
@@ -232,20 +232,42 @@ function checkTerms(dates: string[], terms: TermRange[]) {
 
 /* ─────────────────────────────────── learner ─────────────────────────────────── */
 
-export async function myClasses(userId: string): Promise<string[]> {
-  const rows = await db.select({ c: userClasses.classCode }).from(userClasses).where(eq(userClasses.userId, userId)).orderBy(asc(userClasses.createdAt));
-  if (rows.length) return rows.map((r) => r.c);
+/** The learner's classes, each with the subjects they take in it (null: all of the class's subjects). */
+export async function myClassRows(userId: string): Promise<Array<{ classCode: string; subjectIds: string[] | null }>> {
+  const rows = await db
+    .select({ classCode: userClasses.classCode, subjectIds: userClasses.subjectIds })
+    .from(userClasses)
+    .where(eq(userClasses.userId, userId))
+    .orderBy(asc(userClasses.createdAt));
+  if (rows.length) return rows.map((r) => ({ classCode: r.classCode, subjectIds: r.subjectIds?.length ? r.subjectIds : null }));
   // Nothing chosen yet: start from the class in the learner's profile.
   const [me] = await db.select({ className: users.className }).from(users).where(eq(users.id, userId)).limit(1);
   const c = me?.className?.replace(/\s+/g, '').toUpperCase();
-  return c ? [c] : [];
+  return c ? [{ classCode: c, subjectIds: null }] : [];
+}
+
+export async function myClasses(userId: string): Promise<string[]> {
+  return (await myClassRows(userId)).map((r) => r.classCode);
+}
+
+/** Rows of these classes, limited to the chosen subjects where a class has a choice. */
+function ofMyClasses(t: typeof classSessions | typeof examSessions, rows: Array<{ classCode: string; subjectIds: string[] | null }>) {
+  const all = rows.filter((r) => !r.subjectIds).map((r) => r.classCode);
+  const some = rows.filter((r) => r.subjectIds);
+  return or(all.length ? inArray(t.classCode, all) : undefined, ...some.map((r) => and(eq(t.classCode, r.classCode), inArray(t.subjectId, r.subjectIds!))));
 }
 
 export async function setMyClasses(userId: string, classes: string[]) {
   const list = [...new Set(classes)];
   await db.transaction(async (tx) => {
+    // Keep the subjects and who set them for classes the learner keeps.
+    const before = await tx.select().from(userClasses).where(eq(userClasses.userId, userId));
+    const kept = new Map(before.map((r) => [r.classCode, r]));
     await tx.delete(userClasses).where(eq(userClasses.userId, userId));
-    if (list.length) await tx.insert(userClasses).values(list.map((classCode, i) => ({ userId, classCode, createdAt: new Date(Date.now() + i) })));
+    if (list.length)
+      await tx.insert(userClasses).values(
+        list.map((classCode, i) => ({ userId, classCode, subjectIds: kept.get(classCode)?.subjectIds ?? null, assignedBy: kept.get(classCode)?.assignedBy ?? null, createdAt: kept.get(classCode)?.createdAt ?? new Date(Date.now() + i) })),
+      );
   });
   return list;
 }
@@ -290,7 +312,8 @@ export async function knownClasses(userId: string, q: string | undefined) {
 /** What a learner sees between two dates: the sessions and exams of their classes, and their school's settings. */
 export async function range(userId: string, from: string, to: string) {
   const [me] = await db.select({ universityId: users.universityId }).from(users).where(eq(users.id, userId)).limit(1);
-  const classes = await myClasses(userId);
+  const rows = await myClassRows(userId);
+  const classes = rows.map((r) => r.classCode);
   const settings = await settingsFor(me?.universityId ?? null);
   if (!classes.length) return { classes, sessions: [] as ClassSessionDto[], exams: [] as ExamSessionDto[], settings, today: vnNow().date };
   const inSchool = (t: typeof classSessions | typeof examSessions) =>
@@ -299,12 +322,12 @@ export async function range(userId: string, from: string, to: string) {
     db
       .select()
       .from(classSessions)
-      .where(and(inArray(classSessions.classCode, classes), gte(classSessions.date, from), lte(classSessions.date, to), inSchool(classSessions)))
+      .where(and(ofMyClasses(classSessions, rows), gte(classSessions.date, from), lte(classSessions.date, to), inSchool(classSessions)))
       .orderBy(asc(classSessions.date), asc(classSessions.startMin)),
     db
       .select()
       .from(examSessions)
-      .where(and(inArray(examSessions.classCode, classes), gte(examSessions.date, from), lte(examSessions.date, to), inSchool(examSessions)))
+      .where(and(ofMyClasses(examSessions, rows), gte(examSessions.date, from), lte(examSessions.date, to), inSchool(examSessions)))
       .orderBy(asc(examSessions.date), asc(examSessions.startMin)),
   ]);
   return { classes, sessions: await sessionDtos(s), exams: await examDtos(e), settings, today: vnNow().date };
@@ -312,8 +335,8 @@ export async function range(userId: string, from: string, to: string) {
 
 /** Every exam of the learner's classes from a year back, for the exam table. */
 export async function myExams(userId: string) {
-  const classes = await myClasses(userId);
-  if (!classes.length) return [];
+  const mine = await myClassRows(userId);
+  if (!mine.length) return [];
   const [me] = await db.select({ universityId: users.universityId }).from(users).where(eq(users.id, userId)).limit(1);
   const since = new Date(Date.now() - 365 * 86_400_000).toISOString().slice(0, 10);
   const rows = await db
@@ -321,7 +344,7 @@ export async function myExams(userId: string) {
     .from(examSessions)
     .where(
       and(
-        inArray(examSessions.classCode, classes),
+        ofMyClasses(examSessions, mine),
         gte(examSessions.date, since),
         me?.universityId ? inArray(examSessions.subjectId, db.select({ id: subjects.id }).from(subjects).where(eq(subjects.universityId, me.universityId))) : undefined,
       ),

@@ -16,6 +16,7 @@ import type {
   TimetableSettings,
   TimetableTermDto,
   SubjectEnsure,
+  ClassMemberDto,
 } from '@kaned/shared';
 import { http, withKey } from '@/lib/api';
 
@@ -111,3 +112,17 @@ export const useSaveTimetableSettings = (universityId: string) => {
 
 /** The subject with this code at the school, created from the one it stands in for when missing. */
 export const ensureSubject = (input: SubjectEnsure) => send<{ id: string; code: string; name: string; nameVi: string }>('post', '/subjects/ensure', input);
+
+/* Learners of a class: all its subjects (subjectIds null) or some. */
+export const useClassMembers = (classId: string) =>
+  useQuery({ queryKey: [...ROOT, 'members', classId], queryFn: () => get<ClassMemberDto[]>(`/classes/${classId}/members`) });
+export const useClassPeopleSearch = (classId: string, q: string) =>
+  useQuery({
+    queryKey: [...ROOT, 'people', classId, q],
+    queryFn: () => get<Array<{ id: string; name: string; email: string; avatarUrl: string | null }>>(`/classes/${classId}/people`, { q }),
+    enabled: q.trim().length >= 2,
+    staleTime: 30_000,
+  });
+export const useSetClassMember = (classId: string) =>
+  useTimetableWrite(({ userId, subjectIds }: { userId: string; subjectIds: string[] | null }) => send<ClassMemberDto>('put', `/classes/${classId}/members/${userId}`, { subjectIds }));
+export const useRemoveClassMember = (classId: string) => useTimetableWrite((userId: string) => send<void>('delete', `/classes/${classId}/members/${userId}`));

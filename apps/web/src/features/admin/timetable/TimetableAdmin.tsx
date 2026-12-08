@@ -170,12 +170,12 @@ type SessionRowDraft = SessionDraft & { uid: string };
 const SESSION_PLACEHOLDER = '#\tNgày học\tSlot học\tPhòng\tGiảng viên\tLớp học\tTrạng thái\tGhi chú\n1\tThứ Ba 23/02/2027\t09:30 - 11:45\tA506\tKieuNTT10\tSE1903\tChưa điểm danh\t-';
 
 /** One subject of the class: paste its session table, see and edit its sessions. */
-export function SubjectSessions({ detail, subject, readOnly }: { detail: TimetableClassDetailDto; subject: TimetableClassSubjectDto; readOnly: boolean }) {
+export function SubjectSessions({ detail, subject, readOnly, startPasting }: { detail: TimetableClassDetailDto; subject: TimetableClassSubjectDto; readOnly: boolean; startPasting?: boolean }) {
   const cls = detail.class;
   const toast = useToast();
   const undoToast = useUndoToast();
   const save = useImportSessions();
-  const [pasting, setPasting] = useState(false);
+  const [pasting, setPasting] = useState(Boolean(startPasting));
   const [text, setText] = useState('');
   const [rows, setRows] = useState<SessionRowDraft[]>([]);
   const [parsedMeta, setParsedMeta] = useState<{ ignored: string[]; problems: string[]; headerFound: boolean } | null>(null);

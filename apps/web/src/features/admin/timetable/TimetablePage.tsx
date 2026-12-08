@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, BookOpen, CalendarClock, CalendarDays, CalendarPlus, ChevronDown, ChevronLeft, ChevronRight, GraduationCap, Lock, Pencil, Plus, Settings2, Sparkles, Trash2, X } from 'lucide-react';
+import { ArrowLeft, BookOpen, ClipboardPaste, Link2, Users, CalendarClock, CalendarDays, CalendarPlus, ChevronDown, ChevronLeft, ChevronRight, GraduationCap, Lock, Pencil, Plus, Settings2, Sparkles, Trash2, X } from 'lucide-react';
 import {
   addDays,
   fmtDate,
@@ -24,6 +24,7 @@ import { toItems, useNow, type CalItem } from '../../timetable/model';
 import '../../timetable/timetable.css';
 import { ensureSubject, useCreateClass, useDeleteClass, useTimetableClass, useTimetableClasses, useTimetableTerms, useUpdateClass } from './api';
 import { ClassExams, ExamEditor, SessionEditor, SubjectSessions } from './TimetableAdmin';
+import { ClassPeople } from './ClassPeople';
 
 /**
  * Admin → Thời khoá biểu. Pick a term, set up its classes (a class studies several subjects), open a class
@@ -194,7 +195,7 @@ export default function AdminTimetablePage() {
           onClose={() => setForm(null)}
           onSaved={(c) => {
             setForm(null);
-            set({ class: c.id });
+            set({ class: c.id, view: 'subjects' });
           }}
         />
       )}
@@ -204,7 +205,7 @@ export default function AdminTimetablePage() {
 
 /* ─────────────────────────────── one class ─────────────────────────────── */
 
-type Tab = 'week' | 'subjects' | 'exams';
+type Tab = 'week' | 'subjects' | 'exams' | 'people';
 
 function ClassPanel({ classId, onBack, onEdit, onDeleted }: { classId: string; onBack: () => void; onEdit: (c: TimetableClassDto) => void; onDeleted: () => void }) {
   const { data, isLoading, isError, refetch } = useTimetableClass(classId);
@@ -297,6 +298,9 @@ function ClassPanel({ classId, onBack, onEdit, onDeleted }: { classId: string; o
         <button type="button" role="tab" aria-selected={tab === 'exams'} aria-pressed={tab === 'exams'} onClick={() => setTab('exams')}>
           <CalendarClock className="ic ic-sm" /> Lịch thi <span className="tta-n">{c.exams}</span>
         </button>
+        <button type="button" role="tab" aria-selected={tab === 'people'} aria-pressed={tab === 'people'} onClick={() => setTab('people')}>
+          <Users className="ic ic-sm" /> Sinh viên
+        </button>
       </div>
 
       {tab === 'week' ? (
@@ -338,6 +342,8 @@ function ClassPanel({ classId, onBack, onEdit, onDeleted }: { classId: string; o
             }
           />
         )
+      ) : tab === 'people' ? (
+        <ClassPeople detail={data} />
       ) : (
         <ClassExams detail={data} readOnly={readOnly} />
       )}
@@ -347,8 +353,11 @@ function ClassPanel({ classId, onBack, onEdit, onDeleted }: { classId: string; o
 }
 
 function SubjectRow({ detail, subject: s, readOnly, open, onToggle }: { detail: TimetableClassDetailDto; subject: TimetableClassSubjectDto; readOnly: boolean; open: boolean; onToggle: () => void }) {
+  // "Dán lịch" opens the row straight on the paste box; "Link & buổi học" opens it on the list and the shared link.
+  const [paste, setPaste] = useState(0);
   return (
     <li className={cn('ttp-subject', open && 'is-open')}>
+      <div className="ttp-subject-bar">
       <button type="button" className="ttp-subject-head" aria-expanded={open} onClick={onToggle}>
         <span className="ttp-subject-code">{s.code}</span>
         <span className="ttp-subject-name">
@@ -359,12 +368,33 @@ function SubjectRow({ detail, subject: s, readOnly, open, onToggle }: { detail: 
             {s.lecturers.length ? ` · GV ${s.lecturers.join(', ')}` : ''}
           </small>
         </span>
-        {!s.sessions && !readOnly && <span className="ttp-chip is-todo">Cần dán lịch</span>}
         <ChevronDown className="ic ic-sm ttp-subject-caret" aria-hidden />
       </button>
+      {!readOnly && (
+        <span className="ttp-subject-acts">
+          <button
+            type="button"
+            className={cn('btn btn-sm', s.sessions ? 'btn-secondary' : 'btn-primary')}
+            onClick={() => {
+              setPaste((n) => n + 1);
+              if (!open) onToggle();
+            }}
+          >
+            <ClipboardPaste className="ic ic-sm" />
+            {s.sessions ? 'Dán lại lịch' : 'Dán lịch'}
+          </button>
+          {s.sessions > 0 && (
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => !open && onToggle()}>
+              <Link2 className="ic ic-sm" />
+              Link & buổi học
+            </button>
+          )}
+        </span>
+      )}
+      </div>
       {open && (
         <div className="ttp-subject-body">
-          <SubjectSessions detail={detail} subject={s} readOnly={readOnly} />
+          <SubjectSessions key={paste} detail={detail} subject={s} readOnly={readOnly} startPasting={paste > 0} />
         </div>
       )}
     </li>

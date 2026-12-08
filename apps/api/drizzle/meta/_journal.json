@@ -309,6 +309,13 @@
       "when": 1797311500000,
       "tag": "0043_timetable_classes",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1797400000000,
+      "tag": "0044_user_class_subjects",
+      "breakpoints": true
     }
   ]
 }

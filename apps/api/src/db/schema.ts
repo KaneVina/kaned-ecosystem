@@ -1705,6 +1705,10 @@ export const userClasses = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
     classCode: varchar('class_code', { length: 40 }).notNull(),
+    /** Only these subjects of the class; null means all of them. */
+    subjectIds: text('subject_ids').array(),
+    /** Staff who put the learner in this class; null when the learner picked it. */
+    assignedBy: text('assigned_by').references(() => users.id, { onDelete: 'set null' }),
     createdAt: createdAt(),
   },
   (t) => ({ pk: primaryKey({ columns: [t.userId, t.classCode] }) }),

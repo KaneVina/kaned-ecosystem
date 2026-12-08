@@ -945,3 +945,17 @@ export function parseHolidaysPaste(text: string): { holidays: Holiday[]; skipped
   }
   return { holidays, skipped };
 }
+
+/** A learner of a class on the admin page: all of its subjects (subjectIds null) or only some. */
+export interface ClassMemberDto {
+  user: { id: string; name: string; email: string; avatarUrl: string | null };
+  subjectIds: string[] | null;
+  /** Put there by staff rather than picked by the learner. */
+  byStaff: boolean;
+  since: string;
+}
+
+export const classMemberSchema = z.object({
+  /** null: every subject of the class. */
+  subjectIds: z.array(z.string().min(1)).max(40).nullable(),
+});
