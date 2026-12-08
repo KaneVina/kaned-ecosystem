@@ -9,7 +9,7 @@ import { logActivity } from '../../lib/activity.js';
 type Row = typeof notices.$inferSelect;
 type Extra = {
   uni: { id: string; code: string } | null;
-  author: { id: string; name: string; avatarUrl: string | null } | null;
+  author: { id: string; name: string; avatarUrl: string | null; role: 'STUDENT' | 'MODERATOR' | 'ADMIN' } | null;
 };
 
 const toDto = (r: Row, x: Extra, more: Partial<NoticeDto> = {}): NoticeDto => ({
@@ -32,7 +32,7 @@ async function extras(rows: Row[]) {
   const authorIds = [...new Set(rows.map((r) => r.authorId).filter(Boolean))] as string[];
   const [us, as] = await Promise.all([
     uniIds.length ? db.select({ id: universities.id, code: universities.code }).from(universities).where(inArray(universities.id, uniIds)) : [],
-    authorIds.length ? db.select({ id: users.id, name: users.name, avatarUrl: users.avatarUrl }).from(users).where(inArray(users.id, authorIds)) : [],
+    authorIds.length ? db.select({ id: users.id, name: users.name, avatarUrl: users.avatarUrl, role: users.role }).from(users).where(inArray(users.id, authorIds)) : [],
   ]);
   const U = new Map(us.map((u) => [u.id, u]));
   const A = new Map(as.map((a) => [a.id, a]));

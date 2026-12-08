@@ -41,7 +41,7 @@ export interface NoticeDto {
   kind: NoticeKind;
   pinned: boolean;
   university: { id: string; code: string } | null;
-  author: { id: string; name: string; avatarUrl: string | null } | null;
+  author: { id: string; name: string; avatarUrl: string | null; role?: 'STUDENT' | 'MODERATOR' | 'ADMIN' } | null;
   createdAt: string;
   updatedAt: string;
   /** Learner side: when this learner marked it read. */

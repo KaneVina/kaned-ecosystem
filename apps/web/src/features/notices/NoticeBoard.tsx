@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CalendarDays, Check, CheckCheck, ChevronDown, ExternalLink, Heart, Pin, RotateCcw } from 'lucide-react';
-import { NOTICE_KIND_LABELS, type AcademicTermDto, type NoticeDto } from '@kaned/shared';
+import { CalendarDays, Check, CheckCheck, ChevronDown, Clock, ExternalLink, Heart, History, Pin, RotateCcw } from 'lucide-react';
+import { NOTICE_KIND_LABELS, ROLE_LABELS, type AcademicTermDto, type NoticeDto } from '@kaned/shared';
 import { useSearchParams } from 'react-router-dom';
 import { http } from '@/lib/api';
 import { ShareButton } from '@/components/ui/ShareButton';
@@ -9,6 +9,9 @@ import { buildShareUrl } from '@/lib/share';
 import { Avatar } from '@/components/ui/Avatar';
 import { fmtRelative } from '@/lib/format';
 import { cn } from '@/lib/cn';
+
+/** "08/12/2026 14:32" for the tooltip on a relative time. */
+const fullTime = (iso: string) => new Date(iso).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' });
 import { MiniMd } from '@/components/ui/MiniMd';
 import { Countdown, urgencyOf } from './parts';
 
@@ -403,25 +406,31 @@ function NoticeCard({ n, i, linked, onRead, onStar }: { n: NoticeDto; i: number;
             <ChevronDown className={cn('ic ic-xs', open && 'is-up')} />
           </button>
         )}
-        <p className="nb-by">
+        <div className="nb-by">
           {n.author && (
-            <>
+            <span className="nb-author">
               <Avatar name={n.author.name} src={n.author.avatarUrl} size="xs" />
-              <span>{n.author.name}</span>
-              <span aria-hidden>·</span>
-            </>
+              <span className="nb-author-name">{n.author.name}</span>
+              {n.author.role && n.author.role !== 'STUDENT' && <span className={cn('nb-role', `is-${n.author.role.toLowerCase()}`)}>{ROLE_LABELS[n.author.role].vi}</span>}
+            </span>
           )}
-          <span>{fmtRelative(n.createdAt)}</span>
+          <span className="nb-when" title={fullTime(n.createdAt)}>
+            <Clock className="ic ic-xs" aria-hidden />
+            Đăng {fmtRelative(n.createdAt)}
+          </span>
+          {Date.parse(n.updatedAt) - Date.parse(n.createdAt) > 60_000 && (
+            <span className="nb-when" title={fullTime(n.updatedAt)}>
+              <History className="ic ic-xs" aria-hidden />
+              Cập nhật {fmtRelative(n.updatedAt)}
+            </span>
+          )}
           {n.link && (
-            <>
-              <span aria-hidden>·</span>
-              <a href={n.link} target="_blank" rel="noopener noreferrer" onClick={markRead}>
-                Mở liên kết
-                <ExternalLink className="ic ic-xs" />
-              </a>
-            </>
+            <a href={n.link} target="_blank" rel="noopener noreferrer" onClick={markRead}>
+              Mở liên kết
+              <ExternalLink className="ic ic-xs" />
+            </a>
           )}
-        </p>
+        </div>
       </div>
       <div className="nb-side">
         <div className="nb-side-top">
