@@ -1,3 +1,4 @@
+import { HomeSchedule } from '@/features/timetable/HomeSchedule';
 import { useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, BookMarked, Building2, GraduationCap, Layers, ChevronRight, Library, Lock, Sparkles } from 'lucide-react';
@@ -121,6 +122,7 @@ export function DashboardPage() {
 
       <div className="container">
         <NoticeBoard term={cur} terms={terms} />
+        <HomeSchedule />
         <StudyBoard />
 
         {/* What to study next */}

@@ -182,9 +182,15 @@ export interface WeekRow {
  */
 export function weekRows(items: CalItem[], settings: TimetableSettings): { rows: WeekRow[]; rowOf: (it: CalItem) => string } {
   const rows = new Map<string, WeekRow>();
+  // Off-slot times (an exam at 12:50, a class at 09:30–12:00) go into the slot they fall in, or the closest one,
+  // so the grid keeps one row per slot; the card still shows its own time.
+  const slotMins = settings.slots.map((d) => ({ no: d.no, start: hhmmToMin(d.start), end: hhmmToMin(d.end) }));
   const rowOf = (it: CalItem) => {
-    const slot = it.kind === 'class' ? slotFor(it.start, it.end, settings.slots) : slotFor(it.start, it.end, settings.slots);
-    return slot ? `s${slot}` : `t${it.start}-${it.end}`;
+    const exact = slotFor(it.start, it.end, settings.slots);
+    if (exact) return `s${exact}`;
+    const inside = slotMins.find((d) => it.start >= d.start && it.start < d.end);
+    const near = inside ?? [...slotMins].sort((a, b) => Math.abs(a.start - it.start) - Math.abs(b.start - it.start))[0];
+    return near ? `s${near.no}` : `t${it.start}-${it.end}`;
   };
   for (const it of items) {
     if (it.kind === 'task') continue;
