@@ -108,23 +108,16 @@ export function ItemCard({ it, now, onOpen, dense, next }: { it: CalItem; now: N
   const link = joinable ? it.session?.link : null;
   const who = it.exam ? null : it.session?.lecturer?.code;
   return (
-    <div className={cn('tt-card', `is-${it.kind}`, `tone-${tone}`, `is-${t.state}`, t.live && 'is-live', dense && 'is-dense', next && !t.live && 'is-next')}>
-      <button type="button" className="tt-card-hit" onClick={() => onOpen(it)} aria-label={`${next && !t.live ? 'Tiếp theo: ' : ''}${itemLabel(it, now)}`} />
+    <div className={cn('tt-card', `is-${it.kind}`, `tone-${tone}`, `is-${t.state}`, t.live && 'is-live', dense && 'is-dense')}>
+      <button type="button" className="tt-card-hit" onClick={() => onOpen(it)} aria-label={itemLabel(it, now)} />
       <span className="tt-card-top" aria-hidden>
         {it.kind === 'exam' && <span className="tt-card-kind">Thi</span>}
         <b>{it.code}</b>
-        {it.room ? (
-          <span className={cn('tt-mode', it.online && 'is-online')} title={roomLongLabel(it.room)}>
-            {it.online ? (
-              <>
-                <Wifi className="ic ic-xs" aria-hidden />
-                Online
-              </>
-            ) : (
-              <RoomCode room={it.room} />
-            )}
+        {it.room && !it.online && (
+          <span className="tt-mode" title={roomLongLabel(it.room)}>
+            <RoomCode room={it.room} />
           </span>
-        ) : null}
+        )}
       </span>
       <span className="tt-card-rows" aria-hidden>
         <span>
@@ -156,21 +149,21 @@ export function ItemCard({ it, now, onOpen, dense, next }: { it: CalItem; now: N
           </span>
         )}
       </span>
-      {(t.live || (next && !t.live)) && (
+      {t.live && (
         <span className="tt-card-now" aria-hidden>
-          {t.live ? (it.kind === 'exam' ? 'Đang thi' : 'Đang học') : 'Tiếp theo'}
+          {it.kind === 'exam' ? 'Đang thi' : 'Đang học'}
         </span>
       )}
       {joinable && !dense && (
         <span className="tt-card-foot">
           {link ? (
-            <a className="tt-card-join" href={link} target="_blank" rel="noreferrer" aria-label={`Vào học ${it.code} (mở link trong tab mới)`}>
-              Vào học
+            <a className="tt-card-join" href={link} target="_blank" rel="noreferrer" aria-label={`Vào học online ${it.code} (mở link trong tab mới)`}>
+              Online
               <ExternalLink className="ic ic-xs" aria-hidden />
             </a>
           ) : (
             <span className="tt-card-join is-off" aria-hidden>
-              Chưa có link
+              Online · chưa có link
             </span>
           )}
         </span>
