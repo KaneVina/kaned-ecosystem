@@ -1600,6 +1600,4 @@ a.kk-way:hover { border-color: color-mix(in srgb, var(--uni) 45%, var(--line)); 
 .dk-drow-why { margin-right: 10px; }
 .kk { position: relative; }
 .kk > .kk-x { position: absolute; top: 12px; right: 12px; z-index: 1; }
-.kk-rules { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 12px 0 0; padding: 0; list-style: none; }
-.kk-rules li { padding: 4px 10px; border-radius: 999px; background: var(--sunk); font-size: 12.5px; font-weight: 500; color: var(--ink-3); }
-.kk-form { margin-top: 22px; }
+.kk-form { margin-top: 26px; }

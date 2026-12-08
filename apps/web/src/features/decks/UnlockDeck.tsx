@@ -174,11 +174,6 @@ export function UnlockPanel({ d, onOpened, onClose }: { d: DeckSummaryDto & { lo
             </span>
             <h2 className="kk-title">K-Key</h2>
             <p className="kk-lead">Liên hệ admin để lấy K-Key cho bộ ôn tập này.</p>
-            <ul className="kk-rules" aria-label="Quy tắc K-Key">
-              <li>6 ký tự chữ và số</li>
-              <li>Dùng trong 3 phút</li>
-              <li>Chỉ một lần nhập</li>
-            </ul>
             <form
               className="kk-form"
               onSubmit={(e) => {
@@ -199,7 +194,7 @@ export function UnlockPanel({ d, onOpened, onClose }: { d: DeckSummaryDto & { lo
                 />
               </div>
               <p className={cn('kk-msg', error && 'is-error', done && 'is-done')} role="status" aria-live="polite">
-                {done ? 'Đã mở khoá. Đang vào bộ ôn tập…' : error ?? 'Không phân biệt chữ hoa, chữ thường. Có thể dán cả mã.'}
+                {done ? 'Đã mở khoá. Đang vào bộ ôn tập…' : error ?? ''}
               </p>
               <button type="submit" className="btn btn-primary kk-go" disabled={value.length !== K_KEY_LENGTH || unlock.isPending || done}>
                 {unlock.isPending ? 'Đang kiểm tra…' : done ? 'Đã mở' : 'Mở khoá'}

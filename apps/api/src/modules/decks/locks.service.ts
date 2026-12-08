@@ -151,7 +151,7 @@ export async function unlock(userId: string, deckId: string, typed: string): Pro
     throw new ApiError(
       400,
       'BAD_KEY',
-      left > 0 ? `K-Key không đúng hoặc đã hết hạn. Bạn còn ${left} lần thử.` : `K-Key không đúng. Bạn đã hết lượt, thử lại sau 10 phút.`,
+      left > 0 ? `K-Key không đúng. Bạn còn ${left} lần thử.` : `K-Key không đúng. Bạn đã hết lượt, thử lại sau 10 phút.`,
     );
   }
 
