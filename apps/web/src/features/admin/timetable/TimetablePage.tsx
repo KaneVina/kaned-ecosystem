@@ -534,7 +534,10 @@ function ClassForm({
   const [taking, setTaking] = useState(false);
   const pickedCodes = new Set(picked.map((p) => p.code.toLowerCase()));
   const chosenOf = (e: PlanEntry) => choice[e.key] ?? e.options!.find((o) => pickedCodes.has(o.code.toLowerCase()))?.code ?? e.options![0].code;
-  const addable = plan.filter((e) => (e.single ? !pickedIds.has(e.single.id) : !pickedCodes.has(chosenOf(e).toLowerCase())));
+  // Untick a subject (or pick "Không lấy" in a combo) when the class does not study it, e.g. SEP490_02 only takes SEP490.
+  const [skip, setSkip] = useState<Set<string>>(new Set());
+  const skipped = (e: PlanEntry) => (e.single ? skip.has(e.key) : chosenOf(e) === '');
+  const addable = plan.filter((e) => !skipped(e) && (e.single ? !pickedIds.has(e.single.id) : !pickedCodes.has(chosenOf(e).toLowerCase())));
   const take = async () => {
     setTaking(true);
     try {
@@ -650,6 +653,32 @@ function ClassForm({
               {!majorId || !termNo ? 'Lấy môn' : curriculum.isLoading ? 'Đang tải…' : addable.length ? `Lấy ${addable.length} môn` : plan.length ? 'Đã lấy đủ' : 'Kỳ này chưa có môn'}
             </button>
           </div>
+          {plan.some((e) => e.single) && (
+            <div className="ttp-combo ttp-singles">
+              <span className="ttp-combo-head">Môn trong kỳ: bỏ chọn môn lớp không học.</span>
+              <div className="ttp-combo-opts">
+                {plan
+                  .filter((e) => e.single)
+                  .map((e) => (
+                    <label key={e.key} className={cn('ttp-opt', !skip.has(e.key) && 'is-on')}>
+                      <input
+                        type="checkbox"
+                        checked={!skip.has(e.key)}
+                        onChange={() =>
+                          setSkip((cur) => {
+                            const n = new Set(cur);
+                            if (n.has(e.key)) n.delete(e.key);
+                            else n.add(e.key);
+                            return n;
+                          })
+                        }
+                      />
+                      {e.single!.code}
+                    </label>
+                  ))}
+              </div>
+            </div>
+          )}
           {plan.some((e) => e.options) && (
             <div className="ttp-combos">
               {plan
@@ -667,6 +696,10 @@ function ClassForm({
                           {k === 0 && <small>môn chính</small>}
                         </label>
                       ))}
+                      <label className={cn('ttp-opt is-skip', chosenOf(e) === '' && 'is-on')}>
+                        <input type="radio" name={`combo-${e.key}`} checked={chosenOf(e) === ''} onChange={() => setChoice((c) => ({ ...c, [e.key]: '' }))} />
+                        Không lấy
+                      </label>
                     </div>
                   </div>
                 ))}
