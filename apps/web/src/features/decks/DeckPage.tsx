@@ -433,7 +433,7 @@ function DeckStudy({ deck, mode }: { deck: DeckDetailDto; mode: Mode }) {
             <label className="dk-set-row">
               <span>
                 <b>Giữ để chuyển câu</b>
-                <small>Giữ chuột trái 1,25 giây trên thẻ câu hỏi: nửa trái về câu trước, nửa phải sang câu tiếp. Mỗi lần giữ chỉ chuyển 1 câu.</small>
+                <small>Giữ chuột trái 0,5 giây trên thẻ câu hỏi: nửa trái về câu trước, nửa phải sang câu tiếp. Mỗi lần giữ chỉ chuyển 1 câu.</small>
               </span>
               <input type="checkbox" className="switch" checked={settings.holdNav} onChange={(e) => setSetting('holdNav', e.target.checked)} />
             </label>

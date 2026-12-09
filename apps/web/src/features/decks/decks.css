@@ -1493,7 +1493,7 @@ label.dk-set-row:hover { background: var(--paper-2); }
 .dk-holdring-svg { position: absolute; inset: 0; transform: rotate(-90deg); }
 .dk-holdring-track { fill: color-mix(in srgb, var(--surface, #fff) 82%, transparent); stroke: color-mix(in srgb, var(--brand) 18%, transparent); stroke-width: 4; }
 .dk-holdring-bar { fill: none; stroke: currentColor; stroke-width: 4; stroke-linecap: round; }
-.dk-holdring.is-holding .dk-holdring-bar { animation: dk-ring-fill 1.25s linear forwards; }
+.dk-holdring.is-holding .dk-holdring-bar { animation: dk-ring-fill .5s linear forwards; }
 .dk-holdring.is-fired { animation: dk-ring-done .5s var(--ease-out, ease-out) forwards; }
 .dk-holdring-ic { position: relative; width: 22px; height: 22px; }
 @keyframes dk-ring-fill { from { stroke-dashoffset: 138.23; } to { stroke-dashoffset: 0; } }
@@ -1501,7 +1501,7 @@ label.dk-set-row:hover { background: var(--paper-2); }
 @keyframes dk-ring-done { 0% { transform: scale(1); opacity: 1; } 35% { transform: scale(1.18); opacity: 1; } 100% { transform: scale(1.3); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   .dk-holdring { animation: none; }
-  .dk-holdring.is-holding .dk-holdring-bar { animation: dk-ring-fill 1.25s steps(5, end) forwards; }
+  .dk-holdring.is-holding .dk-holdring-bar { animation: dk-ring-fill .5s steps(2, end) forwards; }
   .dk-holdring.is-fired { animation: none; opacity: 0; transition: opacity .3s; }
 }
 /* While it is there, the site's own pointer ring steps aside. */
@@ -1602,53 +1602,74 @@ a.kk-way:hover { border-color: color-mix(in srgb, var(--uni) 45%, var(--line)); 
 .kk > .kk-x { position: absolute; top: 12px; right: 12px; z-index: 1; }
 .kk-form { margin-top: 26px; }
 
-/* ───────── Focus mode: the page goes dark and the card's colours spread over it, like a video's ambient light ───────── */
-@property --dk-a1 { syntax: '<color>'; inherits: true; initial-value: #4F6BFF; }
-@property --dk-a2 { syntax: '<color>'; inherits: true; initial-value: #4F6BFF; }
-@property --dk-a3 { syntax: '<color>'; inherits: true; initial-value: #4F6BFF; }
-.dk-ambient { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; transition: --dk-a1 1.4s ease, --dk-a2 1.4s ease, --dk-a3 .8s ease; animation: dk-amb-in .8s ease both; }
+/* ───────── Focus mode: the page goes dark and each coloured thing on the card lights the page behind it ───────── */
+@property --c { syntax: '<color>'; inherits: false; initial-value: transparent; }
+.dk-light { position: absolute; top: 0; left: 0; width: 100%; z-index: -1; overflow: hidden; pointer-events: none; animation: dk-amb-in .8s ease both; }
 @keyframes dk-amb-in { from { opacity: 0; } to { opacity: 1; } }
-.dk-ambient > i { position: absolute; width: 75vmax; height: 75vmax; border-radius: 50%; filter: blur(110px) saturate(1.9); opacity: .72; will-change: transform; }
-.dk-ambient > i:nth-child(1) { left: -22vmax; top: -24vmax; background: radial-gradient(circle, var(--dk-a1) 0%, transparent 66%); animation: dk-drift-a 22s ease-in-out infinite alternate; }
-.dk-ambient > i:nth-child(2) { right: -24vmax; top: -10vmax; background: radial-gradient(circle, var(--dk-a2) 0%, transparent 66%); animation: dk-drift-b 26s ease-in-out infinite alternate; }
-.dk-ambient > i:nth-child(3) { left: 10vmax; bottom: -40vmax; width: 90vmax; background: radial-gradient(circle, var(--dk-a3) 0%, transparent 64%); opacity: .75; animation: dk-drift-c 19s ease-in-out infinite alternate; }
-.dk-ambient > i:nth-child(4) { left: 20%; top: 18%; width: 46vmax; height: 46vmax; background: radial-gradient(circle, var(--dk-a1) 0%, transparent 70%); opacity: .45; animation: dk-drift-b 30s ease-in-out infinite alternate-reverse; }
-@keyframes dk-drift-a { to { transform: translate(12vmax, 8vmax) scale(1.1); } }
-@keyframes dk-drift-b { to { transform: translate(-12vmax, 10vmax) scale(.92); } }
-@keyframes dk-drift-c { to { transform: translate(8vmax, -8vmax) scale(1.08); } }
-.dk-ambient-pulse { position: absolute; left: 50%; top: 50%; width: 90vmax; height: 90vmax; border-radius: 50%; transform: translate(-50%, -50%) scale(.5); filter: blur(100px); opacity: 0; animation: dk-pulse 1.3s ease-out; }
-.dk-ambient-pulse.is-ok { background: radial-gradient(circle, #12B76A 0%, transparent 60%); }
-.dk-ambient-pulse.is-bad { background: radial-gradient(circle, #F04438 0%, transparent 60%); }
-@keyframes dk-pulse { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.5); } 30% { opacity: .55; } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1.15); } }
+.dk-light > i {
+  position: absolute; translate: -50% -50%; border-radius: 50%;
+  background: radial-gradient(closest-side, var(--c), transparent);
+  filter: blur(80px) saturate(1.8) brightness(1.1);
+  transition: --c .7s ease, left .45s var(--ease-out), top .45s var(--ease-out), width .45s var(--ease-out), height .45s var(--ease-out), opacity .6s ease;
+  animation: dk-light-in .7s ease both, dk-light-breathe 6s ease-in-out 1s infinite alternate;
+}
+@keyframes dk-light-in { from { scale: .6; } to { scale: 1; } }
+@keyframes dk-light-breathe { from { scale: 1; } to { scale: 1.08; } }
+.dk-light.is-still > i { animation: none; transition: none; }
+html.amb-page body:has(.dk-light) { background: #0b0b0d; }
+html.amb-page body:has(.dk-light) .page-head { background: transparent; border-bottom-color: rgba(255, 255, 255, .08); }
+html.amb-page body:has(.dk-light) .page-head::before, html.amb-page body:has(.dk-light) .page-head::after { opacity: 0; }
+
 /* Over the light, surfaces are dark glass so the colour shows through. */
-html.amb-page body:has(.dk-ambient) { background: #0b0b0d; }
-.dk-study.is-focus .dk-card { background: rgba(22, 22, 26, .72); border-color: color-mix(in srgb, var(--dk-a3) 28%, rgba(255, 255, 255, .08)); backdrop-filter: blur(22px) saturate(1.2); -webkit-backdrop-filter: blur(22px) saturate(1.2); box-shadow: 0 24px 70px -24px color-mix(in srgb, var(--dk-a3) 60%, transparent), 0 2px 8px rgba(0, 0, 0, .35); transition: border-color .6s ease, box-shadow .6s ease; }
-.dk-study.is-focus .dk-study-side, .dk-study.is-focus .dk-progress.is-sticky { background: rgba(22, 22, 26, .6); border-color: rgba(255, 255, 255, .08); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
-.dk-study.is-focus .dk-study-main { transition: --dk-a1 1.4s ease, --dk-a2 1.4s ease, --dk-a3 .8s ease; }
-/* The card's own colours, blurred behind it, bleed past its edges. */
-.dk-lit { position: relative; }
-.dk-halo { position: absolute; inset: 0; z-index: 0; border-radius: 22px; pointer-events: none;
-  background:
-    radial-gradient(60% 70% at 0% 0%, var(--dk-a1) 0%, transparent 70%),
-    radial-gradient(60% 70% at 100% 0%, var(--dk-a2) 0%, transparent 70%),
-    radial-gradient(70% 60% at 50% 100%, var(--dk-a3) 0%, transparent 72%);
-  filter: blur(40px) saturate(1.4); opacity: .7; transform: scale(1.04); animation: dk-breathe 7s ease-in-out infinite alternate; }
-@keyframes dk-breathe { from { opacity: .55; transform: scale(1.03); } to { opacity: .8; transform: scale(1.06); } }
-.dk-lit > .dk-card { z-index: 1; }
+.dk-study.is-focus .dk-card { background: rgba(20, 20, 23, .7); border-color: rgba(255, 255, 255, .08); backdrop-filter: blur(24px) saturate(1.15); -webkit-backdrop-filter: blur(24px) saturate(1.15); box-shadow: 0 2px 10px rgba(0, 0, 0, .35); }
+.dk-study.is-focus .dk-side .panel, .dk-study.is-focus .dk-progress.is-sticky { background: rgba(20, 20, 23, .6); border-color: rgba(255, 255, 255, .08); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
+/* Answers in soft greys; right and wrong as quiet tints, not solid fills. */
+.dk-study.is-focus .dk-opt { background: rgba(255, 255, 255, .035); border-color: rgba(255, 255, 255, .07); border-width: 1px; }
+.dk-study.is-focus .dk-opt:hover:not(:disabled) { background: rgba(255, 255, 255, .06); border-color: rgba(255, 255, 255, .14); }
+.dk-study.is-focus .dk-opt .dk-key { border-color: rgba(255, 255, 255, .2); color: rgba(255, 255, 255, .7); }
+.dk-study.is-focus .dk-opt.is-sel { background: rgba(99, 125, 255, .1); border-color: rgba(129, 150, 255, .45); }
+.dk-study.is-focus .dk-opt.is-sel .dk-key { background: rgba(99, 125, 255, .85); border-color: transparent; color: #fff; }
+.dk-study.is-focus .dk-opt.is-ok { background: rgba(74, 222, 128, .08); border-color: rgba(74, 222, 128, .38); }
+.dk-study.is-focus .dk-opt.is-ok .dk-key { background: rgba(52, 199, 120, .85); border-color: transparent; color: #fff; }
+.dk-study.is-focus .dk-opt.is-ok .dk-tick { color: #6ee7a8; }
+.dk-study.is-focus .dk-opt.is-bad { background: rgba(248, 113, 113, .08); border-color: rgba(248, 113, 113, .38); }
+.dk-study.is-focus .dk-opt.is-bad .dk-key { background: rgba(239, 83, 80, .85); border-color: transparent; color: #fff; }
+.dk-study.is-focus .dk-opt.is-bad .dk-tick { color: #fca5a5; }
+.dk-study.is-focus .dk-opt.is-dim { opacity: .45; }
 /* Everything beside the card steps back until pointed at. */
 .dk-study.is-focus > :not(.dk-study-main) { opacity: .6; transition: opacity .3s ease; }
 .dk-study.is-focus > :not(.dk-study-main):hover, .dk-study.is-focus > :not(.dk-study-main):focus-within { opacity: 1; }
-@media (prefers-reduced-motion: reduce) {
-  .dk-ambient > i, .dk-ambient-pulse, .dk-halo, .dk-ambient { animation: none; }
-}
 @media (max-width: 720px) {
-  .dk-ambient > i { filter: blur(70px) saturate(1.6); }
+  .dk-light > i { filter: blur(48px) saturate(1.5); }
 }
-html.amb-page body:has(.dk-ambient) .page-head { background: transparent; border-bottom-color: rgba(255, 255, 255, .08); }
-html.amb-page body:has(.dk-ambient) .page-head::before, html.amb-page body:has(.dk-ambient) .page-head::after { opacity: 0; }
 /* Five answer choices (True, False, Yes, No and all) in a narrow panel: drop the counts so they fit on one row. */
 .dk-tf-more { container-type: inline-size; }
 @container (max-width: 420px) {
   .dk-tf-opts button { gap: 4px; padding: 0 2px; font-size: 12.5px; }
   .dk-tf-opts.is-wide .dk-n { display: none; }
 }
+
+/* Focus mode: every surface is tinted glass. Things that matter less (filters, menus) let more light through;
+   floating layers keep enough body and blur to stay readable over whatever is behind them. */
+html.amb-page:has(.dk-light) {
+  --paper: rgba(32, 32, 38, .5);
+  --paper-2: rgba(46, 46, 54, .46);
+  --sunk: rgba(255, 255, 255, .07);
+  --line: rgba(255, 255, 255, .09);
+  --line-2: rgba(255, 255, 255, .16);
+}
+html.amb-page:has(.dk-light) :is(.dk-filters .dd-btn, .dk-filters .seg, .dk-filters .btn, .dk-filters .dk-scope, .dk-filters-wrap .icon-btn, .dk-keys-btn, .page-head .btn) {
+  background: rgba(255, 255, 255, .045); border-color: rgba(255, 255, 255, .1); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+}
+html.amb-page:has(.dk-light) :is(.dk-filters .dd-btn, .dk-filters .btn, .dk-filters-wrap .icon-btn, .page-head .btn):hover { background: rgba(255, 255, 255, .09); }
+html.amb-page:has(.dk-light) :is(.dd-list, .dk-more-pop, .dk-keys-pop, .menu, .sheet, .toast) {
+  background: rgba(26, 26, 31, .9); border-color: rgba(255, 255, 255, .1);
+  backdrop-filter: blur(26px) saturate(1.3); -webkit-backdrop-filter: blur(26px) saturate(1.3);
+  box-shadow: 0 24px 60px -18px rgba(0, 0, 0, .6);
+}
+html.amb-page:has(.dk-light) .modal { background: rgba(24, 24, 29, .82); border-color: rgba(255, 255, 255, .1); backdrop-filter: blur(30px) saturate(1.3); -webkit-backdrop-filter: blur(30px) saturate(1.3); }
+html.amb-page:has(.dk-light) .modal-backdrop { background: rgba(5, 5, 8, .42); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+html.amb-page:has(.dk-light) .modal :is(.dk-set-group, .dk-set-row) { background: transparent; }
+/* The card: glass with enough body that text stays clear over the brightest light. */
+.dk-study.is-focus .dk-card { background: rgba(18, 18, 22, .64); }
+.dk-study.is-focus .dk-card :is(.dk-otext, .dk-qtext, p) { text-shadow: 0 1px 1px rgba(0, 0, 0, .25); }

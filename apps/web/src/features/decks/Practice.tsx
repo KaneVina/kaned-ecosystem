@@ -1,6 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronLeft, Info, ChevronRight, Flame, RotateCcw, Star, Timer, X } from 'lucide-react';
-import { createPortal } from 'react-dom';
 import { cn } from '@/lib/cn';
 import { useAmbientPage } from '@/lib/ambientPref';
 import { buzz } from '@/lib/haptics';
@@ -8,6 +7,7 @@ import { fmtInt } from '@/lib/format';
 import { track } from './track';
 import { useDeckCtx } from './context';
 import { useSubjectColor } from './colors';
+import { FocusLight } from './FocusLight';
 import type { Grade, MemoryRecord } from '@kaned/shared';
 import { beep, CONFIDENCE, fmtWait, LET, makePerm, qLabel, sameSet, type StudyQuestion } from './model';
 import { HoldRing, useCardHold } from './useCardHold';
@@ -19,6 +19,7 @@ export function Practice() {
   const subjectTint = useSubjectColor(deck.subject.code);
   // Focus mode turns the whole page dark, like a video's ambient light, so the card's colours can spread over it.
   useAmbientPage(settings.focus);
+  const mainRef = useRef<HTMLDivElement>(null);
   const [sel, setSel] = useState<number[]>([]);
   const [dir, setDir] = useState(0);
   /** "Cho thử lại câu sai": per question, the wrong tries so far and the record from before the first miss. */
@@ -388,33 +389,13 @@ export function Practice() {
   const paper = q.paper != null ? m.papers.get(q.paper) : undefined;
   const bilingual = written && Boolean(splitLang(q.text) || (paper && splitLang(paper.body)));
 
-  // Focus mode: the stage is lit by the subject's colour, the colour of the card's own tags, and the answer.
-  const triedNow = !res && Boolean(tries[q.id]?.wrong.length);
-  const aura = settings.focus
-    ? ({
-        '--dk-a1': subjectTint,
-        // A tag's colour when the card has one; otherwise the subject's colour turned toward violet, so the light has two hues.
-        '--dk-a2': q.parent ? '#F79009' : multi ? '#5B7CFA' : written ? '#12B76A' : q.paper != null ? '#4F6BFF' : `color-mix(in oklch, ${subjectTint} 45%, #8B5CF6)`,
-        '--dk-a3': res ? (res.ok ? (res.g === 2 ? '#F5B000' : '#12B76A') : '#F04438') : triedNow ? '#F04438' : sel.length ? '#4F6BFF' : isMarked ? '#F5B000' : `color-mix(in oklch, ${subjectTint} 60%, #EC4899)`,
-      } as CSSProperties)
-    : undefined;
 
   return (
     <>
       {header}
       <div className={cn('dk-study', written && 'is-pe', minimal && 'dk-min', settings.focus && 'is-focus')}>
-        <div className="dk-study-main" style={aura}>
-          {settings.focus &&
-            createPortal(
-              <div className="dk-ambient" style={aura} aria-hidden="true">
-                <i />
-                <i />
-                <i />
-                <i />
-                {res && <b key={q.id} className={cn('dk-ambient-pulse', res.ok ? 'is-ok' : 'is-bad')} />}
-              </div>,
-              document.body,
-            )}
+        <div className="dk-study-main" ref={mainRef}>
+          {settings.focus && <FocusLight root={mainRef} tint={subjectTint ?? '#4F6BFF'} />}
           <div className={cn('dk-progress', written && 'pe-top', minimal && 'is-sticky')}>
             <span>
               <b>{P.idx + 1}</b> / {fmtInt(P.ids.length)}
@@ -436,7 +417,6 @@ export function Practice() {
           </div>
 
           <PaperCard q={q} lang={written ? lang : undefined} onGo={goTo} onPracticeAll={P.custom?.ids.join() === (m.paperQuestions.get(q.paper ?? -1) ?? []).join() ? undefined : (ids, label) => startPractice({ custom: { ids, label } })} />
-          <Lit on={settings.focus}>
           <article key={q.id} className={cn('dk-card', res && 'is-locked', written && 'is-written', dir > 0 ? 'enter-r' : dir < 0 ? 'enter-l' : '')} {...cardHold.bind}>
             <div className="dk-qhead">
               <span className="dk-qnum">{qLabel(q)}</span>
@@ -582,7 +562,6 @@ export function Practice() {
               )}
             </div>
           </article>
-          </Lit>
           <HoldRing hold={cardHold.hold} />
         </div>
 
@@ -816,13 +795,3 @@ const SELF_FRAME: typeof SELF = [
   { g: 1, label: 'Chưa làm được', verdict: 'Chưa làm được', key: '3', tone: 'is-guess' },
 ];
 
-/** In focus mode, the card with its own light behind it; otherwise the card alone. */
-function Lit({ on, children }: { on: boolean; children: ReactNode }) {
-  if (!on) return <>{children}</>;
-  return (
-    <div className="dk-lit">
-      <div className="dk-halo" aria-hidden="true" />
-      {children}
-    </div>
-  );
-}
