@@ -609,7 +609,7 @@ export function Practice() {
             <MapSheet
               ids={P.ids}
               current={P.idx}
-              state={(x) => (P.res[x] ? (P.res[x].ok ? (settings.srs && P.res[x].g === 1 ? 'is-guess' : 'is-ok') : 'is-bad') : '')}
+              state={(x) => (P.res[x] ? (P.res[x].ok ? (P.res[x].retried || (settings.srs && P.res[x].g === 1) ? 'is-guess' : 'is-ok') : 'is-bad') : '')}
               flagged={(x) => Boolean(state.mk[x])}
               onGo={(i) => {
                 setSel([]);
@@ -647,7 +647,7 @@ export function Practice() {
           <AnswerSheet
             ids={P.ids}
             current={P.idx}
-            cls={(x) => (P.res[x] ? (P.res[x].ok ? (settings.srs && P.res[x].g === 1 ? 'is-guess' : 'is-ok') : 'is-bad') : '')}
+            cls={(x) => (P.res[x] ? (P.res[x].ok ? (P.res[x].retried || (settings.srs && P.res[x].g === 1) ? 'is-guess' : 'is-ok') : 'is-bad') : '')}
             flagged={(x) => Boolean(state.mk[x])}
             onGo={(i) => {
               setSel([]);
@@ -656,7 +656,7 @@ export function Practice() {
             }}
             legend={[
               ['is-ok', 'Đúng'],
-              ...(settings.srs ? [['is-guess', 'Đoán'] as [string, string]] : []),
+              ...(settings.srs || settings.retry ? [['is-guess', settings.srs ? 'Đoán, thử lại' : 'Đúng sau khi thử lại'] as [string, string]] : []),
               ['is-bad', 'Sai'],
               ['is-flag', 'Đánh dấu'],
             ]}
@@ -762,6 +762,12 @@ function MapSheet({
       <div className="dk-map-foot">
         <span className="dk-legend">
           <span><i className="dk-dot is-ok" />Đúng</span>
+          {ids.some((x) => state(x) === 'is-guess') && (
+            <span title="Đoán đúng, hoặc đúng sau khi thử lại: chưa tính là đã thuộc">
+              <i className="dk-dot is-guess" />
+              Chưa chắc
+            </span>
+          )}
           <span><i className="dk-dot is-bad" />Sai</span>
           <span><i className="dk-dot is-flag" />Đánh dấu</span>
         </span>

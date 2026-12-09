@@ -31,7 +31,11 @@ export function StudyStats({ m, state, srs }: { m: DeckModel; state: DeckProgres
   const pct = all.all ? (all.ok / all.all) * 100 : 0;
 
   return (
-    <section className="panel dk-panel dk-glance" aria-label="Tiến độ bộ đề">
+    <section
+      className="panel dk-panel dk-glance"
+      aria-label="Tiến độ bộ đề"
+      title="Đã thuộc: câu trả lời đúng ngay lần đầu (đoán hoặc đúng sau khi thử lại chưa tính). Tính cho cả bộ đề, không riêng lượt này."
+    >
       <div className="dk-glance-top">
         <Ring value={pct} size={86} tone="violet">
           <b className="dk-glance-pct">
@@ -39,7 +43,7 @@ export function StudyStats({ m, state, srs }: { m: DeckModel; state: DeckProgres
             <small>%</small>
           </b>
           <span className="dk-glance-cap">
-            {fmtInt(all.ok)} / {fmtInt(all.all)} câu
+            {fmtInt(all.ok)} / {fmtInt(all.all)} đã thuộc
           </span>
         </Ring>
         <span className="dk-glance-sep" aria-hidden />
@@ -72,12 +76,19 @@ export function StudyStats({ m, state, srs }: { m: DeckModel; state: DeckProgres
   );
 }
 
-/** An analogue clock of the time now, with the time and day in words beneath. */
+/**
+ * An analogue clock of the time now. The second hand sweeps without stopping (a CSS turn started at the right
+ * angle), the minute and hour hands move a little every second, so nothing jumps.
+ */
 function Clock() {
   const [now, setNow] = useState(() => new Date());
+  // Where the second hand starts its endless turn: set once, the turn does the rest.
+  const [start] = useState(() => {
+    const d = new Date();
+    return d.getSeconds() + d.getMilliseconds() / 1000;
+  });
   useEffect(() => {
     let t = 0;
-    // Tick on the second, not some time after it.
     const tick = () => {
       setNow(new Date());
       t = window.setTimeout(tick, 1000 - (Date.now() % 1000) + 5);
@@ -88,25 +99,38 @@ function Clock() {
   const s = now.getSeconds();
   const mi = now.getMinutes() + s / 60;
   const h = (now.getHours() % 12) + mi / 60;
-  const days = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'];
+  const hh = String(now.getHours()).padStart(2, '0');
+  const mm = String(now.getMinutes()).padStart(2, '0');
   return (
-    <div className="dk-clock" role="timer" aria-label={`Bây giờ là ${now.getHours()} giờ ${now.getMinutes()} phút`}>
+    <div className="dk-clock" role="timer" aria-label={`Bây giờ là ${now.getHours()} giờ ${now.getMinutes()} phút`} title={`${hh}:${mm}`}>
       <svg viewBox="0 0 100 100" aria-hidden>
-        <circle className="dk-clock-face" cx="50" cy="50" r="46" />
-        {Array.from({ length: 12 }, (_, i) => (
-          <line key={i} className={cn('dk-clock-tick', i % 3 === 0 && 'is-main')} x1="50" y1={i % 3 === 0 ? 9 : 10} x2="50" y2={i % 3 === 0 ? 17 : 14} transform={`rotate(${i * 30} 50 50)`} />
-        ))}
-        <line className="dk-clock-h" x1="50" y1="50" x2="50" y2="28" style={{ transform: `rotate(${h * 30}deg)` }} />
-        <line className="dk-clock-m" x1="50" y1="50" x2="50" y2="17" style={{ transform: `rotate(${mi * 6}deg)` }} />
-        <line className="dk-clock-s" x1="50" y1="57" x2="50" y2="13" style={{ transform: `rotate(${s * 6}deg)` }} />
-        <circle className="dk-clock-hub" cx="50" cy="50" r="2.6" />
+        <defs>
+          <radialGradient id="dk-clock-face" cx="50%" cy="38%" r="70%">
+            <stop offset="0%" className="dk-clock-face-hi" />
+            <stop offset="100%" className="dk-clock-face-lo" />
+          </radialGradient>
+        </defs>
+        <circle className="dk-clock-rim" cx="50" cy="50" r="48" />
+        <circle cx="50" cy="50" r="45" fill="url(#dk-clock-face)" className="dk-clock-face" />
+        {Array.from({ length: 60 }, (_, i) =>
+          i % 5 ? (
+            <line key={i} className="dk-clock-tick" x1="50" y1="8.5" x2="50" y2="10.5" transform={`rotate(${i * 6} 50 50)`} />
+          ) : (
+            <line key={i} className={cn('dk-clock-tick is-main', i % 15 === 0 && 'is-quarter')} x1="50" y1="8" x2="50" y2={i % 15 === 0 ? 15 : 13} transform={`rotate(${i * 6} 50 50)`} />
+          ),
+        )}
+        <text className="dk-clock-time" x="50" y="74" textAnchor="middle">
+          {hh}:{mm}
+        </text>
+        <path className="dk-clock-h" d="M48.6 54 L49.3 27 Q50 25.5 50.7 27 L51.4 54 Z" style={{ transform: `rotate(${h * 30}deg)` }} />
+        <path className="dk-clock-m" d="M49 55 L49.55 15 Q50 13.6 50.45 15 L51 55 Z" style={{ transform: `rotate(${mi * 6}deg)` }} />
+        <g className="dk-clock-s" style={{ ['--from' as string]: `${start * 6}deg` }}>
+          <line x1="50" y1="60" x2="50" y2="12" />
+          <circle cx="50" cy="60" r="2" />
+        </g>
+        <circle className="dk-clock-hub" cx="50" cy="50" r="3" />
+        <circle className="dk-clock-pin" cx="50" cy="50" r="1.1" />
       </svg>
-      <b>
-        {String(now.getHours()).padStart(2, '0')}:{String(now.getMinutes()).padStart(2, '0')}
-      </b>
-      <small>
-        {days[now.getDay()]}, {now.getDate()}/{now.getMonth() + 1}
-      </small>
     </div>
   );
 }
@@ -166,8 +190,8 @@ function ChapterChart({ rows }: { rows: Row[] }) {
             {at != null && <line className="dk-chart-cursor" x1={x(at)} x2={x(at)} y1={padY} y2={H - padY} />}
             {rows.map((r, i) => (
               <g key={r.ch.n}>
-                <circle className={cn('dk-chart-dot is-seen', at === i && 'is-on')} cx={x(i)} cy={y(r.seenp)} r={at === i ? 3.2 : 2} />
-                <circle className={cn('dk-chart-dot is-ok', at === i && 'is-on')} cx={x(i)} cy={y(r.okp)} r={at === i ? 3.2 : 2} />
+                <circle className={cn('dk-chart-dot is-seen', at === i && 'is-on')} cx={x(i)} cy={y(r.seenp)} r={at === i ? 2.8 : 1.6} />
+                <circle className={cn('dk-chart-dot is-ok', at === i && 'is-on')} cx={x(i)} cy={y(r.okp)} r={at === i ? 2.8 : 1.6} />
                 <rect
                   x={x(i) - (w - padX * 2) / Math.max(1, rows.length - 1) / 2}
                   width={(w - padX * 2) / Math.max(1, rows.length - 1)}

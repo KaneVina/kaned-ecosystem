@@ -609,15 +609,14 @@ export function FilterBar({
                     <b>Kỳ thi và tần suất</b>
                     {termPick}
                     {freqPick}
-                    <div className="dk-more-row">
-                      {freqOrder}
-                      {clearTerms}
-                    </div>
+                    {clearTerms && <div className="dk-more-row">{clearTerms}</div>}
                   </section>
                 )}
                 <section>
                   <b>Thứ tự</b>
-                  <div className="dk-more-row">
+                  {/* The order buttons share the row evenly, as wide as the fields above. */}
+                  <div className="dk-more-row is-even">
+                    {freqOrder}
                     {shuffleQ}
                     {shuffleA}
                   </div>

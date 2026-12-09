@@ -315,8 +315,10 @@ function DeckStudy({ deck, mode }: { deck: DeckDetailDto; mode: Mode }) {
                 Sửa bộ đề
               </Link>
             )}
-            <button type="button" className="btn btn-secondary btn-sm" onClick={() => setSettingsOpen(true)}>
-              <Settings2 className="ic ic-sm" />
+            <button type="button" className="btn btn-sm dk-settings-btn" onClick={() => setSettingsOpen(true)}>
+              <span className="dk-settings-ic" aria-hidden>
+                <Settings2 className="ic ic-sm" />
+              </span>
               Cài đặt học
             </button>
           </>
