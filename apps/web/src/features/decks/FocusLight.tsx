@@ -31,7 +31,9 @@ export function FocusLight({ root, tint }: { root: RefObject<HTMLElement | null>
         width: `${r.width}px`,
         height: `${r.height}px`,
       });
-      setHeight(document.documentElement.scrollHeight);
+      // Tall enough for the light below the card, never past it: a layer as tall as the page would keep the
+      // page from getting shorter (it counts towards the page's own height), leaving empty space under the footer.
+      setHeight(Math.ceil(r.bottom + window.scrollY + r.height * 0.15 + 120));
       // Only copy again when what the card shows has changed (its classes and markup).
       const html = card.outerHTML;
       if (html === last.current) return;
