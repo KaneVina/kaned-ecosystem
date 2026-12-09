@@ -974,6 +974,8 @@ export const studySettingsSchema = z
     retry: z.boolean().default(false),
     /** Hold the left mouse button on the question card for 1.25 seconds: left half = previous, right half = next. */
     holdNav: z.boolean().default(true),
+    /** Focus mode: the practice card sits on a dark stage, lit by the colours of its tags and answer. */
+    focus: z.boolean().default(false),
     at: z.number().int().min(0),
   })
   .strict();

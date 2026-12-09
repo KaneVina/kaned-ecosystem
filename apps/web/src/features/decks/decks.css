@@ -1601,3 +1601,66 @@ a.kk-way:hover { border-color: color-mix(in srgb, var(--uni) 45%, var(--line)); 
 .kk { position: relative; }
 .kk > .kk-x { position: absolute; top: 12px; right: 12px; z-index: 1; }
 .kk-form { margin-top: 26px; }
+
+/* ───────── Focus mode: the practice card on a dark stage, lit by its own colours ───────── */
+@property --dk-a1 { syntax: '<color>'; inherits: true; initial-value: #4F6BFF; }
+@property --dk-a2 { syntax: '<color>'; inherits: true; initial-value: #4F6BFF; }
+@property --dk-a3 { syntax: '<color>'; inherits: true; initial-value: #4F6BFF; }
+.dk-study.is-focus > .dk-study-main {
+  position: relative; isolation: isolate; padding: clamp(14px, 2.4vw, 30px); border-radius: 26px;
+  background: radial-gradient(120% 90% at 50% 0%, #161a26 0%, #0b0d14 60%, #08090e 100%);
+  box-shadow: 0 30px 60px -30px rgba(8, 10, 20, .55);
+  transition: --dk-a1 1.2s ease, --dk-a2 1.2s ease, --dk-a3 .7s ease;
+  animation: dk-focus-in .5s var(--ease-out) both;
+}
+@keyframes dk-focus-in { from { opacity: .4; transform: scale(.995); } to { opacity: 1; transform: none; } }
+.dk-study.is-focus > .dk-study-main > :not(.dk-aura):not(.dk-progress) { position: relative; z-index: 1; }
+.dk-study.is-focus > .dk-study-main > .dk-progress:not(.is-sticky) { position: relative; z-index: 2; }
+.dk-study.is-focus > .dk-study-main > .dk-progress.is-sticky { z-index: 20; }
+/* The card's own colours, blurred behind it, bleed past its edges like light from a screen. */
+.dk-lit { position: relative; }
+.dk-halo { position: absolute; inset: 0; z-index: 0; border-radius: 22px; pointer-events: none;
+  background:
+    radial-gradient(60% 70% at 0% 0%, var(--dk-a1) 0%, transparent 70%),
+    radial-gradient(60% 70% at 100% 0%, var(--dk-a2) 0%, transparent 70%),
+    radial-gradient(70% 60% at 50% 100%, var(--dk-a3) 0%, transparent 72%),
+    radial-gradient(50% 60% at 100% 70%, var(--dk-a1) 0%, transparent 70%),
+    radial-gradient(50% 60% at 0% 75%, var(--dk-a2) 0%, transparent 70%);
+  filter: blur(34px) saturate(1.3); opacity: .9; transform: scale(1.035); animation: dk-breathe 7s ease-in-out infinite alternate; }
+@keyframes dk-breathe { from { opacity: .78; transform: scale(1.025); } to { opacity: .95; transform: scale(1.055); } }
+.dk-lit > .dk-card { z-index: 1; }
+.dk-aura { position: absolute; inset: 0; z-index: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }
+.dk-aura > i { position: absolute; width: 62%; height: 62%; border-radius: 50%; filter: blur(70px); opacity: .45; mix-blend-mode: screen; will-change: transform; }
+.dk-aura > i:nth-child(1) { left: -8%; top: 4%; background: radial-gradient(circle, var(--dk-a1) 0%, transparent 68%); animation: dk-drift-a 19s ease-in-out infinite alternate; }
+.dk-aura > i:nth-child(2) { right: -10%; top: 18%; background: radial-gradient(circle, var(--dk-a2) 0%, transparent 68%); animation: dk-drift-b 23s ease-in-out infinite alternate; }
+.dk-aura > i:nth-child(3) { left: 18%; bottom: -14%; width: 70%; background: radial-gradient(circle, var(--dk-a3) 0%, transparent 66%); opacity: .7; animation: dk-drift-c 17s ease-in-out infinite alternate; }
+@keyframes dk-drift-a { to { transform: translate(14%, 10%) scale(1.12); } }
+@keyframes dk-drift-b { to { transform: translate(-16%, 8%) scale(.92); } }
+@keyframes dk-drift-c { to { transform: translate(8%, -10%) scale(1.08); } }
+.dk-aura-pulse { position: absolute; left: 50%; top: 55%; width: 70%; height: 70%; border-radius: 50%; transform: translate(-50%, -50%) scale(.6); filter: blur(60px); opacity: 0; animation: dk-pulse 1.1s ease-out; }
+.dk-aura-pulse.is-ok { background: radial-gradient(circle, #12B76A 0%, transparent 65%); }
+.dk-aura-pulse.is-bad { background: radial-gradient(circle, #F04438 0%, transparent 65%); }
+@keyframes dk-pulse { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.6); } 30% { opacity: .85; } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1.25); } }
+/* The card itself picks up the light on its edge. */
+.dk-study.is-focus .dk-card { border-color: color-mix(in srgb, var(--dk-a3) 30%, rgba(255, 255, 255, .5)); box-shadow: 0 0 0 1px rgba(255, 255, 255, .04), 0 18px 50px -18px color-mix(in srgb, var(--dk-a3) 55%, transparent), 0 2px 6px rgba(0, 0, 0, .25); transition: border-color .6s ease, box-shadow .6s ease; }
+/* Text that sits on the stage itself, not on a card. */
+.dk-study.is-focus .dk-progress:not(.is-sticky) { color: rgba(236, 239, 250, .82); }
+.dk-study.is-focus .dk-progress:not(.is-sticky) b { color: #fff; }
+.dk-study.is-focus .dk-progress:not(.is-sticky) .dk-bar { background: rgba(255, 255, 255, .12); }
+.dk-study.is-focus .dk-progress.is-sticky { background: rgba(18, 21, 32, .72); border-color: rgba(255, 255, 255, .1); color: rgba(236, 239, 250, .82); }
+.dk-study.is-focus .dk-progress.is-sticky b { color: #fff; }
+.dk-study.is-focus .dk-progress.is-sticky .dk-bar { background: rgba(255, 255, 255, .12); }
+.dk-study.is-focus .dk-progress .dk-pstats .is-ok { color: #4ADE80; }
+.dk-study.is-focus .dk-progress .dk-pstats .is-bad { color: #F87171; }
+.dk-study.is-focus .dk-progress .dk-pstats .is-streak { color: rgba(236, 239, 250, .82); }
+/* Everything beside the stage steps back until pointed at. */
+.dk-study.is-focus > :not(.dk-study-main) { opacity: .55; transition: opacity .3s ease; }
+.dk-study.is-focus > :not(.dk-study-main):hover, .dk-study.is-focus > :not(.dk-study-main):focus-within { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .dk-aura > i, .dk-aura-pulse, .dk-halo { animation: none; }
+  .dk-study.is-focus > .dk-study-main { animation: none; }
+}
+@media (max-width: 720px) {
+  .dk-study.is-focus > .dk-study-main { margin-inline: -6px; padding: 12px; border-radius: 20px; }
+  .dk-aura > i { filter: blur(48px); }
+}

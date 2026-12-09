@@ -398,6 +398,13 @@ function DeckStudy({ deck, mode }: { deck: DeckDetailDto; mode: Mode }) {
                 <span className={settings.look === 'minimal' ? 'is-on' : undefined}>Tối giản</span>
               </span>
             </div>
+            <label className="dk-set-row">
+              <span>
+                <b>Chế độ tập trung</b>
+                <small>Thẻ câu hỏi nằm trên nền tối, ánh màu của nhãn và đáp án loang ra xung quanh như đèn nền.</small>
+              </span>
+              <input type="checkbox" className="switch" checked={settings.focus} onChange={(e) => setSetting('focus', e.target.checked)} />
+            </label>
           </section>
 
           <section className="dk-set-group">

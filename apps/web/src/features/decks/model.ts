@@ -157,10 +157,12 @@ export interface StudySettings {
   retry: boolean;
   /** Hold "Câu trước" / "Câu tiếp" for 2 seconds to move exactly one question. */
   holdNav: boolean;
+  /** Focus mode for practice: a dark stage around the card, lit by the card's own colours. */
+  focus: boolean;
 }
 
 const SETTINGS_KEY = 'kaned.decks.settings';
-export const DEFAULT_SETTINGS: StudySettings = { tips: true, sim: true, shuf: false, auto: false, sound: false, srs: true, look: 'minimal', autoDelay: 3, autoBad: false, autoBadDelay: 6, retry: false, holdNav: true };
+export const DEFAULT_SETTINGS: StudySettings = { tips: true, sim: true, shuf: false, auto: false, sound: false, srs: true, look: 'minimal', autoDelay: 3, autoBad: false, autoBadDelay: 6, retry: false, holdNav: true, focus: false };
 
 /** Settings merged over the defaults, so keys missing from older saved data get their default. */
 export function withDefaults(saved: Partial<StudySettings> | null | undefined): StudySettings {

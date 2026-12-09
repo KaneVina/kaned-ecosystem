@@ -10,6 +10,7 @@ import { Sheet } from './ui';
 
 const SETTING_LABEL: Record<string, string> = {
   look: 'Kiểu màn luyện tập',
+  focus: 'Chế độ tập trung',
   retry: 'Cho thử lại câu sai',
   holdNav: 'Giữ để chuyển câu',
   defaults: 'Đặt lại cài đặt mặc định',
