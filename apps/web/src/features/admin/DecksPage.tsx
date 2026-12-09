@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Activity, Award, CircleAlert, KeyRound, Lock, X, Download, Users, Eye, EyeOff, FileText, FileUp, Layers, Pencil, Plus, Trash2, TriangleAlert, Upload } from 'lucide-react';
-import { DECK_TEMPLATE, chapterTag, parseDeck, type AdminDeckDto, type DeckStatus } from '@kaned/shared';
+import { DECK_TEMPLATE, chapterTag, joinDeckSource, parseDeck, splitDeckSource, type AdminDeckDto, type DeckStatus } from '@kaned/shared';
 import PE_GUIDE from '../../../../../docs/deck-format-pe.md?raw';
 import { SearchSelect } from '@/components/ui/SearchSelect';
 import { useSubjects, useUniversities } from '@/features/catalog/queries';
@@ -19,6 +19,15 @@ import { useCreateDeck, useDeckAdmin, useDeckLearners, useDecksAdmin, useDeleteD
 import { ActionMenu, AdminHead, ConfirmDialog, EmptyBlock, EmptyRow, SearchBox, Sheet, TableSkeleton, UniMark, useDebounced, type ConfirmState } from './ui';
 import { useAdminCrumbs } from './AdminShell';
 import { DeckKeyDialog, DeckKeyPanel } from './DeckKeyPanel';
+import { peClashes, peStart, renumberPe } from './peNumbers';
+
+type Part = 'fe' | 'pe';
+/** A PE file written without its "# PE" heading: papers ("## Đề 1: …") and no chapters. */
+const looksLikePe = (text: string) => /^##\s+đ[ềeế]\s*\d*\s*[:.\-–]/im.test(text) && !/^#\s+\S/m.test(text);
+const PARTS: Array<{ key: Part; tag: string; label: string }> = [
+  { key: 'fe', tag: 'FE', label: 'File FE' },
+  { key: 'pe', tag: 'PE', label: 'File PE' },
+];
 
 function download(name: string, text: string) {
   const url = URL.createObjectURL(new Blob([text], { type: 'text/markdown;charset=utf-8' }));
@@ -29,7 +38,7 @@ function download(name: string, text: string) {
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
-const fileName = (d: Pick<AdminDeckDto, 'subject' | 'title'>) =>
+const fileName = (d: { subject: { code: string }; title: string }, part?: 'fe' | 'pe') =>
   `${d.subject.code}-${d.title
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
@@ -37,7 +46,7 @@ const fileName = (d: Pick<AdminDeckDto, 'subject' | 'title'>) =>
     .replace(/[^a-zA-Z0-9]+/g, '-')
     .replace(/^-|-$/g, '')
     .toLowerCase()
-    .slice(0, 50)}.md`;
+    .slice(0, 50)}${part ? `-${part}` : ''}.md`;
 
 /**
  * Bộ đề ôn tập: study decks for the "Luyện đề" module, each one a Kaned
@@ -270,8 +279,12 @@ function DeckEditor({ open, id, onClose }: { open: boolean; id: string | null; o
   const { data: existing, isLoading } = useDeckAdmin(id ?? undefined);
   const create = useCreateDeck();
   const update = useUpdateDeck();
-  const [source, setSource] = useState('');
-  const [fileLabel, setFileLabel] = useState('');
+  // FE and PE are edited as two files and saved as one deck, PE as its last chapter.
+  const [fe, setFe] = useState('');
+  const [pe, setPe] = useState('');
+  const [part, setPart] = useState<Part>('fe');
+  const [fileLabel, setFileLabel] = useState<Record<Part, string>>({ fe: '', pe: '' });
+  const loaded = useRef<{ fe: string; pe: string; source: string } | null>(null);
   const [universityId, setUniversityId] = useState('');
   const [subjectId, setSubjectId] = useState('');
   const [title, setTitle] = useState('');
@@ -288,10 +301,13 @@ function DeckEditor({ open, id, onClose }: { open: boolean; id: string | null; o
   useEffect(() => {
     if (!open) return;
     touched.current = { title: false, description: false, subject: false };
-    setFileLabel('');
+    setFileLabel({ fe: '', pe: '' });
     setDrag(false);
+    setPart('fe');
+    loaded.current = null;
     if (!id) {
-      setSource('');
+      setFe('');
+      setPe('');
       setUniversityId('');
       setSubjectId('');
       setTitle('');
@@ -305,7 +321,10 @@ function DeckEditor({ open, id, onClose }: { open: boolean; id: string | null; o
   useEffect(() => {
     if (!open || !existing) return;
     touched.current = { title: true, description: true, subject: true };
-    setSource(existing.source);
+    const split = splitDeckSource(existing.source);
+    loaded.current = { ...split, source: existing.source };
+    setFe(split.fe);
+    setPe(split.pe);
     setUniversityId(existing.subject.university.id);
     setSubjectId(existing.subject.id);
     setTitle(existing.title);
@@ -316,12 +335,25 @@ function DeckEditor({ open, id, onClose }: { open: boolean; id: string | null; o
     setLockKey(existing.lock?.key ?? false);
   }, [open, existing]);
 
+  const joined = useMemo(() => joinDeckSource(fe, pe), [fe, pe]);
+  const clash = useMemo(() => {
+    if (!fe.trim() || !pe.trim()) return null;
+    const c = peClashes(fe, pe);
+    return c.questions.length || c.tips.length ? c : null;
+  }, [fe, pe]);
+  // Untouched, an old file is saved exactly as it was (FE and PE in one, in its own order).
+  const source = loaded.current && fe === loaded.current.fe && pe === loaded.current.pe ? loaded.current.source : joined.source;
+  const lineOf = (line: number) => {
+    const inPe = joined.peLine(line);
+    return inPe == null ? `FE · dòng ${line}` : `PE · dòng ${inPe}`;
+  };
+
   // Parsing a large file on every keystroke would lag; wait for a pause.
   const [parsedSource, setParsedSource] = useState('');
   useEffect(() => {
-    const t = window.setTimeout(() => setParsedSource(source), source.length > 50_000 ? 350 : 120);
+    const t = window.setTimeout(() => setParsedSource(joined.source), joined.source.length > 50_000 ? 350 : 120);
     return () => window.clearTimeout(t);
-  }, [source]);
+  }, [joined.source]);
   const parsed = useMemo(() => (parsedSource.trim() ? parseDeck(parsedSource) : null), [parsedSource]);
   const errors = parsed?.issues.filter((i) => i.level === 'error') ?? [];
   const warnings = parsed?.issues.filter((i) => i.level === 'warning') ?? [];
@@ -345,10 +377,30 @@ function DeckEditor({ open, id, onClose }: { open: boolean; id: string | null; o
   }, [codeMatches, metaCode]);
   const { data: subjectPage } = useSubjects({ universityId: universityId || undefined, pageSize: 200 }, { enabled: Boolean(universityId) });
 
-  const readFile = async (file: File) => {
+  /**
+   * A file dropped on either part: one that holds both FE and PE (the old way) fills both; one that
+   * is only PE goes to PE wherever it was dropped; anything else fills the part it was dropped on.
+   */
+  const readFile = async (file: File, into: Part) => {
     if (file.size > 950_000) return toast.error('File quá lớn', 'Tối đa khoảng 900 KB. Hãy tách thành nhiều bộ đề.');
-    setSource(await file.text());
-    setFileLabel(`${file.name} · ${fmtInt(Math.round(file.size / 1024))} KB`);
+    const text = await file.text();
+    const label = `${file.name} · ${fmtInt(Math.max(1, Math.round(file.size / 1024)))} KB`;
+    const split = splitDeckSource(text);
+    const feBody = /^#{1,2}\s+\S/m.test(split.fe);
+    if (split.pe && feBody) {
+      setFe(split.fe);
+      setPe(split.pe);
+      setFileLabel({ fe: label, pe: label });
+      toast.success('Đã tách thành 2 file', 'File có cả FE và PE: phần trắc nghiệm vào File FE, phần thực hành vào File PE.');
+    } else if (split.pe || into === 'pe' || looksLikePe(text)) {
+      setPe(split.pe || text);
+      setFileLabel((l) => ({ ...l, pe: label }));
+      if (into === 'fe') toast.success('Đây là file PE', 'Đã đưa vào File PE.');
+      setPart('pe');
+    } else {
+      setFe(text);
+      setFileLabel((l) => ({ ...l, fe: label }));
+    }
   };
 
   const busy = create.isPending || update.isPending;
@@ -382,6 +434,10 @@ function DeckEditor({ open, id, onClose }: { open: boolean; id: string | null; o
   };
 
   const c = parsed?.content;
+  const peChapters = new Set(c?.chapters.filter((ch) => ch.pe).map((ch) => ch.n) ?? []);
+  const feQs = c?.questions.filter((q) => !peChapters.has(q.chapter)).length ?? 0;
+  const feCount = c ? `${fmtInt(feQs)} câu · ${fmtInt(c.tips.filter((t) => !peChapters.has(t.chapter)).length)} mẹo` : '…';
+  const peCount = c ? `${fmtInt(c.papers?.length ?? 0)} đề · ${fmtInt((c.questions.length ?? 0) - feQs)} câu` : '…';
   const multi = c?.questions.filter((q) => q.answers.length > 1).length ?? 0;
   const warn = c?.questions.filter((q) => q.warning).length ?? 0;
   const variants = c?.questions.filter((q) => q.parent).length ?? 0;
@@ -408,47 +464,116 @@ function DeckEditor({ open, id, onClose }: { open: boolean; id: string | null; o
         <p className="muted">Đang tải bộ đề…</p>
       ) : (
         <div className="dke">
-          <div
-            className={cn('dke-drop', drag && 'is-drag')}
-            onDragOver={(e) => {
-              e.preventDefault();
-              setDrag(true);
-            }}
-            onDragLeave={() => setDrag(false)}
-            onDrop={(e) => {
-              e.preventDefault();
-              setDrag(false);
-              const f = e.dataTransfer.files[0];
-              if (f) void readFile(f);
-            }}
-          >
-            <FileUp className="ic" />
-            <div>
-              <b>{fileLabel || (id ? 'Thay bằng file mới' : 'Kéo file .md vào đây')}</b>
-              <small>File văn bản theo định dạng bộ đề Kaned (.md hoặc .txt)</small>
+          <div className="dke-parts">
+            <div className="dke-tabs" role="tablist" aria-label="File của bộ đề">
+              {PARTS.map((x) => {
+                const n = x.key === 'fe' ? feCount : peCount;
+                const text = x.key === 'fe' ? fe : pe;
+                return (
+                  <button
+                    key={x.key}
+                    type="button"
+                    role="tab"
+                    aria-selected={part === x.key}
+                    className={cn('dke-tab', part === x.key && 'is-on')}
+                    onClick={() => setPart(x.key)}
+                  >
+                    <span className={cn('dke-tab-tag', `is-${x.key}`)}>{x.tag}</span>
+                    <span className="dke-tab-text">
+                      <b>{x.label}</b>
+                      <small>{text.trim() ? n : 'Chưa có'}</small>
+                    </span>
+                  </button>
+                );
+              })}
+              {id && existing && (
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm dke-old"
+                  onClick={() => download(fileName(existing), existing.source)}
+                  title="Tải file đang lưu, FE và PE chung một file như trước"
+                >
+                  <Download className="ic ic-sm" />
+                  Tải file cũ
+                </button>
+              )}
             </div>
-            <button type="button" className="btn btn-secondary btn-sm" onClick={() => input.current?.click()}>
-              <Upload className="ic ic-sm" />
-              Chọn file
-            </button>
-            <input
-              ref={input}
-              type="file"
-              accept=".md,.markdown,.txt,text/markdown,text/plain"
-              hidden
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                if (f) void readFile(f);
-                e.target.value = '';
-              }}
-            />
-          </div>
 
-          <div className="field">
-            <label className="label" htmlFor="dke-src">
-              Nội dung bộ đề
-            </label>
-            <textarea id="dke-src" className="textarea dke-src" spellCheck={false} value={source} onChange={(e) => setSource(e.target.value)} placeholder={DECK_TEMPLATE.slice(0, 420) + '…'} />
+            <div
+              className={cn('dke-drop', drag && 'is-drag')}
+              onDragOver={(e) => {
+                e.preventDefault();
+                setDrag(true);
+              }}
+              onDragLeave={() => setDrag(false)}
+              onDrop={(e) => {
+                e.preventDefault();
+                setDrag(false);
+                const f = e.dataTransfer.files[0];
+                if (f) void readFile(f, part);
+              }}
+            >
+              <FileUp className="ic" />
+              <div>
+                <b>{fileLabel[part] || (part === 'fe' ? (fe.trim() ? 'Thay File FE' : 'Kéo file FE vào đây') : pe.trim() ? 'Thay File PE' : 'Kéo file PE vào đây')}</b>
+                <small>{part === 'fe' ? 'Các chương trắc nghiệm, mẹo. File cũ có cả PE sẽ tự tách làm 2.' : 'Đề thực hành và câu hỏi của đề. Được xếp thành chương PE của bộ đề.'}</small>
+              </div>
+              {(part === 'fe' ? fe : pe).trim() && (
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  onClick={() => download(fileName({ subject: { code: subjectPage?.items.find((x) => x.id === subjectId)?.code ?? existing?.subject.code ?? 'bo-de' }, title: title || existing?.title || 'bo-de' }, part), part === 'fe' ? `${fe.trim()}\n` : `${pe.trim()}\n`)}
+                >
+                  <Download className="ic ic-sm" />
+                  Tải về
+                </button>
+              )}
+              <button type="button" className="btn btn-secondary btn-sm" onClick={() => input.current?.click()}>
+                <Upload className="ic ic-sm" />
+                Chọn file
+              </button>
+              <input
+                ref={input}
+                type="file"
+                accept=".md,.markdown,.txt,text/markdown,text/plain"
+                hidden
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) void readFile(f, part);
+                  e.target.value = '';
+                }}
+              />
+            </div>
+
+            {clash && (
+              <div className="dke-clash" role="alert">
+                <TriangleAlert className="ic ic-sm" />
+                <span>
+                  File PE trùng số với File FE ({[clash.questions.length ? `câu ${clash.questions.slice(0, 4).join(', ')}${clash.questions.length > 4 ? '…' : ''}` : '', clash.tips.length ? `mẹo ${clash.tips.slice(0, 4).join(', ')}` : ''].filter(Boolean).join('; ')}).
+                </span>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => {
+                    setPe(renumberPe(fe, pe));
+                    setPart('pe');
+                    toast.success('Đã đánh số lại File PE', `Câu PE bắt đầu từ ${peStart(fe)}.`);
+                  }}
+                >
+                  Đánh số lại câu PE từ {peStart(fe)}
+                </button>
+              </div>
+            )}
+
+            <textarea
+              id="dke-src"
+              aria-label={part === 'fe' ? 'Nội dung File FE' : 'Nội dung File PE'}
+              className="textarea dke-src"
+              spellCheck={false}
+              value={part === 'fe' ? fe : pe}
+              onChange={(e) => (part === 'fe' ? setFe : setPe)(e.target.value)}
+              placeholder={part === 'fe' ? splitDeckSource(DECK_TEMPLATE).fe.slice(0, 420) + '…' : splitDeckSource(DECK_TEMPLATE).pe + '\n'}
+            />
           </div>
 
           {parsed && (
@@ -471,8 +596,10 @@ function DeckEditor({ open, id, onClose }: { open: boolean; id: string | null; o
                   {[...errors, ...warnings].slice(0, 60).map((x, i) => (
                     <li key={i} className={x.level === 'error' ? 'is-err' : 'is-warn'}>
                       {x.level === 'error' ? <CircleAlert className="ic ic-xs" /> : <TriangleAlert className="ic ic-xs" />}
-                      <span>Dòng {x.line}</span>
-                      {x.message}
+                      <button type="button" className="dke-line" onClick={() => setPart(joined.peLine(x.line) == null ? 'fe' : 'pe')}>
+                        {lineOf(x.line)}
+                      </button>
+                      {x.message.replace(/dòng (\d+)/g, (_, n: string) => lineOf(Number(n)).replace(' · ', ', '))}
                     </li>
                   ))}
                   {errors.length + warnings.length > 60 && <li className="muted">… và {errors.length + warnings.length - 60} dòng khác</li>}

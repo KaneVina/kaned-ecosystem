@@ -635,6 +635,76 @@ Câu trắc nghiệm về cùng đề: hàm nào làm giao diện cập nhật?
 - [x] setState()
 `;
 
+/* ─────────────────────── FE and PE as two files ─────────────────────── */
+
+const PE_HEADING = /^#\s+PE(?![A-Za-z0-9])/i;
+const FENCE = /^(```|~~~)/;
+const NL = (s: string) => s.replace(/\r\n?/g, '\n');
+
+/**
+ * Splits one deck file into its FE part (front matter and every chapter) and its PE part (every
+ * "# PE" section with what follows it, up to the next chapter). Headings inside code fences do not count.
+ */
+export function splitDeckSource(source: string): { fe: string; pe: string } {
+  const lines = NL(source).split('\n');
+  const fe: string[] = [];
+  const pe: string[] = [];
+  let i = 0;
+  if (lines[0]?.trim() === '---') {
+    fe.push(lines[0]);
+    for (i = 1; i < lines.length; i++) {
+      fe.push(lines[i]);
+      if (lines[i].trim() === '---') {
+        i++;
+        break;
+      }
+    }
+  }
+  let inPe = false;
+  let fenced = false;
+  for (; i < lines.length; i++) {
+    const t = lines[i].trim();
+    if (FENCE.test(t)) fenced = !fenced;
+    else if (!fenced && /^#\s+\S/.test(t)) inPe = PE_HEADING.test(t);
+    (inPe ? pe : fe).push(lines[i]);
+  }
+  return { fe: fe.join('\n').trim(), pe: pe.join('\n').trim() };
+}
+
+/** Whether a file has a "# PE" section (outside code), i.e. holds PE papers or questions. */
+export const hasPeSection = (source: string) => splitDeckSource(source).pe.length > 0;
+
+/**
+ * Puts an FE file and a PE file back into one deck: the PE part becomes the last chapter ("PE").
+ * A PE file without its own "# PE" heading gets one; its own front matter is dropped (the FE file's counts).
+ * `peLine` maps a line of the result back to a line of the PE file (null for a line of the FE part).
+ */
+export function joinDeckSource(fe: string, pe: string): { source: string; peLine: (line: number) => number | null } {
+  const f = NL(fe).trim();
+  let lines = NL(pe).split('\n');
+  let dropped = 0;
+  if (lines[0]?.trim() === '---') {
+    const end = lines.findIndex((l, k) => k > 0 && l.trim() === '---');
+    if (end > 0) {
+      dropped = end + 1;
+      lines = lines.slice(end + 1);
+    }
+  }
+  while (lines.length && !lines[0].trim()) {
+    lines.shift();
+    dropped += 1;
+  }
+  while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
+  if (!lines.length) return { source: f ? `${f}\n` : '', peLine: () => null };
+  const head = PE_HEADING.test(lines[0].trim()) ? [] : ['# PE: Thi thực hành', ''];
+  const feLines = f ? f.split('\n').length + 1 : 0; // the FE part, then one blank line
+  const first = feLines + head.length + 1; // line of the result holding the PE file's first kept line
+  return {
+    source: `${f ? `${f}\n\n` : ''}${[...head, ...lines].join('\n')}\n`,
+    peLine: (line) => (line >= first ? line - first + 1 + dropped : line > feLines ? 1 + dropped : null),
+  };
+}
+
 /* ───────────────────────────── API shapes ───────────────────────────── */
 
 export const DECK_STATUSES = ['PUBLISHED', 'DRAFT'] as const;
