@@ -58,21 +58,31 @@ export interface Slice {
   ww?: boolean;
   /** Where the keyword is looked for: the whole question (default), the question text, or the right answers. */
   kwIn?: 'all' | 'q' | 'a';
-  /** Only true/false questions; 'T' or 'F' also by their right answer. */
-  tf?: 'any' | 'T' | 'F';
+  /** Only two-choice questions (True/False, Yes/No); 'T', 'F', 'Y' or 'N' also by their right answer. */
+  tf?: TwoChoice;
   /** Only questions with two or more right answers. */
   multi?: boolean;
 }
 
+/** The two-choice filter: any such question, or those whose right answer is True, False, Yes or No. */
+export type TwoChoice = 'any' | 'T' | 'F' | 'Y' | 'N';
 const tfWord = (s: string) => {
   const w = s.trim().replace(/[.:!]+$/, '').toLowerCase();
-  return w === 'true' || w === 'đúng' ? 'T' : w === 'false' || w === 'sai' ? 'F' : null;
+  if (w === 'true' || w === 'đúng') return 'T';
+  if (w === 'false' || w === 'sai') return 'F';
+  if (w === 'yes' || w === 'có') return 'Y';
+  if (w === 'no' || w === 'không') return 'N';
+  return null;
 };
-/** A true/false question by structure: exactly two options, True and False (Đúng/Sai), and one right answer. Returns that answer, else null. */
-export function tfOf(q: Pick<DeckQuestion, 'text' | 'options' | 'answers'>): 'T' | 'F' | null {
+/**
+ * A two-choice question by structure: exactly two options that are True and False (Đúng/Sai) or Yes and No
+ * (Có/Không), and one right answer. Returns that answer, else null.
+ */
+export function tfOf(q: Pick<DeckQuestion, 'text' | 'options' | 'answers'>): Exclude<TwoChoice, 'any'> | null {
   if (q.options.length !== 2 || q.answers.length !== 1) return null;
   const words = q.options.map(tfWord);
-  if (!words.includes('T') || !words.includes('F')) return null;
+  const pair = (words.includes('T') && words.includes('F')) || (words.includes('Y') && words.includes('N'));
+  if (!pair) return null;
   return words[q.answers[0]];
 }
 export const tfMatch = (q: Pick<DeckQuestion, 'text' | 'options' | 'answers'>, tf: Slice['tf']) => {

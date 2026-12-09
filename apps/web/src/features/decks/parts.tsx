@@ -9,7 +9,7 @@ import { fmtInt } from '@/lib/format';
 import { useDeckCtx } from './context';
 import { chapterTitle, matchesTermFilter, parseTermFilter, termFilterKey } from '@kaned/shared';
 import { Bilingual, splitLang, type Lang } from './pe';
-import { briefText, countsOf, highlight, isMultiAnswer, tfMatch, makeStatus, NO_SLICE, type Order, type Scope, type Slice, type StudyQuestion } from './model';
+import { briefText, countsOf, highlight, isMultiAnswer, tfMatch, tfOf, makeStatus, NO_SLICE, type Order, type Scope, type Slice, type StudyQuestion } from './model';
 
 /** Lets long identifiers like `a.b(c(d))` wrap after . ( , ; : and before camelCase humps instead of running off the card. */
 const breakable = (x: string) => x.split(/(?<=[.(,;:\]\[{}<>=+\-/_])|(?<=[a-z])(?=[A-Z])/).flatMap((part, i) => (i ? [<wbr key={i} />, part] : [part]));
@@ -479,36 +479,49 @@ export function FilterBar({
   );
   const tfN = (tf: NonNullable<Slice['tf']>) => inChapter.filter((q) => tfMatch(q, tf)).length;
   const tfCount = tfN('any');
-  const tfOpts = [
-    [undefined, 'Mọi câu', inChapter.length],
-    ['any', 'Chỉ câu Đúng/Sai', tfCount],
-    ['T', 'Đáp án True', tfN('T')],
-    ['F', 'Đáp án False', tfN('F')],
-  ] as const;
-  const hasTf = useMemo(() => m.Q.some((q) => tfMatch(q, 'any')), [m]);
+  // Which pairs the deck has at all: True/False, Yes/No, or both.
+  const pairs = useMemo(() => {
+    const seen = new Set(m.Q.map((q) => tfOf(q)).filter(Boolean));
+    return { tf: seen.has('T') || seen.has('F'), yn: seen.has('Y') || seen.has('N') };
+  }, [m]);
+  const hasTf = pairs.tf || pairs.yn;
+  const tfKinds = [pairs.tf && 'True/False', pairs.yn && 'Yes/No'].filter(Boolean).join(', ');
+  const tfChoices = [
+    ['any', 'Tất cả', tfCount, null],
+    ...(pairs.tf
+      ? ([
+          ['T', 'True', tfN('T'), 'is-t'],
+          ['F', 'False', tfN('F'), 'is-f'],
+        ] as const)
+      : []),
+    ...(pairs.yn
+      ? ([
+          ['Y', 'Yes', tfN('Y'), 'is-t'],
+          ['N', 'No', tfN('N'), 'is-f'],
+        ] as const)
+      : []),
+  ] as ReadonlyArray<readonly [NonNullable<Slice['tf']>, string, number, string | null]>;
+  const tfAt = Math.max(0, tfChoices.findIndex(([v]) => v === slice.tf));
+  const tfOpts = [[undefined, 'Mọi câu', inChapter.length] as const, ...tfChoices.map(([v, l, n]) => [v, v === 'any' ? 'Chỉ câu lựa chọn' : `Đáp án ${l}`, n] as const)];
   const tfSeg = hasTf && (
     <div className={cn('dk-tf', slice.tf && 'is-on')}>
       <button type="button" role="switch" aria-checked={Boolean(slice.tf)} className="dk-tf-switch" onClick={() => set({ slice: { ...slice, tf: slice.tf ? undefined : 'any' } })}>
         <span className="dk-tf-txt">
-          <b>Chỉ câu Đúng/Sai</b>
-          <small>{fmtInt(tfCount)} / {fmtInt(inChapter.length)} câu</small>
+          <b>Chỉ câu lựa chọn</b>
+          <small>
+            {tfKinds} · {fmtInt(tfCount)} / {fmtInt(inChapter.length)} câu
+          </small>
         </span>
         <i className="dk-tf-knob" aria-hidden />
       </button>
       <div className="dk-tf-more" aria-hidden={!slice.tf}>
         <div>
-          <div className="dk-tf-opts" role="radiogroup" aria-label="Lọc theo đáp án đúng" style={{ ['--k' as string]: slice.tf === 'T' ? 1 : slice.tf === 'F' ? 2 : 0 }}>
+          <div className={cn('dk-tf-opts', tfChoices.length > 3 && 'is-wide')} role="radiogroup" aria-label="Lọc theo đáp án đúng" style={{ ['--k' as string]: tfAt, ['--n' as string]: tfChoices.length }}>
             <i className="dk-tf-pill" aria-hidden />
-            {(
-              [
-                ['any', 'Cả hai', tfCount, null],
-                ['T', 'True', tfN('T'), 'is-t'],
-                ['F', 'False', tfN('F'), 'is-f'],
-              ] as const
-            ).map(([v, l, n, c]) => (
-              <button key={v} type="button" role="radio" tabIndex={slice.tf ? 0 : -1} aria-checked={slice.tf === v} className={cn(c, slice.tf === v && 'is-on')} onClick={() => set({ slice: { ...slice, tf: v } })}>
+            {tfChoices.map(([v, l, n, c]) => (
+              <button key={v} type="button" role="radio" tabIndex={slice.tf ? 0 : -1} aria-checked={slice.tf === v} aria-label={c ? `Đáp án ${l}` : l} className={cn(c, slice.tf === v && 'is-on')} onClick={() => set({ slice: { ...slice, tf: v } })}>
                 {c && <span className="dk-tf-dot" aria-hidden />}
-                {c ? `Đáp án ${l}` : l}
+                {c && tfChoices.length <= 3 ? `Đáp án ${l}` : l}
                 <span className="dk-n">{fmtInt(n)}</span>
               </button>
             ))}
@@ -539,10 +552,10 @@ export function FilterBar({
   const tfPick = hasTf && (
     <Pick
       className="dk-pick"
-      label="Câu Đúng/Sai"
+      label="Câu lựa chọn"
       value={slice.tf ?? ''}
       onChange={(v) => set({ slice: { ...slice, tf: (v || undefined) as Slice['tf'] } })}
-      options={tfOpts.map(([v, l, n]) => ({ value: v ?? '', label: v === 'T' || v === 'F' ? `Đúng/Sai – ${l.toLowerCase().replace('true', 'True').replace('false', 'False')}` : l, count: n }))}
+      options={tfOpts.map(([v, l, n]) => ({ value: v ?? '', label: l, count: n }))}
     />
   );
 
@@ -691,7 +704,7 @@ export function StudyEmpty({ scope, onAll, custom, kw, onClearKw, filtered }: { 
     all: ['Không có câu hỏi', 'Thử chọn chương khác.'],
   };
   const k = kw?.trim();
-  const [title, text] = custom ? ['Không có câu nào', 'Danh sách này đang trống.'] : k ? [`Không có câu nào khớp “${k}”`, 'Thử từ khoá khác, tắt Aa hoặc ab, hoặc chọn chương và mục khác.'] : filtered ? ['Không có câu nào khớp bộ lọc', 'Thử tắt bớt bộ lọc Đúng/Sai hoặc nhiều đáp án, hoặc chọn chương khác.'] : msg[scope];
+  const [title, text] = custom ? ['Không có câu nào', 'Danh sách này đang trống.'] : k ? [`Không có câu nào khớp “${k}”`, 'Thử từ khoá khác, tắt Aa hoặc ab, hoặc chọn chương và mục khác.'] : filtered ? ['Không có câu nào khớp bộ lọc', 'Thử tắt bớt bộ lọc câu lựa chọn hoặc nhiều đáp án, hoặc chọn chương khác.'] : msg[scope];
   return (
     <div className="dk-empty">
       <h3>{title}</h3>

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Check, ChevronLeft, Info, ChevronRight, Flame, RotateCcw, Star, Timer, X } from 'lucide-react';
+import { createPortal } from 'react-dom';
 import { cn } from '@/lib/cn';
+import { useAmbientPage } from '@/lib/ambientPref';
 import { buzz } from '@/lib/haptics';
 import { fmtInt } from '@/lib/format';
 import { track } from './track';
@@ -15,6 +17,8 @@ import { marksOf, PeQuestion, PeTools, PeWorkspace, splitLang, usePeView, type S
 export function Practice() {
   const { deck, m, state, settings, practice: P, setPractice, startPractice, progress, go, setExam } = useDeckCtx();
   const subjectTint = useSubjectColor(deck.subject.code);
+  // Focus mode turns the whole page dark, like a video's ambient light, so the card's colours can spread over it.
+  useAmbientPage(settings.focus);
   const [sel, setSel] = useState<number[]>([]);
   const [dir, setDir] = useState(0);
   /** "Cho thử lại câu sai": per question, the wrong tries so far and the record from before the first miss. */
@@ -389,8 +393,9 @@ export function Practice() {
   const aura = settings.focus
     ? ({
         '--dk-a1': subjectTint,
-        '--dk-a2': q.parent ? '#F79009' : multi ? '#5B7CFA' : written ? '#12B76A' : q.paper != null ? '#4F6BFF' : subjectTint,
-        '--dk-a3': res ? (res.ok ? (res.g === 2 ? '#F5B000' : '#12B76A') : '#F04438') : triedNow ? '#F04438' : sel.length ? '#4F6BFF' : isMarked ? '#F5B000' : subjectTint,
+        // A tag's colour when the card has one; otherwise the subject's colour turned toward violet, so the light has two hues.
+        '--dk-a2': q.parent ? '#F79009' : multi ? '#5B7CFA' : written ? '#12B76A' : q.paper != null ? '#4F6BFF' : `color-mix(in oklch, ${subjectTint} 45%, #8B5CF6)`,
+        '--dk-a3': res ? (res.ok ? (res.g === 2 ? '#F5B000' : '#12B76A') : '#F04438') : triedNow ? '#F04438' : sel.length ? '#4F6BFF' : isMarked ? '#F5B000' : `color-mix(in oklch, ${subjectTint} 60%, #EC4899)`,
       } as CSSProperties)
     : undefined;
 
@@ -399,14 +404,17 @@ export function Practice() {
       {header}
       <div className={cn('dk-study', written && 'is-pe', minimal && 'dk-min', settings.focus && 'is-focus')}>
         <div className="dk-study-main" style={aura}>
-          {settings.focus && (
-            <div className="dk-aura" aria-hidden="true">
-              <i />
-              <i />
-              <i />
-              {res && <b key={q.id} className={cn('dk-aura-pulse', res.ok ? 'is-ok' : 'is-bad')} />}
-            </div>
-          )}
+          {settings.focus &&
+            createPortal(
+              <div className="dk-ambient" style={aura} aria-hidden="true">
+                <i />
+                <i />
+                <i />
+                <i />
+                {res && <b key={q.id} className={cn('dk-ambient-pulse', res.ok ? 'is-ok' : 'is-bad')} />}
+              </div>,
+              document.body,
+            )}
           <div className={cn('dk-progress', written && 'pe-top', minimal && 'is-sticky')}>
             <span>
               <b>{P.idx + 1}</b> / {fmtInt(P.ids.length)}
