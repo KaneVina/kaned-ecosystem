@@ -8,6 +8,7 @@ import { track } from './track';
 import { useDeckCtx } from './context';
 import { useSubjectColor } from './colors';
 import { FocusLight } from './FocusLight';
+import { StudyStats } from './StudyStats';
 import type { Grade, MemoryRecord } from '@kaned/shared';
 import { beep, CONFIDENCE, fmtWait, LET, makePerm, qLabel, sameSet, type StudyQuestion } from './model';
 import { HoldRing, useCardHold } from './useCardHold';
@@ -607,6 +608,7 @@ export function Practice() {
                 setPractice((s) => ({ ...s, idx: i }));
               }}
             />
+            <StudyStats m={m} state={state} srs={settings.srs} />
           </aside>
         )}
         {!written && !minimal && (
@@ -651,6 +653,7 @@ export function Practice() {
             ]}
             title="Bảng câu hỏi"
           />
+          <StudyStats m={m} state={state} srs={settings.srs} />
         </aside>
         )}
       </div>
