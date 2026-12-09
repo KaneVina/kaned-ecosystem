@@ -1688,3 +1688,5 @@ html.amb-page:has(.dk-mirror-wrap) .modal :is(.dk-set-group, .dk-set-row) { back
 /* The card: glass with enough body that text stays clear over the brightest light. */
 .dk-study.is-focus .dk-card { background: rgba(18, 18, 22, .64); }
 .dk-study.is-focus .dk-card :is(.dk-otext, .dk-qtext, p) { text-shadow: 0 1px 1px rgba(0, 0, 0, .25); }
+/* Moving between questions sets the scroll itself: the browser must not shift it to keep old content in view. */
+.dk-study { overflow-anchor: none; }

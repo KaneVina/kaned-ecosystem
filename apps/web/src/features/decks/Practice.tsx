@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronLeft, Info, ChevronRight, Flame, RotateCcw, Star, Timer, X } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { useAmbientPage } from '@/lib/ambientPref';
@@ -63,17 +63,27 @@ export function Practice() {
   // Moving to another question: bring the progress bar up to just under the header, the card right below,
   // in one step (a smooth scroll on every question is dizzying). Only when the reader had scrolled past it.
   const firstQ = useRef(true);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (firstQ.current) {
       firstQ.current = false;
       return;
     }
-    const main = mainRef.current;
-    if (!main) return;
-    const head = document.querySelector('.nav')?.getBoundingClientRect().bottom ?? 64;
-    const top = main.getBoundingClientRect().top;
-    const line = head + 12;
-    if (top < line) window.scrollTo({ top: window.scrollY + top - line, behavior: 'instant' as ScrollBehavior });
+    const align = () => {
+      const main = mainRef.current;
+      if (!main) return;
+      const head = document.querySelector('.nav')?.getBoundingClientRect().bottom ?? 64;
+      const top = main.getBoundingClientRect().top;
+      const line = head + 12;
+      if (top < line - 1) window.scrollTo({ top: window.scrollY + top - line, behavior: 'instant' as ScrollBehavior });
+    };
+    // Before the new card is painted, and once more after it has settled (its hints and pictures can still move it).
+    align();
+    const raf = requestAnimationFrame(align);
+    const t = window.setTimeout(align, 120);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.clearTimeout(t);
+    };
   }, [id]);
 
   const later = useCallback(
