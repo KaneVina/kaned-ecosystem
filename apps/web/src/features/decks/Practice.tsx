@@ -21,6 +21,15 @@ export function Practice() {
   // Focus mode turns the whole page dark, like a video's ambient light, so the card's colours can spread over it.
   useAmbientPage(settings.focus);
   const mainRef = useRef<HTMLDivElement>(null);
+  // The side column is kept no taller than the card beside it: it reads its height here.
+  useEffect(() => {
+    const main = mainRef.current;
+    const study = main?.parentElement;
+    if (!main || !study) return;
+    const ro = new ResizeObserver(() => study.style.setProperty('--main-h', `${Math.round(main.getBoundingClientRect().height)}px`));
+    ro.observe(main);
+    return () => ro.disconnect();
+  });
   const [sel, setSel] = useState<number[]>([]);
   const [dir, setDir] = useState(0);
   /** "Cho thử lại câu sai": per question, the wrong tries so far and the record from before the first miss. */

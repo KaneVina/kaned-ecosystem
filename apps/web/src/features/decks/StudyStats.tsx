@@ -33,7 +33,7 @@ export function StudyStats({ m, state, srs }: { m: DeckModel; state: DeckProgres
   return (
     <section className="panel dk-panel dk-glance" aria-label="Tiến độ bộ đề">
       <div className="dk-glance-top">
-        <Ring value={pct} size={112} tone="violet">
+        <Ring value={pct} size={86} tone="violet">
           <b className="dk-glance-pct">
             <CountUp value={Math.round(pct)} />
             <small>%</small>
@@ -125,9 +125,9 @@ function ChapterChart({ rows }: { rows: Row[] }) {
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
-  const H = 92;
+  const H = 50;
   const padX = 8;
-  const padY = 8;
+  const padY = 5;
   const x = (i: number) => padX + (rows.length === 1 ? (w - padX * 2) / 2 : (i * (w - padX * 2)) / (rows.length - 1));
   const y = (v: number) => padY + ((100 - v) / 100) * (H - padY * 2);
   const path = (key: 'seenp' | 'okp') => rows.map((r, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(r[key]).toFixed(1)}`).join(' ');
@@ -166,8 +166,8 @@ function ChapterChart({ rows }: { rows: Row[] }) {
             {at != null && <line className="dk-chart-cursor" x1={x(at)} x2={x(at)} y1={padY} y2={H - padY} />}
             {rows.map((r, i) => (
               <g key={r.ch.n}>
-                <circle className={cn('dk-chart-dot is-seen', at === i && 'is-on')} cx={x(i)} cy={y(r.seenp)} r={at === i ? 3.6 : 2.4} />
-                <circle className={cn('dk-chart-dot is-ok', at === i && 'is-on')} cx={x(i)} cy={y(r.okp)} r={at === i ? 3.6 : 2.4} />
+                <circle className={cn('dk-chart-dot is-seen', at === i && 'is-on')} cx={x(i)} cy={y(r.seenp)} r={at === i ? 3.2 : 2} />
+                <circle className={cn('dk-chart-dot is-ok', at === i && 'is-on')} cx={x(i)} cy={y(r.okp)} r={at === i ? 3.2 : 2} />
                 <rect
                   x={x(i) - (w - padX * 2) / Math.max(1, rows.length - 1) / 2}
                   width={(w - padX * 2) / Math.max(1, rows.length - 1)}
