@@ -82,12 +82,13 @@ const vnDay = (ms: number) => new Date(ms + 7 * 3600_000).toISOString().slice(0,
 const studied = (d: DeckSummaryDto) => Boolean(d.progress && d.progress.seen > 0);
 /** Started, or starred to study: the "Đang học" list. */
 const inProgress = (d: DeckSummaryDto) => studied(d) || Boolean(d.starred);
-const notStarted = (d: DeckSummaryDto) => !studied(d) && !d.starred;
+const notStarted = (d: DeckSummaryDto) => !studied(d) && !d.starred && !d.certificate;
 /** Questions to go over again: wrong, guessed or forgotten, plus reviews falling due today. */
 const dueOf = (d: DeckSummaryDto, srs: boolean) => (d.progress ? summaryCounts(d.progress, srs).bad + (srs ? (d.progress.dueToday ?? 0) : 0) : 0);
 const knownPct = (d: DeckSummaryDto, srs: boolean) => (d.progress && d.questionCount ? (summaryCounts(d.progress, srs).ok / d.questionCount) * 100 : 0);
 /** Every question known: the "Hoàn thành" tab. */
-const isDone = (d: DeckSummaryDto, srs: boolean) => d.questionCount > 0 && knownPct(d, srs) >= 100;
+/** Finished: every question known, or a certificate for it (which stays when progress is cleared). */
+const isDone = (d: DeckSummaryDto, srs: boolean) => Boolean(d.certificate) || (d.questionCount > 0 && knownPct(d, srs) >= 100);
 /** Changed since the learner last studied it, or published in the last week and not opened yet. */
 const isFresh = (d: DeckSummaryDto) => {
   const upd = new Date(d.updatedAt).getTime();
@@ -768,15 +769,18 @@ function GrowBar({ ok, bad }: { ok: number; bad: number }) {
 function useCardFacts(d: DeckSummaryDto, srs: boolean) {
   const p = d.progress;
   const k = p ? summaryCounts(p, srs) : { ok: 0, bad: 0 };
+  // A certificate without progress (cleared since) still shows the deck as finished.
+  const certOnly = Boolean(d.certificate) && !k.ok && !k.bad;
   return {
     p,
-    okp: d.questionCount ? (k.ok / d.questionCount) * 100 : 0,
+    okp: certOnly ? 100 : d.questionCount ? (k.ok / d.questionCount) * 100 : 0,
     badp: d.questionCount ? (k.bad / d.questionCount) * 100 : 0,
     due: dueOf(d, srs),
     bad: k.bad,
     fresh: isFresh(d),
-    started: studied(d),
+    started: studied(d) || Boolean(d.certificate),
     done: isDone(d, srs),
+    certOnly,
   };
 }
 
@@ -995,7 +999,7 @@ function DeckCard({ d, srs, terms, i }: { d: DeckSummaryDto; srs: boolean; terms
         )}
         <GrowBar ok={f.okp} bad={f.badp} />
         <div className="dk-deck-foot">
-          <span>{f.started ? `${Math.round(f.okp)}% đã thuộc${f.bad ? ` · ${fmtInt(f.bad)} sai` : ''}` : d.starred ? 'Đã đánh dấu, chưa học' : 'Chưa học'}</span>
+          <span>{f.certOnly ? 'Đã có chứng chỉ' : f.started ? `${Math.round(f.okp)}% đã thuộc${f.bad ? ` · ${fmtInt(f.bad)} sai` : ''}` : d.starred ? 'Đã đánh dấu, chưa học' : 'Chưa học'}</span>
           <Link to={`/app/flashcards/${d.id}`} className={cn('dk-deck-go', f.done && 'is-done', locked && 'is-locked')} tabIndex={-1} onClick={gate(`/app/flashcards/${d.id}`)}>
             {locked ? (
               <>
@@ -1015,7 +1019,7 @@ function DeckCard({ d, srs, terms, i }: { d: DeckSummaryDto; srs: boolean; terms
             )}
           </Link>
         </div>
-        {f.started && <small className="dk-deck-when">Học lần cuối {timeAgo(f.p!.updatedAt)}</small>}
+        {f.p && f.started && <small className="dk-deck-when">Học lần cuối {timeAgo(f.p.updatedAt)}</small>}
       </div>
 
       {locked ? (
@@ -1058,7 +1062,7 @@ function DeckRow({ d, srs, terms, i }: { d: DeckSummaryDto; srs: boolean; terms:
             </span>
           )}
           {fmtInt(d.questionCount)} câu · cập nhật {fmtRelative(d.updatedAt)}
-          {f.started ? ` · học ${timeAgo(f.p!.updatedAt)}` : ''}
+          {f.p && f.started ? ` · học ${timeAgo(f.p.updatedAt)}` : ''}
         </small>
       </div>
       <div className="dk-drow-tags">

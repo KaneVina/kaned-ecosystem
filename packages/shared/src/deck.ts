@@ -814,6 +814,11 @@ export interface DeckSummaryDto {
   starred?: boolean;
   /** Set when the deck is locked behind certificates or a K-Key (open or not for this learner). */
   lock?: DeckLockDto | null;
+  /**
+   * The best certificate this learner holds for the deck. A certificate means the deck was finished, even when
+   * its progress was later cleared (by an admin, or a reset), so the deck still counts as done.
+   */
+  certificate?: 'completion' | 'expert' | null;
 }
 
 /** A K-Key: six letters and digits, read without regard to case. Letters and digits that look alike are left out. */

@@ -16,7 +16,7 @@ import {
 } from '@kaned/shared';
 import { canOpen, sharedWith } from '../../lib/visibility.js';
 import { db } from '../../db/index.js';
-import { deckProgress, deckStars, decks, subjects, universities, users } from '../../db/schema.js';
+import { certificates, deckProgress, deckStars, decks, subjects, universities, users } from '../../db/schema.js';
 import { ApiError } from '../../lib/errors.js';
 import { logActivity } from '../../lib/activity.js';
 import * as certs from './certificates.service.js';
@@ -164,11 +164,20 @@ export async function listDecks(userId: string, query: DeckListQuery, isStaff = 
     .where(and(eq(deckStars.userId, userId), inArray(deckStars.deckId, rows.map((r) => r.id))));
   const starred = new Set(stars.map((s) => s.deckId));
   const lockBy = await locks.locksFor(userId, rows.map((r) => r.id));
+  // Certificates outlive progress: a deck with one counts as finished even after its progress was cleared.
+  const certRows = rows.length
+    ? await db
+        .select({ deckId: certificates.deckId, kind: certificates.kind })
+        .from(certificates)
+        .where(and(eq(certificates.userId, userId), inArray(certificates.deckId, rows.map((r) => r.id))))
+    : [];
+  const certBy = new Map<string, 'completion' | 'expert'>();
+  for (const c of certRows) if (c.deckId && (c.kind === 'expert' || !certBy.has(c.deckId))) certBy.set(c.deckId, c.kind === 'expert' ? 'expert' : 'completion');
   // Staff see each lock, but nothing is locked for them.
   if (isStaff) for (const [id, l] of lockBy) lockBy.set(id, { ...l, open: true });
   return rows.map((r) => {
     const p = byDeck.get(r.id);
-    return { ...summaryOf(r), progress: p ? progressSummary(p) : null, starred: starred.has(r.id), lock: lockBy.get(r.id) ?? null };
+    return { ...summaryOf(r), progress: p ? progressSummary(p) : null, starred: starred.has(r.id), lock: lockBy.get(r.id) ?? null, certificate: certBy.get(r.id) ?? null };
   });
 }
 
