@@ -42,9 +42,11 @@ export function StudyStats({ m, state, srs }: { m: DeckModel; state: DeckProgres
             <CountUp value={Math.round(pct)} />
             <small>%</small>
           </b>
-          <span className="dk-glance-cap">
-            {fmtInt(all.ok)} / {fmtInt(all.all)} đã thuộc
+          {/* Kept inside the ring however large the deck: the count on one short line, the words under it. */}
+          <span className={cn('dk-glance-cap', `${all.ok}/${all.all}`.length > 7 && 'is-long', `${all.ok}/${all.all}`.length > 9 && 'is-longer')}>
+            {all.ok}/{all.all}
           </span>
+          <span className="dk-glance-sub">đã thuộc</span>
         </Ring>
         <span className="dk-glance-sep" aria-hidden />
         <Clock />
