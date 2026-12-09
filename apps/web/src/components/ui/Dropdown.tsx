@@ -119,8 +119,11 @@ export function Dropdown({
       let dx = centered ? (document.documentElement.clientWidth - menu.offsetWidth) / 2 - left : 0;
       if (right + dx > room) dx = room - right;
       if (left + dx < 12) dx = 12 - left;
-      menu.style.marginLeft = '';
-      setShift(Math.round(dx));
+      // Put the shift back by hand too: when it equals the last one React has nothing to re-render,
+      // and the margin cleared above for measuring would stay cleared.
+      const next = Math.round(dx);
+      menu.style.marginLeft = next ? `${next}px` : '';
+      setShift(next);
     };
     fit();
     window.addEventListener('resize', fit);

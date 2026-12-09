@@ -1117,7 +1117,6 @@ p.pce-sub { margin: 0; }
 .ses-place em { font-style: normal; color: var(--a-ink-4, #98A2B3); }
 
 /* ───────── Deck locks: tag in the list, conditions in the editor, the live K-Key ───────── */
-.dke-lock-tag { display: inline-flex; align-items: center; gap: 4px; margin-top: 3px; padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, #F79009 12%, var(--paper)); color: #B54708; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
 .dke-lock { display: grid; gap: 10px; }
 .dke-lock-row { display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
 .dke-lock-row.is-check { align-items: center; cursor: pointer; }
@@ -1140,24 +1139,43 @@ p.pce-sub { margin: 0; }
 .dke-lock-toggle:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 .dke-lock .hint { margin: 0; }
 
-.kkp-head { display: inline-flex; align-items: center; gap: 8px; }
-.kkp-head .ic { color: var(--brand); }
-.kkp { display: grid; justify-items: center; gap: 14px; padding: 18px 16px 14px; border: 1px solid var(--line); border-radius: 14px; background: linear-gradient(180deg, color-mix(in srgb, var(--brand) 5%, var(--paper)), var(--paper)); transition: box-shadow .3s; }
-.kkp.is-new { box-shadow: 0 0 0 3px color-mix(in srgb, var(--green, #12B76A) 30%, transparent); }
-.kkp-loading { height: 210px; }
-.kkp-key { display: flex; gap: 8px; }
-.kkp-key span { display: grid; place-items: center; width: 46px; height: 56px; border-radius: 11px; background: var(--paper); border: 1px solid var(--line); box-shadow: var(--sh-1); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 28px; font-weight: 700; color: var(--ink); animation: kkpIn .35s var(--ease-out) both; }
-.kkp-key span:nth-child(3) { margin-right: 8px; }
+
+.dke-meta { display: flex; align-items: center; gap: 8px; min-width: 0; margin-top: 3px; }
+.dke-meta > small { min-width: 0; }
+.dke-locks { flex: none; display: inline-flex; align-items: center; gap: 4px; padding-right: 8px; border-right: 1px solid var(--line); color: #B54708; }
+.dke-meta > .dke-locks:last-child { border-right: 0; padding-right: 0; }
+.dke-lock-chip-sm { display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 7px; border: 1px solid color-mix(in srgb, #F79009 28%, var(--line)); border-radius: 6px; background: color-mix(in srgb, #F79009 7%, var(--paper)); font: inherit; font-size: 11.5px; font-weight: 600; line-height: 1; color: #93370D; white-space: nowrap; }
+.dke-lock-chip-sm .ic { color: #DC6803; }
+.dke-lock-chip-sm.is-key { border-color: color-mix(in srgb, var(--brand) 25%, var(--line)); background: var(--brand-50); color: var(--brand-700, var(--brand)); cursor: pointer; transition: background .15s, border-color .15s; }
+.dke-lock-chip-sm.is-key .ic { color: var(--brand); }
+.dke-lock-chip-sm.is-key:hover { border-color: var(--brand); }
+
+/* The live K-Key, read out to a learner: large plain characters, the time left, two actions. */
+.kkp-head { display: inline-flex; align-items: center; gap: 10px; }
+.kkp-head-ic { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; background: var(--brand-50); color: var(--brand); }
+.kkp { display: grid; gap: 16px; }
+.kkp-loading { height: 236px; border-radius: 14px; background: var(--sunk); }
+.kkp-plate { display: grid; justify-items: center; gap: 14px; padding: 22px 18px 18px; border: 1px solid var(--line); border-radius: 16px; background: var(--paper-2, #F8F9FC); transition: border-color .3s, box-shadow .3s; }
+.kkp.is-new .kkp-plate { border-color: color-mix(in srgb, var(--green, #12B76A) 55%, var(--line)); box-shadow: 0 0 0 4px color-mix(in srgb, var(--green, #12B76A) 14%, transparent); }
+.kkp-key { display: flex; align-items: center; gap: 8px; }
+.kkp-key span { display: grid; place-items: center; width: 50px; height: 60px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); box-shadow: 0 1px 2px rgba(16, 24, 40, .06); font-family: inherit; font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: 0; color: var(--ink); animation: kkpIn .35s var(--ease-out) both; }
+.kkp-key i { width: 10px; height: 2px; margin: 0 2px; border-radius: 2px; background: var(--line-2, #D0D5DD); }
 @keyframes kkpIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-.kkp-time { display: flex; align-items: center; gap: 10px; width: min(100%, 320px); }
-.kkp-bar { flex: 1; height: 6px; border-radius: 999px; background: var(--sunk); overflow: hidden; }
+.kkp-time { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px 12px; width: 100%; max-width: 344px; }
+.kkp-time > small { font-size: 12.5px; color: var(--ink-3); }
+.kkp-time > b { font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); }
+.kkp-bar { grid-column: 1 / -1; height: 4px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 8%, transparent); overflow: hidden; }
 .kkp-bar i { display: block; height: 100%; border-radius: inherit; background: var(--brand); transition: width .25s linear, background .3s; }
-.kkp-time b { min-width: 40px; text-align: right; font-size: 15px; font-variant-numeric: tabular-nums; color: var(--ink-2); }
 .kkp-time.is-low .kkp-bar i { background: #F79009; }
-.kkp-time.is-low b { color: #B54708; }
-.kkp-note { margin: -4px 0 0; font-size: 12.5px; color: var(--ink-3); text-align: center; }
-.kkp-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding-top: 12px; border-top: 1px solid var(--line); }
-.kkp-used { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--ink-3); }
-.kkp-actions { display: inline-flex; gap: 6px; }
+.kkp-time.is-low > b { color: #B54708; }
+.kkp-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.kkp-used { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-3); }
+.kkp-used b { font-weight: 600; color: var(--ink); }
+.kkp-actions { display: inline-flex; gap: 8px; }
 @media (prefers-reduced-motion: reduce) { .kkp-key span { animation: none; } }
-@media (max-width: 420px) { .kkp-key span { width: 38px; height: 48px; font-size: 23px; } }
+@media (max-width: 440px) {
+  .kkp-key { gap: 6px; }
+  .kkp-key span { width: 40px; height: 50px; font-size: 24px; border-radius: 10px; }
+  .kkp-foot { flex-direction: column-reverse; align-items: stretch; }
+  .kkp-actions > .btn { flex: 1; justify-content: center; }
+}

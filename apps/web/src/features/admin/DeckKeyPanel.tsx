@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { Copy, KeyRound, RefreshCw, Users } from 'lucide-react';
 import { K_KEY_TTL_MS, type AdminDeckDto } from '@kaned/shared';
 import { Modal } from '@/components/ui/Modal';
@@ -55,31 +55,45 @@ export function DeckKeyPanel({ deckId }: { deckId: string }) {
   const low = s <= 30;
   return (
     <div className={cn('kkp', flash && 'is-new')}>
-      <div className="kkp-key" aria-label={`K-Key ${data.key.split('').join(' ')}`}>
-        {data.key.split('').map((c, i) => (
-          <span key={`${data.key}-${i}`} style={{ animationDelay: `${i * 35}ms` }}>
-            {c}
+      <div className="kkp-plate">
+        <div className="kkp-key" aria-label={`K-Key ${data.key.split('').join(' ')}`}>
+          {data.key.split('').map((c, i) => (
+            <Fragment key={`${data.key}-${i}`}>
+              {i === 3 && <i aria-hidden />}
+              <span style={{ animationDelay: `${i * 35}ms` }}>{c}</span>
+            </Fragment>
+          ))}
+        </div>
+        <div className={cn('kkp-time', low && 'is-low')}>
+          <small>{flash ? 'Vừa có người dùng mã, đã đổi mã mới' : 'Mã tự đổi sau'}</small>
+          <b>
+            {Math.floor(s / 60)}:{String(s % 60).padStart(2, '0')}
+          </b>
+          <span className="kkp-bar" aria-hidden>
+            <i style={{ width: `${pct}%` }} />
           </span>
-        ))}
+        </div>
       </div>
-      <div className={cn('kkp-time', low && 'is-low')}>
-        <span className="kkp-bar" aria-hidden>
-          <i style={{ width: `${pct}%` }} />
-        </span>
-        <b>
-          {Math.floor(s / 60)}:{String(s % 60).padStart(2, '0')}
-        </b>
-      </div>
-      <p className="kkp-note">Dùng được một lần trong 3 phút. Có người nhập đúng là mã đổi ngay.</p>
       <div className="kkp-foot">
         <span className="kkp-used">
-          <Users className="ic ic-xs" />
-          {fmtInt(data.unlocked)} người đã mở bằng K-Key
+          <Users className="ic ic-sm" />
+          <span>
+            <b>{fmtInt(data.unlocked)}</b> người đã mở bằng K-Key
+          </span>
         </span>
         <span className="kkp-actions">
           <button
             type="button"
             className="btn btn-secondary btn-sm"
+            disabled={rotate.isPending}
+            onClick={() => rotate.mutateAsync(deckId).catch((e) => toast.error('Không đổi được', toApiError(e).message))}
+          >
+            <RefreshCw className={cn('ic ic-sm', rotate.isPending && 'spin')} />
+            Đổi mã
+          </button>
+          <button
+            type="button"
+            className="btn btn-primary btn-sm"
             onClick={() =>
               navigator.clipboard
                 ?.writeText(data.key)
@@ -89,15 +103,6 @@ export function DeckKeyPanel({ deckId }: { deckId: string }) {
           >
             <Copy className="ic ic-sm" />
             Sao chép
-          </button>
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            disabled={rotate.isPending}
-            onClick={() => rotate.mutateAsync(deckId).catch((e) => toast.error('Không đổi được', toApiError(e).message))}
-          >
-            <RefreshCw className={cn('ic ic-sm', rotate.isPending && 'spin')} />
-            Đổi mã mới
           </button>
         </span>
       </div>
@@ -117,11 +122,13 @@ export function DeckKeyDialog({ deck, onClose }: { deck: AdminDeckDto | null; on
       size="sm"
       title={
         <span className="kkp-head">
-          <KeyRound className="ic" />
+          <span className="kkp-head-ic" aria-hidden>
+            <KeyRound className="ic ic-sm" />
+          </span>
           K-Key
         </span>
       }
-      description={d ? `${d.subject.code} · ${d.title}` : undefined}
+      description={d ? <span className="clamp-1">{d.title}</span> : undefined}
     >
       {deck && <DeckKeyPanel deckId={deck.id} />}
     </Modal>

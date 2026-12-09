@@ -154,13 +154,28 @@ export function DecksPage() {
                       <b className="clamp-1">
                         {d.title} <VisibilityBadge value={d.visibility} />
                       </b>
-                      {d.lock && (
-                        <span className="dke-lock-tag" title="Người học cần chứng chỉ hoặc K-Key để mở">
-                          <Lock className="ic ic-xs" />
-                          {[d.lock.certSubjects.length ? `Chứng chỉ ${d.lock.certSubjects.map((x) => x.code).join(', ')}` : '', d.lock.key ? 'K-Key' : ''].filter(Boolean).join(' hoặc ')}
-                        </span>
+                      {(d.lock || d.description) && (
+                        <div className="dke-meta">
+                          {d.lock && (
+                            <span className="dke-locks" title="Người học cần một trong các điều kiện này để mở">
+                              <Lock className="ic ic-xs" aria-label="Đang khoá" />
+                              {d.lock.certSubjects.map((x) => (
+                                <span key={x.id} className="dke-lock-chip-sm" title={`Chứng chỉ ${x.code}: ${x.nameVi}`}>
+                                  <Award className="ic ic-xs" />
+                                  {x.code}
+                                </span>
+                              ))}
+                              {d.lock.key && (
+                                <button type="button" className="dke-lock-chip-sm is-key" onClick={() => setKeyOf(d)} title="Xem K-Key">
+                                  <KeyRound className="ic ic-xs" />
+                                  K-Key
+                                </button>
+                              )}
+                            </span>
+                          )}
+                          {d.description && <small className="muted clamp-1">{d.description}</small>}
+                        </div>
                       )}
-                      {d.description && <small className="muted clamp-1">{d.description}</small>}
                     </td>
                     <td>
                       <span className="dke-subj">
@@ -184,7 +199,7 @@ export function DecksPage() {
                       <span className={cn('badge', d.status === 'PUBLISHED' ? 'badge-green' : 'badge-amber')}>{d.status === 'PUBLISHED' ? 'Đang hiện' : 'Bản nháp'}</span>
                     </td>
                     <td className="w-date">{fmtDate(d.updatedAt)}</td>
-                    <td className="row-actions">
+                    <td className="w-menu">
                       <ActionMenu
                         items={[
                           { label: 'Xem người học', icon: Users, onSelect: () => setLearnersOf(d), hidden: !d.learners },
