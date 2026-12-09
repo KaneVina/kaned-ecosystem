@@ -1603,22 +1603,40 @@ a.kk-way:hover { border-color: color-mix(in srgb, var(--uni) 45%, var(--line)); 
 .kk-form { margin-top: 26px; }
 
 /* ───────── Focus mode: the page goes dark and each coloured thing on the card lights the page behind it ───────── */
-@property --c { syntax: '<color>'; inherits: false; initial-value: transparent; }
-.dk-light { position: absolute; top: 0; left: 0; width: 100%; z-index: -1; overflow: hidden; pointer-events: none; animation: dk-amb-in .8s ease both; }
+/* The mirror: a copy of the card, laid behind it on the page, enlarged and blurred. Text is hidden; colours stay. */
+.dk-mirror-wrap { position: absolute; top: 0; left: 0; width: 100%; z-index: -1; overflow: hidden; pointer-events: none; animation: dk-amb-in 1s ease both; }
 @keyframes dk-amb-in { from { opacity: 0; } to { opacity: 1; } }
-.dk-light > i {
-  position: absolute; translate: -50% -50%; border-radius: 50%;
-  background: radial-gradient(closest-side, var(--c), transparent);
-  filter: blur(80px) saturate(1.8) brightness(1.1);
-  transition: --c .7s ease, left .45s var(--ease-out), top .45s var(--ease-out), width .45s var(--ease-out), height .45s var(--ease-out), opacity .6s ease;
-  animation: dk-light-in .7s ease both, dk-light-breathe 6s ease-in-out 1s infinite alternate;
-}
-@keyframes dk-light-in { from { scale: .6; } to { scale: 1; } }
-@keyframes dk-light-breathe { from { scale: 1; } to { scale: 1.08; } }
-.dk-light.is-still > i { animation: none; transition: none; }
-html.amb-page body:has(.dk-light) { background: #0b0b0d; }
-html.amb-page body:has(.dk-light) .page-head { background: transparent; border-bottom-color: rgba(255, 255, 255, .08); }
-html.amb-page body:has(.dk-light) .page-head::before, html.amb-page body:has(.dk-light) .page-head::after { opacity: 0; }
+.dk-mirror { position: absolute; transform: scale(1.42, 1.2); transform-origin: center; filter: blur(56px) saturate(1.8) brightness(1.15); opacity: .9; transition: left .4s var(--ease-out), top .4s var(--ease-out), width .4s var(--ease-out), height .4s var(--ease-out); }
+.dk-mirror-face { position: absolute; inset: 0; opacity: 0; transition: opacity .7s ease; }
+.dk-mirror-face > .dk-card { width: 100%; height: 100%; margin: 0; overflow: hidden; background: color-mix(in srgb, var(--uni) 26%, transparent) !important; }
+/* Thin coloured rows would fade to nothing under the blur: they are drawn taller in the copy. */
+.dk-mirror-face :is(.dk-opt.is-sel, .dk-opt.is-ok, .dk-opt.is-bad, .dk-opt.is-tried, .dk-opt.is-reveal, .dk-tag, .dk-hint-btn, .btn-primary, .dk-star.is-on) { transform: scale(1.1, 1.9) !important; border-radius: 40px !important; }
+.dk-mirror-face * , .dk-mirror-face > .dk-card { color: transparent !important; text-shadow: none !important; border-color: transparent !important; box-shadow: none !important; animation: none !important; transition: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; caret-color: transparent; }
+.dk-mirror-face :is(.dk-opt, .dk-tag, .dk-aids *, .dk-key, .btn, .dk-fb, .dk-hintbox, .dk-acc) { background: transparent !important; }
+.dk-mirror-face img { opacity: .9; }
+/* The card's colours, given body so their light carries. */
+.dk-mirror-face .dk-opt.is-sel { background: rgba(79, 107, 255, .85) !important; }
+.dk-mirror-face .dk-opt.is-ok { background: rgba(34, 197, 94, .85) !important; }
+.dk-mirror-face .dk-opt.is-bad, .dk-mirror-face .dk-opt.is-tried { background: rgba(239, 68, 68, .85) !important; }
+.dk-mirror-face .dk-opt.is-reveal { background: rgba(34, 197, 94, .6) !important; }
+.dk-mirror-face .dk-fb.is-ok { background: rgba(34, 197, 94, .45) !important; }
+.dk-mirror-face .dk-fb.is-mid { background: rgba(245, 176, 0, .45) !important; }
+.dk-mirror-face .dk-fb.is-bad { background: rgba(239, 68, 68, .45) !important; }
+.dk-mirror-face .dk-tag.dk-freq { background: rgba(245, 158, 11, .9) !important; }
+.dk-mirror-face .dk-tag.is-hot { background: rgba(249, 115, 22, .95) !important; }
+.dk-mirror-face .dk-tag.is-var { background: rgba(245, 158, 11, .85) !important; }
+.dk-mirror-face .dk-tag.is-multi { background: rgba(79, 107, 255, .85) !important; }
+.dk-mirror-face .dk-tag.is-pe, .dk-mirror-face .dk-tag.is-paper { background: rgba(99, 102, 241, .85) !important; }
+.dk-mirror-face .dk-tag.is-written { background: rgba(34, 197, 94, .8) !important; }
+.dk-mirror-face :is(.dk-hint-btn, .dk-hintbox, .dk-acc.is-tip, .dk-tip.is-warn) { background: rgba(245, 176, 0, .75) !important; }
+.dk-mirror-face .dk-acc.is-sim { background: rgba(139, 92, 246, .6) !important; }
+.dk-mirror-face .btn-primary { background: rgba(79, 107, 255, .8) !important; }
+.dk-mirror-face .dk-star.is-on { background: rgba(245, 176, 0, .9) !important; }
+@media (prefers-reduced-motion: reduce) { .dk-mirror, .dk-mirror-face { transition: none; } }
+@media (max-width: 720px) { .dk-mirror { filter: blur(50px) saturate(2) brightness(1.25); transform: scale(1.25, 1.12); } }
+html.amb-page body:has(.dk-mirror-wrap) { background: #0b0b0d; }
+html.amb-page body:has(.dk-mirror-wrap) .page-head { background: transparent; border-bottom-color: rgba(255, 255, 255, .08); }
+html.amb-page body:has(.dk-mirror-wrap) .page-head::before, html.amb-page body:has(.dk-mirror-wrap) .page-head::after { opacity: 0; }
 
 /* Over the light, surfaces are dark glass so the colour shows through. */
 .dk-study.is-focus .dk-card { background: rgba(20, 20, 23, .7); border-color: rgba(255, 255, 255, .08); backdrop-filter: blur(24px) saturate(1.15); -webkit-backdrop-filter: blur(24px) saturate(1.15); box-shadow: 0 2px 10px rgba(0, 0, 0, .35); }
@@ -1639,9 +1657,6 @@ html.amb-page body:has(.dk-light) .page-head::before, html.amb-page body:has(.dk
 /* Everything beside the card steps back until pointed at. */
 .dk-study.is-focus > :not(.dk-study-main) { opacity: .6; transition: opacity .3s ease; }
 .dk-study.is-focus > :not(.dk-study-main):hover, .dk-study.is-focus > :not(.dk-study-main):focus-within { opacity: 1; }
-@media (max-width: 720px) {
-  .dk-light > i { filter: blur(48px) saturate(1.5); }
-}
 /* Five answer choices (True, False, Yes, No and all) in a narrow panel: drop the counts so they fit on one row. */
 .dk-tf-more { container-type: inline-size; }
 @container (max-width: 420px) {
@@ -1651,25 +1666,25 @@ html.amb-page body:has(.dk-light) .page-head::before, html.amb-page body:has(.dk
 
 /* Focus mode: every surface is tinted glass. Things that matter less (filters, menus) let more light through;
    floating layers keep enough body and blur to stay readable over whatever is behind them. */
-html.amb-page:has(.dk-light) {
+html.amb-page:has(.dk-mirror-wrap) {
   --paper: rgba(32, 32, 38, .5);
   --paper-2: rgba(46, 46, 54, .46);
   --sunk: rgba(255, 255, 255, .07);
   --line: rgba(255, 255, 255, .09);
   --line-2: rgba(255, 255, 255, .16);
 }
-html.amb-page:has(.dk-light) :is(.dk-filters .dd-btn, .dk-filters .seg, .dk-filters .btn, .dk-filters .dk-scope, .dk-filters-wrap .icon-btn, .dk-keys-btn, .page-head .btn) {
+html.amb-page:has(.dk-mirror-wrap) :is(.dk-filters .dd-btn, .dk-filters .seg, .dk-filters .btn, .dk-filters .dk-scope, .dk-filters-wrap .icon-btn, .dk-keys-btn, .page-head .btn) {
   background: rgba(255, 255, 255, .045); border-color: rgba(255, 255, 255, .1); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
 }
-html.amb-page:has(.dk-light) :is(.dk-filters .dd-btn, .dk-filters .btn, .dk-filters-wrap .icon-btn, .page-head .btn):hover { background: rgba(255, 255, 255, .09); }
-html.amb-page:has(.dk-light) :is(.dd-list, .dk-more-pop, .dk-keys-pop, .menu, .sheet, .toast) {
+html.amb-page:has(.dk-mirror-wrap) :is(.dk-filters .dd-btn, .dk-filters .btn, .dk-filters-wrap .icon-btn, .page-head .btn):hover { background: rgba(255, 255, 255, .09); }
+html.amb-page:has(.dk-mirror-wrap) :is(.dd-list, .dk-more-pop, .dk-keys-pop, .menu, .sheet, .toast) {
   background: rgba(26, 26, 31, .9); border-color: rgba(255, 255, 255, .1);
   backdrop-filter: blur(26px) saturate(1.3); -webkit-backdrop-filter: blur(26px) saturate(1.3);
   box-shadow: 0 24px 60px -18px rgba(0, 0, 0, .6);
 }
-html.amb-page:has(.dk-light) .modal { background: rgba(24, 24, 29, .82); border-color: rgba(255, 255, 255, .1); backdrop-filter: blur(30px) saturate(1.3); -webkit-backdrop-filter: blur(30px) saturate(1.3); }
-html.amb-page:has(.dk-light) .modal-backdrop { background: rgba(5, 5, 8, .42); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
-html.amb-page:has(.dk-light) .modal :is(.dk-set-group, .dk-set-row) { background: transparent; }
+html.amb-page:has(.dk-mirror-wrap) .modal { background: rgba(24, 24, 29, .82); border-color: rgba(255, 255, 255, .1); backdrop-filter: blur(30px) saturate(1.3); -webkit-backdrop-filter: blur(30px) saturate(1.3); }
+html.amb-page:has(.dk-mirror-wrap) .modal-backdrop { background: rgba(5, 5, 8, .42); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+html.amb-page:has(.dk-mirror-wrap) .modal :is(.dk-set-group, .dk-set-row) { background: transparent; }
 /* The card: glass with enough body that text stays clear over the brightest light. */
 .dk-study.is-focus .dk-card { background: rgba(18, 18, 22, .64); }
 .dk-study.is-focus .dk-card :is(.dk-otext, .dk-qtext, p) { text-shadow: 0 1px 1px rgba(0, 0, 0, .25); }
