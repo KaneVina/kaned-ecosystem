@@ -57,6 +57,25 @@ export function Practice() {
 
   useEffect(() => () => window.clearTimeout(autoTimer.current), []);
 
+  // A new round (another set of questions, e.g. "Luyện lại 9 câu sai") starts with no wrong tries shown.
+  useEffect(() => setTries({}), [P.ids]);
+
+  // Moving to another question: bring the progress bar up to just under the header, the card right below,
+  // in one step (a smooth scroll on every question is dizzying). Only when the reader had scrolled past it.
+  const firstQ = useRef(true);
+  useEffect(() => {
+    if (firstQ.current) {
+      firstQ.current = false;
+      return;
+    }
+    const main = mainRef.current;
+    if (!main) return;
+    const head = document.querySelector('.nav')?.getBoundingClientRect().bottom ?? 64;
+    const top = main.getBoundingClientRect().top;
+    const line = head + 12;
+    if (top < line) window.scrollTo({ top: window.scrollY + top - line, behavior: 'instant' as ScrollBehavior });
+  }, [id]);
+
   const later = useCallback(
     (qid: string, ms: number) => {
       window.clearTimeout(autoTimer.current);
