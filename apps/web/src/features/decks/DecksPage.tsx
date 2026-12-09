@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import { foldVi, STAFF_ROLES, type DeckSummaryDto } from '@kaned/shared';
 import { PageHead } from '@/components/ui/Panel';
+import { TextScramble } from '@/components/ui/TextScramble';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/Feedback';
 import { CountUp } from '@/components/ui/CountUp';
 import { useAuth } from '@/providers/AuthProvider';
@@ -118,6 +119,8 @@ function Hl({ text, terms }: { text: string; terms: Terms }) {
 
 type SubjectHit = { code: string; name: string; uni: string; decks: number };
 
+
+const DECK_TITLES = ['Luyện đề', 'Ôn tập trắc nghiệm', 'Lật thẻ', 'Ôn tập thực hành', 'Thi thử', 'Mẹo nhớ'];
 export function DecksPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -237,7 +240,7 @@ export function DecksPage() {
     <>
       <PageHead
         crumbs={[{ label: 'Tổng quan', to: '/app' }, { label: 'Luyện đề' }]}
-        title="Luyện đề"
+        title={<TextScramble words={DECK_TITLES} />}
         description="Bộ đề ôn thi theo môn: luyện trắc nghiệm, lật thẻ, thi thử có tính giờ. Tiến độ được lưu vào tài khoản."
         actions={
           staff ? (
