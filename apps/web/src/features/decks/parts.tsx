@@ -1,11 +1,12 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Search } from 'lucide-react';
+import { Search, Eraser } from 'lucide-react';
 import { Typewriter } from '@/components/ui/Typewriter';
 import { ArrowDownUp, BookOpenCheck, LayoutTemplate, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Copy, FileCode2, Flame, Lightbulb, ListChecks, Maximize2, Minimize2, Shuffle, SlidersHorizontal, TriangleAlert } from 'lucide-react';
 import type { DeckQuestion } from '@kaned/shared';
 import { cn } from '@/lib/cn';
 import { Pick } from '@/components/ui/Pick';
 import { fmtInt } from '@/lib/format';
+import { usePaperMarks } from './paperMarks';
 import { useDeckCtx } from './context';
 import { chapterTitle, matchesTermFilter, parseTermFilter, termFilterKey } from '@kaned/shared';
 import { Bilingual, splitLang, type Lang } from './pe';
@@ -943,10 +944,12 @@ export function PaperCard({
   /** EOS layout: the whole paper, always open, scrolling in its own column. */
   eos?: boolean;
 }) {
-  const { m, state, settings } = useDeckCtx();
+  const { deck, m, state, settings } = useDeckCtx();
   const paper = q.paper != null ? m.papers.get(q.paper) : undefined;
   const [closed, setClosed] = useState(() => (paper ? (folded.get(paper.n) ?? false) : false));
   const [full, setFull] = useState(false);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const marks = usePaperMarks(bodyRef, paper ? `kd.marks.${deck.id}.${paper.n}` : null, [lang, full, closed, eos, paper?.n]);
   if (!paper) return null;
   const ids = m.paperQuestions.get(paper.n) ?? [];
   const { status } = makeStatus(state, settings.srs);
@@ -997,13 +1000,18 @@ export function PaperCard({
             </button>
           </nav>
         )}
+        {marks.count > 0 && (
+          <button type="button" className="icon-btn dk-paper-unmark" onClick={marks.clear} aria-label={`Bỏ ${marks.count} gạch chân trong đề`} data-tip-pos="below" data-tip={`Bỏ hết gạch chân (${marks.count})`}>
+            <Eraser className="ic ic-sm" />
+          </button>
+        )}
         {!eos && <button type="button" className="icon-btn" onClick={toggle} aria-expanded={!closed} aria-label={closed ? 'Mở đề' : 'Thu gọn đề'} data-tip-pos="below" data-tip={closed ? 'Mở đề' : 'Thu gọn đề'}>
           {closed ? <ChevronDown className="ic ic-sm" /> : <ChevronUp className="ic ic-sm" />}
         </button>}
       </header>
       {!isClosed && (
         <>
-          <div className={cn('dk-paper-body', long && !full && 'is-clipped', bi && 'is-pe')}>
+          <div ref={bodyRef} className={cn('dk-paper-body', long && !full && 'is-clipped', bi && 'is-pe', marks.on && 'is-markable')}>
             {bi ? (
               <>
                 {bi.head && <RichBody text={bi.head} className="pe-head" />}
@@ -1049,6 +1057,7 @@ export function PaperCard({
           )}
         </footer>
       )}
+      {marks.toolbar}
     </section>
   );
 }
