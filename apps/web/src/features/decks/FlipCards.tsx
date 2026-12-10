@@ -1,14 +1,69 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, RefreshCw, RotateCcw, Shuffle, Star, X } from 'lucide-react';
+import type { CSSProperties } from 'react';
+import { Check, Flame, Layers, RefreshCw, RotateCcw, Shuffle, Star, X } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { buzz } from '@/lib/haptics';
 import { fmtInt } from '@/lib/format';
 import { track } from './track';
 import { useDeckCtx } from './context';
 import { beep, LET, makePerm, qLabel } from './model';
-import { Banner, FilterBar, SeenTags, Inline, Notes, QText, StudyAids, StudyEmpty, HintToggle, Frame, KindTags, PaperCard, QuestionText, Solution } from './parts';
+import { Banner, FilterBar, Inline, Notes, QText, StudyAids, StudyEmpty, HintToggle, Frame, PaperCard, QuestionText, Solution } from './parts';
+import type { StudyQuestion } from './model';
 
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** The card colours, in deal order: each card's band, and the cards waiting behind it. */
+const SUITS = ['blue', 'violet', 'green', 'amber'] as const;
+const suit = (i: number) => SUITS[((i % SUITS.length) + SUITS.length) % SUITS.length];
+
+/** The coloured strip across the top of a card: question and chapter large, how often it was asked, and the star. */
+function CardBand({ q, title, sub, marked, onMark }: { q: StudyQuestion; title: string; sub: string; marked: boolean; onMark: () => void }) {
+  const terms = q.seen.map((t) => t.label);
+  return (
+    <div className="dk-fband">
+      <div className="dk-fband-main">
+        <span className="dk-fband-logo" aria-hidden>
+          <Layers className="ic ic-sm" />
+        </span>
+        <span className="dk-fband-title">
+          <b>{title}</b>
+          {sub && <i>{sub}</i>}
+        </span>
+      </div>
+      <div className="dk-fband-side">
+        <span className={cn('dk-fband-seen', q.freq >= 3 && 'is-hot')} tabIndex={terms.length ? 0 : undefined} aria-label={q.freq ? `Đã ra đề ${q.freq} lần${terms.length ? `: ${terms.join(', ')}` : ''}` : 'Chưa ra đề'}>
+          <small>Số lần ra đề</small>
+          <b>
+            {q.freq > 0 && <Flame className="ic ic-xs" />}
+            {q.freq ? `${q.freq} lần` : 'Chưa ra'}
+          </b>
+          {terms.length > 0 && (
+            <span className="dk-fband-pop" role="tooltip">
+              {terms.map((l) => (
+                <i key={l}>{l}</i>
+              ))}
+            </span>
+          )}
+        </span>
+        <span className="dk-fband-sep" aria-hidden />
+        <button type="button" className={cn('dk-fband-star', marked && 'is-on')} aria-pressed={marked} aria-label={marked ? 'Bỏ đánh dấu' : 'Đánh dấu'} onClick={onMark}>
+          <Star className="ic ic-sm" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** Small tags that are not in the band: the paper, written, a variant, several answers. The exam codes show on hovering the count. */
+function CardTags({ q }: { q: StudyQuestion }) {
+  const tags = [
+    q.paper != null && <span key="p" className="dk-tag is-paper">Đề {q.paper}</span>,
+    q.written && <span key="w" className="dk-tag is-written">Tự luận</span>,
+    q.parent && <span key="v" className="dk-tag is-var">Kiểu hỏi khác</span>,
+    q.answers.length > 1 && <span key="m" className="dk-tag is-multi">{q.answers.length} đáp án</span>,
+  ].filter(Boolean);
+  return tags.length ? <div className="dk-ftags">{tags}</div> : null;
+}
 
 export function FlipCards() {
   const { deck, m, state, settings, flip: F, setFlip, startFlip, progress } = useDeckCtx();
@@ -128,6 +183,41 @@ export function FlipCards() {
     };
   }, [id]);
 
+  // A gentle 3D tilt that follows the mouse, with a sheen where the light would catch.
+  const tilt = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const t = tilt.current;
+    if (!t || reduced() || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+    let raf = 0;
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse' || e.buttons) return;
+      const r = t.getBoundingClientRect();
+      const x = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+      const y = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        t.style.setProperty('--ry', `${((x - 0.5) * 5).toFixed(2)}deg`);
+        t.style.setProperty('--rx', `${((0.5 - y) * 4).toFixed(2)}deg`);
+        t.style.setProperty('--gx', `${(x * 100).toFixed(1)}%`);
+        t.style.setProperty('--gy', `${(y * 100).toFixed(1)}%`);
+        t.classList.add('is-lit');
+      });
+    };
+    const onLeave = () => {
+      cancelAnimationFrame(raf);
+      t.style.setProperty('--ry', '0deg');
+      t.style.setProperty('--rx', '0deg');
+      t.classList.remove('is-lit');
+    };
+    t.addEventListener('pointermove', onMove);
+    t.addEventListener('pointerleave', onLeave);
+    return () => {
+      cancelAnimationFrame(raf);
+      t.removeEventListener('pointermove', onMove);
+      t.removeEventListener('pointerleave', onLeave);
+    };
+  }, [Boolean(q)]);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!q) return;
@@ -193,23 +283,56 @@ export function FlipCards() {
 
   const isMarked = Boolean(state.mk[q.id]);
   const leaveX = leaving ? (leaving.ok ? 1 : -1) * Math.round(window.innerWidth * 0.7) : 0;
+  const total = F.ids.length;
+  const pct = (n: number) => `${Math.min(100, (n / total) * 100)}%`;
+  const chTag = m.chapterTag(q.chapter);
+  const behind = Math.min(3, total - F.idx - 1);
+  const mark = () => progress.toggleMark(q.id);
+  const keys = (
+    <span className="dk-fkeys">
+      <span className="dk-fkeys-kb">
+        <kbd>←</kbd> chưa nhớ · <kbd>Space</kbd> lật · <kbd>→</kbd> đã nhớ · vuốt thẻ sang trái hoặc phải
+      </span>
+      <span className="dk-fkeys-touch">Chạm để lật · vuốt trái chưa nhớ, vuốt phải đã nhớ</span>
+    </span>
+  );
 
   return (
     <>
       {header}
       <div className="dk-flip-wrap">
-      <div className="dk-progress">
-        <span>
-          <b>{F.idx + 1}</b> / {fmtInt(F.ids.length)}
-        </span>
-        <div className="dk-bar">
-          <i className="is-ok" style={{ width: `${(F.know.length / F.ids.length) * 100}%` }} />
-          <i className="is-bad" style={{ width: `${(F.again.length / F.ids.length) * 100}%` }} />
+      <div className="dk-fprog">
+        <div className="dk-fprog-n" aria-label={`Thẻ ${F.idx + 1} trên ${total}`}>
+          <b key={F.idx}>{F.idx + 1}</b>
+          <span>/ {fmtInt(total)}</span>
+        </div>
+        <div className="dk-fprog-track" role="progressbar" aria-label="Tiến độ bộ thẻ" aria-valuemin={0} aria-valuemax={total} aria-valuenow={F.idx}>
+          <div className="dk-fprog-rail">
+            <i className="is-ok" style={{ width: pct(F.know.length) }} />
+            <i className="is-bad" style={{ width: pct(F.again.length) }} />
+          </div>
+          <span className="dk-fprog-thumb" style={{ left: pct(F.idx) }} />
+        </div>
+        <div className="dk-fprog-chips">
+          <span className="is-ok" title="Đã nhớ">
+            <Check className="ic ic-xs" />
+            {fmtInt(F.know.length)}
+          </span>
+          <span className="is-bad" title="Chưa nhớ">
+            <X className="ic ic-xs" />
+            {fmtInt(F.again.length)}
+          </span>
+          <span className="is-left">còn {fmtInt(total - F.idx)}</span>
         </div>
       </div>
 
       {q.paper != null && <PaperCard q={q} />}
       <div className="dk-flip">
+        <div ref={tilt} className="dk-tilt">
+          {/* The cards still to come wait behind, each in the colour it will have. */}
+          {Array.from({ length: behind }, (_, i) => (
+            <div key={i} aria-hidden className={cn('dk-fback', `is-${suit(F.idx + i + 1)}`)} style={{ '--i': i + 1 } as CSSProperties} />
+          )).reverse()}
         <div
           key={q.id}
           ref={drag}
@@ -218,66 +341,65 @@ export function FlipCards() {
         >
           <div className="dk-swipe is-l">Chưa nhớ</div>
           <div className="dk-swipe is-r">Đã nhớ</div>
-          <div ref={card} className={cn('dk-fc', flipped && 'is-flipped')} role="button" tabIndex={0} aria-label={flipped ? 'Mặt đáp án. Bấm để lật lại' : 'Mặt câu hỏi. Bấm để lật'}>
+          <div ref={card} className={cn('dk-fc', `is-${suit(F.idx)}`, flipped && 'is-flipped')} role="button" tabIndex={0} aria-label={flipped ? 'Mặt đáp án. Bấm để lật lại' : 'Mặt câu hỏi. Bấm để lật'}>
             <div className="dk-face is-front" aria-hidden={flipped}>
-              <div className="dk-qhead">
-                <span className="dk-qnum">{qLabel(q)}</span>
-                <KindTags q={q} />
-                <SeenTags q={q} />
-                {q.parent && <span className="dk-tag is-var">Kiểu hỏi khác</span>}
-                {q.answers.length > 1 && <span className="dk-tag is-multi">{q.answers.length} đáp án</span>}
-                <span className="spacer" />
-                <button type="button" className={cn('icon-btn dk-star', isMarked && 'is-on')} aria-pressed={isMarked} aria-label="Đánh dấu" onClick={() => progress.toggleMark(q.id)}>
-                  <Star className="ic ic-sm" />
-                </button>
-              </div>
-              <QuestionText q={q} />
-              <ul className="dk-fopts">
-                {perm.map((k, pos) => (
-                  <li key={k}>
-                    <b>{LET[pos]}</b>
-                    <span><Inline text={q.options[k]} /></span>
-                  </li>
-                ))}
-              </ul>
-              <HintToggle key={q.id} hint={q.hint} />
-              <div className="dk-face-foot">
-                <RefreshCw className="ic ic-xs" />
-                {q.written ? (q.solution ? 'Nghĩ cách làm rồi lật thẻ để xem lời giải' : 'Nghĩ cách làm rồi lật thẻ để xem khung làm bài') : <>Bấm vào thẻ hoặc phím <kbd>Space</kbd> để lật</>}
-              </div>
-            </div>
-            <div className="dk-face is-back" aria-hidden={!flipped}>
-              <div className="dk-qhead">
-                <span className="dk-qnum">Đáp án</span>
-                <span className="dk-tag">{qLabel(q)}</span>
-              </div>
-              {q.written && (q.solution ? <Solution q={q} /> : <Frame q={q} />)}
-              <ul className="dk-ans">
-                {q.answers.map((k) => (
-                  <li key={k}>
-                    <b>{LET[perm.indexOf(k)]}</b>
-                    <span><Inline text={q.options[k]} /></span>
-                  </li>
-                ))}
-              </ul>
-              <Notes q={q} />
-              <StudyAids q={q} sim={false} />
-              <details className="dk-review">
-                <summary>Xem lại câu hỏi</summary>
-                {/* written questions have no options to list */}
-                <QText text={q.text} small as="div" />
+              <CardBand q={q} title={qLabel(q)} sub={chTag} marked={isMarked} onMark={mark} />
+              <div className="dk-face-body">
+                <CardTags q={q} />
+                <QuestionText q={q} />
                 <ul className="dk-fopts">
                   {perm.map((k, pos) => (
-                    <li key={k} className={q.answers.includes(k) ? 'is-right' : ''}>
+                    <li key={k}>
                       <b>{LET[pos]}</b>
                       <span><Inline text={q.options[k]} /></span>
                     </li>
                   ))}
                 </ul>
-              </details>
-              <div className="dk-face-foot">{q.written ? (q.solution ? 'Bạn có làm ra được như lời giải không?' : 'Bài bạn nghĩ ra đã đủ ý theo khung chưa?') : 'Bạn đã nhớ đúng đáp án chưa?'}</div>
+                <HintToggle key={q.id} hint={q.hint} />
+              </div>
+              <div className="dk-face-foot">
+                <RefreshCw className="ic ic-xs" />
+                {q.written && <span>{q.solution ? 'Nghĩ cách làm rồi lật thẻ để xem lời giải' : 'Nghĩ cách làm rồi lật thẻ để xem khung làm bài'}</span>}
+                {keys}
+              </div>
+              <span className="dk-sheen" aria-hidden />
+            </div>
+            <div className="dk-face is-back" aria-hidden={!flipped}>
+              <CardBand q={q} title="Đáp án" sub={[qLabel(q), chTag].filter(Boolean).join(' · ')} marked={isMarked} onMark={mark} />
+              <div className="dk-face-body">
+                {q.written && (q.solution ? <Solution q={q} /> : <Frame q={q} />)}
+                <ul className="dk-ans">
+                  {q.answers.map((k) => (
+                    <li key={k}>
+                      <b>{LET[perm.indexOf(k)]}</b>
+                      <span><Inline text={q.options[k]} /></span>
+                    </li>
+                  ))}
+                </ul>
+                <Notes q={q} />
+                <StudyAids q={q} sim={false} />
+                <details className="dk-review">
+                  <summary>Xem lại câu hỏi</summary>
+                  {/* written questions have no options to list */}
+                  <QText text={q.text} small as="div" />
+                  <ul className="dk-fopts">
+                    {perm.map((k, pos) => (
+                      <li key={k} className={q.answers.includes(k) ? 'is-right' : ''}>
+                        <b>{LET[pos]}</b>
+                        <span><Inline text={q.options[k]} /></span>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              </div>
+              <div className="dk-face-foot">
+                <span>{q.written ? (q.solution ? 'Bạn có làm ra được như lời giải không?' : 'Bài bạn nghĩ ra đã đủ ý theo khung chưa?') : 'Bạn đã nhớ đúng đáp án chưa?'}</span>
+                {keys}
+              </div>
+              <span className="dk-sheen" aria-hidden />
             </div>
           </div>
+        </div>
         </div>
       </div>
 
@@ -294,19 +416,6 @@ export function FlipCards() {
           <Check className="ic ic-sm" />
           Đã nhớ
         </button>
-      </div>
-      <div className="dk-fstat">
-        <span>
-          <i className="dk-dot is-ok" />
-          Đã nhớ {fmtInt(F.know.length)}
-        </span>
-        <span>
-          <i className="dk-dot is-bad" />
-          Chưa nhớ {fmtInt(F.again.length)}
-        </span>
-        <span className="dk-hint">
-          <kbd>←</kbd> chưa nhớ · <kbd>Space</kbd> lật · <kbd>→</kbd> đã nhớ · vuốt thẻ sang trái hoặc phải
-        </span>
       </div>
     </div>
     </>
