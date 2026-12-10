@@ -933,3 +933,27 @@ body:has(.tt-drawer-wrap) .modal-wrap { z-index: 1010; }
 }
 .tt-filters fieldset { align-content: flex-start; }
 .tt-step-today { white-space: nowrap; }
+
+/* Next up, beside the week: countdown to the next class or exam, or progress of the one going on. */
+.hs2-aside.is-top { gap: 10px 14px; flex-wrap: nowrap; }
+.hs2-aside.is-top > .hs2-sum, .hs2-aside.is-top > .hs2-open { flex: none; }
+.hs2-aside.is-top > .hs2-sum { flex-wrap: nowrap; }
+.hs2-aside.is-top .hs2-next { flex: 0 1 auto; }
+.hs2-next { --nc: var(--brand); display: flex; align-items: center; gap: 12px; min-width: 0; max-width: 440px; margin-right: auto; padding: 9px 16px 9px 10px; border: 0; border-radius: 16px; background: var(--paper); box-shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 10px 22px -14px rgba(16, 24, 40, .3), inset 0 0 0 1px color-mix(in srgb, var(--nc) 16%, var(--line)); font: inherit; text-align: left; color: var(--ink); cursor: pointer; transition: transform .2s var(--ease-out), box-shadow .2s; }
+button.hs2-next:hover { transform: translateY(-1px); box-shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 14px 26px -14px rgba(16, 24, 40, .35), inset 0 0 0 1px color-mix(in srgb, var(--nc) 30%, var(--line)); }
+.hs2-next.is-exam { --nc: var(--tt-exam); }
+.hs2-next.is-live { --nc: var(--tt-live); }
+.hs2-next.is-none { cursor: default; --nc: var(--ink-3); }
+.hs2-next-ic { position: relative; flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; background: color-mix(in srgb, var(--nc) 11%, var(--paper)); color: var(--nc); }
+.hs2-next.is-live .hs2-next-ic::after { content: ''; position: absolute; inset: -3px; border-radius: 14px; box-shadow: 0 0 0 2px color-mix(in srgb, var(--nc) 45%, transparent); animation: hs2-ping 1.8s ease-out infinite; }
+@keyframes hs2-ping { from { opacity: 1; transform: scale(.9); } to { opacity: 0; transform: scale(1.18); } }
+.hs2-next-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.hs2-next-txt small { font-size: 12px; font-weight: 600; color: var(--ink-3); white-space: nowrap; }
+.hs2-next-txt small em { font-style: normal; font-weight: 800; color: var(--nc); font-variant-numeric: tabular-nums; }
+.hs2-next-txt b { display: flex; align-items: center; gap: 7px; min-width: 0; font-size: 14.5px; font-weight: 750; color: var(--ink); white-space: nowrap; }
+.hs2-next-txt b .tt-card-kind { background: var(--tt-exam); }
+.hs2-next-when { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 13px; font-weight: 500; color: var(--ink-2); }
+.hs2-next-bar { display: block; height: 4px; margin-top: 4px; border-radius: 99px; background: color-mix(in srgb, var(--nc) 14%, var(--paper)); overflow: hidden; }
+.hs2-next-bar i { display: block; height: 100%; border-radius: inherit; background: var(--nc); transition: width .6s var(--ease-out); }
+.hs2-aside.is-in .hs2-next { flex: 1 1 100%; max-width: none; margin-right: 0; }
+@media (prefers-reduced-motion: reduce) { .hs2-next.is-live .hs2-next-ic::after { animation: none; } }
