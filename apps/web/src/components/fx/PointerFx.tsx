@@ -124,7 +124,9 @@ export function PointerFx() {
           const r = p.getBoundingClientRect();
           // A card-wide link reaches here through its ::after, so the pointer is outside the link's own box.
           const within = mx >= r.left - 1 && mx <= r.right + 1 && my >= r.top - 1 && my <= r.bottom + 1;
-          if (within && r.width <= SNAP_MAX_W && r.height <= SNAP_MAX_H) {
+          // A card that turns its face on hover covers its own title: the ring treats the card as one.
+          const cardWide = p.classList.contains('stretched') && Boolean(p.closest('[data-pfx="card"]'));
+          if (within && !cardWide && r.width <= SNAP_MAX_W && r.height <= SNAP_MAX_H) {
             mode = 'snap';
             if (prev !== p) snapR = radiusOf(p, r.width, r.height);
             snapEl = p;

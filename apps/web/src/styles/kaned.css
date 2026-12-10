@@ -2089,3 +2089,47 @@ legend.label { padding: 0; margin-bottom: 8px; }
 .toast-action { flex: none; align-self: center; padding: 6px 12px; border: 0; border-radius: 8px; background: rgba(255, 255, 255, .14); color: #fff; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; transition: background .15s; }
 .toast-action:hover { background: rgba(255, 255, 255, .24); }
 .toast-action:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+/* ───────── Document card: a coloured spine on the left (Kaned, Lưu, Xem trước, Chia sẻ), stats, hover details ───────── */
+.doc-card.has-rail { --rail: 42px; --tab: 12px; flex-direction: row; border-radius: var(--r-md) var(--r-md) var(--r-md) 28px; }
+.doc-main { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.doc-rail { position: relative; z-index: 30; flex: none; width: var(--rail); display: flex; flex-direction: column; color: #fff; background: linear-gradient(180deg, var(--rc) 0%, var(--rc) 34%, color-mix(in srgb, var(--rc) 72%, #fff) 100%); }
+.doc-rail-top { position: relative; width: calc(var(--rail) + var(--tab)); height: 150px; flex: none; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 12px 0 0 0; padding-right: var(--tab); background: var(--rc); border-top-right-radius: 0; box-shadow: 6px 0 14px -8px color-mix(in srgb, var(--rc) 70%, transparent); }
+.doc-rail-curve { position: absolute; left: var(--rail); top: 150px; width: var(--tab); height: 26px; fill: var(--rc); filter: drop-shadow(4px 2px 4px color-mix(in srgb, var(--rc) 35%, transparent)); }
+.doc-rail-logo { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #fff; color: var(--rc); font-size: 13px; font-weight: 900; letter-spacing: -.04em; box-shadow: 0 2px 6px rgba(0, 0, 0, .18); }
+.doc-rail-brand { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 19px; font-weight: 900; letter-spacing: .02em; text-transform: uppercase; line-height: 1; font-style: italic; text-shadow: 0 1px 0 rgba(0, 0, 0, .12); }
+.doc-rail-acts { flex: 1; display: flex; flex-direction: column; margin-top: 26px; }
+.doc-rail-btn { position: relative; flex: 1; min-height: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 8px 0; border: 0; background: none; color: #fff; font: inherit; cursor: pointer; text-decoration: none; transition: background .18s, color .18s; }
+.doc-rail-btn + .doc-rail-btn::before { content: ''; position: absolute; top: 0; left: 9px; right: 9px; height: 1px; background: rgba(255, 255, 255, .32); }
+.doc-rail-btn .ic { width: 16px; height: 16px; flex: none; transition: transform .2s var(--ease-out); }
+.doc-rail-btn span { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 10.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; }
+.doc-rail-btn:hover:not(:disabled) { background: rgba(255, 255, 255, .14); }
+.doc-rail-btn:hover:not(:disabled) .ic { transform: scale(1.12); }
+.doc-rail-btn:focus-visible { outline: 2px solid #fff; outline-offset: -4px; border-radius: 8px; }
+.doc-rail-btn:disabled { cursor: default; opacity: .75; }
+.doc-rail-btn.is-on .ic { fill: #fff; }
+
+.doc-stats { list-style: none; margin: 12px 0 14px; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.doc-stats li { display: flex; align-items: center; justify-content: center; gap: 6px; height: 34px; padding: 0 6px; border-radius: 10px; background: color-mix(in srgb, var(--rc) 5%, var(--paper)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rc) 12%, var(--line)); min-width: 0; }
+.doc-stats .ic { flex: none; width: 15px; height: 15px; color: var(--rc); }
+.doc-stats b { font-size: 14px; font-weight: 700; color: var(--ink); line-height: 1.15; font-variant-numeric: tabular-nums; }
+.doc-stats .is-rate .ic { color: #E8A317; fill: #F5B82E; }
+.has-rail .doc-foot { gap: 8px; }
+
+/* Hover: the details, drawn over the right of the card; the card itself stays the link. */
+.doc-hover { position: absolute; inset: 0; z-index: 20; pointer-events: none; display: flex; flex-direction: column; gap: 10px; padding: 18px 18px 16px 26px; color: #fff; background: radial-gradient(120% 70% at 100% 0%, color-mix(in srgb, var(--rc) 55%, #fff) 0%, transparent 55%), linear-gradient(165deg, color-mix(in srgb, var(--rc) 92%, #000) 0%, color-mix(in srgb, var(--rc) 62%, #0b0b16) 100%); opacity: 0; transform: translateY(8px); transition: opacity .28s var(--ease-out), transform .34s var(--ease-out); }
+.doc-card.has-rail:hover .doc-hover { opacity: 1; transform: none; }
+.doc-hover-code { align-self: flex-start; padding: 4px 10px; border-radius: 8px; background: rgba(255, 255, 255, .16); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22); font-size: 12px; font-weight: 800; letter-spacing: .02em; }
+.doc-hover-title { margin: 0; font-size: 17px; font-weight: 700; line-height: 1.35; letter-spacing: -.01em; }
+.doc-hover-facts { display: flex; flex-direction: column; gap: 0; margin: 4px 0 0; border-radius: 12px; background: rgba(255, 255, 255, .1); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); overflow: hidden; }
+.doc-hover-facts > div { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; min-width: 0; }
+.doc-hover-facts > div + div { border-top: 1px solid rgba(255, 255, 255, .12); }
+.doc-hover-facts dt { display: flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 600; opacity: .8; white-space: nowrap; }
+.doc-hover-facts dt .ic { width: 13px; height: 13px; }
+.doc-hover-facts dd { margin: 0; min-width: 0; font-size: 13.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.doc-hover-facts dd .ft { font-size: 11.5px; max-width: 100%; overflow: hidden; }
+.doc-hover-go { margin-top: auto; align-self: stretch; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 42px; border-radius: 12px; background: #fff; color: var(--rc); font-size: 14px; font-weight: 800; box-shadow: 0 10px 22px -10px rgba(0, 0, 0, .45); }
+.doc-hover-go .ic { width: 16px; height: 16px; transition: transform .25s var(--ease-out); }
+.doc-card.has-rail:hover .doc-hover-go .ic { transform: translateX(3px); }
+@media (hover: none) { .doc-hover { display: none; } }
+@media (prefers-reduced-motion: reduce) { .doc-hover, .doc-rail-btn .ic { transition: none; } }

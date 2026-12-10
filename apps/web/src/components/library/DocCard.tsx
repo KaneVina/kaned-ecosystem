@@ -1,13 +1,15 @@
 import { Link } from 'react-router-dom';
-import { Bookmark, BookmarkCheck, Building2, CalendarDays, Download, Eye } from 'lucide-react';
-import { DOCUMENT_TYPE_LABELS, type DocumentSummaryDto } from '@kaned/shared';
+import { ArrowRight, Bookmark, BookmarkCheck, Building2, CalendarDays, Download, Eye, FileText, GitBranch, Languages, Share2, Star } from 'lucide-react';
+import { copyText } from '@/lib/share';
+import { useToast } from '@/providers/ToastProvider';
+import { DOCUMENT_TYPE_LABELS, formatLanguages, type DocumentSummaryDto } from '@kaned/shared';
 import { Avatar } from '@/components/ui/Avatar';
 import { FileBadge } from '@/components/ui/FileBadge';
 import { InternalBadge } from './InternalBadge';
 import { RatingInline } from '@/components/ui/Stars';
 import { DocThumb } from '@/components/paper/Paper';
 import { subjectTone } from '@/components/paper/profiles';
-import { fmtCompact, fmtInt, semesterVi, shortName, timeAgo, timeShort } from '@/lib/format';
+import { fmtCompact, fmtInt, semesterVi, shortName, timeAgo } from '@/lib/format';
 import { cn } from '@/lib/cn';
 
 interface CardProps {
@@ -35,55 +37,169 @@ function BookmarkButton({ doc, onToggle }: { doc: DocumentSummaryDto; onToggle: 
   );
 }
 
+/** Copies the page link, or opens the share sheet where the device has one. */
+function useShareDoc() {
+  const toast = useToast();
+  return async (doc: DocumentSummaryDto) => {
+    const url = `${window.location.origin}/app/library/${doc.id}`;
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ title: doc.title, url });
+        return;
+      } catch (err) {
+        if ((err as DOMException)?.name === 'AbortError') return;
+      }
+    }
+    if (await copyText(url)) toast.success('Đã sao chép liên kết');
+    else toast.error('Không thể sao chép liên kết');
+  };
+}
+
+/**
+ * The coloured spine down the left of a document card, in the subject's colour: the Kaned mark
+ * and name at the top, then Lưu, Xem trước and Chia sẻ stacked below it.
+ */
+function DocRail({ doc, onToggleBookmark, onPreview }: CardProps) {
+  const share = useShareDoc();
+  const on = Boolean(doc.isBookmarked);
+  return (
+    <aside className="doc-rail" aria-label="Thao tác với tài liệu">
+      <div className="doc-rail-top">
+        <span className="doc-rail-logo" aria-hidden>
+          K
+        </span>
+        <span className="doc-rail-brand">Kaned</span>
+      </div>
+      <svg className="doc-rail-curve" viewBox="0 0 12 26" preserveAspectRatio="none" aria-hidden>
+        <path d="M0 0H12C12 13 0 13 0 26Z" />
+      </svg>
+      <div className="doc-rail-acts">
+        <button
+          type="button"
+          className={cn('doc-rail-btn', on && 'is-on')}
+          aria-pressed={on}
+          aria-label={on ? 'Bỏ lưu tài liệu' : 'Lưu tài liệu'}
+          disabled={!onToggleBookmark}
+          onClick={() => onToggleBookmark?.(doc.id)}
+        >
+          {on ? <BookmarkCheck className="ic" /> : <Bookmark className="ic" />}
+          <span>{on ? 'Đã lưu' : 'Lưu'}</span>
+        </button>
+        {onPreview ? (
+          <button type="button" className="doc-rail-btn" aria-label="Xem trước tài liệu" onClick={() => onPreview(doc)}>
+            <Eye className="ic" />
+            <span>Xem trước</span>
+          </button>
+        ) : (
+          <Link className="doc-rail-btn" to={`/app/library/${doc.id}`} aria-label="Xem trước tài liệu">
+            <Eye className="ic" />
+            <span>Xem trước</span>
+          </Link>
+        )}
+        <button type="button" className="doc-rail-btn" aria-label="Chia sẻ tài liệu" onClick={() => void share(doc)}>
+          <Share2 className="ic" />
+          <span>Chia sẻ</span>
+        </button>
+      </div>
+    </aside>
+  );
+}
+
+/**
+ * On hover the right of the card turns over to the file's details. It is only a picture:
+ * the whole card stays one link, so a click anywhere opens the document.
+ */
+function DocHover({ doc }: { doc: DocumentSummaryDto }) {
+  return (
+    <div className="doc-hover" aria-hidden>
+      <span className="doc-hover-code">{doc.subject.code}</span>
+      <p className="doc-hover-title clamp-3">{doc.title}</p>
+      <dl className="doc-hover-facts">
+        <div>
+          <dt>
+            <FileText className="ic" />
+            Định dạng
+          </dt>
+          <dd>
+            <FileBadge format={doc.format} bytes={doc.fileBytes} linkUrl={doc.linkUrl} provider={doc.linkProvider} solid />
+          </dd>
+        </div>
+        <div>
+          <dt>
+            <Languages className="ic" />
+            Ngôn ngữ
+          </dt>
+          <dd>{formatLanguages(doc.languages)}</dd>
+        </div>
+        <div>
+          <dt>
+            <GitBranch className="ic" />
+            Phiên bản
+          </dt>
+          <dd>{doc.version ? `v${doc.version.replace(/^v/i, '')}` : 'Bản đầu'}</dd>
+        </div>
+        <div>
+          <dt>
+            <CalendarDays className="ic" />
+            Ngày đăng
+          </dt>
+          <dd>{new Date(doc.createdAt).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })}</dd>
+        </div>
+      </dl>
+      <span className="doc-hover-go">
+        Xem ngay
+        <ArrowRight className="ic" />
+      </span>
+    </div>
+  );
+}
+
 export function DocCard({ doc, onToggleBookmark, onPreview, reason }: CardProps) {
   const tone = subjectTone(doc.subject.code);
   return (
-    <article className="doc-card">
-      <div className="doc-media">
-        <DocThumb doc={doc} />
-        <div className="doc-tools">
-          {onToggleBookmark && <BookmarkButton doc={doc} onToggle={onToggleBookmark} />}
-          {onPreview && (
-            <button type="button" className="icon-btn pv-btn" aria-label="Xem nhanh" data-tip="Xem nhanh" onClick={() => onPreview(doc)}>
-              <Eye className="ic" />
-            </button>
-          )}
+    <article className="doc-card has-rail" data-pfx="card" style={{ ['--rc' as string]: tone.c }}>
+      <DocRail doc={doc} onToggleBookmark={onToggleBookmark} onPreview={onPreview} />
+      <div className="doc-main">
+        <div className="doc-media">
+          <DocThumb doc={doc} />
         </div>
-      </div>
-      <div className="doc-body">
-        {reason && <span className="doc-reason">{reason}</span>}
-        <div className="doc-kicker">
-          <span className="kdot" style={{ ['--tc' as string]: tone.c }} />
-          <span className="clamp-1">{doc.subject.nameVi}</span>
-          <span className="spacer" />
-          <RatingInline value={doc.ratingAvg} count={doc.ratingCount} />
-        </div>
-        <h3 className="doc-title clamp-2">
-          <Link to={`/app/library/${doc.id}`} className="stretched">
-            {doc.title}
-          </Link>
-        </h3>
-        <p className="doc-meta">
-          <span className="clamp-1">
-            {doc.university.code} <i>/</i> {DOCUMENT_TYPE_LABELS[doc.type].vi}
-          </span>
-        </p>
-        <p className="doc-meta2">
-          Năm {doc.year}, {semesterVi(doc.semester)}
-        </p>
-        <div className="doc-foot">
-          <Avatar name={doc.uploader.name} src={doc.uploader.avatarUrl} size="xs" />
-          <span className="doc-up clamp-1">{shortName(doc.uploader.name)}</span>
-          <span className="doc-date">{timeShort(doc.createdAt)}</span>
-          <span className="spacer" />
-          <span className="stat-inline" title={`${fmtInt(doc.downloads)} lượt tải`}>
-            <Download className="ic" />
-            {fmtCompact(doc.downloads)}
-          </span>
-          <span className="stat-inline" title={`${fmtInt(doc.views)} lượt xem`}>
-            <Eye className="ic" />
-            {fmtCompact(doc.views)}
-          </span>
+        <DocHover doc={doc} />
+        <div className="doc-body">
+          {reason && <span className="doc-reason">{reason}</span>}
+          <div className="doc-kicker">
+            <span className="kdot" style={{ ['--tc' as string]: tone.c }} />
+            <span className="clamp-1">{doc.subject.nameVi}</span>
+          </div>
+          <h3 className="doc-title clamp-2">
+            <Link to={`/app/library/${doc.id}`} className="stretched">
+              {doc.title}
+            </Link>
+          </h3>
+          <p className="doc-meta">
+            <span className="clamp-1">
+              {doc.university.code} <i>/</i> {DOCUMENT_TYPE_LABELS[doc.type].vi}
+            </span>
+          </p>
+          <ul className="doc-stats">
+            <li title={`${fmtInt(doc.downloads)} lượt tải`}>
+              <Download className="ic" aria-hidden />
+              <b>{fmtCompact(doc.downloads)}</b>
+            </li>
+            <li title={`${fmtInt(doc.views)} lượt xem`}>
+              <Eye className="ic" aria-hidden />
+              <b>{fmtCompact(doc.views)}</b>
+            </li>
+            <li className="is-rate" title={doc.ratingCount ? `${doc.ratingAvg.toFixed(1)} trên 5 sao, ${fmtInt(doc.ratingCount)} đánh giá` : 'Chưa có đánh giá'}>
+              <Star className="ic" aria-hidden />
+              <b>{doc.ratingCount ? doc.ratingAvg.toFixed(1) : '—'}</b>
+            </li>
+          </ul>
+          <div className="doc-foot">
+            <Avatar name={doc.uploader.name} src={doc.uploader.avatarUrl} size="xs" />
+            <span className="doc-up clamp-1">{shortName(doc.uploader.name)}</span>
+            <span className="spacer" />
+            <span className="doc-date">{timeAgo(doc.createdAt)}</span>
+          </div>
         </div>
       </div>
     </article>
