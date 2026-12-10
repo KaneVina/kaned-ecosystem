@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
-import { Copy, Eraser, Underline } from 'lucide-react';
+import { Eraser, Underline } from 'lucide-react';
 import { useToast } from '@/providers/ToastProvider';
 
 /*
@@ -229,16 +229,9 @@ export function usePaperMarks(body: RefObject<HTMLElement | null>, key: string |
     on && bar
       ? createPortal(
           <div className="pm-bar" style={{ left: bar.x, top: bar.y }} role="toolbar" aria-label="Gạch chân trong đề" onMouseDown={(e) => e.preventDefault()}>
-            <button type="button" onClick={apply}>
-              {bar.hit.length ? <Eraser className="ic ic-xs" /> : <Underline className="ic ic-xs" />}
-              {bar.hit.length ? 'Bỏ gạch chân' : 'Gạch chân'}
+            <button type="button" onClick={apply} aria-label={bar.hit.length ? 'Bỏ gạch chân' : 'Gạch chân'} title={bar.hit.length ? 'Bỏ gạch chân' : 'Gạch chân'}>
+              {bar.hit.length ? <Eraser className="ic ic-sm" /> : <Underline className="ic ic-sm" />}
             </button>
-            {!bar.hit.length && (
-              <span className="pm-bar-tip">
-                <Copy className="ic ic-xs" />
-                Nhấp đúp để sao chép
-              </span>
-            )}
           </div>,
           document.body,
         )

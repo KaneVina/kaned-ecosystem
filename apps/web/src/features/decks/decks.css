@@ -2100,11 +2100,10 @@ html.amb-page .pe-frame-pane { scrollbar-color: rgba(255, 255, 255, .2) transpar
 
 /* Underlined phrases in a paper (selected, then "Gạch chân"); double-click one to copy it. */
 ::highlight(kd-paper-mark) { text-decoration-line: underline; text-decoration-style: dotted; text-decoration-color: #E5484D; text-decoration-thickness: 2px; text-underline-offset: 4px; background-color: rgba(229, 72, 77, .07); }
-.pm-bar { position: fixed; z-index: 80; display: flex; align-items: center; gap: 8px; padding: 5px 6px 5px 5px; border-radius: 12px; background: #16181F; color: #fff; box-shadow: 0 12px 30px -10px rgba(0, 0, 0, .5), 0 0 0 1px rgba(255, 255, 255, .08); transform: translate(-50%, calc(-100% - 10px)); animation: pm-in .16s var(--ease-out); white-space: nowrap; }
+.pm-bar { position: fixed; z-index: 80; display: flex; align-items: center; padding: 4px; border-radius: 11px; background: #16181F; color: #fff; box-shadow: 0 12px 30px -10px rgba(0, 0, 0, .5), 0 0 0 1px rgba(255, 255, 255, .08); transform: translate(-50%, calc(-100% - 10px)); animation: pm-in .16s var(--ease-out); white-space: nowrap; }
 .pm-bar::after { content: ''; position: absolute; left: 50%; bottom: -5px; width: 10px; height: 10px; margin-left: -5px; background: #16181F; transform: rotate(45deg); }
 @keyframes pm-in { from { opacity: 0; transform: translate(-50%, calc(-100% - 4px)); } }
-.pm-bar button { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 11px; border: 0; border-radius: 8px; background: #E5484D; color: #fff; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.pm-bar button { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; background: #E5484D; color: #fff; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
 .pm-bar button:hover { background: #D93D42; }
-.pm-bar-tip { display: inline-flex; align-items: center; gap: 5px; padding-right: 6px; font-size: 12px; color: rgba(255, 255, 255, .65); }
 .dk-paper-body.is-markable ::selection { background: rgba(229, 72, 77, .22); }
 @media (prefers-reduced-motion: reduce) { .pm-bar { animation: none; } }
