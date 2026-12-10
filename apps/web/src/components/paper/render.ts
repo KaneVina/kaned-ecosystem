@@ -9,7 +9,7 @@
  * goes through esc().
  */
 import type { DocumentType, FileFormat, Semester } from '@kaned/shared';
-import { profileFor, TAB_COLORS, type FigureKind, type PaperProfile } from './profiles';
+import { profileFor, subjectTone, type FigureKind, type PaperProfile } from './profiles';
 
 export interface PaperDoc {
   id: string;
@@ -338,7 +338,7 @@ const isHandwritten = (doc: PaperDoc) => doc.type === 'NOTES' && hashStr(doc.id)
 /** The HTML of page `i` (0-based) of a document. */
 export function renderPage(doc: PaperDoc, i: number): string {
   const s = subjectFor(doc);
-  const tone = TAB_COLORS[s.tab].c;
+  const tone = subjectTone(doc.subject.code).c;
   if (doc.format === 'PPTX') return pgWrap('slide', slidePage(doc, s, i), i, ` style="--tc:${tone}"`);
   if (doc.format === 'XLSX') return pgWrap('sheet', sheetPage(doc, s, i), i);
   if (isHandwritten(doc)) return pgWrap('hand', handPage(doc, s, i), i);

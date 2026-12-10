@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import type { RibbonDto } from '@kaned/shared';
 import { Avatar } from '@/components/ui/Avatar';
-import { TAB_COLORS, subjectTone } from '@/components/paper/profiles';
+import { SUBJECT_PALETTE, subjectTone } from '@/components/paper/profiles';
 import { cn } from '@/lib/cn';
 import { useScrollLock } from '@/lib/scrollLock';
 import { useRibbons } from './api';
@@ -13,7 +13,7 @@ import './ribbons.css';
 
 const W = 66;
 const H = 24;
-const TONES = Object.values(TAB_COLORS).map((t) => t.c);
+const TONES = SUBJECT_PALETTE.map((t) => t.c);
 
 function hash(s: string) {
   let h = 2166136261;

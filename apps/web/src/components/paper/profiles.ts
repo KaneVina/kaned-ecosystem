@@ -737,7 +737,48 @@ export function profileFor(code: string): PaperProfile {
   return PROFILES.theory;
 }
 
-/** The colour of a subject's tab, shared by cards, chips and the subject workspace. */
+/**
+ * Subject colours: deep enough for white text, each with a soft tint for backgrounds,
+ * spread round the colour wheel so a page of cards reads as many subjects, not five.
+ */
+export const SUBJECT_PALETTE: ReadonlyArray<{ c: string; t: string }> = [
+  { c: '#4A4FC4', t: '#EFEFFA' }, // indigo
+  { c: '#5B45C9', t: '#F0EEFA' }, // violet
+  { c: '#7442B0', t: '#F2EEF8' }, // grape
+  { c: '#8E3F8B', t: '#F5EEF5' }, // plum
+  { c: '#AD3A86', t: '#F8EDF4' }, // magenta
+  { c: '#C8455F', t: '#FAEEF1' }, // rose
+  { c: '#B33A3A', t: '#F8EDED' }, // crimson
+  { c: '#D0573F', t: '#FBF0EE' }, // coral
+  { c: '#CB5D25', t: '#FAF0EB' }, // orange
+  { c: '#C7821C', t: '#FAF4EB' }, // amber
+  { c: '#A8832A', t: '#F7F4EC' }, // ochre
+  { c: '#6E8A2C', t: '#F2F4EC' }, // olive
+  { c: '#2F8645', t: '#ECF4EE' }, // green
+  { c: '#178A64', t: '#EAF4F1' }, // emerald
+  { c: '#13857A', t: '#EAF4F3' }, // teal
+  { c: '#0F8299', t: '#E9F4F6' }, // cyan
+  { c: '#2079B8', t: '#EBF3F9' }, // sky
+  { c: '#2F68C8', t: '#ECF1FA' }, // blue
+  { c: '#2C4C8F', t: '#ECEFF5' }, // navy
+  { c: '#4F6075', t: '#EFF1F3' }, // slate
+  { c: '#87573F', t: '#F4F0EE' }, // mocha
+];
+
+/** Subjects whose colour people already know, kept as they were. */
+const PINNED_TONE: Record<string, { c: string; t: string }> = {
+  ENW493C: TAB_COLORS.plum,
+};
+
+/** The colour of a subject's tab, shared by cards, chips and the subject workspace: the same code always gets the same colour. */
 export function subjectTone(code: string): { c: string; t: string } {
-  return TAB_COLORS[profileFor(code).tab];
+  const key = code.trim().toUpperCase();
+  if (PINNED_TONE[key]) return PINNED_TONE[key];
+  // FNV-1a with a final mix; the seed was picked so subjects taken in the same terms land on different colours.
+  let h = 2166136261 ^ 70523;
+  for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619);
+  h ^= h >>> 13;
+  h = Math.imul(h, 0x5bd1e995);
+  h ^= h >>> 15;
+  return SUBJECT_PALETTE[(h >>> 0) % SUBJECT_PALETTE.length];
 }
