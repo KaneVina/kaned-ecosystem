@@ -1800,3 +1800,37 @@ html.amb-page:has(.dk-mirror-wrap) .dk-more-pop { background: rgba(27, 27, 32, .
 .dk-settings-btn:hover .dk-settings-ic { transform: rotate(120deg); }
 html.amb-page .dk-settings-btn { background: linear-gradient(rgba(30, 30, 36, .9), rgba(30, 30, 36, .9)) padding-box, conic-gradient(from var(--dk-spin), rgba(255, 255, 255, .12) 0deg, rgba(255, 255, 255, .12) 250deg, var(--brand) 300deg, #a78bfa 330deg, rgba(255, 255, 255, .12) 360deg) border-box; color: #f1f1f1; }
 @media (prefers-reduced-motion: reduce) { .dk-settings-btn { animation: none; } .dk-settings-btn:hover .dk-settings-ic { transform: none; } }
+
+/* ───────── Dark page (focus mode): the study surfaces that were drawn in fixed light colours ───────── */
+html.amb-page .dk-paper { background: rgba(22, 22, 26, .72); border-color: rgba(255, 255, 255, .09); box-shadow: 0 2px 10px rgba(0, 0, 0, .35); }
+html.amb-page .dk-paper-head { background: linear-gradient(180deg, rgba(255, 255, 255, .05), transparent); border-bottom-color: rgba(255, 255, 255, .08); }
+html.amb-page .dk-paper-ic { background: rgba(99, 125, 255, .18); color: #a9b8ff; }
+html.amb-page .dk-paper-title small { color: #9fb0ff; }
+html.amb-page .dk-paper-qs { background: rgba(255, 255, 255, .03); border-top-color: rgba(255, 255, 255, .08); }
+html.amb-page .dk-paper-body.is-clipped::after { background: linear-gradient(180deg, transparent, rgba(22, 22, 26, .95)); }
+html.amb-page .dd-btn.is-set { background: rgba(99, 125, 255, .12); border-color: rgba(129, 150, 255, .4); color: #c3ceff; }
+html.amb-page .dd-btn.is-set .dd-n { background: rgba(129, 150, 255, .9); color: #0f1220; }
+html.amb-page .dk-tag.is-paper { background: rgba(99, 125, 255, .14); border-color: rgba(129, 150, 255, .35); color: #b4c1ff; }
+html.amb-page .dk-tag.is-written { background: rgba(63, 191, 131, .14); border-color: rgba(63, 191, 131, .35); color: #8ee0b5; }
+html.amb-page .dk-freq, html.amb-page .dk-tag.is-var { background: rgba(245, 176, 0, .12); border-color: rgba(245, 176, 0, .32); color: #f5c76b; }
+html.amb-page .dk-freq.is-hot { background: rgba(249, 115, 22, .14); border-color: rgba(249, 115, 22, .38); color: #fdab74; }
+html.amb-page .dk-tstat.is-flame .dk-tstat-ic { background: rgba(249, 115, 22, .16); color: #fdab74; }
+
+/* Writing a PE answer: a dark sheet with light text, never light text on white. */
+html.amb-page :is(.pe-editor, .dk-draft) textarea { background: rgba(255, 255, 255, .04); border-color: rgba(255, 255, 255, .12); color: #ececf1; caret-color: #a9b8ff; }
+html.amb-page :is(.pe-editor, .dk-draft) textarea::placeholder { color: rgba(236, 236, 241, .4); }
+html.amb-page :is(.pe-editor, .dk-draft) textarea:focus { background: rgba(255, 255, 255, .06); border-color: rgba(129, 150, 255, .6); box-shadow: 0 0 0 3px rgba(99, 125, 255, .2); }
+html.amb-page .pe-editor-bar label { color: #ececf1; }
+
+/* The answer frame, the model solution and the "almost" feedback: tinted glass with readable text. */
+html.amb-page .dk-frame { background: rgba(245, 176, 0, .07); border-color: rgba(245, 176, 0, .28); color: rgba(236, 236, 241, .88); }
+html.amb-page .dk-frame .dk-tip-h { color: #f5c76b; }
+html.amb-page .pe-frame-h { background: rgba(32, 28, 20, .96); border-bottom-color: rgba(245, 176, 0, .2); }
+html.amb-page .dk-frame :is(p, li, span, strong, b, em, code) { color: inherit; }
+html.amb-page .dk-frame :is(strong, b) { color: #fff; }
+html.amb-page .dk-solution { background: rgba(63, 191, 131, .07); border-color: rgba(63, 191, 131, .3); color: rgba(236, 236, 241, .88); }
+html.amb-page .dk-fb.is-mid { background: rgba(245, 176, 0, .08); border-color: rgba(245, 176, 0, .3); }
+html.amb-page .dk-acc.is-tip { background: rgba(245, 176, 0, .07); border-color: rgba(245, 176, 0, .28); }
+html.amb-page .dk-star:hover { background: rgba(245, 176, 0, .14); color: #f5c76b; }
+html.amb-page .dk-sync.is-off { background: rgba(245, 176, 0, .12); color: #f5c76b; }
+html.amb-page .pe-frame-pane { scrollbar-color: rgba(255, 255, 255, .2) transparent; }
