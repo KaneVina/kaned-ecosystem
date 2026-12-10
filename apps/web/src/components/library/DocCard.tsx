@@ -1,15 +1,15 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, Bookmark, BookmarkCheck, Building2, CalendarDays, Download, Eye, FileText, GitBranch, Languages, Share2, Star } from 'lucide-react';
+import { ArrowRight, Bookmark, BookmarkCheck, Building2, CalendarDays, Download, Eye, FileText, GitBranch, HardDrive, Languages, Share2, Star } from 'lucide-react';
 import { copyText } from '@/lib/share';
 import { useToast } from '@/providers/ToastProvider';
-import { DOCUMENT_TYPE_LABELS, formatLanguages, type DocumentSummaryDto } from '@kaned/shared';
+import { DOCUMENT_TYPE_LABELS, detectLinkProvider, formatLanguages, linkProviderLabel, type DocumentSummaryDto } from '@kaned/shared';
 import { Avatar } from '@/components/ui/Avatar';
 import { FileBadge } from '@/components/ui/FileBadge';
 import { InternalBadge } from './InternalBadge';
 import { RatingInline } from '@/components/ui/Stars';
 import { DocThumb } from '@/components/paper/Paper';
 import { subjectTone } from '@/components/paper/profiles';
-import { fmtCompact, fmtInt, semesterVi, shortName, timeAgo } from '@/lib/format';
+import { fmtBytes, fmtCompact, fmtInt, semesterVi, shortName, timeAgo } from '@/lib/format';
 import { cn } from '@/lib/cn';
 
 interface CardProps {
@@ -79,26 +79,23 @@ function DocRail({ doc, onToggleBookmark, onPreview }: CardProps) {
           className={cn('doc-rail-btn', on && 'is-on')}
           aria-pressed={on}
           aria-label={on ? 'Bỏ lưu tài liệu' : 'Lưu tài liệu'}
+          title={on ? 'Đã lưu' : 'Lưu'}
           disabled={!onToggleBookmark}
           onClick={() => onToggleBookmark?.(doc.id)}
         >
           {on ? <BookmarkCheck className="ic" /> : <Bookmark className="ic" />}
-          <span>{on ? 'Đã lưu' : 'Lưu'}</span>
         </button>
         {onPreview ? (
-          <button type="button" className="doc-rail-btn" aria-label="Xem trước tài liệu" onClick={() => onPreview(doc)}>
+          <button type="button" className="doc-rail-btn" aria-label="Xem trước tài liệu" title="Xem trước" onClick={() => onPreview(doc)}>
             <Eye className="ic" />
-            <span>Xem trước</span>
           </button>
         ) : (
-          <Link className="doc-rail-btn" to={`/app/library/${doc.id}`} aria-label="Xem trước tài liệu">
+          <Link className="doc-rail-btn" to={`/app/library/${doc.id}`} aria-label="Xem trước tài liệu" title="Xem trước">
             <Eye className="ic" />
-            <span>Xem trước</span>
           </Link>
         )}
-        <button type="button" className="doc-rail-btn" aria-label="Chia sẻ tài liệu" onClick={() => void share(doc)}>
+        <button type="button" className="doc-rail-btn" aria-label="Chia sẻ tài liệu" title="Chia sẻ" onClick={() => void share(doc)}>
           <Share2 className="ic" />
-          <span>Chia sẻ</span>
         </button>
       </div>
     </aside>
@@ -113,17 +110,24 @@ function DocHover({ doc }: { doc: DocumentSummaryDto }) {
   return (
     <div className="doc-hover" aria-hidden>
       <span className="doc-hover-code">{doc.subject.code}</span>
-      <p className="doc-hover-title clamp-3">{doc.title}</p>
+      <p className="doc-hover-title clamp-2">{doc.title}</p>
       <dl className="doc-hover-facts">
         <div>
           <dt>
             <FileText className="ic" />
             Định dạng
           </dt>
-          <dd>
-            <FileBadge format={doc.format} bytes={doc.fileBytes} linkUrl={doc.linkUrl} provider={doc.linkProvider} solid />
-          </dd>
+          <dd>{doc.format === 'LINK' ? (doc.linkUrl ? detectLinkProvider(doc.linkUrl).label : doc.linkProvider ? linkProviderLabel(doc.linkProvider) : 'Liên kết') : doc.format === 'GITHUB' ? 'GitHub' : doc.format}</dd>
         </div>
+        {doc.fileBytes > 0 && (
+          <div>
+            <dt>
+              <HardDrive className="ic" />
+              Dung lượng
+            </dt>
+            <dd>{fmtBytes(doc.fileBytes)}</dd>
+          </div>
+        )}
         <div>
           <dt>
             <Languages className="ic" />
