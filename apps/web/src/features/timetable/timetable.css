@@ -822,7 +822,9 @@ body:has(.tt-drawer-wrap) .modal-wrap { z-index: 1010; }
 .hs2-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 16px; margin-bottom: 18px; }
 .hs2-title { margin-right: auto; }
 .hs2-title h2 { margin: 0; font-size: 20px; line-height: 1.2; letter-spacing: -0.01em; }
-.hs2-title p { margin: 3px 0 0; font-size: 13.5px; color: var(--ink-3); }
+.hs2-title p { margin: 3px 0 0; font-size: 13.5px; color: var(--ink-3); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.hs2-today { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 9px; border-radius: 99px; background: color-mix(in srgb, var(--brand) 10%, var(--paper)); color: var(--brand); font-size: 12px; font-weight: 700; }
+.hs2-today::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 18%, transparent); }
 .hs2-sum { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .hs2-sum li { padding: 3px 10px; border-radius: 99px; font-size: 12.5px; font-weight: 600; }
 .hs2-sum .is-class { background: color-mix(in srgb, var(--brand) 9%, var(--paper)); color: color-mix(in srgb, var(--brand) 85%, #000); }

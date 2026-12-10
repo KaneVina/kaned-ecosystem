@@ -66,9 +66,9 @@ export function HomeSchedule() {
 
       <header className="hs2-head">
         <div className="hs2-title">
-          <h2 id="hs-title">Lịch học</h2>
+          <h2 id="hs-title">Lịch học trong tuần của bạn</h2>
           <p>
-            {day === now.date ? 'Hôm nay · ' : ''}
+            {day === now.date && <span className="hs2-today">Hôm nay</span>}
             {WEEKDAY_LONG[weekdayIndex(day)]}, {fmtDate(day)}
           </p>
         </div>
