@@ -322,11 +322,14 @@ export function PeWorkspace({
   onBack,
   graded,
   onGrade,
-  frameOpen,
+  frameOpen: frameAsked,
   onFrame,
+  noFrame,
 }: {
   frameOpen: boolean;
   onFrame: (open: boolean) => void;
+  /** EOS layout: like the exam room, no answer frame to peek at while writing. */
+  noFrame?: boolean;
   q: StudyQuestion;
   scale: SelfScale;
   revealed: boolean;
@@ -335,6 +338,7 @@ export function PeWorkspace({
   graded?: Grade;
   onGrade: (g: Grade) => void;
 }) {
+  const frameOpen = frameAsked && !noFrame;
   const { deck, m } = useDeckCtx();
   const [draft, setDraftState] = useState(() => loadDraft(deck.id, q.id));
   const [copied, setCopied] = useState(false);
@@ -519,7 +523,7 @@ export function PeWorkspace({
             <span className={cn('pe-saved', saved && 'is-on')}>{draft.trim() ? 'đã lưu trên máy này' : ''}</span>
           </span>
           <span className="spacer" />
-          {q.frame && !frameOpen && (
+          {q.frame && !frameOpen && !noFrame && (
             <button type="button" className="btn btn-ghost btn-sm pe-frame-toggle" onClick={() => onFrame(true)}>
               <LayoutTemplate className="ic ic-sm" />
               Xem khung

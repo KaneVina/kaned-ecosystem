@@ -893,8 +893,10 @@ html.exam-live .dk-body { padding-top: 26px; }
 }
 .pe-editor textarea.is-code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace; font-size: 13.5px; line-height: 1.6; }
 .pe-editor textarea:focus { outline: 0; border-color: var(--brand); box-shadow: var(--ring); background: #fff; }
-.pe-submit { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 4px; }
-.pe-submit p { margin: 0; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-3); }
+.pe-submit { display: flex; align-items: center; gap: 16px; margin-top: 4px; }
+.pe-submit p { order: -1; flex: 1 1 auto; min-width: 0; margin: 0; display: flex; align-items: center; gap: 6px; font-size: 13px; line-height: 1.45; color: var(--ink-3); }
+.pe-submit p .ic { flex: none; }
+.pe-submit .btn { flex: none; margin-left: auto; }
 .pe-frame-pane { position: sticky; top: calc(var(--nav-h) + 64px); max-height: calc(100vh - var(--nav-h) - 84px); overflow: auto; border-radius: 14px; overscroll-behavior: contain; }
 .pe-frame-h { display: flex; align-items: center; gap: 6px; position: sticky; top: -13px; margin: -13px -16px 6px; padding: 10px 10px 8px 16px; background: #FFF8EA; border-bottom: 1px solid #F1D49E; z-index: 1; }
 .pe-frame-h .spacer { flex: 1; }
@@ -952,6 +954,7 @@ html.exam-live .dk-body { padding-top: 26px; }
   .pe-step-actions .btn { flex: 1 1 auto; justify-content: center; }
   .pe-scale { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .pe-scale .dk-conf-btn { justify-content: center; padding: 0 6px; }
+  .pe-submit { flex-wrap: wrap; }
   .pe-submit .btn { width: 100%; justify-content: center; }
 }
 @media (hover: none) and (pointer: coarse) { .pe-scale .dk-conf-btn kbd { display: none; } }
@@ -2090,3 +2093,10 @@ html.amb-page .dk-eos-tip { background: rgba(255, 255, 255, .03); border-bottom-
   .dk-eos-work .dk-card { overflow: visible; }
   .dk-eos-tip { display: none; }
 }
+/* The paper header in a half-width column: title on its own line, the paper picker below it. */
+.dk-eos-paper .dk-paper-head { flex-wrap: wrap; row-gap: 10px; }
+.dk-eos-paper .dk-paper-title { flex: 1 1 220px; min-width: 0; }
+.dk-eos-paper .dk-paper-nav { order: 9; flex: 1 1 100%; min-width: 0; }
+.dk-eos-paper .dk-paper-nav .dk-paper-pick { flex: 1; min-width: 0; max-width: none; }
+.dk-eos-paper .dk-paper-nav .dd-btn { width: 100%; min-width: 0; }
+.dk-eos-paper .dk-paper-nav .dd-btn > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

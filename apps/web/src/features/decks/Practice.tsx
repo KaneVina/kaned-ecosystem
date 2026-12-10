@@ -45,7 +45,8 @@ export function Practice() {
   // Written (PE) questions: whether the learner has finished writing and is grading.
   const [opened, setOpened] = useState<Record<string, boolean>>({});
   const [view, setView] = usePeView();
-  const lang = view.trans ? 'both' : 'en';
+  // EOS mode is the exam room: English only and no answer frame, whatever the toolbar says outside it.
+  const eosOn = settings.eos;
   const revealed = Boolean(q && (opened[q.id] || res));
 
   // Answer order: kept per question for the session, reshuffled when the setting changes.
@@ -428,7 +429,8 @@ export function Practice() {
   const paper = q.paper != null ? m.papers.get(q.paper) : undefined;
   const bilingual = written && Boolean(splitLang(q.text) || (paper && splitLang(paper.body)));
   // EOS layout: only for a written PE question that belongs to a paper.
-  const eos = settings.eos && written && Boolean(paper);
+  const eos = eosOn && written && Boolean(paper);
+  const lang = view.trans && !eos ? 'both' : 'en';
 
 
   return (
@@ -458,8 +460,8 @@ export function Practice() {
               <PeTools
                 view={view}
                 onChange={setView}
-                canTranslate={bilingual}
-                canFrame={Boolean(q.frame) && !revealed}
+                canTranslate={bilingual && !eos}
+                canFrame={Boolean(q.frame) && !revealed && !eos}
                 eos={paper ? { on: settings.eos, flip: () => setSetting('eos', !settings.eos) } : undefined}
               />
             )}
@@ -505,6 +507,7 @@ export function Practice() {
                 graded={res?.g}
                 onGrade={selfGrade}
                 frameOpen={view.frame}
+                noFrame={eos}
                 onFrame={(frame) => setView({ frame })}
               />
             ) : (
