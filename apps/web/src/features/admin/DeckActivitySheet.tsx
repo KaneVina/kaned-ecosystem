@@ -23,6 +23,8 @@ const SETTING_LABEL: Record<string, string> = {
   autoDelay: 'Chờ khi đúng',
   autoBad: 'Tự chuyển khi sai',
   autoBadDelay: 'Chờ khi sai',
+  autoFlip: 'Tự lật thẻ',
+  autoFlipDelay: 'Chờ lật thẻ',
   tipLearned: 'Đánh dấu mẹo đã học',
 };
 const MODE_LABEL: Record<string, string> = { overview: 'Tổng quan', practice: 'Luyện tập', flip: 'Lật thẻ', exam: 'Thi thử', tips: 'Mẹo nhớ', browse: 'Tra cứu' };

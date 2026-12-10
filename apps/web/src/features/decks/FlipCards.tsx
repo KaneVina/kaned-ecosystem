@@ -92,6 +92,14 @@ export function FlipCards() {
     card.current?.focus({ preventScroll: true });
   }, [id]);
 
+  // Auto flip: the front turns over by itself after the chosen seconds. Flipping by hand, or leaving, stops it.
+  const autoFlip = settings.autoFlip && !flipped && !leaving && Boolean(q);
+  useEffect(() => {
+    if (!autoFlip) return;
+    const t = window.setTimeout(() => setFlipped(true), Math.max(1, settings.autoFlipDelay) * 1000);
+    return () => window.clearTimeout(t);
+  }, [autoFlip, id, settings.autoFlipDelay]);
+
   const rate = useCallback(
     (ok: boolean, from = 0) => {
       if (!q || leaving) return;
@@ -363,6 +371,11 @@ export function FlipCards() {
                 {q.written && <span>{q.solution ? 'Nghĩ cách làm rồi lật thẻ để xem lời giải' : 'Nghĩ cách làm rồi lật thẻ để xem khung làm bài'}</span>}
                 {keys}
               </div>
+              {autoFlip && (
+                <span key={`${q.id}-${settings.autoFlipDelay}`} className="dk-autoflip" style={{ '--t': `${Math.max(1, settings.autoFlipDelay)}s` } as CSSProperties} role="timer" aria-label={`Tự lật sau ${settings.autoFlipDelay} giây`}>
+                  <i />
+                </span>
+              )}
               <span className="dk-sheen" aria-hidden />
             </div>
             <div className="dk-face is-back" aria-hidden={!flipped}>

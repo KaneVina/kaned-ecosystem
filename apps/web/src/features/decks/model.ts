@@ -169,10 +169,13 @@ export interface StudySettings {
   holdNav: boolean;
   /** Focus mode for practice: a dark stage around the card, lit by the card's own colours. */
   focus: boolean;
+  /** Flip cards: turn the card over by itself after `autoFlipDelay` seconds. */
+  autoFlip: boolean;
+  autoFlipDelay: number;
 }
 
 const SETTINGS_KEY = 'kaned.decks.settings';
-export const DEFAULT_SETTINGS: StudySettings = { tips: true, sim: true, shuf: false, auto: false, sound: false, srs: true, look: 'minimal', autoDelay: 3, autoBad: false, autoBadDelay: 6, retry: false, holdNav: true, focus: false };
+export const DEFAULT_SETTINGS: StudySettings = { tips: true, sim: true, shuf: false, auto: false, sound: false, srs: true, look: 'minimal', autoDelay: 3, autoBad: false, autoBadDelay: 6, retry: false, holdNav: true, focus: false, autoFlip: false, autoFlipDelay: 5 };
 
 /** Settings merged over the defaults, so keys missing from older saved data get their default. */
 export function withDefaults(saved: Partial<StudySettings> | null | undefined): StudySettings {

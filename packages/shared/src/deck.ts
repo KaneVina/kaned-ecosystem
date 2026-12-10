@@ -981,6 +981,9 @@ export const studySettingsSchema = z
     holdNav: z.boolean().default(true),
     /** Focus mode: the practice card sits on a dark stage, lit by the colours of its tags and answer. */
     focus: z.boolean().default(false),
+    /** Flip cards: turn the card over by itself after a chosen number of seconds. */
+    autoFlip: z.boolean().default(false),
+    autoFlipDelay: z.number().min(1).max(30).default(5),
     at: z.number().int().min(0),
   })
   .strict();

@@ -2033,3 +2033,35 @@ html.amb-page .pe-frame-pane { scrollbar-color: rgba(255, 255, 255, .2) transpar
 }
 .ex-hist-stats .is-ok { color: var(--green); }
 .ex-hist-stats .is-bad { color: var(--red); }
+
+/* Auto flip: a thin line along the bottom of the front runs out before the card turns over. */
+.dk-autoflip { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: color-mix(in srgb, var(--c, var(--brand)) 12%, transparent); pointer-events: none; }
+.dk-autoflip i { display: block; height: 100%; background: linear-gradient(90deg, var(--c, var(--brand)), var(--c2, var(--brand))); transform-origin: 0 50%; animation: dk-autoflip var(--t, 5s) linear forwards; }
+@keyframes dk-autoflip { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
+/* Settings: which pages each one changes, the page filter, and the pointer to the button. */
+.dk-set-for { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-bottom: 14px; }
+.dk-set-for > span:first-child { font-size: 13px; font-weight: 600; color: var(--ink-3); }
+.dk-set-for .seg button { position: relative; }
+.dk-set-here { position: absolute; top: 5px; right: 5px; width: 6px; height: 6px; border-radius: 50%; background: var(--brand); box-shadow: 0 0 0 2px var(--paper); }
+.dk-where { display: inline-flex; flex-wrap: wrap; gap: 4px; margin-left: 6px; vertical-align: 2px; }
+.dk-where i { font-style: normal; font-size: 10.5px; font-weight: 600; line-height: 1; padding: 3px 7px; border-radius: 99px; background: color-mix(in srgb, var(--brand) 8%, var(--paper)); color: color-mix(in srgb, var(--brand) 80%, var(--ink)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand) 18%, transparent); }
+.dk-set-row b:has(.dk-where) { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 0; }
+
+.dk-settings-anchor { position: relative; display: inline-flex; }
+.dk-settings-anchor.is-hinting .dk-settings-btn { animation: dk-hint-ring 1.8s var(--ease-out) infinite; }
+@keyframes dk-hint-ring { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--brand) 45%, transparent); } 70%, 100% { box-shadow: 0 0 0 12px transparent; } }
+.dk-set-hint { position: absolute; right: 0; top: calc(100% + 14px); z-index: 60; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; width: min(330px, calc(100vw - 32px)); padding: 14px 14px 12px; border-radius: 14px; background: var(--paper); border: 1px solid color-mix(in srgb, var(--brand) 22%, var(--line)); box-shadow: 0 18px 44px -14px rgba(16, 24, 40, .35); text-align: left; animation: dk-hint-in .35s var(--ease-out) both; }
+.dk-set-hint::before { content: ''; position: absolute; top: -7px; right: 40px; width: 12px; height: 12px; background: var(--paper); border-left: 1px solid color-mix(in srgb, var(--brand) 22%, var(--line)); border-top: 1px solid color-mix(in srgb, var(--brand) 22%, var(--line)); transform: rotate(45deg); }
+@keyframes dk-hint-in { from { opacity: 0; transform: translateY(-6px) scale(.98); } }
+.dk-set-hint-ic { grid-row: span 2; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: color-mix(in srgb, var(--brand) 10%, var(--paper)); color: var(--brand); }
+.dk-set-hint-txt { display: flex; flex-direction: column; gap: 3px; }
+.dk-set-hint-txt b { font-size: 14px; font-weight: 700; color: var(--ink); }
+.dk-set-hint-txt small { font-size: 12.5px; line-height: 1.45; color: var(--ink-3); }
+.dk-set-hint-acts { grid-column: 2; display: flex; justify-content: flex-end; gap: 6px; margin-top: 8px; }
+@media (prefers-reduced-motion: reduce) {
+  .dk-autoflip i { animation-duration: 0s; }
+  .dk-settings-anchor.is-hinting .dk-settings-btn, .dk-set-hint { animation: none; }
+}
+.dk-settings-anchor.is-left .dk-set-hint { right: auto; left: 0; }
+.dk-settings-anchor.is-left .dk-set-hint::before { right: auto; left: 40px; }

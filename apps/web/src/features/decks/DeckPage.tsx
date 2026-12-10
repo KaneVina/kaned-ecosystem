@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ChevronLeft, CircleCheckBig, Layers, LayoutDashboard, Lightbulb, RotateCcw, Search, Settings2, Timer } from 'lucide-react';
+import { ChevronLeft, CircleCheckBig, Layers, LayoutDashboard, Lightbulb, RotateCcw, Search, Settings2, Sparkles, Timer } from 'lucide-react';
 import { STAFF_ROLES, type CertificateDto, type CertificateKind, type DeckDetailDto } from '@kaned/shared';
 import { CompletionCelebration } from '@/features/certificates/CompletionCelebration';
 import { useCertificateClaims } from '@/features/certificates/api';
@@ -49,6 +49,77 @@ const TABS: Array<{ mode: Mode; label: string; icon: typeof Layers }> = [
   { mode: 'tips', label: 'Mẹo nhớ', icon: Lightbulb },
   { mode: 'browse', label: 'Tra cứu', icon: Search },
 ];
+
+
+/** Pages that have study settings, in tab order. */
+type SetMode = 'practice' | 'flip' | 'browse';
+type SetFor = 'all' | SetMode;
+const SET_FOR: Array<[SetMode, string]> = [
+  ['practice', 'Luyện tập'],
+  ['flip', 'Lật thẻ'],
+  ['browse', 'Tra cứu'],
+];
+/** Seconds the learner can pick before a flip card turns over by itself. */
+const FLIP_DELAYS = [3, 5, 8, 10, 15, 20] as const;
+const SET_LABEL: Record<SetMode, string> = { practice: 'Luyện tập', flip: 'Lật thẻ', browse: 'Tra cứu' };
+
+/** What happens after you answer, and which pages each one changes. */
+const AFTER = [
+  ['srs', 'Ôn lặp ngắt quãng', 'Chọn Chắc, Phân vân hoặc Đoán sau mỗi câu đúng. Câu chắc được hẹn ôn thưa dần, câu đoán hoặc sai quay lại sau 10 phút.', ['practice']],
+  ['retry', 'Cho thử lại câu sai', 'Trả lời sai thì được chọn lại, chưa hiện đáp án đúng ngay.', ['practice']],
+  ['tips', 'Hiện mẹo nhớ', 'Mẹo ghi nhớ và từ khoá nhận ra đáp án. Lưu ý về đáp án luôn hiện.', ['practice', 'flip', 'browse']],
+  ['sim', 'Hiện câu dễ nhầm', 'Các câu gần giống kèm đáp án để so sánh.', ['practice', 'browse']],
+  ['sound', 'Âm thanh', 'Tiếng báo nhỏ khi đúng hoặc sai.', ['practice', 'flip']],
+] as const satisfies ReadonlyArray<readonly [string, string, string, readonly SetMode[]]>;
+
+/** The pages a setting changes, as small labels beside its name. */
+function Where({ modes }: { modes: readonly SetMode[] }) {
+  return (
+    <span className="dk-where" aria-label={`Áp dụng cho ${modes.map((x) => SET_LABEL[x]).join(', ')}`}>
+      {modes.map((x) => (
+        <i key={x}>{SET_LABEL[x]}</i>
+      ))}
+    </span>
+  );
+}
+
+const HINT_DECK = 'kd.setHint.deck.';
+const HINT_SESSION = 'kd.setHint.session';
+const readStore = (st: () => Storage, k: string) => {
+  try {
+    return st().getItem(k);
+  } catch {
+    return '1';
+  }
+};
+const writeStore = (st: () => Storage, k: string) => {
+  try {
+    st().setItem(k, '1');
+  } catch {
+    /* storage blocked: the hint just shows again next time */
+  }
+};
+
+/**
+ * Points at the settings button the first time you open a deck, and once again
+ * each new browser session, until you open the settings or put it off.
+ */
+function useSettingsHint(deckId: string) {
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    if (!deckId) return;
+    const fresh = !readStore(() => localStorage, HINT_DECK + deckId) || !readStore(() => sessionStorage, HINT_SESSION);
+    if (!fresh) return;
+    const t = window.setTimeout(() => setShow(true), 900);
+    return () => window.clearTimeout(t);
+  }, [deckId]);
+  const dismiss = useCallback(() => {
+    setShow(false);
+    writeStore(() => localStorage, HINT_DECK + deckId);
+    writeStore(() => sessionStorage, HINT_SESSION);
+  }, [deckId]);
+  return { show, dismiss };
+}
 
 export function DeckPage() {
   const { id = '', mode: rawMode } = useParams();
@@ -128,6 +199,23 @@ function DeckStudy({ deck, mode }: { deck: DeckDetailDto; mode: Mode }) {
   const [won, setWon] = useState<{ created: CertificateKind[]; items: CertificateDto[] } | null>(null);
   useCertificateClaims(deck.id, finished, state, setWon);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  // Which page the settings are shown for: the one you are on when it has settings, else all of them.
+  const [setFor, setSetFor] = useState<SetFor>('all');
+  const openSettings = () => {
+    setSetFor(SET_FOR.some(([v]) => v === mode) ? (mode as SetFor) : 'all');
+    setSettingsOpen(true);
+    hint.dismiss();
+  };
+  const hint = useSettingsHint(deck.id);
+  // The pointer opens towards whichever side has room: under a button on the right it opens leftwards.
+  const hintAnchor = useRef<HTMLSpanElement>(null);
+  const [hintLeft, setHintLeft] = useState(false);
+  useEffect(() => {
+    if (!hint.show) return;
+    const r = hintAnchor.current?.getBoundingClientRect();
+    if (r) setHintLeft(r.right < Math.min(330, window.innerWidth - 32) + 16);
+  }, [hint.show]);
+  const vis = (md: readonly SetMode[]) => setFor === 'all' || md.includes(setFor);
   const [resetOpen, setResetOpen] = useState(false);
   const [resetCode, setResetCode] = useState('');
   const resetOk = resetCode.trim().toLowerCase() === deck.subject.code.toLowerCase();
@@ -315,12 +403,33 @@ function DeckStudy({ deck, mode }: { deck: DeckDetailDto; mode: Mode }) {
                 Sửa bộ đề
               </Link>
             )}
-            <button type="button" className="btn btn-sm dk-settings-btn" onClick={() => setSettingsOpen(true)}>
-              <span className="dk-settings-ic" aria-hidden>
-                <Settings2 className="ic ic-sm" />
-              </span>
-              Cài đặt học
-            </button>
+            <span ref={hintAnchor} className={cn('dk-settings-anchor', hint.show && 'is-hinting', hintLeft && 'is-left')}>
+              <button type="button" className="btn btn-sm dk-settings-btn" onClick={openSettings} aria-describedby={hint.show ? 'dk-set-hint' : undefined}>
+                <span className="dk-settings-ic" aria-hidden>
+                  <Settings2 className="ic ic-sm" />
+                </span>
+                Cài đặt học
+              </button>
+              {hint.show && (
+                <span id="dk-set-hint" className="dk-set-hint" role="status">
+                  <span className="dk-set-hint-ic" aria-hidden>
+                    <Sparkles className="ic ic-sm" />
+                  </span>
+                  <span className="dk-set-hint-txt">
+                    <b>Chỉnh cách học ở đây</b>
+                    <small>Kiểu màn hình, chế độ tập trung, mẹo nhớ, tự chuyển câu… Lưu theo tài khoản của bạn.</small>
+                  </span>
+                  <span className="dk-set-hint-acts">
+                    <button type="button" className="btn btn-ghost btn-sm" onClick={hint.dismiss}>
+                      Để sau
+                    </button>
+                    <button type="button" className="btn btn-primary btn-sm" onClick={openSettings}>
+                      Mở cài đặt
+                    </button>
+                  </span>
+                </span>
+              )}
+            </span>
           </>
         }
       >
@@ -378,109 +487,149 @@ function DeckStudy({ deck, mode }: { deck: DeckDetailDto; mode: Mode }) {
           </>
         }
       >
+        <div className="dk-set-for" role="radiogroup" aria-label="Xem cài đặt cho">
+          <span>Xem cài đặt cho</span>
+          <span className="seg dk-seg">
+            {(
+              [['all', 'Tất cả'], ...SET_FOR] as Array<[SetFor, string]>
+            ).map(([v, l]) => (
+              <button key={v} type="button" role="radio" aria-checked={setFor === v} aria-pressed={setFor === v} onClick={() => setSetFor(v)}>
+                {l}
+                {v === mode && <i className="dk-set-here" title="Trang bạn đang mở" />}
+              </button>
+            ))}
+          </span>
+        </div>
         <div className="dk-settings">
           <div className="dk-set-col">
-          <section className="dk-set-group">
-            <h4>Giao diện</h4>
-            <div className="dk-set-row">
-              <span>
-                <b>Kiểu màn luyện tập</b>
-                <small>Tối giản gom bộ lọc vào một nút, gộp tiến độ lên một thanh và thu gọn mẹo nhớ.</small>
-              </span>
-              <span className="dk-look-ctl">
-                <span className={settings.look === 'minimal' ? undefined : 'is-on'}>Nguyên bản</span>
-                <input
-                  type="checkbox"
-                  className="switch"
-                  role="switch"
-                  aria-label="Giao diện tối giản"
-                  checked={settings.look === 'minimal'}
-                  onChange={(e) => setSetting('look', e.target.checked ? 'minimal' : 'classic')}
-                />
-                <span className={settings.look === 'minimal' ? 'is-on' : undefined}>Tối giản</span>
-              </span>
-            </div>
-            <label className="dk-set-row">
-              <span>
-                <b>Chế độ tập trung</b>
-                <small>Thẻ câu hỏi nằm trên nền tối, ánh màu của nhãn và đáp án loang ra xung quanh như đèn nền.</small>
-              </span>
-              <input type="checkbox" className="switch" checked={settings.focus} onChange={(e) => setSetting('focus', e.target.checked)} />
-            </label>
-          </section>
+            {(vis(['practice', 'flip']) || vis(['practice'])) && (
+              <section className="dk-set-group">
+                <h4>Giao diện</h4>
+                {vis(['practice', 'flip']) && (
+                  <div className="dk-set-row">
+                    <span>
+                      <b>
+                        Kiểu màn hình <Where modes={['practice', 'flip']} />
+                      </b>
+                      <small>Tối giản gom bộ lọc vào một nút, gộp tiến độ lên một thanh và thu gọn mẹo nhớ.</small>
+                    </span>
+                    <span className="dk-look-ctl">
+                      <span className={settings.look === 'minimal' ? undefined : 'is-on'}>Nguyên bản</span>
+                      <input
+                        type="checkbox"
+                        className="switch"
+                        role="switch"
+                        aria-label="Giao diện tối giản"
+                        checked={settings.look === 'minimal'}
+                        onChange={(e) => setSetting('look', e.target.checked ? 'minimal' : 'classic')}
+                      />
+                      <span className={settings.look === 'minimal' ? 'is-on' : undefined}>Tối giản</span>
+                    </span>
+                  </div>
+                )}
+                {vis(['practice']) && (
+                  <label className="dk-set-row">
+                    <span>
+                      <b>
+                        Chế độ tập trung <Where modes={['practice']} />
+                      </b>
+                      <small>Thẻ câu hỏi nằm trên nền tối, ánh màu của nhãn và đáp án loang ra xung quanh như đèn nền.</small>
+                    </span>
+                    <input type="checkbox" className="switch" checked={settings.focus} onChange={(e) => setSetting('focus', e.target.checked)} />
+                  </label>
+                )}
+              </section>
+            )}
 
-          <section className="dk-set-group">
-            <h4>Sau khi trả lời</h4>
-            {(
-              [
-                ['srs', 'Ôn lặp ngắt quãng', 'Chọn Chắc, Phân vân hoặc Đoán sau mỗi câu đúng. Câu chắc được hẹn ôn thưa dần, câu đoán hoặc sai quay lại sau 10 phút.'],
-                ['tips', 'Hiện mẹo nhớ', 'Mẹo ghi nhớ và từ khoá nhận ra đáp án. Lưu ý về đáp án luôn hiện.'],
-                ['sim', 'Hiện câu dễ nhầm', 'Các câu gần giống kèm đáp án để so sánh.'],
-                ['retry', 'Cho thử lại câu sai', 'Trả lời sai thì được chọn lại, chưa hiện đáp án đúng ngay.'],
-                ['sound', 'Âm thanh', 'Tiếng báo nhỏ khi đúng hoặc sai.'],
-              ] as const
-            ).map(([k, t, d]) => (
-              <label key={k} className="dk-set-row">
-                <span>
-                  <b>{t}</b>
-                  <small>{d}</small>
-                </span>
-                <input type="checkbox" className="switch" checked={settings[k]} onChange={(e) => setSetting(k, e.target.checked)} />
-              </label>
-            ))}
-          </section>
-
-          <section className="dk-set-group">
-            <h4>Điều hướng câu hỏi</h4>
-            <label className="dk-set-row">
-              <span>
-                <b>Giữ để chuyển câu</b>
-                <small>Giữ chuột trái 0,5 giây trên thẻ câu hỏi: nửa trái về câu trước, nửa phải sang câu tiếp. Mỗi lần giữ chỉ chuyển 1 câu.</small>
-              </span>
-              <input type="checkbox" className="switch" checked={settings.holdNav} onChange={(e) => setSetting('holdNav', e.target.checked)} />
-            </label>
-          </section>
-
+            {AFTER.some(([, , , md]) => vis(md)) && (
+              <section className="dk-set-group">
+                <h4>Sau khi trả lời</h4>
+                {AFTER.filter(([, , , md]) => vis(md)).map(([k, t, d, md]) => (
+                  <label key={k} className="dk-set-row">
+                    <span>
+                      <b>
+                        {t} <Where modes={md} />
+                      </b>
+                      <small>{d}</small>
+                    </span>
+                    <input type="checkbox" className="switch" checked={settings[k]} onChange={(e) => setSetting(k, e.target.checked)} />
+                  </label>
+                ))}
+              </section>
+            )}
           </div>
           <div className="dk-set-col">
-          <section className="dk-set-group">
-            <h4>Tự chuyển câu</h4>
-            {(
-              [
-                ['auto', 'autoDelay', 'Khi trả lời đúng', settings.srs ? 'Chuyển sau khi bạn chọn độ chắc chắn.' : 'Chuyển sang câu tiếp theo sau thời gian đã chọn.', [0.5, 1, 2, 3, 5]],
-                ['autoBad', 'autoBadDelay', 'Khi trả lời sai', 'Để đủ thời gian đọc đáp án đúng trước khi chuyển.', [2, 3, 4, 6, 8, 10]],
-              ] as const
-            ).map(([k, dk, t, d, opts]) => (
-              <div key={k} className={cn('dk-set-row is-delay', settings[k] && 'is-open')}>
-                <b className="dk-set-t">{t}</b>
-                <input type="checkbox" className="switch" aria-label={t} checked={settings[k]} onChange={(e) => setSetting(k, e.target.checked)} />
-                <small className="dk-set-d">{k === 'autoBad' && settings.retry ? 'Cho thử lại câu sai đang bật: chỉ bắt đầu đếm sau khi bạn bấm Xem đáp án.' : d}</small>
-                <div className="dk-delay-wrap">
-                  <span className="dk-delay" role="radiogroup" aria-label={`Thời gian chờ ${t.toLowerCase()}`}>
-                    {opts.map((n) => (
-                      <button key={n} type="button" role="radio" aria-checked={settings[dk] === n} className={cn(settings[dk] === n && 'is-on')} onClick={() => setSetting(dk, n)}>
-                        {String(n).replace('.', ',')}s
-                      </button>
-                    ))}
+            {(vis(['practice']) || vis(['flip'])) && (
+              <section className="dk-set-group">
+                <h4>Tự động</h4>
+                {vis(['practice']) && (
+                  [
+                    ['auto', 'autoDelay', 'Tự chuyển khi trả lời đúng', settings.srs ? 'Chuyển sau khi bạn chọn độ chắc chắn.' : 'Chuyển sang câu tiếp theo sau thời gian đã chọn.', [0.5, 1, 2, 3, 5]],
+                    ['autoBad', 'autoBadDelay', 'Tự chuyển khi trả lời sai', 'Để đủ thời gian đọc đáp án đúng trước khi chuyển.', [2, 3, 4, 6, 8, 10]],
+                  ] as const
+                ).map(([k, dk, t, d, opts]) => (
+                  <div key={k} className={cn('dk-set-row is-delay', settings[k] && 'is-open')}>
+                    <b className="dk-set-t">
+                      {t} <Where modes={['practice']} />
+                    </b>
+                    <input type="checkbox" className="switch" aria-label={t} checked={settings[k]} onChange={(e) => setSetting(k, e.target.checked)} />
+                    <small className="dk-set-d">{k === 'autoBad' && settings.retry ? 'Cho thử lại câu sai đang bật: chỉ bắt đầu đếm sau khi bạn bấm Xem đáp án.' : d}</small>
+                    <div className="dk-delay-wrap">
+                      <span className="dk-delay" role="radiogroup" aria-label={`Thời gian chờ ${t.toLowerCase()}`}>
+                        {opts.map((n) => (
+                          <button key={n} type="button" role="radio" aria-checked={settings[dk] === n} className={cn(settings[dk] === n && 'is-on')} onClick={() => setSetting(dk, n)}>
+                            {String(n).replace('.', ',')}s
+                          </button>
+                        ))}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+                {vis(['flip']) && (
+                  <div className={cn('dk-set-row is-delay', settings.autoFlip && 'is-open')}>
+                    <b className="dk-set-t">
+                      Tự lật thẻ <Where modes={['flip']} />
+                    </b>
+                    <input type="checkbox" className="switch" aria-label="Tự lật thẻ" checked={settings.autoFlip} onChange={(e) => setSetting('autoFlip', e.target.checked)} />
+                    <small className="dk-set-d">Thẻ tự lật sang mặt đáp án sau thời gian đã chọn. Bấm vào thẻ để lật sớm hơn.</small>
+                    <div className="dk-delay-wrap">
+                      <span className="dk-delay" role="radiogroup" aria-label="Thời gian chờ trước khi lật thẻ">
+                        {FLIP_DELAYS.map((n) => (
+                          <button key={n} type="button" role="radio" aria-checked={settings.autoFlipDelay === n} className={cn(settings.autoFlipDelay === n && 'is-on')} onClick={() => setSetting('autoFlipDelay', n)}>
+                            {n}s
+                          </button>
+                        ))}
+                      </span>
+                    </div>
+                  </div>
+                )}
+                {vis(['practice']) && (
+                <label className="dk-set-row">
+                  <span>
+                    <b>
+                      Giữ để chuyển câu <Where modes={['practice']} />
+                    </b>
+                    <small>Giữ chuột trái 0,5 giây trên thẻ câu hỏi: nửa trái về câu trước, nửa phải sang câu tiếp. Mỗi lần giữ chỉ chuyển 1 câu.</small>
                   </span>
-                </div>
-              </div>
-            ))}
-            <p className="dk-set-note">Khi đang đếm, bấm Ở lại câu này để dừng.</p>
-          </section>
+                  <input type="checkbox" className="switch" checked={settings.holdNav} onChange={(e) => setSetting('holdNav', e.target.checked)} />
+                </label>
+                )}
+                {vis(['practice']) && <p className="dk-set-note">Khi đang đếm để tự chuyển, bấm Ở lại câu này để dừng.</p>}
+              </section>
+            )}
 
-          <section className="dk-set-group is-danger">
-            <h4>Dữ liệu</h4>
-            <div className="dk-set-row">
-              <span>
-                <b>Xoá tiến độ bộ đề này</b>
-                <small>Xoá câu đã làm, câu đánh dấu và lịch sử thi thử. Bạn có 10 giây để hoàn tác sau khi xoá.</small>
-              </span>
-              <button type="button" className="btn btn-danger btn-sm" onClick={() => setResetOpen(true)}>
-                Xoá tiến độ
-              </button>
-            </div>
-          </section>
+            <section className="dk-set-group is-danger">
+              <h4>Dữ liệu</h4>
+              <div className="dk-set-row">
+                <span>
+                  <b>Xoá tiến độ bộ đề này</b>
+                  <small>Xoá câu đã làm, câu đánh dấu và lịch sử thi thử. Bạn có 10 giây để hoàn tác sau khi xoá.</small>
+                </span>
+                <button type="button" className="btn btn-danger btn-sm" onClick={() => setResetOpen(true)}>
+                  Xoá tiến độ
+                </button>
+              </div>
+            </section>
           </div>
         </div>
       </Modal>
