@@ -103,6 +103,8 @@ export interface SubjectPrereqDto {
 export interface CurriculumSubjectDto extends SubjectSummaryDto {
   termNo: number | null;
   isRequired: boolean;
+  /** Outside the programme: no term, no credits towards the degree, but must be passed to graduate. */
+  outside: boolean;
   /** Subjects sharing a group are alternatives, e.g. thesis or capstone project. */
   choiceGroup: string | null;
   /** Codes that can be taken instead of this subject; only one of them (or this) counts. */

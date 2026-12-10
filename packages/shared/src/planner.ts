@@ -40,6 +40,8 @@ export interface PlannerSubject {
   /** Term the curriculum places this subject in (1-based). */
   termNo?: number | null;
   isRequired?: boolean;
+  /** Outside the programme: must be passed to graduate, but adds no credits. */
+  outside?: boolean;
   /** Subjects sharing a choice group are alternatives: passing one completes the group. */
   choiceGroup?: string | null;
   requirements?: Requirement[];
@@ -359,6 +361,7 @@ export function evaluatePlan(
   const groupCredits = new Map<string, number>();
   let totalCredits = 0;
   for (const s of subjects) {
+    if (s.outside) continue;
     if (s.choiceGroup) {
       groupCredits.set(s.choiceGroup, Math.max(groupCredits.get(s.choiceGroup) ?? 0, s.credits));
     } else if (s.isRequired !== false) {
@@ -370,8 +373,9 @@ export function evaluatePlan(
   const by = (s: SubjectStatus) => results.filter((r) => r.status === s);
   const passed = by('passed');
   const available = by('available');
+  const outsideIds = new Set(subjects.filter((s) => s.outside).map((s) => s.id));
   const earnedCredits = passed
-    .filter((r) => standingOf(ctx, r.code).passed)
+    .filter((r) => !outsideIds.has(r.subjectId) && standingOf(ctx, r.code).passed)
     .reduce((sum, r) => sum + r.credits, 0);
 
   return {

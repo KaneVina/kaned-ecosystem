@@ -109,6 +109,7 @@ export function PathwayPage() {
             credits: s.credits,
             termNo: s.termNo,
             isRequired: s.isRequired,
+            outside: s.outside,
             choiceGroup: s.choiceGroup,
             requirements: s.requirements,
             difficulty: s.difficulty,

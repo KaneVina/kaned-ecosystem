@@ -275,6 +275,11 @@ export const majorSubjects = pgTable(
     termNo: integer('term_no'),
     isRequired: boolean('is_required').notNull().default(true),
     /**
+     * Outside the programme: it has no term and no credits towards the degree, but the
+     * student must pass it to graduate (physical education, preparatory English…).
+     */
+    outside: boolean('outside').notNull().default(false),
+    /**
      * What a student needs before registering, in this programme. Kept as
      * JSON because the rules are a small tree (pass / score floor /
      * alternatives / N-of-M / max debt / group average) that the shared

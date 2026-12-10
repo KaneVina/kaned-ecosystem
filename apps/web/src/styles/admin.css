@@ -1214,3 +1214,11 @@ p.pce-sub { margin: 0; }
   .dke-parts .dke-drop > div { flex: 1 1 calc(100% - 44px); }
   .dke-parts .dke-drop > .btn { flex: 1; justify-content: center; }
 }
+
+/* Outside the programme: needed to graduate, in no term, no credits. */
+.cb-col.is-outside { background: repeating-linear-gradient(135deg, #FFF8EB 0 10px, #FFF4E0 10px 20px); border: 1px dashed #F0C987; }
+.cb-col.is-outside.is-over { background: #FFEFD2; border-color: #E9A93A; }
+.cb-col.is-outside .cb-col-head h3 { color: #8A4B00; white-space: nowrap; }
+.cb-col.is-outside .cb-col-head > span { margin-left: auto; white-space: nowrap; }
+.cb-col-note { margin: -2px 14px 8px; font-size: 12px; line-height: 1.45; color: #8A5A1A; }
+.cb-tag.is-out { background: #FFF1D6; color: #8A4B00; }

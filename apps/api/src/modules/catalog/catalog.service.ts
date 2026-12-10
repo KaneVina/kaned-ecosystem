@@ -237,8 +237,9 @@ export async function getCurriculum(majorId: string) {
   const list: CurriculumSubjectDto[] = rows
     .map((row) => ({
       ...toSubjectSummary(row.subject, counts.get(row.subjectId) ?? 0),
-      termNo: row.termNo,
+      termNo: row.outside ? null : row.termNo,
       isRequired: row.isRequired,
+      outside: row.outside,
       choiceGroup: row.choiceGroup,
       alternatives: row.alternatives ?? [],
       requirements: row.requirements,

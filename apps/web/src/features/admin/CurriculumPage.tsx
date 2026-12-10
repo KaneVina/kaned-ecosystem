@@ -39,9 +39,13 @@ import { useAdminCrumbs } from './AdminShell';
 /** Heavier than this per term is worth a second look. */
 const HEAVY_CREDITS = 20;
 
+/** The column for subjects outside the programme: no term, no credits, but needed to graduate. */
+const OUT = 'out';
+type Col = number | null | typeof OUT;
+
 /* ───────────────────────────── add sheet ───────────────────────────── */
 
-function AddSheet({ majorId, universityId, term, termCount, onClose }: { majorId: string; universityId: string; term: number | null | undefined; termCount: number; onClose: () => void }) {
+function AddSheet({ majorId, universityId, term, termCount, onClose }: { majorId: string; universityId: string; term: Col | undefined; termCount: number; onClose: () => void }) {
   const toast = useToast();
   const open = term !== undefined;
   const [q, setQ] = useState('');
@@ -56,16 +60,17 @@ function AddSheet({ majorId, universityId, term, termCount, onClose }: { majorId
     if (open) {
       setQ('');
       setPicked([]);
-      setTermNo(term ? String(term) : '');
+      setTermNo(term === OUT ? OUT : term ? String(term) : '');
     }
   }, [open, term]);
 
   const submit = async () => {
     try {
       for (const subjectId of picked) {
-        await add.mutateAsync({ majorId, input: { subjectId, termNo: termNo ? Number(termNo) : null, isRequired: true, choiceGroup: null, requirements: [] } });
+        const outside = termNo === OUT;
+        await add.mutateAsync({ majorId, input: { subjectId, termNo: termNo && !outside ? Number(termNo) : null, outside, isRequired: true, choiceGroup: null, requirements: [] } });
       }
-      toast.success(`Đã thêm ${picked.length} môn`, termNo ? `vào kỳ ${termNo}` : 'chưa xếp kỳ');
+      toast.success(`Đã thêm ${picked.length} môn`, termNo === OUT ? 'vào phần ngoài chương trình' : termNo ? `vào kỳ ${termNo}` : 'chưa xếp kỳ');
       onClose();
     } catch (e) {
       toast.error('Không thêm được', toApiError(e).message);
@@ -105,6 +110,7 @@ function AddSheet({ majorId, universityId, term, termCount, onClose }: { majorId
                     Kỳ {t}
                   </option>
                 ))}
+                <option value={OUT}>Ngoài chương trình (phải qua để tốt nghiệp)</option>
               </select>
             </Field>
             <Field label="Tìm môn" htmlFor="a-q">
@@ -240,12 +246,12 @@ function Board({ majorId }: { majorId: string }) {
   const universityId = major?.faculty?.universityId ?? '';
   const { data: faculties = [] } = useFacultiesAdmin(universityId || undefined);
   const [editing, setEditing] = useState<CurriculumSubjectDto | null>(null);
-  const [adding, setAdding] = useState<number | null | undefined>(undefined);
+  const [adding, setAdding] = useState<Col | undefined>(undefined);
   const [majorForm, setMajorForm] = useState(false);
   const [dragId, setDragId] = useState<string | null>(null);
   const [over, setOver] = useState<string | null>(null);
   // Moves show at once; the server's answer replaces them.
-  const [moved, setMoved] = useState<Record<string, number | null>>({});
+  const [moved, setMoved] = useState<Record<string, { termNo: number | null; outside: boolean }>>({});
   useAdminCrumbs([{ label: 'Chương trình đào tạo', to: '/admin/curriculum' }, { label: major?.code ?? '…' }], [major?.code]);
 
   useEffect(() => setMoved({}), [data]);
@@ -253,31 +259,38 @@ function Board({ majorId }: { majorId: string }) {
   const termCount = major?.termCount ?? data?.major.termCount ?? 8;
   const passMark = major?.passMark ?? data?.major.passMark ?? 5;
   const subjects = useMemo(
-    () => (data?.subjects ?? []).map((s) => (s.id in moved ? { ...s, termNo: moved[s.id] } : s)),
+    () => (data?.subjects ?? []).map((s) => (s.id in moved ? { ...s, ...moved[s.id] } : s)),
     [data, moved],
   );
   const known = useMemo(() => new Set(subjects.map((s) => s.code)), [subjects]);
   const options = useMemo<CodeOption[]>(() => subjects.map((s) => ({ code: s.code, name: s.nameVi })), [subjects]);
-  const columns: Array<number | null> = [
+  const columns: Col[] = [
     ...Array.from({ length: termCount }, (_, i) => i + 1),
-    ...(subjects.some((s) => !s.termNo || s.termNo > termCount) ? [null] : []),
+    ...(subjects.some((s) => !s.outside && (!s.termNo || s.termNo > termCount)) ? [null] : []),
+    OUT,
   ];
-  const inColumn = (t: number | null) =>
-    subjects.filter((s) => (t === null ? !s.termNo || s.termNo > termCount : s.termNo === t)).sort((a, b) => a.code.localeCompare(b.code));
-  const credits = subjects.filter((s) => s.isRequired).reduce((n, s) => n + s.credits, 0);
+  const inColumn = (t: Col) =>
+    subjects
+      .filter((s) => (t === OUT ? s.outside : s.outside ? false : t === null ? !s.termNo || s.termNo > termCount : s.termNo === t))
+      .sort((a, b) => a.code.localeCompare(b.code));
+  const credits = subjects.filter((s) => s.isRequired && !s.outside).reduce((n, s) => n + s.credits, 0);
+  const outsideCount = subjects.filter((s) => s.outside).length;
 
-  const drop = (t: number | null) => (e: DragEvent) => {
+  const drop = (t: Col) => (e: DragEvent) => {
     e.preventDefault();
     setOver(null);
     const id = e.dataTransfer.getData('text/plain') || dragId;
     setDragId(null);
     const entry = subjects.find((s) => s.id === id);
-    if (!entry || (entry.termNo ?? null) === t) return;
-    setMoved((m) => ({ ...m, [entry.id]: t }));
+    if (!entry) return;
+    const outside = t === OUT;
+    const termNo = t === OUT ? null : t;
+    if (entry.outside === outside && (outside || (entry.termNo ?? null) === termNo)) return;
+    setMoved((m) => ({ ...m, [entry.id]: { termNo, outside } }));
     update.mutate(
-      { majorId, subjectId: entry.id, input: { termNo: t } },
+      { majorId, subjectId: entry.id, input: { termNo, outside } },
       {
-        onSuccess: () => toast.success(`Đã chuyển ${entry.code}`, t ? `sang kỳ ${t}` : 'về chưa xếp kỳ'),
+        onSuccess: () => toast.success(`Đã chuyển ${entry.code}`, outside ? 'ra ngoài chương trình' : termNo ? `sang kỳ ${termNo}` : 'về chưa xếp kỳ'),
         onError: (err) => {
           setMoved(({ [entry.id]: _, ...rest }) => rest);
           toast.error('Không chuyển được', toApiError(err).message);
@@ -317,6 +330,11 @@ function Board({ majorId }: { majorId: string }) {
             <span>
               <b>{termCount}</b> kỳ
             </span>
+            {outsideCount > 0 && (
+              <span>
+                <b>{outsideCount}</b> môn ngoài chương trình
+              </span>
+            )}
           </span>
         }
         actions={
@@ -353,7 +371,7 @@ function Board({ majorId }: { majorId: string }) {
             <span className="cb-req is-group">Nhóm</span> Điều kiện nhóm
           </span>
           <span>
-            <span className="cb-req is-warn">Mã</span> Ngoài chương trình
+            <span className="cb-req is-warn">Mã</span> Mã chưa có trong chương trình
           </span>
         </span>
       </div>
@@ -370,10 +388,11 @@ function Board({ majorId }: { majorId: string }) {
             const list = inColumn(t);
             const sum = list.filter((s) => s.isRequired).reduce((n, s) => n + s.credits, 0);
             const key = t === null ? 'none' : String(t);
+            const out = t === OUT;
             return (
               <section
                 key={key}
-                className={cn('cb-col', over === key && 'is-over')}
+                className={cn('cb-col', out && 'is-outside', over === key && 'is-over')}
                 onDragOver={(e) => {
                   e.preventDefault();
                   e.dataTransfer.dropEffect = 'move';
@@ -383,18 +402,21 @@ function Board({ majorId }: { majorId: string }) {
                   if (!e.currentTarget.contains(e.relatedTarget as Node)) setOver(null);
                 }}
                 onDrop={drop(t)}
-                aria-label={t ? `Kỳ ${t}` : 'Chưa xếp kỳ'}
+                aria-label={out ? 'Ngoài chương trình' : t ? `Kỳ ${t}` : 'Chưa xếp kỳ'}
               >
                 <header className="cb-col-head">
-                  <h3>{t ? `Kỳ ${t}` : 'Chưa xếp kỳ'}</h3>
+                  <h3>{out ? 'Ngoài chương trình' : t ? `Kỳ ${t}` : 'Chưa xếp kỳ'}</h3>
                   <span>{list.length} môn</span>
-                  <span className={cn('cb-cr', sum > HEAVY_CREDITS && 'is-heavy')} title={sum > HEAVY_CREDITS ? 'Nhiều hơn 20 tín chỉ bắt buộc' : undefined}>
-                    {sum} TC
-                  </span>
+                  {out ? null : (
+                    <span className={cn('cb-cr', sum > HEAVY_CREDITS && 'is-heavy')} title={sum > HEAVY_CREDITS ? 'Nhiều hơn 20 tín chỉ bắt buộc' : undefined}>
+                      {sum} TC
+                    </span>
+                  )}
                 </header>
+                {out && <p className="cb-col-note">Phải qua các môn này mới được tốt nghiệp, nhưng chúng không thuộc kỳ nào và không tính tín chỉ.</p>}
                 <div className="cb-list">
                   {list.length === 0 ? (
-                    <div className="cb-empty">Thả môn vào đây</div>
+                    <div className="cb-empty">{out ? 'Thả môn bắt buộc để tốt nghiệp vào đây' : 'Thả môn vào đây'}</div>
                   ) : (
                     list.map((s, i) => (
                       <button
@@ -415,6 +437,7 @@ function Board({ majorId }: { majorId: string }) {
                           <span className="cell-code">{s.code}</span>
                           {s.choiceGroup && <span className="cb-tag">{s.choiceGroup}</span>}
                           {!s.isRequired && !s.choiceGroup && <span className="cb-tag is-gray">Tự chọn</span>}
+                          {s.outside && <span className="cb-tag is-out">Cần để tốt nghiệp</span>}
                           <span className="cb-credits">{s.credits} TC</span>
                         </span>
                         <span className="cb-name">{s.nameVi}</span>

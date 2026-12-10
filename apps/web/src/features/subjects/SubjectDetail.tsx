@@ -330,7 +330,7 @@ export function SubjectDetail({
               </div>
               <div>
                 <dt>Loại</dt>
-                <dd>{subject.choiceGroup ? 'Chọn 1 trong nhóm' : subject.isRequired ? 'Bắt buộc' : 'Tự chọn'}</dd>
+                <dd>{subject.outside ? 'Ngoài chương trình, cần qua để tốt nghiệp' : subject.choiceGroup ? 'Chọn 1 trong nhóm' : subject.isRequired ? 'Bắt buộc' : 'Tự chọn'}</dd>
               </div>
               <div>
                 <dt>Trường</dt>

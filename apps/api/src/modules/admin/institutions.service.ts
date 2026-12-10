@@ -111,7 +111,7 @@ async function majorRows(where: ReturnType<typeof eq> | undefined): Promise<Admi
       universityId: faculties.universityId,
       subjectCount: n(sql`select count(*) from ${majorSubjects} ms where ms.major_id = ${majors.id}`),
       plannedCredits: n(
-        sql`select coalesce(sum(s.credits), 0) from ${majorSubjects} ms join ${subjects} s on s.id = ms.subject_id where ms.major_id = ${majors.id} and ms.is_required`,
+        sql`select coalesce(sum(s.credits), 0) from ${majorSubjects} ms join ${subjects} s on s.id = ms.subject_id where ms.major_id = ${majors.id} and ms.is_required and not ms.outside`,
       ),
       studentCount: n(sql`select count(*) from ${users} u where u.major_id = ${majors.id}`),
     })

@@ -115,6 +115,7 @@ export async function plan(userId: string, query: PlannerQuery) {
     credits: s.credits,
     termNo: s.termNo,
     isRequired: s.isRequired,
+    outside: s.outside,
     choiceGroup: s.choiceGroup,
     requirements: s.requirements,
   }));

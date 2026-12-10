@@ -184,6 +184,7 @@ export async function addToCurriculum(actorId: string, majorId: string, input: C
     throw ApiError.badRequest('Môn này không thuộc trường của ngành.', { subjectId: 'Chọn môn của trường này.' });
   }
   const { subjectId, ...entry } = input;
+  if (entry.outside) entry.termNo = null;
   await uniqueGuard(
     db.insert(majorSubjects).values({ majorId, subjectId, ...entry }),
     'subjectId',
@@ -195,7 +196,7 @@ export async function addToCurriculum(actorId: string, majorId: string, input: C
     'create',
     'curriculum',
     majorId,
-    `Thêm ${subject.code} vào ${major.code}${input.termNo ? `, kỳ ${input.termNo}` : ''}`,
+    `Thêm ${subject.code} vào ${major.code}${input.outside ? ', ngoài chương trình' : input.termNo ? `, kỳ ${input.termNo}` : ''}`,
   );
   return getCurriculum(majorId);
 }
@@ -215,6 +216,9 @@ export async function updateCurriculumEntry(
   if (!row) notFound('môn trong chương trình');
 
   const { passCriteria, assessmentScheme, ...entryInput } = input;
+  // Outside the programme means no term; giving it a term brings it back in.
+  if (entryInput.outside === true) entryInput.termNo = null;
+  else if (entryInput.termNo != null && entryInput.outside === undefined && row.outside) entryInput.outside = false;
   const subjectPatch = { ...(passCriteria ? { passCriteria } : {}), ...(assessmentScheme ? { assessmentScheme } : {}) };
   if (Object.keys(subjectPatch).length) await db.update(subjects).set(subjectPatch).where(eq(subjects.id, subjectId));
   if (Object.keys(entryInput).length)
@@ -224,14 +228,15 @@ export async function updateCurriculumEntry(
     .where(and(eq(majorSubjects.majorId, majorId), eq(majorSubjects.subjectId, subjectId)));
   if (input.requirements) await rebuildPrerequisiteEdges([subjectId]);
 
-  const onlyMove = input.termNo !== undefined && Object.keys(input).length === 1;
+  const onlyMove = input.termNo !== undefined && Object.keys(input).every((k) => k === 'termNo' || k === 'outside');
+  const where = (outside: boolean | undefined, termNo: number | null | undefined) => (outside ? 'ngoài chương trình' : `kỳ ${termNo ?? '—'}`);
   await logActivity(
     actorId,
     onlyMove ? 'move' : 'update',
     'curriculum',
     majorId,
     onlyMove
-      ? `Chuyển ${row.subject.code} (${major.code}) từ kỳ ${row.termNo ?? '—'} sang kỳ ${input.termNo ?? '—'}`
+      ? `Chuyển ${row.subject.code} (${major.code}) từ ${where(row.outside, row.termNo)} sang ${where(entryInput.outside ?? row.outside, entryInput.termNo)}`
       : `Sửa ${row.subject.code} trong ${major.code}${input.requirements ? ` — ${input.requirements.length} điều kiện` : ''}`,
   );
   return getCurriculum(majorId);

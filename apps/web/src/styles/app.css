@@ -2879,3 +2879,7 @@ html.amb-page .nav-links a:hover { background: rgba(255, 255, 255, .08); }
   .dash-plan-empty-text b { font-size: 16px; }
   .dash-plan-empty .btn { margin-top: 4px; }
 }
+
+/* Subjects page: the group outside the programme. */
+.sw-term.is-outside { margin-top: 6px; border-top: 1px dashed var(--line-2); background: linear-gradient(180deg, color-mix(in srgb, #F59E0B 6%, transparent), transparent 80px); }
+.sw-term.is-outside .sw-term-head h3 { color: #9A5B07; }

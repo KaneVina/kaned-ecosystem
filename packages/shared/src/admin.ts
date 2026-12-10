@@ -222,6 +222,8 @@ export const requirementSchema: z.ZodType<Requirement> = z.lazy(() =>
 export const curriculumEntrySchema = z.object({
   termNo: z.coerce.number().int().min(1).max(20).nullable(),
   isRequired: z.boolean().default(true),
+  /** Must be passed to graduate but is not part of the programme (no term, no credits). */
+  outside: z.boolean().optional(),
   choiceGroup: z
     .string()
     .trim()

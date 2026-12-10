@@ -105,6 +105,7 @@ export function SubjectsWorkspace() {
       nameVi: s.nameVi,
       credits: s.credits,
       termNo: s.termNo,
+      outside: s.outside,
       isRequired: s.isRequired,
       choiceGroup: s.choiceGroup,
       requirements: s.requirements,
@@ -200,11 +201,13 @@ export function SubjectsWorkspace() {
   const terms = useMemo(() => {
     const map = new Map<number, typeof subjects>();
     for (const s of subjects) {
-      const t = s.termNo ?? 0;
+      // -1: outside the programme, listed last; 0: no term yet.
+      const t = s.outside ? -1 : (s.termNo ?? 0);
       if (!map.has(t)) map.set(t, []);
       map.get(t)!.push(s);
     }
-    return [...map.entries()].sort(([a], [b]) => (a || 99) - (b || 99));
+    const rank = (t: number) => (t === -1 ? 100 : t || 99);
+    return [...map.entries()].sort(([a], [b]) => rank(a) - rank(b));
   }, [subjects]);
 
   const counts = {
@@ -502,15 +505,13 @@ export function SubjectsWorkspace() {
                 const credits = list.filter((s) => !s.choiceGroup).reduce((n, s) => n + s.credits, 0) + (list.some((s) => s.choiceGroup) ? Math.max(...list.filter((s) => s.choiceGroup).map((s) => s.credits)) : 0);
                 const done = list.filter((s) => resultById.get(s.id)?.status === 'passed').reduce((n, s) => n + s.credits, 0);
                 return (
-                  <div key={term} className="sw-term">
+                  <div key={term} className={cn('sw-term', term === -1 && 'is-outside')}>
                     <div className="sw-term-head">
                       <h3>
-                        {term ? `Kỳ ${term}` : 'Tự chọn'}
-                        {term && studyYear(term, user?.university?.code) ? <small className="sw-year">Năm {studyYear(term, user?.university?.code)}</small> : null}
+                        {term === -1 ? 'Ngoài chương trình' : term ? `Kỳ ${term}` : 'Tự chọn'}
+                        {term > 0 && studyYear(term, user?.university?.code) ? <small className="sw-year">Năm {studyYear(term, user?.university?.code)}</small> : null}
                       </h3>
-                      <span>
-                        {list.length} môn · {credits} TC
-                      </span>
+                      <span>{term === -1 ? `${list.length} môn · cần qua để tốt nghiệp` : `${list.length} môn · ${credits} TC`}</span>
                       <span className="sw-term-bar">
                         <i style={{ width: `${credits ? Math.min(100, Math.round((done / credits) * 100)) : 0}%` }} />
                       </span>
