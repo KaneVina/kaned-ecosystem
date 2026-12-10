@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CalendarDays, ChevronRight, ExternalLink, User, Users } from 'lucide-react';
-import { WEEKDAY_LONG, WEEKDAY_SHORT, addDays, holidayOn, fmtClock, fmtDate, fmtDayMonth, fmtRange, roomLongLabel, timeState, weekStart, weekdayIndex } from '@kaned/shared';
+import { WEEKDAY_LONG, WEEKDAY_SHORT, addDays, holidayOn, fmtClock, fmtDayMonth, fmtRange, roomLongLabel, timeState, weekStart, weekdayIndex } from '@kaned/shared';
 import { cn } from '@/lib/cn';
 import { useMyClasses, useTimetableRange } from './api';
 import { useTasksRange } from './tasks/api';
@@ -36,55 +36,62 @@ export function HomeSchedule() {
   // Where "now" falls in today's list: before the first thing that has not started yet.
   const nowAt = day === now.date ? list.findIndex((it) => it.kind !== 'task' && it.start > now.min) : -1;
 
+  const aside = (where: 'top' | 'in') => (
+    <div className={cn('hs2-aside', `is-${where}`)}>
+      {list.length > 0 && (
+        <ul className="hs2-sum" aria-label="Trong ngày">
+          {nOf(list, 'class') > 0 && <li className="is-class">{nOf(list, 'class')} buổi học</li>}
+          {nOf(list, 'exam') > 0 && <li className="is-exam">{nOf(list, 'exam')} buổi thi</li>}
+          {nOf(list, 'task') > 0 && <li className="is-task">{nOf(list, 'task')} nhiệm vụ</li>}
+        </ul>
+      )}
+      <Link className="hs2-open" to={`/app/timetable?date=${day}`}>
+        Mở thời khoá biểu
+        <ChevronRight className="ic ic-sm" />
+      </Link>
+    </div>
+  );
+
   return (
     <section className="hs2 tt-scope" aria-labelledby="hs-title">
-      <ol className="hs2-ribbon" aria-label="Các ngày trong tuần">
-        {days.map((d) => {
-          const its = items.filter((it) => it.date === d);
-          const hol = holidayOn(d, holidays);
-          return (
-            <li key={d}>
-              <button
-                type="button"
-                className={cn('hs2-day', d === now.date && 'is-today', d === day && 'is-on', d < now.date && 'is-past', hol && 'is-holiday')}
-                aria-pressed={d === day}
-                aria-label={`${WEEKDAY_LONG[weekdayIndex(d)]} ${fmtDayMonth(d)}${hol ? `, nghỉ lễ ${hol.name}` : its.length ? `, ${its.length} lịch` : ', trống'}`}
-                onClick={() => setPicked(d)}
-              >
-                <small>{WEEKDAY_SHORT[weekdayIndex(d)]}</small>
-                <b>{d.slice(8)}</b>
-                <span className="hs2-dots" aria-hidden>
-                  {nOf(its, 'class') > 0 && <i className="is-class" />}
-                  {nOf(its, 'exam') > 0 && <i className="is-exam" />}
-                  {nOf(its, 'task') > 0 && <i className="is-task" />}
-                </span>
-              </button>
-            </li>
-          );
-        })}
-      </ol>
-
-      <header className="hs2-head">
-        <div className="hs2-title">
+      {/* A folder: the week sits on a tab that runs into the sheet below in one smooth curve. */}
+      <div className="hs2-top">
+        <div className="hs2-tab">
           <h2 id="hs-title">Lịch học trong tuần của bạn</h2>
-          <p>
-            {day === now.date && <span className="hs2-today">Hôm nay</span>}
-            {WEEKDAY_LONG[weekdayIndex(day)]}, {fmtDate(day)}
-          </p>
+          <ol className="hs2-ribbon" aria-label="Các ngày trong tuần">
+            {days.map((d) => {
+              const its = items.filter((it) => it.date === d);
+              const hol = holidayOn(d, holidays);
+              return (
+                <li key={d}>
+                  <button
+                    type="button"
+                    className={cn('hs2-day', d === now.date && 'is-today', d === day && 'is-on', d < now.date && 'is-past', hol && 'is-holiday')}
+                    aria-pressed={d === day}
+                    aria-label={`${WEEKDAY_LONG[weekdayIndex(d)]} ${fmtDayMonth(d)}${d === now.date ? ', hôm nay' : ''}${hol ? `, nghỉ lễ ${hol.name}` : its.length ? `, ${its.length} lịch` : ', trống'}`}
+                    onClick={() => setPicked(d)}
+                  >
+                    <small>{WEEKDAY_SHORT[weekdayIndex(d)]}</small>
+                    <b>{d.slice(8)}</b>
+                    <span className="hs2-dots" aria-hidden>
+                      {nOf(its, 'class') > 0 && <i className="is-class" />}
+                      {nOf(its, 'exam') > 0 && <i className="is-exam" />}
+                      {nOf(its, 'task') > 0 && <i className="is-task" />}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
         </div>
-        {list.length > 0 && (
-          <ul className="hs2-sum" aria-label="Trong ngày">
-            {nOf(list, 'class') > 0 && <li className="is-class">{nOf(list, 'class')} buổi học</li>}
-            {nOf(list, 'exam') > 0 && <li className="is-exam">{nOf(list, 'exam')} buổi thi</li>}
-            {nOf(list, 'task') > 0 && <li className="is-task">{nOf(list, 'task')} nhiệm vụ</li>}
-          </ul>
-        )}
-        <Link className="hs2-open" to={`/app/timetable?date=${day}`}>
-          Mở thời khoá biểu
-          <ChevronRight className="ic ic-sm" />
-        </Link>
-      </header>
+        <svg className="hs2-curve" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
+          <path d="M-4 0H0C55 0 45 100 100 100V101H-4Z" />
+        </svg>
+        {aside('top')}
+      </div>
 
+      <div className="hs2-sheet">
+      {aside('in')}
       {noClasses ? (
         <div className="hs-empty">
           <CalendarDays className="ic" aria-hidden />
@@ -116,6 +123,7 @@ export function HomeSchedule() {
           )}
         </div>
       )}
+      </div>
     </section>
   );
 }
