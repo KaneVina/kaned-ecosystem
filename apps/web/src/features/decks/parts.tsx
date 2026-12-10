@@ -1001,7 +1001,6 @@ export function PaperCard({
           {closed ? <ChevronDown className="ic ic-sm" /> : <ChevronUp className="ic ic-sm" />}
         </button>}
       </header>
-      {eos && <p className="dk-eos-tip">Toàn bộ đề nằm ở cột này, cuộn để đọc. Câu đang làm và khung trả lời giữ nguyên ở bên phải.</p>}
       {!isClosed && (
         <>
           <div className={cn('dk-paper-body', long && !full && 'is-clipped', bi && 'is-pe')}>

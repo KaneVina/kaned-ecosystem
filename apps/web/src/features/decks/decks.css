@@ -2079,19 +2079,16 @@ html.amb-page .pe-frame-pane { scrollbar-color: rgba(255, 255, 255, .2) transpar
 .dk-eos-paper .dk-paper-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; max-height: none; padding-right: 18px; scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; font-size: 15.5px; line-height: 1.85; }
 .dk-eos-paper .dk-paper-body.is-clipped::after { display: none; }
 .dk-eos-paper .dk-paper-qs { flex: none; margin-top: auto; }
-.dk-eos-tip { flex: none; margin: 0; padding: 10px 18px; font-size: 12.5px; line-height: 1.5; color: var(--ink-3); border-bottom: 1px dashed var(--line); background: color-mix(in srgb, var(--brand) 3%, var(--paper)); }
 .dk-eos-work .dk-card { flex: 1; min-height: 0; margin: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; }
 /* The answer frame sits above the answer box instead of beside it: the column is half as wide. */
 .dk-eos-work .pe-work.has-frame { grid-template-columns: minmax(0, 1fr); }
 .dk-eos-work .pe-frame-pane { order: -1; position: static; max-height: none; }
 .dk-eos-work .pe-editor textarea { min-height: 280px; }
-html.amb-page .dk-eos-tip { background: rgba(255, 255, 255, .03); border-bottom-color: rgba(255, 255, 255, .08); color: rgba(236, 236, 241, .7); }
 @media (max-width: 980px) {
   .dk-eos { grid-template-columns: minmax(0, 1fr); height: auto; }
   .dk-eos-paper, .dk-eos-work { height: auto; }
   .dk-eos-paper .dk-paper-body { max-height: 60vh; }
   .dk-eos-work .dk-card { overflow: visible; }
-  .dk-eos-tip { display: none; }
 }
 /* The paper header in a half-width column: title on its own line, the paper picker below it. */
 .dk-eos-paper .dk-paper-head { flex-wrap: wrap; row-gap: 10px; }
