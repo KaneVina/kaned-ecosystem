@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BookOpen, CalendarDays, ChevronRight, ExternalLink, PenLine, User, Users } from 'lucide-react';
+import { CalendarDays, ChevronRight, ExternalLink, User, Users } from 'lucide-react';
 import { WEEKDAY_LONG, WEEKDAY_SHORT, addDays, holidayOn, fmtClock, fmtDayMonth, fmtRange, roomLongLabel, timeState, weekStart, weekdayIndex } from '@kaned/shared';
 import { cn } from '@/lib/cn';
 import { useMyClasses, useTimetableRange } from './api';
@@ -36,14 +36,8 @@ export function HomeSchedule() {
   // Where "now" falls in today's list: before the first thing that has not started yet.
   const nowAt = day === now.date ? list.findIndex((it) => it.kind !== 'task' && it.start > now.min) : -1;
 
-  // The next class or exam this week, or the one going on now.
-  const next = items
-    .filter((it) => it.kind !== 'task' && (it.date > now.date || (it.date === now.date && it.end > now.min)))
-    .sort((a, b) => (a.date === b.date ? a.start - b.start : a.date < b.date ? -1 : 1))[0];
-
   const aside = (where: 'top' | 'in') => (
     <div className={cn('hs2-aside', `is-${where}`)}>
-      <NextUp it={next} now={now} onPick={setPicked} />
       {list.length > 0 && (
         <ul className="hs2-sum" aria-label="Trong ngày">
           {nOf(list, 'class') > 0 && <li className="is-class">{nOf(list, 'class')} buổi học</li>}
@@ -90,10 +84,13 @@ export function HomeSchedule() {
             })}
           </ol>
         </div>
-        <svg className="hs2-curve" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
-          <path d="M-4 0H0C55 0 45 100 100 100V101H-4Z" />
-        </svg>
-        {aside('top')}
+        {/* Right of the tab the sheet starts halfway down: one smooth curve, then the day's counts and the timetable link. */}
+        <div className="hs2-rcol">
+          <svg className="hs2-curve" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
+            <path d="M-4 0H0C50 0 50 100 100 100V102H-4Z" />
+          </svg>
+          <div className="hs2-rbody">{aside('top')}</div>
+        </div>
       </div>
 
       <div className="hs2-sheet">
@@ -131,76 +128,6 @@ export function HomeSchedule() {
       )}
       </div>
     </section>
-  );
-}
-
-const dayGap = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000);
-
-function waitText(min: number) {
-  if (min < 60) return `${Math.max(1, min)} phút`;
-  if (min < 24 * 60) {
-    const h = Math.floor(min / 60);
-    const m = min % 60;
-    return m ? `${h} giờ ${m} phút` : `${h} giờ`;
-  }
-  const d = Math.floor(min / (24 * 60));
-  const h = Math.floor((min % (24 * 60)) / 60);
-  return h ? `${d} ngày ${h} giờ` : `${d} ngày`;
-}
-
-/**
- * Beside the week: what comes next and how long until it starts, or how far along the one
- * going on now is. Pressing it opens that day in the list below.
- */
-function NextUp({ it, now, onPick }: { it: CalItem | undefined; now: ReturnType<typeof useNow>; onPick: (d: string) => void }) {
-  if (!it) {
-    return (
-      <div className="hs2-next is-none">
-        <span className="hs2-next-ic" aria-hidden>
-          <CalendarDays className="ic ic-sm" />
-        </span>
-        <span className="hs2-next-txt">
-          <small>Tiếp theo</small>
-          <b>Tuần này không còn lịch nào</b>
-        </span>
-      </div>
-    );
-  }
-  const gap = dayGap(now.date, it.date);
-  const live = gap === 0 && it.start <= now.min;
-  const wait = gap * 24 * 60 + it.start - now.min;
-  const left = it.end - now.min;
-  const pct = live ? Math.min(100, Math.max(0, ((now.min - it.start) / Math.max(1, it.end - it.start)) * 100)) : 0;
-  const when = gap === 0 ? 'Hôm nay' : gap === 1 ? 'Ngày mai' : `${WEEKDAY_SHORT[weekdayIndex(it.date)]} ${fmtDayMonth(it.date)}`;
-  return (
-    <button type="button" className={cn('hs2-next', `is-${it.kind}`, live && 'is-live')} onClick={() => onPick(it.date)} aria-label={`${live ? 'Đang diễn ra' : 'Tiếp theo'}: ${it.kind === 'exam' ? 'thi ' : ''}${it.code} ${when} lúc ${fmtClock(it.start)}${live ? `, còn ${waitText(left)}` : `, còn ${waitText(wait)}`}`}>
-      <span className="hs2-next-ic" aria-hidden>
-        {it.kind === 'exam' ? <PenLine className="ic ic-sm" /> : <BookOpen className="ic ic-sm" />}
-      </span>
-      <span className="hs2-next-txt">
-        <small>
-          {live ? (it.kind === 'exam' ? 'Đang thi' : 'Đang học') : 'Tiếp theo'} · <em>còn {waitText(live ? left : wait)}</em>
-        </small>
-        <b>
-          {it.kind === 'exam' && <span className="tt-card-kind">Thi</span>}
-          {it.code}
-          <span className="hs2-next-when">
-            {live ? `${fmtClock(it.start)}–${fmtClock(it.end)}` : `${when}, ${fmtClock(it.start)}`}
-            {it.online ? ' · Online' : it.room ? (
-              <>
-                {' · '}
-                <RoomCode room={it.room} />
-              </>
-            ) : null}
-          </span>
-        </b>
-        {live && (
-          <i className="hs2-next-bar" aria-hidden>
-            <i style={{ width: `${pct}%` }} />
-          </i>
-        )}
-      </span>
-    </button>
   );
 }
 
