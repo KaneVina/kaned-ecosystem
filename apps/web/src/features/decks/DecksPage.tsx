@@ -242,7 +242,11 @@ export function DecksPage() {
       <PageHead
         crumbs={[{ label: 'Tổng quan', to: '/app' }, { label: 'Luyện đề' }]}
         title={<TextScramble words={DECK_TITLES} />}
-        description="Bộ đề ôn thi theo môn: luyện trắc nghiệm, lật thẻ, thi thử có tính giờ. Tiến độ được lưu vào tài khoản."
+        description={`Bộ đề ôn thi theo môn: luyện trắc nghiệm, lật thẻ, thi thử có tính giờ.${
+          data.length
+            ? ` Kaned gồm ${fmtInt(data.length)} bộ đề với ${fmtInt(data.reduce((n, d) => n + d.questionCount, 0))} câu hỏi và ${fmtInt(data.reduce((n, d) => n + d.tipCount, 0))} mẹo.`
+            : ''
+        }`}
         actions={
           staff ? (
             <Link className="btn btn-secondary btn-sm" to="/admin/decks">
