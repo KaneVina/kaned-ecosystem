@@ -933,12 +933,15 @@ export function PaperCard({
   onGo,
   onPracticeAll,
   lang,
+  eos,
 }: {
   q: StudyQuestion;
   onGo?: (id: string) => void;
   onPracticeAll?: (ids: string[], label: string) => void;
   /** Given in the PE view: show the English and Vietnamese halves side by side. */
   lang?: Lang;
+  /** EOS layout: the whole paper, always open, scrolling in its own column. */
+  eos?: boolean;
 }) {
   const { m, state, settings } = useDeckCtx();
   const paper = q.paper != null ? m.papers.get(q.paper) : undefined;
@@ -961,9 +964,10 @@ export function PaperCard({
   const doneIn = (n: number) => (m.paperQuestions.get(n) ?? []).filter((id) => status(id) !== 'new').length;
   const bi = lang ? splitLang(paper.body) : null;
   const shown = bi ? (lang === 'en' ? bi.en : lang === 'vi' ? bi.vi : bi.en.length > bi.vi.length ? bi.en : bi.vi) : paper.body;
-  const long = shown.length > (bi && lang === 'both' ? 1400 : 900) || shown.split('\n').length > 24;
+  const long = !eos && (shown.length > (bi && lang === 'both' ? 1400 : 900) || shown.split('\n').length > 24);
+  const isClosed = closed && !eos;
   return (
-    <section className={cn('dk-paper', closed && 'is-closed')} aria-label={`Đề ${paper.n}`}>
+    <section className={cn('dk-paper', isClosed && 'is-closed', eos && 'is-eos')} aria-label={`Đề ${paper.n}`}>
       <header className="dk-paper-head">
         <span className="dk-paper-ic">
           <FileCode2 className="ic ic-sm" />
@@ -993,11 +997,12 @@ export function PaperCard({
             </button>
           </nav>
         )}
-        <button type="button" className="icon-btn" onClick={toggle} aria-expanded={!closed} aria-label={closed ? 'Mở đề' : 'Thu gọn đề'} data-tip-pos="below" data-tip={closed ? 'Mở đề' : 'Thu gọn đề'}>
+        {!eos && <button type="button" className="icon-btn" onClick={toggle} aria-expanded={!closed} aria-label={closed ? 'Mở đề' : 'Thu gọn đề'} data-tip-pos="below" data-tip={closed ? 'Mở đề' : 'Thu gọn đề'}>
           {closed ? <ChevronDown className="ic ic-sm" /> : <ChevronUp className="ic ic-sm" />}
-        </button>
+        </button>}
       </header>
-      {!closed && (
+      {eos && <p className="dk-eos-tip">Toàn bộ đề nằm ở cột này, cuộn để đọc. Câu đang làm và khung trả lời giữ nguyên ở bên phải.</p>}
+      {!isClosed && (
         <>
           <div className={cn('dk-paper-body', long && !full && 'is-clipped', bi && 'is-pe')}>
             {bi ? (

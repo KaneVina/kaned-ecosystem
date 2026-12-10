@@ -2065,3 +2065,28 @@ html.amb-page .pe-frame-pane { scrollbar-color: rgba(255, 255, 255, .2) transpar
 }
 .dk-settings-anchor.is-left .dk-set-hint { right: auto; left: 0; }
 .dk-settings-anchor.is-left .dk-set-hint::before { right: auto; left: 40px; }
+
+/* ───────── EOS mode: the paper on the left, the question and the answer box on the right ───────── */
+.dk-study.is-eos { max-width: 1480px; }
+.dk-eos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 22px; align-items: start; }
+.dk-eos-paper { position: sticky; top: calc(var(--nav-h) + 14px); display: flex; max-height: calc(100vh - var(--nav-h) - 28px); min-height: 0; }
+.dk-eos-paper .dk-paper { display: flex; flex-direction: column; width: 100%; min-height: 0; margin: 0; border-radius: 18px; }
+.dk-eos-paper .dk-paper-head { flex: none; }
+.dk-eos-paper .dk-paper-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; max-height: none; padding-right: 18px; scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; font-size: 15.5px; line-height: 1.85; }
+.dk-eos-paper .dk-paper-body.is-clipped::after { display: none; }
+.dk-eos-paper .dk-paper-qs { flex: none; }
+.dk-eos-tip { flex: none; margin: 0; padding: 10px 18px; font-size: 12.5px; line-height: 1.5; color: var(--ink-3); border-bottom: 1px dashed var(--line); background: color-mix(in srgb, var(--brand) 3%, var(--paper)); }
+.dk-eos-work { min-width: 0; }
+.dk-eos-work .dk-card { margin-top: 0; }
+/* The answer frame sits above the answer box instead of beside it: the column is half as wide. */
+.dk-eos-work .pe-work.has-frame { grid-template-columns: minmax(0, 1fr); }
+.dk-eos-work .pe-editor textarea { min-height: 320px; }
+html.amb-page .dk-eos-tip { background: rgba(255, 255, 255, .03); border-bottom-color: rgba(255, 255, 255, .08); color: rgba(236, 236, 241, .7); }
+@media (max-width: 980px) {
+  .dk-eos { grid-template-columns: minmax(0, 1fr); }
+  .dk-eos-paper { position: static; max-height: none; }
+  .dk-eos-paper .dk-paper-body { max-height: 60vh; }
+}
+.dk-eos-work .pe-frame-pane { order: -1; position: static; max-height: none; }
+.dk-study.is-eos:has(.dk-progress.is-sticky) .dk-eos-paper { top: calc(var(--nav-h) + 80px); max-height: calc(100vh - var(--nav-h) - 94px); }
+@media (max-width: 980px) { .dk-eos-tip { display: none; } }

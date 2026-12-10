@@ -531,6 +531,17 @@ function DeckStudy({ deck, mode }: { deck: DeckDetailDto; mode: Mode }) {
                   <label className="dk-set-row">
                     <span>
                       <b>
+                        Chế độ EOS <Where modes={['practice']} />
+                      </b>
+                      <small>Câu tự luận PE chia đôi màn hình như phòng thi EOS: đề bên trái, câu hỏi và khung trả lời bên phải. Câu trắc nghiệm vẫn hiện như thường.</small>
+                    </span>
+                    <input type="checkbox" className="switch" checked={settings.eos} onChange={(e) => setSetting('eos', e.target.checked)} />
+                  </label>
+                )}
+                {vis(['practice']) && (
+                  <label className="dk-set-row">
+                    <span>
+                      <b>
                         Chế độ tập trung <Where modes={['practice']} />
                       </b>
                       <small>Thẻ câu hỏi nằm trên nền tối, ánh màu của nhãn và đáp án loang ra xung quanh như đèn nền.</small>

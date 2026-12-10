@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Check, ClipboardCopy, Download, FileText, Languages, LayoutTemplate, PenLine, Send, Sparkles, X } from 'lucide-react';
+import { Check, ClipboardCopy, Columns2, Download, FileText, Languages, LayoutTemplate, PenLine, Send, Sparkles, X } from 'lucide-react';
 import type { Grade } from '@kaned/shared';
 import { cn } from '@/lib/cn';
 import { fmtInt } from '@/lib/format';
@@ -84,11 +84,14 @@ export function PeTools({
   onChange,
   canTranslate,
   canFrame,
+  eos,
 }: {
   view: PeView;
   onChange: (p: Partial<PeView>) => void;
   canTranslate: boolean;
   canFrame: boolean;
+  /** The EOS layout switch, shown where the question belongs to a paper. */
+  eos?: { on: boolean; flip: () => void };
 }) {
   const item = (on: boolean, label: string, icon: ReactNode, flip: () => void) => (
     <button type="button" className={cn('pe-switch', on && 'is-on')} role="switch" aria-checked={on} onClick={flip}>
@@ -97,9 +100,10 @@ export function PeTools({
       <i aria-hidden />
     </button>
   );
-  if (!canTranslate && !canFrame) return null;
+  if (!canTranslate && !canFrame && !eos) return null;
   return (
     <div className="pe-tools" role="group" aria-label="Hiển thị khi làm bài">
+      {eos && item(eos.on, 'Chế độ EOS', <Columns2 className="ic ic-sm" />, eos.flip)}
       {canTranslate && item(view.trans, 'Bản dịch', <Languages className="ic ic-sm" />, () => onChange({ trans: !view.trans }))}
       {canFrame && item(view.frame, 'Khung làm bài', <LayoutTemplate className="ic ic-sm" />, () => onChange({ frame: !view.frame }))}
     </div>

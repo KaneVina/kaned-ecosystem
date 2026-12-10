@@ -172,10 +172,12 @@ export interface StudySettings {
   /** Flip cards: turn the card over by itself after `autoFlipDelay` seconds. */
   autoFlip: boolean;
   autoFlipDelay: number;
+  /** PE written questions split the screen like the EOS exam room. */
+  eos: boolean;
 }
 
 const SETTINGS_KEY = 'kaned.decks.settings';
-export const DEFAULT_SETTINGS: StudySettings = { tips: true, sim: true, shuf: false, auto: false, sound: false, srs: true, look: 'minimal', autoDelay: 3, autoBad: false, autoBadDelay: 6, retry: false, holdNav: true, focus: false, autoFlip: false, autoFlipDelay: 5 };
+export const DEFAULT_SETTINGS: StudySettings = { tips: true, sim: true, shuf: false, auto: false, sound: false, srs: true, look: 'minimal', autoDelay: 3, autoBad: false, autoBadDelay: 6, retry: false, holdNav: true, focus: false, autoFlip: false, autoFlipDelay: 5, eos: false };
 
 /** Settings merged over the defaults, so keys missing from older saved data get their default. */
 export function withDefaults(saved: Partial<StudySettings> | null | undefined): StudySettings {

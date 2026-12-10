@@ -984,6 +984,8 @@ export const studySettingsSchema = z
     /** Flip cards: turn the card over by itself after a chosen number of seconds. */
     autoFlip: z.boolean().default(false),
     autoFlipDelay: z.number().min(1).max(30).default(5),
+    /** PE written questions: the paper on the left, the question and the answer box on the right, like the EOS exam room. */
+    eos: z.boolean().default(false),
     at: z.number().int().min(0),
   })
   .strict();

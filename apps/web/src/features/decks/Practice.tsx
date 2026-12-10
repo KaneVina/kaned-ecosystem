@@ -16,7 +16,7 @@ import { Banner, FilterBar, SeenTags, Inline, KindTags, Notes, PaperCard, Questi
 import { marksOf, PeQuestion, PeTools, PeWorkspace, splitLang, usePeView, type SelfScale } from './pe';
 
 export function Practice() {
-  const { deck, m, state, settings, practice: P, setPractice, startPractice, progress, go, setExam } = useDeckCtx();
+  const { deck, m, state, settings, setSetting, practice: P, setPractice, startPractice, progress, go, setExam } = useDeckCtx();
   const subjectTint = useSubjectColor(deck.subject.code);
   // Focus mode turns the whole page dark, like a video's ambient light, so the card's colours can spread over it.
   useAmbientPage(settings.focus);
@@ -427,12 +427,14 @@ export function Practice() {
   const marks = written ? marksOf(q.text) : null;
   const paper = q.paper != null ? m.papers.get(q.paper) : undefined;
   const bilingual = written && Boolean(splitLang(q.text) || (paper && splitLang(paper.body)));
+  // EOS layout: only for a written PE question that belongs to a paper.
+  const eos = settings.eos && written && Boolean(paper);
 
 
   return (
     <>
       {header}
-      <div className={cn('dk-study', written && 'is-pe', minimal && 'dk-min', settings.focus && 'is-focus')}>
+      <div className={cn('dk-study', written && 'is-pe', eos && 'is-eos', minimal && 'dk-min', settings.focus && 'is-focus')}>
         <div className="dk-study-main" ref={mainRef}>
           {settings.focus && <FocusLight root={mainRef} tint={subjectTint ?? '#4F6BFF'} />}
           <div className={cn('dk-progress', written && 'pe-top', minimal && 'is-sticky')}>
@@ -452,10 +454,22 @@ export function Practice() {
                 </span>
               </span>
             )}
-            {written && <PeTools view={view} onChange={setView} canTranslate={bilingual} canFrame={Boolean(q.frame) && !revealed} />}
+            {written && (
+              <PeTools
+                view={view}
+                onChange={setView}
+                canTranslate={bilingual}
+                canFrame={Boolean(q.frame) && !revealed}
+                eos={paper ? { on: settings.eos, flip: () => setSetting('eos', !settings.eos) } : undefined}
+              />
+            )}
           </div>
 
-          <PaperCard q={q} lang={written ? lang : undefined} onGo={goTo} onPracticeAll={P.custom?.ids.join() === (m.paperQuestions.get(q.paper ?? -1) ?? []).join() ? undefined : (ids, label) => startPractice({ custom: { ids, label } })} />
+          <div className={cn(eos && 'dk-eos')}>
+          <div className={cn(eos && 'dk-eos-paper')}>
+          <PaperCard q={q} eos={eos} lang={written ? lang : undefined} onGo={goTo} onPracticeAll={P.custom?.ids.join() === (m.paperQuestions.get(q.paper ?? -1) ?? []).join() ? undefined : (ids, label) => startPractice({ custom: { ids, label } })} />
+          </div>
+          <div className={cn(eos && 'dk-eos-work')}>
           <article key={q.id} className={cn('dk-card', res && 'is-locked', written && 'is-written', dir > 0 ? 'enter-r' : dir < 0 ? 'enter-l' : '')} {...cardHold.bind}>
             <div className="dk-qhead">
               <span className="dk-qnum">{qLabel(q)}</span>
@@ -601,6 +615,8 @@ export function Practice() {
               )}
             </div>
           </article>
+          </div>
+          </div>
           <HoldRing hold={cardHold.hold} />
         </div>
 
