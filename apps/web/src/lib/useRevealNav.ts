@@ -8,9 +8,12 @@ const AREAS = 'header.nav, .menu-tools, .drawer';
 type VT = { ready: Promise<void>; finished: Promise<void> };
 type DocVT = Document & { startViewTransition?: (cb: () => void) => VT };
 
+/** Browsers that can mask the new page with a soft-edged gradient; the rest get a crisp circle. */
+const SOFT = typeof CSS !== 'undefined' && (CSS.supports('mask-image', 'radial-gradient(#000, transparent)') || CSS.supports('-webkit-mask-image', 'radial-gradient(#000, transparent)'));
+
 /**
  * Page change from the header, the tools menu and the phone drawer: the new page spreads out
- * from where you clicked while the old one settles back a touch, like a theme switch on modern sites.
+ * from where you clicked with a soft, ink-like edge while the old one settles back a touch.
  * Falls back to a plain navigation where the browser lacks View Transitions or motion is reduced.
  */
 export function useRevealNav() {
@@ -45,13 +48,31 @@ export function useRevealNav() {
       });
       vt.ready
         .then(() => {
+          const ease = 'cubic-bezier(.45, .05, .2, 1)';
+          const duration = 760;
+          if (SOFT) {
+            // A soft-edged disc: solid in the middle, fading over its outer rim, so the page
+            // spreads outwards with a feathered edge instead of being cut by a hard circle.
+            const d = (radius / 0.86) * 2 + 4;
+            root.animate(
+              {
+                maskSize: ['0px 0px', `${d}px ${d}px`],
+                maskPosition: [`${x}px ${y}px`, `${x - d / 2}px ${y - d / 2}px`],
+                webkitMaskSize: ['0px 0px', `${d}px ${d}px`],
+                webkitMaskPosition: [`${x}px ${y}px`, `${x - d / 2}px ${y - d / 2}px`],
+              } as unknown as PropertyIndexedKeyframes,
+              { duration, easing: ease, pseudoElement: '::view-transition-new(root)', fill: 'both' },
+            );
+          } else {
+            root.animate(
+              { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+              { duration, easing: ease, pseudoElement: '::view-transition-new(root)' },
+            );
+          }
+          // The old page eases back a little, so the new one seems to come forward over it.
           root.animate(
-            { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
-            { duration: 720, easing: 'cubic-bezier(.65, 0, .25, 1)', pseudoElement: '::view-transition-new(root)' },
-          );
-          root.animate(
-            { transform: ['scale(1)', 'scale(.985)'], filter: ['brightness(1)', 'brightness(.92)'] },
-            { duration: 720, easing: 'cubic-bezier(.65, 0, .25, 1)', pseudoElement: '::view-transition-old(root)' },
+            { transform: ['scale(1)', 'scale(.975)'], filter: ['brightness(1)', 'brightness(.96)'] },
+            { duration, easing: ease, pseudoElement: '::view-transition-old(root)', fill: 'both' },
           );
         })
         .catch(() => undefined);
