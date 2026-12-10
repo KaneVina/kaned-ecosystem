@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useLayoutEffect, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { Eraser, Underline } from 'lucide-react';
 import { useToast } from '@/providers/ToastProvider';
+import { addSelectionAction } from '@/lib/selectionActions';
+import { useTranslateEnabled } from '@/lib/translatePref';
 
 /*
  * Underlining phrases in a paper. Select words in the paper and press "Gạch chân": the phrase
@@ -118,6 +120,33 @@ export function usePaperMarks(body: RefObject<HTMLElement | null>, key: string |
     [key],
   );
 
+  const translating = useRef(false);
+  translating.current = useTranslateEnabled();
+  const marksRef = useRef(marks);
+  marksRef.current = marks;
+
+  /** The current selection inside the paper, trimmed, with the underlines it touches. */
+  const fromSelection = useCallback(() => {
+    const root = body.current;
+    const sel = window.getSelection();
+    if (!root || !sel || sel.isCollapsed || !sel.rangeCount) return null;
+    const r = sel.getRangeAt(0);
+    if (!root.contains(r.commonAncestorContainer)) return null;
+    const s = offsetOf(root, r.startContainer, r.startOffset);
+    const e = offsetOf(root, r.endContainer, r.endOffset);
+    const text = root.textContent ?? '';
+    const raw = text.slice(s, e);
+    const a = s + (raw.length - raw.trimStart().length);
+    const b = e - (raw.length - raw.trimEnd().length);
+    if (b <= a) return null;
+    const hit = marksRef.current
+      .map((m, i) => ({ i, at: locate(text, m), len: m.t.length }))
+      .filter((m) => m.at >= 0 && m.at < b && m.at + m.len > a)
+      .map((m) => m.i);
+    const box = r.getBoundingClientRect();
+    return { x: box.left + box.width / 2, y: box.top, s: a, e: b, hit };
+  }, [body]);
+
   // Draw the underlines.
   useLayoutEffect(() => {
     const root = body.current;
@@ -142,25 +171,8 @@ export function usePaperMarks(body: RefObject<HTMLElement | null>, key: string |
     const root = body.current;
     if (!on || !root) return;
     const check = () => {
-      const sel = window.getSelection();
-      if (!sel || sel.isCollapsed || !sel.rangeCount) return setBar(null);
-      const r = sel.getRangeAt(0);
-      if (!root.contains(r.commonAncestorContainer)) return setBar(null);
-      const s = offsetOf(root, r.startContainer, r.startOffset);
-      const e = offsetOf(root, r.endContainer, r.endOffset);
-      const text = root.textContent ?? '';
-      const raw = text.slice(s, e);
-      const lead = raw.length - raw.trimStart().length;
-      const trail = raw.length - raw.trimEnd().length;
-      const a = s + lead;
-      const b = e - trail;
-      if (b <= a) return setBar(null);
-      const hit = marks
-        .map((m, i) => ({ i, at: locate(text, m), len: m.t.length }))
-        .filter((m) => m.at >= 0 && m.at < b && m.at + m.len > a)
-        .map((m) => m.i);
-      const box = r.getBoundingClientRect();
-      setBar({ x: box.left + box.width / 2, y: box.top, s: a, e: b, hit });
+      if (translating.current) return setBar(null);
+      setBar(fromSelection());
     };
     const up = () => window.setTimeout(check, 0);
     root.addEventListener('mouseup', up);
@@ -207,9 +219,10 @@ export function usePaperMarks(body: RefObject<HTMLElement | null>, key: string |
     return () => root.removeEventListener('dblclick', dbl);
   }, [on, body, marks, toast]);
 
-  const apply = () => {
+  const apply = (b = bar) => {
     const root = body.current;
-    if (!bar || !root) return;
+    if (!b || !root) return;
+    const bar = b;
     const text = root.textContent ?? '';
     if (bar.hit.length) {
       save(marks.filter((_, i) => !bar.hit.includes(i)));
@@ -225,11 +238,24 @@ export function usePaperMarks(body: RefObject<HTMLElement | null>, key: string |
     setBar(null);
   };
 
+  // With "dịch khi bôi đen" on, the underline button lives in the translate card instead.
+  const applyRef = useRef(apply);
+  applyRef.current = apply;
+  useEffect(() => {
+    if (!on) return;
+    return addSelectionAction(() => {
+      if (!translating.current) return null;
+      const b = fromSelection();
+      if (!b) return null;
+      return { key: 'paper-mark', label: b.hit.length ? 'Bỏ gạch chân' : 'Gạch chân', kind: b.hit.length ? 'erase' : 'underline', run: () => applyRef.current(b) };
+    });
+  }, [on, fromSelection]);
+
   const toolbar =
     on && bar
       ? createPortal(
           <div className="pm-bar" style={{ left: bar.x, top: bar.y }} role="toolbar" aria-label="Gạch chân trong đề" onMouseDown={(e) => e.preventDefault()}>
-            <button type="button" onClick={apply} aria-label={bar.hit.length ? 'Bỏ gạch chân' : 'Gạch chân'} title={bar.hit.length ? 'Bỏ gạch chân' : 'Gạch chân'}>
+            <button type="button" onClick={() => apply()} aria-label={bar.hit.length ? 'Bỏ gạch chân' : 'Gạch chân'} title={bar.hit.length ? 'Bỏ gạch chân' : 'Gạch chân'}>
               {bar.hit.length ? <Eraser className="ic ic-sm" /> : <Underline className="ic ic-sm" />}
             </button>
           </div>,

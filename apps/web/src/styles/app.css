@@ -2883,3 +2883,13 @@ html.amb-page .nav-links a:hover { background: rgba(255, 255, 255, .08); }
 /* Subjects page: the group outside the programme. */
 .sw-term.is-outside { margin-top: 6px; border-top: 1px dashed var(--line-2); background: linear-gradient(180deg, color-mix(in srgb, #F59E0B 6%, transparent), transparent 80px); }
 .sw-term.is-outside .sw-term-head h3 { color: #9A5B07; }
+
+/* Selection card: an action the page offers (underline in a paper), icon only. */
+.tr-act.tr-extra { width: 32px; padding: 0; justify-content: center; color: #E5484D; }
+.tr-act.tr-extra:hover { background: rgba(229, 72, 77, .1); }
+/* On the dark study page the card stays solid: the page's glass colours made it hard to read. */
+html.amb-page .tr-pop { background: #1B1C22; border-color: rgba(255, 255, 255, .12); color: #ECECF1; opacity: 1; box-shadow: 0 24px 60px rgba(0, 0, 0, .55), 0 0 0 1px rgba(255, 255, 255, .04); }
+html.amb-page .tr-pop .tr-tail { background: #1B1C22; border-color: rgba(255, 255, 255, .12); }
+html.amb-page .tr-pop.is-below .tr-tail { background: #1F2029; }
+html.amb-page .tr-pop .tr-head { background: #23253A; border-bottom-color: rgba(255, 255, 255, .08); }
+html.amb-page .tr-pop .tr-foot { background: #16171C; border-top-color: rgba(255, 255, 255, .08); }

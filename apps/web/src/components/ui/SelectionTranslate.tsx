@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowRight, Check, Copy, GripHorizontal, Languages, RefreshCw, Square, Volume2, X } from 'lucide-react';
+import { ArrowRight, Check, Copy, GripHorizontal, Languages, RefreshCw, Square, Volume2, X, Eraser, Underline } from 'lucide-react';
 import { http, toApiError } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { setTranslateEnabled, useTranslateEnabled } from '@/lib/translatePref';
+import { selectionActions } from '@/lib/selectionActions';
 import { useToast } from '@/providers/ToastProvider';
 import { canSpeak, loadVoices, speak, stopSpeaking } from '@/lib/speak';
 
@@ -277,6 +278,8 @@ function Card({ sel, onClose, onDisable }: { sel: Sel; onClose: () => void; onDi
   const [err, setErr] = useState('');
   const [tick, setTick] = useState(0);
   const [copied, setCopied] = useState(false);
+  // What the page itself offers for this selection (underline in a paper…), read once as the card opens.
+  const [extra] = useState(selectionActions);
   const ref = useRef<HTMLDivElement>(null);
   const [geo, setGeo] = useState({ left: -9999, top: 0, above: false, tail: 40 });
   /** Where the learner dragged the card to; null while it stays by the selection. */
@@ -465,6 +468,21 @@ function Card({ sel, onClose, onDisable }: { sel: Sel; onClose: () => void; onDi
           )}
         </div>
         <div className="tr-foot">
+          {extra.map((a) => (
+            <button
+              key={a.key}
+              type="button"
+              className="tr-act tr-extra"
+              aria-label={a.label}
+              title={a.label}
+              onClick={() => {
+                a.run();
+                onClose();
+              }}
+            >
+              {a.kind === 'erase' ? <Eraser className="ic ic-sm" /> : <Underline className="ic ic-sm" />}
+            </button>
+          ))}
           <button type="button" className={cn('tr-act', copied && 'is-done')} onClick={copy} disabled={!res}>
             {copied ? <Check key="ok" className="ic ic-sm tr-pop-ic" /> : <Copy className="ic ic-sm" />}
             {copied ? 'Đã sao chép' : 'Sao chép bản dịch'}
