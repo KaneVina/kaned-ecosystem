@@ -1833,18 +1833,18 @@ html.amb-page .pe-frame-pane { scrollbar-color: rgba(255, 255, 255, .2) transpar
 /* ───────── Flip cards: a dealt deck — coloured band, cards waiting behind, fixed size so nothing jumps ───────── */
 .dk-flip-wrap { --fc-h: clamp(420px, calc(100svh - 360px), 540px); --stk: 11px; }
 .dk-flip { margin-bottom: calc(var(--stk) * 3); }
-.dk-tilt { position: relative; transform-style: preserve-3d; transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .5s var(--ease-out); }
+.dk-tilt { position: relative; transform-style: flat; transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .5s var(--ease-out); }
 .dk-tilt.is-lit { transition: transform .12s linear; }
-.dk-drag { transform-style: preserve-3d; z-index: 1; }
+.dk-drag { perspective: 1800px; z-index: 1; }
 .dk-drag.is-entering { animation: dk-deal .42s var(--ease-out); }
 @keyframes dk-deal { from { transform: translateY(var(--stk)) scale(.955); opacity: .35; } }
 .dk-swipe { transform: translateZ(2px); }
 
-/* Card colours: blue, violet, green, amber — band, the cards behind, and the light on the front. */
-.is-blue { --c: #3654E8; --c2: #6F8BFF; --cink: #fff; }
-.is-violet { --c: #7A4FF0; --c2: #A98CFF; --cink: #fff; }
-.is-green { --c: #0E9468; --c2: #3FC79A; --cink: #fff; }
-.is-amber { --c: #F0A01A; --c2: #FFD066; --cink: #2B1C00; }
+/* Card colours: blue, violet, green, amber — the band, and the cards waiting behind. White text on all. */
+.is-blue { --c: #3654E8; --c2: #6A86FF; --cink: #fff; }
+.is-violet { --c: #6D45E6; --c2: #9A7BFF; --cink: #fff; }
+.is-green { --c: #0B8A61; --c2: #2FB886; --cink: #fff; }
+.is-amber { --c: #D9800B; --c2: #F2AE36; --cink: #fff; }
 
 .dk-fc { height: var(--fc-h); min-height: 0; border-radius: 22px; }
 .dk-face { padding: 0; overflow: hidden; border-radius: 22px; border: 1px solid var(--line); background: var(--paper); box-shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 18px 40px -18px rgba(16, 24, 40, .28); }
@@ -1859,20 +1859,18 @@ html.amb-page .pe-frame-pane { scrollbar-color: rgba(255, 255, 255, .2) transpar
 .dk-ftags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
 .dk-face .dk-qtext, .dk-face .dk-q { margin-top: 0; }
 
-/* The band: tall on the left with the question, a step down on the right with the count and the star. */
-.dk-fband { --bh: 46px; --step: 14px; position: relative; display: flex; align-items: flex-start; flex: none; color: var(--cink); }
-.dk-fband-main { display: flex; align-items: center; gap: 12px; height: calc(var(--bh) + var(--step) * 2); padding: 0 22px 0 clamp(18px, 2.6vw, 30px); background: var(--c); border-bottom-right-radius: var(--step); min-width: 0; }
-.dk-fband-side { position: relative; flex: 1; display: flex; align-items: center; justify-content: flex-end; gap: 14px; height: var(--bh); padding: 0 12px 0 18px; background: linear-gradient(90deg, var(--c), var(--c2)); min-width: 0; }
-.dk-fband-side::before { content: ''; position: absolute; left: 0; top: 100%; width: var(--step); height: var(--step); background: radial-gradient(circle at 100% 100%, transparent calc(var(--step) - .5px), var(--c) var(--step)); }
-.dk-fband-logo { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: color-mix(in srgb, var(--cink) 16%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cink) 22%, transparent); }
+/* The band: tall on the left with the question, a smooth S-curve down to the strip with the count and the star. */
+.dk-fband { --bh: 46px; --fh: 74px; position: relative; display: flex; align-items: flex-start; flex: none; color: #fff; }
+.dk-fband-main { display: flex; align-items: center; height: var(--fh); padding: 0 6px 0 clamp(20px, 3.2vw, 36px); background: var(--c); min-width: 0; }
+.dk-fband-curve { flex: none; display: block; width: 48px; height: var(--fh); margin-left: -1px; fill: var(--c); }
+.dk-fband-side { position: relative; flex: 1; display: flex; align-items: center; justify-content: flex-end; gap: 14px; height: var(--bh); margin-left: -1px; padding: 0 12px 0 18px; background: linear-gradient(90deg, var(--c), var(--c2)); min-width: 0; }
 .dk-fband-title { display: flex; align-items: baseline; gap: 10px; min-width: 0; white-space: nowrap; }
 .dk-fband-title b { font-size: clamp(22px, 2.6vw, 28px); font-weight: 800; letter-spacing: -.035em; line-height: 1; }
-.dk-fband-title i { font-style: normal; font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; opacity: .82; overflow: hidden; text-overflow: ellipsis; }
+.dk-fband-title i { font-style: normal; font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; opacity: .92; overflow: hidden; text-overflow: ellipsis; }
 .dk-fband-seen { position: relative; display: flex; flex-direction: column; align-items: flex-end; line-height: 1.1; outline: none; cursor: default; }
-.dk-fband-seen small { font-size: 9.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; opacity: .78; }
+.dk-fband-seen small { font-size: 9.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; opacity: .9; }
 .dk-fband-seen b { display: inline-flex; align-items: center; gap: 4px; font-size: 15px; font-weight: 800; letter-spacing: -.01em; }
 .dk-fband-seen.is-hot b .ic { color: #FFE08A; filter: drop-shadow(0 0 4px rgba(255, 200, 80, .7)); }
-.is-amber .dk-fband-seen.is-hot b .ic { color: #B42318; filter: none; }
 .dk-fband-pop { position: absolute; right: 0; top: calc(100% + 10px); z-index: 5; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; width: max-content; max-width: 280px; padding: 8px; border-radius: 10px; background: var(--paper); border: 1px solid var(--line); box-shadow: 0 14px 32px -12px rgba(16, 24, 40, .3); opacity: 0; transform: translateY(-3px); pointer-events: none; transition: opacity .15s, transform .15s; }
 .dk-fband-pop i { font-style: normal; font-size: 11.5px; font-weight: 600; padding: 2px 7px; border-radius: 99px; background: var(--paper-2); color: var(--ink-2); }
 .dk-fband-seen:hover .dk-fband-pop, .dk-fband-seen:focus-visible .dk-fband-pop { opacity: 1; transform: none; }
@@ -1881,11 +1879,10 @@ html.amb-page .pe-frame-pane { scrollbar-color: rgba(255, 255, 255, .2) transpar
 .dk-fband-star:hover { background: color-mix(in srgb, var(--cink) 14%, transparent); }
 .dk-fband-star:active { transform: scale(.9); }
 .dk-fband-star.is-on .ic { fill: #FFD43B; color: #FFD43B; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .25)); animation: dk-star-pop .35s var(--ease-out); }
-.is-amber .dk-fband-star.is-on .ic { fill: #fff; color: #fff; }
 @keyframes dk-star-pop { 40% { transform: scale(1.3); } }
 
 /* Cards waiting behind: each one further back, peeking out below in its colour. */
-.dk-fback { position: absolute; inset: 0; border-radius: 22px; pointer-events: none; background: linear-gradient(180deg, color-mix(in srgb, var(--c) 30%, var(--paper)), color-mix(in srgb, var(--c2) 42%, var(--paper))); border: 1px solid color-mix(in srgb, var(--c) 40%, var(--paper)); box-shadow: 0 10px 24px -14px rgba(16, 24, 40, .35); transform: translateY(calc(var(--stk) * var(--i))) translateZ(calc(var(--i) * -24px)) scale(calc(1 - var(--i) * .035)); transform-origin: 50% 100%; transition: background .4s var(--ease-out), border-color .4s, transform .4s var(--ease-out); }
+.dk-fback { position: absolute; inset: 0; border-radius: 22px; pointer-events: none; background: linear-gradient(180deg, color-mix(in srgb, var(--c) 10%, var(--paper)), color-mix(in srgb, var(--c2) 34%, var(--paper))); border: 1px solid color-mix(in srgb, var(--c) 28%, var(--paper)); box-shadow: 0 10px 24px -14px rgba(16, 24, 40, .35); transform: translateY(calc(var(--stk) * var(--i))) scale(calc(1 - var(--i) * .035)); transform-origin: 50% 100%; transition: background .4s var(--ease-out), border-color .4s, transform .4s var(--ease-out); }
 
 /* Light catching the front as the card tilts. */
 .dk-sheen { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .3s; background: radial-gradient(520px circle at var(--gx, 50%) var(--gy, 0%), rgba(255, 255, 255, .5), transparent 45%); mix-blend-mode: soft-light; }
@@ -1914,9 +1911,10 @@ html.amb-page .pe-frame-pane { scrollbar-color: rgba(255, 255, 255, .2) transpar
 
 @media (max-width: 640px) {
   .dk-flip-wrap { --fc-h: clamp(380px, calc(100svh - 330px), 560px); --stk: 8px; }
-  .dk-fband { --bh: 42px; --step: 11px; }
-  .dk-fband-main { padding: 0 14px 0 16px; gap: 9px; }
-  .dk-fband-logo { width: 28px; height: 28px; }
+  .dk-fband { --bh: 41px; --fh: 66px; }
+  .dk-fband-main { padding: 0 4px 0 18px; }
+  .dk-fband-curve { width: 40px; }
+  .dk-face-foot > .ic { display: none; }
   .dk-fband-title { flex-direction: column; align-items: flex-start; gap: 3px; }
   .dk-fband-title b { font-size: 21px; }
   .dk-fband-title i { font-size: 10.5px; }

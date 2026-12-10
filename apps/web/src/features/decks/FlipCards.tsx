@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
-import { Check, Flame, Layers, RefreshCw, RotateCcw, Shuffle, Star, X } from 'lucide-react';
+import { Check, Flame, RefreshCw, RotateCcw, Shuffle, Star, X } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { buzz } from '@/lib/haptics';
 import { fmtInt } from '@/lib/format';
@@ -22,14 +22,15 @@ function CardBand({ q, title, sub, marked, onMark }: { q: StudyQuestion; title: 
   return (
     <div className="dk-fband">
       <div className="dk-fband-main">
-        <span className="dk-fband-logo" aria-hidden>
-          <Layers className="ic ic-sm" />
-        </span>
         <span className="dk-fband-title">
           <b>{title}</b>
           {sub && <i>{sub}</i>}
         </span>
       </div>
+      {/* One smooth S-curve from the tall part down to the strip, like the edge of a card tab. */}
+      <svg className="dk-fband-curve" viewBox="0 0 48 74" preserveAspectRatio="none" aria-hidden>
+        <path d="M0 0H48V46C26 46 24 74 0 74Z" />
+      </svg>
       <div className="dk-fband-side">
         <span className={cn('dk-fband-seen', q.freq >= 3 && 'is-hot')} tabIndex={terms.length ? 0 : undefined} aria-label={q.freq ? `Đã ra đề ${q.freq} lần${terms.length ? `: ${terms.join(', ')}` : ''}` : 'Chưa ra đề'}>
           <small>Số lần ra đề</small>
@@ -365,7 +366,7 @@ export function FlipCards() {
               <span className="dk-sheen" aria-hidden />
             </div>
             <div className="dk-face is-back" aria-hidden={!flipped}>
-              <CardBand q={q} title="Đáp án" sub={[qLabel(q), chTag].filter(Boolean).join(' · ')} marked={isMarked} onMark={mark} />
+              <CardBand q={q} title="Đáp án" sub={qLabel(q)} marked={isMarked} onMark={mark} />
               <div className="dk-face-body">
                 {q.written && (q.solution ? <Solution q={q} /> : <Frame q={q} />)}
                 <ul className="dk-ans">
