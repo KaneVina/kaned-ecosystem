@@ -467,7 +467,7 @@ export function Practice() {
 
           <div className={cn(eos && 'dk-eos')}>
           <div className={cn(eos && 'dk-eos-paper')}>
-          <PaperCard q={q} eos={eos} lang={written ? lang : undefined} onGo={goTo} onPracticeAll={P.custom?.ids.join() === (m.paperQuestions.get(q.paper ?? -1) ?? []).join() ? undefined : (ids, label) => startPractice({ custom: { ids, label } })} />
+          <PaperCard key={eos ? `paper-${q.paper}` : 'paper'} q={q} eos={eos} lang={written ? lang : undefined} onGo={goTo} onPracticeAll={P.custom?.ids.join() === (m.paperQuestions.get(q.paper ?? -1) ?? []).join() ? undefined : (ids, label) => startPractice({ custom: { ids, label } })} />
           </div>
           <div className={cn(eos && 'dk-eos-work')}>
           <article key={q.id} className={cn('dk-card', res && 'is-locked', written && 'is-written', dir > 0 ? 'enter-r' : dir < 0 ? 'enter-l' : '')} {...cardHold.bind}>
