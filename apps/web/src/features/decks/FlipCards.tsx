@@ -152,7 +152,7 @@ export function FlipCards() {
   const header = F.custom ? (
     <Banner label={F.custom.label} exitLabel="Về toàn bộ thẻ" onExit={() => startFlip()} />
   ) : (
-    <FilterBar ch={F.ch} scope={F.scope} slice={F.slice} order={F.order} onChange={(o) => startFlip(o)} />
+    <FilterBar compact={settings.look === 'minimal'} ch={F.ch} scope={F.scope} slice={F.slice} order={F.order} onChange={(o) => startFlip(o)} />
   );
 
   if (!F.ids.length) {
