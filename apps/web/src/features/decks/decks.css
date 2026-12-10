@@ -1860,7 +1860,7 @@ html.amb-page .pe-frame-pane { scrollbar-color: rgba(255, 255, 255, .2) transpar
 .dk-face .dk-qtext, .dk-face .dk-q { margin-top: 0; }
 
 /* The band: tall on the left with the question, a smooth S-curve down to the strip with the count and the star. */
-.dk-fband { --bh: 46px; --fh: 74px; position: relative; display: flex; align-items: flex-start; flex: none; color: #fff; }
+.dk-fband { --bh: 46px; --fh: 74px; position: relative; z-index: 1; display: flex; align-items: flex-start; flex: none; color: #fff; filter: drop-shadow(0 3px 2px color-mix(in srgb, var(--c) 16%, transparent)) drop-shadow(0 8px 14px color-mix(in srgb, var(--c) 18%, transparent)); }
 .dk-fband-main { display: flex; align-items: center; height: var(--fh); padding: 0 6px 0 clamp(20px, 3.2vw, 36px); background: var(--c); min-width: 0; }
 .dk-fband-curve { flex: none; display: block; width: 48px; height: var(--fh); margin-left: -1px; fill: var(--c); }
 .dk-fband-side { position: relative; flex: 1; display: flex; align-items: center; justify-content: flex-end; gap: 14px; height: var(--bh); margin-left: -1px; padding: 0 12px 0 18px; background: linear-gradient(90deg, var(--c), var(--c2)); min-width: 0; }
