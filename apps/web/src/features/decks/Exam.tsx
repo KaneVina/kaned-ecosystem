@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { chapterTitle } from '@kaned/shared';
-import { BookOpen, CalendarClock, ChevronLeft, ChevronRight, Flag, Lightbulb, ListChecks, Play, RotateCcw, Send, Shuffle, Timer } from 'lucide-react';
+import { BookOpen, CalendarClock, ChevronLeft, ChevronRight, ClipboardList, Flag, Gauge, History, Lightbulb, ListChecks, Play, RotateCcw, Send, Shuffle, Timer } from 'lucide-react';
+import { Pick } from '@/components/ui/Pick';
 import { Modal } from '@/components/ui/Modal';
 import { useAuth } from '@/providers/AuthProvider';
 import { cn } from '@/lib/cn';
@@ -146,71 +147,111 @@ function ExamSetup() {
     window.scrollTo({ top: 0 });
   };
 
+  const chCount = (ch: number) => poolOf(m, state, ch, 'all', false, NO_SLICE, true).length;
+  const pace = E.min && count ? Math.round((E.min * 60) / count) : 0;
+  const paceText = pace >= 60 ? `${(pace / 60).toFixed(1).replace(/\.0$/, '').replace('.', ',')} phút/câu` : `${pace} giây/câu`;
+
   return (
-    <div className="dk-setup">
-      <div className="panel dk-card dk-setup-card">
-        <p className="dk-lead">Đề được rút ngẫu nhiên. Đáp án chỉ hiện sau khi nộp bài.</p>
-        {m.chapters.length > 0 && (
-          <div className="dk-field">
-            <span className="label">Phạm vi</span>
-            <select
-              className="select"
-              value={E.ch}
-              onChange={(e) => {
-                const ch = Number(e.target.value);
-                const av = poolOf(m, state, ch, 'all', false, NO_SLICE, true).length;
-                setExam({ ...E, ch, n: E.n > av ? 0 : E.n });
-              }}
-            >
-              <option value={0}>Tất cả chương ({fmtInt(m.Q.filter((x) => !x.written).length)} câu)</option>
-              {m.chapters.map((c) => (
-                <option key={c.n} value={c.n}>
-                  {chapterTitle(c)}
-                </option>
+    <div className="dk-setup ex-setup">
+      <section className="panel ex-card" aria-labelledby="ex-title">
+        <header className="ex-head">
+          <span className="ex-head-ic" aria-hidden>
+            <ClipboardList className="ic" />
+          </span>
+          <div>
+            <h2 id="ex-title">Thiết lập đề thi thử</h2>
+            <p>Đề được rút ngẫu nhiên. Đáp án chỉ hiện sau khi nộp bài.</p>
+          </div>
+        </header>
+
+        <div className="ex-steps">
+          {m.chapters.length > 0 && (
+            <ExField n={1} label="Phạm vi" hint="Câu hỏi được rút từ chương bạn chọn.">
+              <Pick
+                className="dk-pick ex-pick"
+                label="Phạm vi"
+                value={String(E.ch)}
+                onChange={(v) => {
+                  const ch = Number(v);
+                  const av = chCount(ch);
+                  setExam({ ...E, ch, n: E.n > av ? 0 : E.n });
+                }}
+                options={[
+                  { value: '0', label: 'Tất cả chương', count: chCount(0) },
+                  ...m.chapters.map((c) => ({ value: String(c.n), label: chapterTitle(c), count: chCount(c.n) })),
+                ]}
+              />
+            </ExField>
+          )}
+          <ExField n={m.chapters.length > 0 ? 2 : 1} label="Số câu" hint={`Có ${fmtInt(avail)} câu trắc nghiệm trong phạm vi này.`}>
+            <div className="ex-opts" role="radiogroup" aria-label="Số câu" aria-required="true">
+              {COUNTS.map((n) => (
+                <button key={n} type="button" role="radio" className="ex-opt" aria-checked={E.n === n} disabled={n > avail} onClick={() => setExam({ ...E, n })}>
+                  <b>{n}</b> câu
+                </button>
               ))}
-            </select>
-          </div>
-        )}
-        <div className="dk-field">
-          <span className="label">Số câu</span>
-          <div className="dk-chips">
-            {COUNTS.map((n) => (
-              <button key={n} type="button" className="dk-chip" aria-pressed={E.n === n} disabled={n > avail} onClick={() => setExam({ ...E, n })}>
-                {n} câu
+              <button type="button" role="radio" className="ex-opt is-wide" aria-checked={E.n === 0 || E.n >= avail} onClick={() => setExam({ ...E, n: 0 })}>
+                Tất cả <b>{fmtInt(avail)}</b> câu
               </button>
-            ))}
-            <button type="button" className="dk-chip" aria-pressed={E.n === 0 || E.n >= avail} onClick={() => setExam({ ...E, n: 0 })}>
-              Tất cả {fmtInt(avail)} câu
-            </button>
-          </div>
-          <CustomNumber value={E.n} presets={COUNTS} max={avail} unit="câu" noun="câu" onChange={(n) => setExam({ ...E, n })} />
-        </div>
-        <div className="dk-field">
-          <span className="label">Thời gian</span>
-          <div className="dk-chips">
-            {MINUTES.map((n) => (
-              <button key={n} type="button" className="dk-chip" aria-pressed={E.min === n} onClick={() => setExam({ ...E, min: n })}>
-                {n} phút
+            </div>
+            <CustomNumber value={E.n} presets={COUNTS} max={avail} unit="câu" noun="câu" onChange={(n) => setExam({ ...E, n })} />
+          </ExField>
+          <ExField n={m.chapters.length > 0 ? 3 : 2} label="Thời gian" hint="Hết giờ bài được nộp tự động." last>
+            <div className="ex-opts" role="radiogroup" aria-label="Thời gian" aria-required="true">
+              {MINUTES.map((n) => (
+                <button key={n} type="button" role="radio" className="ex-opt" aria-checked={E.min === n} onClick={() => setExam({ ...E, min: n })}>
+                  <b>{n}</b> phút
+                </button>
+              ))}
+              <button type="button" role="radio" className="ex-opt is-wide" aria-checked={E.min === 0} onClick={() => setExam({ ...E, min: 0 })}>
+                Không giới hạn
               </button>
-            ))}
-            <button type="button" className="dk-chip" aria-pressed={E.min === 0} onClick={() => setExam({ ...E, min: 0 })}>
-              Không giới hạn
-            </button>
-          </div>
-          <CustomNumber value={E.min} presets={MINUTES} max={MAX_MINUTES} unit="phút" noun="phút" onChange={(min) => setExam({ ...E, min })} />
+            </div>
+            <CustomNumber value={E.min} presets={MINUTES} max={MAX_MINUTES} unit="phút" noun="phút" onChange={(min) => setExam({ ...E, min })} />
+          </ExField>
         </div>
-        <label className="switch-row dk-field-switch">
-          <span>
-            <b>Xáo thứ tự đáp án</b>
+
+        <label className="ex-option">
+          <span className="ex-option-ic" aria-hidden>
+            <Shuffle className="ic ic-sm" />
+          </span>
+          <span className="ex-option-txt">
+            <b>
+              Xáo thứ tự đáp án <em>Tuỳ chọn</em>
+            </b>
             <small>Câu có phương án kiểu “Tất cả các phương án trên” giữ nguyên.</small>
           </span>
           <input type="checkbox" className="switch" checked={settings.shuf} onChange={(e) => setSetting('shuf', e.target.checked)} />
         </label>
-        <button type="button" className="btn btn-primary btn-lg" onClick={() => setConfirming(true)} disabled={!avail}>
-          <Play className="ic ic-sm" />
-          Bắt đầu làm bài
-        </button>
-      </div>
+
+        <footer className="ex-foot">
+          <div className="ex-sum" aria-label="Tóm tắt đề">
+            <span>
+              <ListChecks className="ic ic-sm" />
+              <b>{fmtInt(count)}</b> câu
+            </span>
+            <span>
+              <Timer className="ic ic-sm" />
+              {E.min ? (
+                <>
+                  <b>{E.min}</b> phút
+                </>
+              ) : (
+                <b>Không giới hạn</b>
+              )}
+            </span>
+            {pace > 0 && (
+              <span className="ex-sum-pace">
+                <Gauge className="ic ic-sm" />~{paceText}
+              </span>
+            )}
+          </div>
+          <button type="button" className="btn btn-primary btn-lg ex-go" onClick={() => setConfirming(true)} disabled={!avail}>
+            <Play className="ic ic-sm" />
+            Bắt đầu làm bài
+          </button>
+        </footer>
+      </section>
 
       <Modal
         open={confirming}
@@ -281,28 +322,91 @@ function ExamSetup() {
         </ul>
       </Modal>
 
-      <div className="panel dk-panel">
-        <h3>
-          Lịch sử thi thử <span>{state.exams.length ? `${state.exams.length} lần` : ''}</span>
-        </h3>
-        {state.exams.length ? (
-          <ul className="dk-hist">
-            {state.exams.slice(0, 10).map((x) => (
+      <ExamHistory />
+    </div>
+  );
+}
+
+/** Past mock exams: best, average and latest at a glance, then each attempt with its score. */
+function ExamHistory() {
+  const { state } = useDeckCtx();
+  const list = state.exams;
+  const best = list.length ? Math.max(...list.map((x) => x.score)) : 0;
+  const avg = list.length ? list.reduce((a, x) => a + x.score, 0) / list.length : 0;
+  return (
+    <aside className="panel ex-hist">
+      <h3>
+        <History className="ic ic-sm" />
+        Lịch sử thi thử
+        {list.length > 0 && <span>{fmtInt(list.length)} lần</span>}
+      </h3>
+      {list.length ? (
+        <>
+          <div className="ex-hist-stats">
+            <div>
+              <small>Cao nhất</small>
+              <b className={best >= 5 ? 'is-ok' : 'is-bad'}>{fmtScore(best)}</b>
+            </div>
+            <div>
+              <small>Trung bình</small>
+              <b>{fmtScore(Math.round(avg * 10) / 10)}</b>
+            </div>
+            <div>
+              <small>Gần nhất</small>
+              <b className={list[0].score >= 5 ? 'is-ok' : 'is-bad'}>{fmtScore(list[0].score)}</b>
+            </div>
+          </div>
+          <ul className="ex-hist-list">
+            {list.slice(0, 10).map((x) => (
               <li key={x.d}>
-                <span>
-                  {x.ok}/{x.n} câu đúng
+                <span className={cn('ex-hist-score', x.score >= 5 ? 'is-ok' : 'is-bad')}>{fmtScore(x.score)}</span>
+                <span className="ex-hist-main">
+                  <b>
+                    {x.ok}/{x.n} câu đúng
+                  </b>
+                  <small>
+                    {new Date(x.d).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' })}
+                    {x.ch ? ` · chương ${x.ch}` : ''} · {clock(x.dur)}
+                  </small>
+                  <i className="ex-hist-bar" aria-hidden>
+                    <i style={{ width: `${x.n ? (x.ok / x.n) * 100 : 0}%` }} />
+                  </i>
                 </span>
-                <b className={x.score >= 5 ? 'is-ok' : 'is-bad'}>{fmtScore(x.score)}</b>
-                <small>
-                  {new Date(x.d).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' })}
-                  {x.ch ? `, chương ${x.ch}` : ''} · {clock(x.dur)}
-                </small>
               </li>
             ))}
           </ul>
-        ) : (
-          <p className="dk-hint">Chưa có lần thi thử nào.</p>
-        )}
+        </>
+      ) : (
+        <div className="ex-hist-empty">
+          <span aria-hidden>
+            <History className="ic" />
+          </span>
+          <p>Chưa có lần thi thử nào.</p>
+          <small>Kết quả mỗi lần thi sẽ hiện ở đây.</small>
+        </div>
+      )}
+    </aside>
+  );
+}
+
+/** One numbered, required step of the setup. */
+function ExField({ n, label, hint, last, children }: { n: number; label: string; hint?: string; last?: boolean; children: ReactNode }) {
+  return (
+    <div className={cn('ex-field', last && 'is-last')}>
+      <span className="ex-num" aria-hidden>
+        {n}
+      </span>
+      <div className="ex-field-body">
+        <div className="ex-label">
+          <span>
+            {label}
+            <span className="ex-req" title="Bắt buộc">
+              *
+            </span>
+          </span>
+          {hint && <small>{hint}</small>}
+        </div>
+        {children}
       </div>
     </div>
   );
