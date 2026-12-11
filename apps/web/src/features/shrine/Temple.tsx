@@ -129,7 +129,7 @@ interface TempleProps {
 export const Temple = forwardRef(function Temple({ lit, viewBox }: TempleProps, ref: Ref<SVGSVGElement>) {
   return (
     <svg ref={ref} className={`mq-temple${lit ? ' is-lit' : ''}`} viewBox={viewBox} preserveAspectRatio="xMidYMax meet" role="img" aria-labelledby="mq-temple-title">
-      <title id="mq-temple-title">Miếu Qua Môn: mái cong hai tầng, hoành phi, hai câu liễn và lư hương trước sân</title>
+      <title id="mq-temple-title">Văn Xương Đế Quân miếu: mái cong hai tầng, hoành phi, hai câu liễn và lư hương trước sân</title>
       <defs>
         <linearGradient id="mq-gold" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#FFE7A3" />
@@ -368,14 +368,14 @@ export const Temple = forwardRef(function Temple({ lit, viewBox }: TempleProps, 
       </g>
 
       {/* the wall between the tiers and the plaque */}
-      <rect x="392" y="196" width="416" height="70" fill="url(#mq-wood)" />
+      <rect x="384" y="196" width="432" height="70" fill="url(#mq-wood)" />
       <g className="mq-plaque">
-        <rect x="446" y="200" width="308" height="62" rx="4" fill="url(#mq-lacquer)" />
-        <rect x="451" y="205" width="298" height="52" rx="2" fill="none" stroke="url(#mq-gold)" strokeWidth="2.5" />
-        <text x="600" y="233" textAnchor="middle" dominantBaseline="central" className="mq-plaque-text" fill="url(#mq-goldText)">
-          MIẾU QUA MÔN
+        <rect x="404" y="200" width="392" height="62" rx="4" fill="url(#mq-lacquer)" />
+        <rect x="409" y="205" width="382" height="52" rx="2" fill="none" stroke="url(#mq-gold)" strokeWidth="2.5" />
+        <text x="600" y="233" textAnchor="middle" dominantBaseline="central" className="mq-plaque-text" fill="url(#mq-goldText)" textLength="340" lengthAdjust="spacingAndGlyphs">
+          VĂN XƯƠNG ĐẾ QUÂN MIẾU
         </text>
-        {[456, 744].map((x) => (
+        {[414, 786].map((x) => (
           <circle key={x} cx={x} cy="231" r="3" fill="#E7C06A" />
         ))}
       </g>

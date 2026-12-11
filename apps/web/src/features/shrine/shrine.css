@@ -217,9 +217,8 @@
 }
 .mq-plaque-text {
   font-family: 'Noto Serif Display', 'Tinos', serif;
-  font-size: 26px;
+  font-size: 22px;
   font-weight: 700;
-  letter-spacing: 0.1em;
 }
 .mq-couplet text {
   transition: filter 2s ease;
