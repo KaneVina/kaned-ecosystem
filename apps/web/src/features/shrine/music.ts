@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-/** The offering's music: the first nine seconds of this video, over and over. */
+/** The offering's music: this video, the whole song, over and over. */
 export const MUSIC_VIDEO = 'NlSOZdQqtys';
-const LOOP_AT = 9;
 
 interface YTPlayer {
   playVideo(): void;
@@ -47,9 +46,9 @@ function loadApi(): Promise<YTNamespace> {
 export type MusicState = 'off' | 'loading' | 'playing' | 'paused' | 'blocked' | 'failed';
 
 /**
- * A small YouTube player that plays the first nine seconds of the music on a loop. The player
- * is built as soon as the page opens (cued, silent) so that `start` can play it at once. It
- * pauses while the tab is hidden and stops for good when the page closes.
+ * A hidden YouTube player that plays the whole song on a loop. It is built as soon as the page
+ * opens (cued, silent) so that `start` can play it at once. It pauses while the tab is hidden
+ * and stops for good when the page closes.
  */
 export function useShrineMusic(host: React.RefObject<HTMLDivElement | null>) {
   const player = useRef<YTPlayer | null>(null);
@@ -62,22 +61,19 @@ export function useShrineMusic(host: React.RefObject<HTMLDivElement | null>) {
     const el = host.current;
     if (!el) return;
     let gone = false;
-    const mount = document.createElement('div');
+    // our own iframe, so it carries allow="autoplay" from the first load; set later it is ignored
+    const mount = document.createElement('iframe');
+    mount.title = 'Nhạc dâng hương';
+    mount.allow = 'autoplay; encrypted-media';
+    mount.src = `https://www.youtube.com/embed/${MUSIC_VIDEO}?enablejsapi=1&playsinline=1&controls=0&rel=0&disablekb=1&fs=0&iv_load_policy=3&origin=${encodeURIComponent(location.origin)}`;
     el.appendChild(mount);
     loadApi()
       .then((YT) => {
         if (gone) return;
         player.current = new YT.Player(mount, {
-          videoId: MUSIC_VIDEO,
-          width: '100%',
-          height: '100%',
-          playerVars: { playsinline: 1, rel: 0, modestbranding: 1, controls: 0, disablekb: 1, fs: 0, iv_load_policy: 3 },
           events: {
             onReady: () => {
               ready.current = true;
-              const frame = el.querySelector('iframe');
-              frame?.setAttribute('allow', 'autoplay; encrypted-media');
-              frame?.setAttribute('title', 'Nhạc dâng hương');
               if (wanted.current && !muted.current) {
                 player.current?.seekTo(0, true);
                 player.current?.playVideo();
@@ -97,17 +93,6 @@ export function useShrineMusic(host: React.RefObject<HTMLDivElement | null>) {
       })
       .catch(() => !gone && setState('failed'));
 
-    // keep to the first nine seconds
-    const poll = window.setInterval(() => {
-      const p = player.current;
-      if (!p || !ready.current || !wanted.current) return;
-      try {
-        if (p.getCurrentTime() >= LOOP_AT) p.seekTo(0, true);
-      } catch {
-        /* the player is between states */
-      }
-    }, 150);
-
     const onVis = () => {
       const p = player.current;
       if (!p || !ready.current || !wanted.current || muted.current) return;
@@ -117,7 +102,6 @@ export function useShrineMusic(host: React.RefObject<HTMLDivElement | null>) {
     document.addEventListener('visibilitychange', onVis);
     return () => {
       gone = true;
-      window.clearInterval(poll);
       document.removeEventListener('visibilitychange', onVis);
       try {
         player.current?.destroy();

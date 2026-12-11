@@ -702,8 +702,8 @@
   top: 0;
   left: 0;
   z-index: 45;
-  width: clamp(150px, 15vw, 230px);
-  aspect-ratio: 260 / 340;
+  width: clamp(180px, 17vw, 270px);
+  aspect-ratio: 300 / 380;
   pointer-events: none;
   opacity: 0;
 }
@@ -728,7 +728,7 @@
   animation: mq-hem 3s ease-in-out infinite;
 }
 .mq-fairy-halo {
-  transform-origin: 130px 120px;
+  transform-origin: 150px 170px;
   animation: mq-breathe 3s ease-in-out infinite;
 }
 .mq-fairy-spark {
@@ -752,7 +752,27 @@
 .mq-card {
   position: relative;
   width: min(440px, 100%);
-  animation: mq-card-in 0.95s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation:
+    mq-card-in 0.95s cubic-bezier(0.2, 0.8, 0.2, 1) both,
+    mq-settle 1.8s 2.25s ease-out both;
+}
+/* the weight of the bottom roller swings the hanging scroll a little, then it rests */
+@keyframes mq-settle {
+  0% {
+    rotate: 0deg;
+  }
+  25% {
+    rotate: 1.1deg;
+  }
+  55% {
+    rotate: -0.6deg;
+  }
+  80% {
+    rotate: 0.25deg;
+  }
+  100% {
+    rotate: 0deg;
+  }
 }
 .mq-card-x {
   position: absolute;
@@ -800,11 +820,91 @@
   right: -8px;
 }
 .mq-paper-clip {
-  display: grid;
-  grid-template-rows: 0fr;
-  margin: -2px 0;
-  animation: mq-unroll 1.25s 0.8s cubic-bezier(0.55, 0, 0.2, 1) forwards;
+  position: relative;
+  margin: -2px 0 16px;
 }
+/* the paper shows from the top down while the weighted bottom roller drops and turns */
+.mq-paper {
+  clip-path: inset(0 0 100% 0);
+  animation: mq-reveal 1.6s 0.8s cubic-bezier(0.45, 0.05, 0.25, 1) forwards;
+}
+.mq-paper-clip > .mq-roller-bottom {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  margin: 0 -12px;
+  translate: 0 -4px;
+  animation:
+    mq-drop 1.6s 0.8s cubic-bezier(0.45, 0.05, 0.25, 1) forwards,
+    mq-turn 1.6s 0.8s cubic-bezier(0.45, 0.05, 0.25, 1) both;
+}
+/* where the paper bends round the bottom roller */
+.mq-curl {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 1;
+  height: 30px;
+  translate: 0 -100%;
+  background: linear-gradient(180deg, transparent, rgba(120, 72, 30, 0.18) 55%, rgba(70, 38, 14, 0.42));
+  pointer-events: none;
+  opacity: 0;
+  animation: mq-curl 1.6s 0.8s cubic-bezier(0.45, 0.05, 0.25, 1) forwards;
+}
+.mq-curl::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 4px;
+  background: linear-gradient(180deg, rgba(255, 246, 220, 0.5), rgba(160, 110, 50, 0.4));
+}
+@keyframes mq-reveal {
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes mq-drop {
+  to {
+    top: 100%;
+  }
+}
+@keyframes mq-curl {
+  0% {
+    top: 0;
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+  }
+  100% {
+    top: 100%;
+    opacity: 0.55;
+  }
+}
+.mq-card {
+  transform-origin: 50% 0;
+}
+.mq-card .mq-roller-top {
+  transform-origin: 50% 50%;
+}
+.mq-roller-bottom {
+  background:
+    linear-gradient(180deg, rgba(255, 220, 170, 0.35), transparent 35%, rgba(0, 0, 0, 0.45)),
+    repeating-linear-gradient(180deg, #8a4a22 0 3px, #6a3416 3px 5px, #9a5a2a 5px 9px);
+  background-size: 100% 100%, 100% 18px;
+  animation: mq-turn 1.6s 0.8s cubic-bezier(0.45, 0.05, 0.25, 1) both;
+}
+@keyframes mq-turn {
+  from {
+    background-position: 0 0, 0 0;
+  }
+  to {
+    background-position: 0 0, 0 -162px;
+  }
+}
+
 .mq-paper {
   position: relative;
   min-height: 0;
@@ -912,11 +1012,12 @@
   position: absolute;
   right: 26px;
   bottom: 24px;
-  display: grid;
-  place-content: center;
-  gap: 1px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 60px;
   height: 60px;
+  padding-left: 0.12em;
   border: 2px solid #c0322a;
   border-radius: 6px;
   background: rgba(192, 50, 42, 0.07);
@@ -925,11 +1026,10 @@
     inset 0 0 0 3px rgba(192, 50, 42, 0.6);
   color: #c0322a;
   font-family: 'Noto Serif Display', 'Tinos', serif;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
-  line-height: 1.1;
-  text-align: center;
-  text-transform: uppercase;
+  line-height: 1;
+  letter-spacing: 0.12em;
   opacity: 0.88;
   rotate: -8deg;
 }
@@ -942,96 +1042,73 @@
   animation: mq-fade 0.5s 1.9s forwards;
 }
 
-/* ---------- music ---------- */
+/* ---------- music: the player is hidden, a round button stays ---------- */
+.mq-music-host {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+.mq-music-host iframe {
+  width: 200px;
+  height: 200px;
+  border: 0;
+}
 .mq-music {
   position: fixed;
-  bottom: 16px;
-  left: 16px;
+  bottom: 18px;
+  left: 18px;
   z-index: 55;
-  width: 248px;
-  overflow: hidden;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
   border: 1px solid var(--gold-soft);
-  border-radius: 14px;
-  background: rgba(20, 12, 28, 0.88);
-  box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.8);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
+  border-radius: 50%;
+  background: rgba(20, 12, 28, 0.82);
+  color: #f2d9a0;
+  box-shadow: 0 10px 26px -10px rgba(0, 0, 0, 0.8);
+  cursor: pointer;
   opacity: 0;
   visibility: hidden;
-  transform: translateY(calc(100% + 30px));
-  transition:
-    transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1),
-    opacity 0.4s,
-    visibility 0s 0.7s;
+  scale: 0.6;
+  transition: opacity 0.4s, scale 0.4s, visibility 0s 0.4s, background 0.2s;
 }
 .mq-music.is-on {
   opacity: 1;
   visibility: visible;
-  transform: none;
+  scale: 1;
   transition-delay: 0s;
 }
-.mq-music-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 8px 8px 12px;
-  color: #f2d9a0;
-  font-size: 12.5px;
-  font-weight: 600;
+.mq-music:hover {
+  background: rgba(232, 185, 90, 0.22);
 }
-.mq-music-head span {
-  flex: 1;
+.mq-music.is-playing .ic {
+  animation: mq-note 1.2s ease-in-out infinite;
 }
-.mq-music-head button {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border: 0;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.1);
-  color: #fff;
-  cursor: pointer;
+@keyframes mq-note {
+  0%,
+  100% {
+    scale: 0.9;
+  }
+  50% {
+    scale: 1.12;
+  }
 }
-.mq-music-head button:hover {
-  background: rgba(232, 185, 90, 0.3);
+.mq-music.is-blocked {
+  animation: mq-ping 1.6s ease-out infinite;
 }
-.mq-music-video {
-  position: relative;
-  aspect-ratio: 16 / 9;
-  background: #000;
-}
-.mq-music-host,
-.mq-music-host iframe {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  border: 0;
-}
-.mq-music-tap {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  border: 0;
-  background: rgba(0, 0, 0, 0.6);
-  color: #fff;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.mq-music-fail {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  margin: 0;
-  color: rgba(255, 255, 255, 0.7);
-  font-size: 12.5px;
+@keyframes mq-ping {
+  0% {
+    box-shadow: 0 0 0 0 rgba(232, 185, 90, 0.6);
+  }
+  100% {
+    box-shadow: 0 0 0 14px rgba(232, 185, 90, 0);
+  }
 }
 
 /* ---------- smaller screens ---------- */
@@ -1130,9 +1207,8 @@
     padding: 0 12px;
   }
   .mq-music {
-    bottom: 10px;
-    left: 10px;
-    width: 200px;
+    bottom: 12px;
+    left: 12px;
   }
 }
 
@@ -1265,11 +1341,6 @@
     transform: none;
   }
 }
-@keyframes mq-unroll {
-  to {
-    grid-template-rows: 1fr;
-  }
-}
 
 @media (prefers-reduced-motion: reduce) {
   .mq-rays,
@@ -1286,7 +1357,9 @@
   .mq-card {
     animation: mq-fade 0.4s both;
   }
-  .mq-paper-clip {
+  .mq-paper,
+  .mq-paper-clip > .mq-roller-bottom,
+  .mq-curl {
     animation-duration: 0.01s;
     animation-delay: 0s;
   }

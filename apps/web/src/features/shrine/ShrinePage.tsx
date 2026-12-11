@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Download, Flame, Music2, Pause, Play, RotateCcw, ScrollText, X } from 'lucide-react';
+import { ArrowLeft, Download, Flame, Music2, Play, RotateCcw, ScrollText, X } from 'lucide-react';
 import '@fontsource/water-brush/index.css';
 import '@fontsource/noto-serif-display/600.css';
 import '@fontsource/noto-serif-display/700.css';
@@ -478,6 +478,7 @@ export default function ShrinePage() {
             </button>
             <span className="mq-roller mq-roller-top" />
             <div className="mq-paper-clip">
+              <span className="mq-curl" aria-hidden />
               <div ref={paper} className="mq-paper">
                 <p className="mq-paper-eyebrow">Quẻ xăm hôm nay</p>
                 <div className="mq-paper-head">
@@ -514,12 +515,11 @@ export default function ShrinePage() {
                   </div>
                 </dl>
                 <span className="mq-seal" aria-hidden>
-                  <span>Miếu</span>
-                  <span>Qua Môn</span>
+                  KANED
                 </span>
               </div>
+              <span className="mq-roller mq-roller-bottom" />
             </div>
-            <span className="mq-roller mq-roller-bottom" />
             <div className="mq-card-actions">
               <button type="button" className="mq-btn mq-btn-ghost" onClick={save}>
                 <Download className="ic ic-sm" />
@@ -534,25 +534,18 @@ export default function ShrinePage() {
         </div>
       )}
 
-      <div className={`mq-music${musicOn ? ' is-on' : ''}`} aria-hidden={!musicOn}>
-        <div className="mq-music-head">
-          <Music2 className="ic ic-sm" />
-          <span>Nhạc dâng hương</span>
-          <button type="button" onClick={music.toggle} aria-label={music.state === 'playing' ? 'Tạm dừng nhạc' : 'Phát nhạc'} disabled={music.state === 'failed'}>
-            {music.state === 'playing' ? <Pause className="ic ic-sm" /> : <Play className="ic ic-sm" />}
-          </button>
-        </div>
-        <div className="mq-music-video">
-          <div ref={musicHost} className="mq-music-host" />
-          {music.state === 'blocked' && (
-            <button type="button" className="mq-music-tap" onClick={music.toggle}>
-              <Play className="ic ic-sm" />
-              Chạm để bật nhạc
-            </button>
-          )}
-          {music.state === 'failed' && <p className="mq-music-fail">Không tải được nhạc.</p>}
-        </div>
-      </div>
+      {/* the player itself stays out of sight; only a small button to pause or resume */}
+      <div ref={musicHost} className="mq-music-host" aria-hidden />
+      <button
+        type="button"
+        className={`mq-music${musicOn ? ' is-on' : ''}${music.state === 'playing' ? ' is-playing' : ''}${music.state === 'blocked' ? ' is-blocked' : ''}`}
+        onClick={music.toggle}
+        aria-label={music.state === 'playing' ? 'Tạm dừng nhạc dâng hương' : 'Phát nhạc dâng hương'}
+        title={music.state === 'playing' ? 'Tạm dừng nhạc' : 'Phát nhạc'}
+        tabIndex={musicOn ? 0 : -1}
+      >
+        {music.state === 'playing' ? <Music2 className="ic ic-sm" /> : <Play className="ic ic-sm" />}
+      </button>
     </div>
   );
 }
