@@ -6,7 +6,7 @@
   --ink: #f6ebd9;
   position: relative;
   min-height: 100svh;
-  overflow-x: hidden;
+  overflow: clip;
   background: #0c0a1e;
   color: var(--ink);
   color-scheme: dark;
@@ -73,6 +73,7 @@
   --horizon: 80vh;
   position: relative;
   isolation: isolate;
+  overflow: clip;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 400px;
   gap: 32px;
