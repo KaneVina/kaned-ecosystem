@@ -106,6 +106,8 @@ export const DOCUMENT_LANGUAGES = [
   { code: 'ko', label: '한국어', short: 'KO', names: ['korean', 'tiếng hàn', 'tieng han'] },
   { code: 'zh', label: '中文', short: 'ZH', names: ['chinese', 'tiếng trung', 'tieng trung'] },
   { code: 'de', label: 'Deutsch', short: 'DE', names: ['german', 'tiếng đức', 'tieng duc'] },
+  /** Source code: a repository, a project or snippets, whatever spoken language its comments are in. */
+  { code: 'code', label: 'Code', short: 'Code', names: ['source code', 'mã nguồn', 'ma nguon', 'lập trình', 'lap trinh'] },
 ] as const;
 export type DocumentLanguage = (typeof DOCUMENT_LANGUAGES)[number]['code'];
 export const DOCUMENT_LANGUAGE_CODES = DOCUMENT_LANGUAGES.map((l) => l.code) as unknown as readonly [DocumentLanguage, ...DocumentLanguage[]];
