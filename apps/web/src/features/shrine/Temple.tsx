@@ -67,8 +67,9 @@ function Pillar({ x, w = 40 }: { x: number; w?: number }) {
 /** A red lantern on a cord, swinging a little (shrine.css). */
 function Lantern({ x, delay }: { x: number; delay: number }) {
   return (
-    <g className="mq-lantern" style={{ transformOrigin: `${x}px 352px`, animationDelay: `${delay}s` }}>
-      <line x1={x} y1="352" x2={x} y2="384" stroke="#2A1610" strokeWidth="1.6" />
+    <g className="mq-lantern" style={{ animationDelay: `${delay}s` }}>
+      <line x1={x} y1="352" x2={x} y2="384" stroke="#C99440" strokeWidth="2" />
+      <circle cx={x} cy="360" r="3" fill="url(#mq-gold)" />
       <circle cx={x} cy="420" r="46" fill="url(#mq-lanternGlow)" />
       <rect x={x - 13} y="382" width="26" height="8" rx="2" fill="url(#mq-gold)" />
       <ellipse cx={x} cy="414" rx="26" ry="25" fill="url(#mq-lanternBody)" />
