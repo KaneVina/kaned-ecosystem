@@ -10,6 +10,8 @@
     "typecheck": "tsc -b --noEmit"
   },
   "dependencies": {
+    "@fontsource/noto-serif-display": "^5.3.1",
+    "@fontsource/water-brush": "^5.3.1",
     "@hookform/resolvers": "^3.9.1",
     "@kaned/shared": "*",
     "@mlc-ai/web-llm": "^0.2.89",

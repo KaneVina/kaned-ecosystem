@@ -25,7 +25,7 @@ const C = {
   line: '#D4DDF3',
 };
 
-export type ToolArtName = 'library' | 'gpa' | 'subjects' | 'roadmap' | 'flashcards' | 'lecturers' | 'vec' | 'timetable' | 'meet' | 'empty' | 'error' | 'student' | 'lecturer' | 'fe' | 'pe';
+export type ToolArtName = 'library' | 'gpa' | 'subjects' | 'roadmap' | 'flashcards' | 'lecturers' | 'vec' | 'timetable' | 'meet' | 'shrine' | 'empty' | 'error' | 'student' | 'lecturer' | 'fe' | 'pe';
 
 /* ── shared pieces ─────────────────────────────────────────────── */
 
@@ -429,6 +429,41 @@ const SCENES: Record<ToolArtName, { title: string; draw: () => ReactNode }> = {
         <Books x={58} y={260} colors={[C.cobalt, C.amber, C.leafDark]} />
         <Leaf x={366} y={272} s={1} r={14} />
         <Sparks x={58} y={120} r={-20} />
+      </>
+    ),
+  },
+  shrine: {
+    title: 'Cầu nguyện',
+    draw: () => (
+      <>
+        <Ribbon d="M-10 222C70 276 130 160 204 186S326 260 410 190" />
+        <circle cx="352" cy="44" r="14" fill={C.amber} />
+        <circle cx="48" cy="60" r="10" fill={C.coral} />
+        {/* a small temple: two roofs with upturned eaves, red pillars, a glowing door */}
+        <g transform="translate(200 0)">
+          <path d="M-62 58H62C74 66 84 74 96 78C104 80 110 74 114 66C114 76 108 86 96 88H-96C-108 86-114 76-114 66C-110 74-104 80-96 78C-84 74-74 66-62 58Z" fill={C.coral} />
+          <rect x="-70" y="88" width="140" height="10" fill={C.navy} />
+          <path d="M-110 98H110C126 108 140 118 156 122C166 124 174 116 178 106C178 120 170 132 154 134H-154C-170 132-178 120-178 106C-174 116-166 124-156 122C-140 118-126 108-110 98Z" fill={C.coral} />
+          <path d="M-110 98H110C126 108 140 118 156 122L150 128H-150L-156 122C-140 118-126 108-110 98Z" fill={C.amberDeep} opacity=".35" />
+          <circle cy="46" r="8" fill={C.amber} />
+          <rect x="-140" y="134" width="280" height="96" fill={C.paper} stroke={C.line} strokeWidth="2" />
+          {[-128, -64, 48, 112].map((x) => (
+            <rect key={x} x={x} y="134" width="16" height="96" fill={C.coral} />
+          ))}
+          <rect x="-40" y="150" width="80" height="80" rx="4" fill={C.amber} opacity=".9" />
+          <rect x="-34" y="142" width="68" height="16" rx="3" fill={C.navy} />
+          <rect x="-160" y="230" width="320" height="14" rx="4" fill={C.navy} />
+          <path d="M-22 214h44l-6 16h-32z" fill={C.ink} />
+          {[-10, 0, 10].map((x) => (
+            <g key={x}>
+              <line x1={x} y1="214" x2={x * 1.4} y2="186" stroke={C.coral} strokeWidth="3" strokeLinecap="round" />
+              <circle cx={x * 1.4} cy="185" r="3" fill={C.amber} />
+            </g>
+          ))}
+          <path d="M-4 180c-8-12 8-18 0-30s6-18 0-26" fill="none" stroke={C.sky} strokeWidth="3" strokeLinecap="round" opacity=".8" />
+        </g>
+        <Leaf x={58} y={270} s={0.9} r={-18} />
+        <Sparks x={318} y={70} r={20} color={C.amberDeep} />
       </>
     ),
   },

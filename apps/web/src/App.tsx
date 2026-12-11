@@ -40,6 +40,7 @@ const VecCreatePe = vecPage('CreatePePage');
 const VecPaper = vecPage('CandidatePaperWindow');
 const VecHostPaper = vecPage('HostPaperWindow');
 const MeetPage = lazy(() => import('@/features/meet/MeetPage'));
+const ShrinePage = lazy(() => import('@/features/shrine/ShrinePage'));
 const MeetListPage = lazy(() => import('@/features/meet/MeetListPage'));
 const TimetablePage = lazy(() => import('@/features/timetable/TimetablePage'));
 const AdminTimetablePage = lazy(() => import('@/features/admin/timetable/TimetablePage'));
@@ -107,6 +108,8 @@ export default function App() {
       <Route path="/auth/callback" element={<OAuthCallbackPage />} />
       {/* Hẹn họp nhóm: the shared link works without an account. */}
       <Route path="/m/:slug" element={<Suspense fallback={<Booting />}><MeetPage /></Suspense>} />
+      {/* Miếu Qua Môn: open to everyone, signed in or not. */}
+      <Route path="/mieu" element={<Suspense fallback={<Booting />}><ShrinePage /></Suspense>} />
       <Route path="/welcome" element={<RequireAuth><WelcomePage /></RequireAuth>} />
 
       <Route path="/app/vec/room/:attemptId" element={<RequireAuth><Suspense fallback={null}><VecRoom /></Suspense></RequireAuth>} />

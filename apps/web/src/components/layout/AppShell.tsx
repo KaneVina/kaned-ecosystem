@@ -27,6 +27,7 @@ import {
   Contact,
   MonitorCheck,
   ArrowUpRight,
+  Flame,
 } from 'lucide-react';
 import { useAuth } from '@/providers/AuthProvider';
 import { useStudySettingsSync } from '@/features/decks/settingsSync';
@@ -74,7 +75,12 @@ export interface Tool {
   tone: string;
   /** Illustration for the module's card on the dashboard. */
   art: ToolArtName;
+  /** Left out of the header's "Công cụ" menu because the header already links to it. */
+  inNav?: boolean;
 }
+
+/** The tools the "Công cụ" menu lists. */
+export const MENU_TOOLS = (): Tool[] => TOOLS.filter((t) => !t.inNav);
 
 /** The tools in the "Công cụ" menu. Adding a module is one line here. */
 export const TOOLS: Tool[] = [
@@ -93,6 +99,7 @@ export const TOOLS: Tool[] = [
     icon: GraduationCap,
     tone: 'teal',
     art: 'subjects',
+    inNav: true,
   },
   {
     to: '/app/tools/pathway',
@@ -141,6 +148,15 @@ export const TOOLS: Tool[] = [
     icon: CalendarDays,
     tone: 'blue',
     art: 'timetable',
+    inNav: true,
+  },
+  {
+    to: '/mieu',
+    label: 'Cầu nguyện',
+    description: 'Thắp hương ở Miếu Qua Môn, gửi lời nguyện và xin một quẻ xăm',
+    icon: Flame,
+    tone: 'amber',
+    art: 'shrine',
   },
 ];
 
@@ -168,7 +184,7 @@ function ToolsMenu() {
     >
       <p className="menu-label">Công cụ học tập</p>
       <div className="tools-grid">
-        {TOOLS.map((tool, i) =>
+        {MENU_TOOLS().map((tool, i) =>
           tool.to ? (
             <Link key={tool.label} role="menuitem" to={tool.to} className="tool-item" style={{ '--i': i } as CSSProperties}>
               <ToolArt name={tool.art} className="tool-thumb" />
@@ -382,7 +398,7 @@ export function AppShell() {
               Thời khoá biểu
             </NavLink>
             <p className="drawer-label">Công cụ</p>
-            {TOOLS.map((tool) =>
+            {TOOLS.filter((t) => t.to !== '/app/timetable').map((tool) =>
               tool.to ? (
                 <NavLink key={tool.label} to={tool.to}>
                   <tool.icon className="ic" />
