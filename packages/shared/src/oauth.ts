@@ -36,6 +36,8 @@ export const OAUTH_ERROR_CODES = [
   'identity_in_use', // this outside account is linked to another Kaned account
   'provider_already_linked', // this Kaned account already has another account of that provider
   'session_required', // linking needs a signed-in Kaned account
+  'account_banned', // the Kaned account is locked by an admin; the hint carries the reason
+  'sign_in_failed', // something else went wrong on our side while finishing the sign-in
 ] as const;
 export type OAuthErrorCode = (typeof OAUTH_ERROR_CODES)[number];
 

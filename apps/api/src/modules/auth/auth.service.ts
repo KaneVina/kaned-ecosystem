@@ -53,7 +53,13 @@ export async function presentUser(userId: string): Promise<CurrentUserDto> {
 export async function issueSession(userId: string, userAgent?: string) {
   const user = await findUser(userId);
   if (!user) throw ApiError.notFound('Tài khoản không còn tồn tại.');
-  if (user.bannedAt) throw new ApiError(403, 'ACCOUNT_BANNED', `Tài khoản này đã bị khoá${user.bannedReason ? `: ${user.bannedReason}` : ''}. Liên hệ quản trị viên nếu bạn nghĩ đây là nhầm lẫn.`);
+  if (user.bannedAt)
+    throw new ApiError(
+      403,
+      'ACCOUNT_BANNED',
+      `Tài khoản này đã bị khoá${user.bannedReason ? `: ${user.bannedReason}` : ''}. Liên hệ quản trị viên nếu bạn nghĩ đây là nhầm lẫn.`,
+      user.bannedReason ? { reason: user.bannedReason } : undefined,
+    );
 
   const refresh = createRefreshToken();
   await db.insert(refreshTokens).values({

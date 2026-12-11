@@ -83,6 +83,13 @@ export function describeOAuthProblem({ code, provider, hint }: OAuthProblem): { 
       };
     case 'session_required':
       return { title: 'Cần đăng nhập trước khi liên kết', body: 'Phiên đăng nhập đã hết hạn. Đăng nhập lại rồi thử lại.' };
+    case 'account_banned':
+      return {
+        title: 'Tài khoản này đã bị khoá',
+        body: `${hint ? `Lý do: ${hint}. ` : ''}Liên hệ quản trị viên nếu bạn nghĩ đây là nhầm lẫn.`,
+      };
+    case 'sign_in_failed':
+      return { title: `Chưa đăng nhập được bằng ${p}`, body: 'Có lỗi phía Kaned khi hoàn tất đăng nhập. Vui lòng thử lại sau ít phút.' };
     case 'session_lost':
       return {
         title: 'Trình duyệt không giữ được phiên đăng nhập',

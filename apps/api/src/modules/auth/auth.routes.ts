@@ -85,17 +85,27 @@ authRouter.get('/oauth/:provider/start', oauthLimiter, (req, res) => {
 });
 
 authRouter.get('/oauth/:provider/callback', oauthLimiter, async (req, res) => {
-  const result = await oauth.completeFlow(req.params.provider, req.query, req.cookies?.[oauth.STATE_COOKIE]);
-  // One sign-in, one state: the cookie is spent whatever happened.
-  stateCookie(res, null);
-  if (result.signInUserId) {
-    const session = await service.issueSession(result.signInUserId, req.headers['user-agent']);
-    setRefreshCookie(res, session.refreshToken, session.refreshExpiresAt);
-    void trackEvent(result.signInUserId, result.created ? 'sign_up' : 'sign_in', { method: result.provider }, req);
-  }
-  if (result.linkedUserId) void trackEvent(result.linkedUserId, 'provider_link', { provider: result.provider }, req);
   res.set('Cache-Control', 'no-store');
-  res.redirect(302, result.redirect);
+  // One sign-in, one state: the cookie is spent whatever happens.
+  stateCookie(res, null);
+  try {
+    const result = await oauth.completeFlow(req.params.provider, req.query, req.cookies?.[oauth.STATE_COOKIE]);
+    if (result.signInUserId) {
+      const session = await service.issueSession(result.signInUserId, req.headers['user-agent']);
+      setRefreshCookie(res, session.refreshToken, session.refreshExpiresAt);
+      void trackEvent(result.signInUserId, result.created ? 'sign_up' : 'sign_in', { method: result.provider }, req);
+    }
+    if (result.linkedUserId) void trackEvent(result.linkedUserId, 'provider_link', { provider: result.provider }, req);
+    res.redirect(302, result.redirect);
+  } catch (err) {
+    // The browser came here on a redirect: send it back to a page that says what happened, never raw JSON.
+    if (err instanceof ApiError && err.code === 'ACCOUNT_BANNED') {
+      res.redirect(302, oauth.failedReturn('account_banned', req.params.provider, err.fields?.reason));
+      return;
+    }
+    console.error('[oauth] callback failed', err);
+    res.redirect(302, oauth.failedReturn('sign_in_failed', req.params.provider));
+  }
 });
 
 /** Starts linking a provider to the signed-in account (see oauth.service). */

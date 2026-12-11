@@ -76,6 +76,14 @@ export function startUrl(provider: OAuthProviderId) {
 }
 
 /** Where the browser lands in the web app when the round trip is over. */
+/**
+ * Back to the web app with a problem after the provider round trip went fine but we could not
+ * finish (a locked account, an error of ours): the browser must land on a page, never on JSON.
+ */
+export function failedReturn(code: OAuthErrorCode, provider: string, hint?: string) {
+  return webReturn({ error: code, provider: OAUTH_PROVIDER_LABELS[provider as OAuthProviderId] ? provider : undefined, intent: 'login', hint });
+}
+
 function webReturn(params: Record<string, string | undefined>) {
   const url = new URL(`${env.webUrl}/auth/callback`);
   for (const [k, v] of Object.entries(params)) if (v) url.searchParams.set(k, v);
