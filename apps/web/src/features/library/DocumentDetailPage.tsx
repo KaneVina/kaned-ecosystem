@@ -1,7 +1,7 @@
 import { VersionHint } from '@/components/library/VersionHint';
 import { useEntityTitle } from '@/lib/pageTitle';
 import { VisibilityBadge } from '@/components/library/VisibilityBadge';
-import { Suspense, lazy, useCallback, useMemo, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import { RichText } from '@/components/ui/RichText';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import {
@@ -75,6 +75,7 @@ export function DocumentDetailPage() {
   const toast = useToast();
   const { data, isLoading, isError, error, refetch } = useDocument(id);
   const location = useLocation();
+
   useEntityTitle(data?.title);
   const toggleBookmark = useToggleBookmark();
   const download = useDownload();
@@ -103,6 +104,21 @@ export function DocumentDetailPage() {
       /* not remembered */
     }
   };
+  // The desktop action bar shows once the panel's (or the collapsed rail's) download button has scrolled away.
+  const [barShown, setBarShown] = useState(false);
+  useEffect(() => {
+    if (!data) return;
+    const targets = [...document.querySelectorAll<HTMLElement>('.dp-actions .dl-btn, .dp-actions .dp-locked, .dp-rail .is-primary')];
+    if (!targets.length) return;
+    const seen = new Map<Element, boolean>();
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) seen.set(e.target, e.isIntersecting && e.target.getClientRects().length > 0 ? true : e.boundingClientRect.top > window.innerHeight);
+      // Shown only when every target is out of view above the screen (scrolled past), not before reaching it.
+      setBarShown(targets.every((t) => seen.get(t) === false));
+    });
+    targets.forEach((t) => io.observe(t));
+    return () => io.disconnect();
+  }, [data, wide]);
   const [preview, setPreview] = useState<DocumentSummaryDto | null>(null);
   const [dlState, setDlState] = useState<'idle' | 'progress' | 'done'>('idle');
   // GitHub documents download straight from GitHub; Kaned only counts the download.
@@ -268,6 +284,7 @@ export function DocumentDetailPage() {
               <span>
                 <CalendarDays className="ic ic-sm" />
                 Đăng {fmtDate(data.createdAt)}
+                {data.version ? ` (Ver ${data.version})` : ''}
               </span>
             </div>
           </div>
@@ -285,9 +302,9 @@ export function DocumentDetailPage() {
             ) : isLink ? (
               <LinkViewer doc={data} url={data.fileUrl} onOpen={startDownload} page />
             ) : data.format === 'VIDEO' ? (
-              <VideoViewer doc={data} onDownload={startDownload} page />
+              <VideoViewer doc={data} page />
             ) : fileEmbedUrl(data) ? (
-              <FileViewer doc={data} embedUrl={fileEmbedUrl(data)!} onDownload={startDownload} />
+              <FileViewer doc={data} embedUrl={fileEmbedUrl(data)!} />
             ) : (
               <Viewer doc={data} onExpand={() => setFullscreen(true)} onDownload={startDownload} downloading={dlState === 'progress'} />
             )}
@@ -677,10 +694,6 @@ export function DocumentDetailPage() {
                   </div>
                 )}
                 <div>
-                  <dt>Ngày đăng</dt>
-                  <dd>{fmtDate(data.createdAt)}</dd>
-                </div>
-                <div>
                   <dt>Chế độ hiển thị</dt>
                   <dd>
                     {VIS_TEXT[data.visibility ?? 'public']}
@@ -802,30 +815,55 @@ export function DocumentDetailPage() {
         )}
       </div>
 
-      <div className="dp-mobilebar">
-        <button
-          type="button"
-          className={cn('btn btn-secondary btn-icon', data.isBookmarked && 'is-on')}
-          aria-pressed={Boolean(data.isBookmarked)}
-          aria-label="Lưu tài liệu"
-          onClick={() => toggleBookmark.mutate(data.id)}
-        >
-          <BookmarkIcon className="ic ic-sm" />
-        </button>
-        {canDownload || isGithub ? (
-        <button type="button" className="btn btn-primary dl-btn" style={{ flex: 1 }} onClick={startDownload} disabled={Boolean(gh.job)}>
-          <span className="dl-fill" />
-          <span className="dl-label">
-            {isLink ? <ExternalLink className="ic ic-sm" /> : <Download className="ic ic-sm" />}
-            {isGithub ? (ghBusy ? `Đang gom tệp… ${Math.round((gh.job?.share ?? 0) * 100)}%` : (gh.primary?.label ?? 'Tải xuống')) : isLink ? 'Mở liên kết' : 'Tải xuống'}
+      {/* One action bar: always on phones; on wider screens it slides up once the side panel's (or rail's)
+          download button has scrolled out of view. Same handlers as the panel, so nothing is triggered twice. */}
+      <div className={cn('dp-mobilebar dp-actbar', barShown && !preview && !fullscreen && 'is-shown')} role="region" aria-label="Thao tác tài liệu">
+        <div className="dp-actbar-in">
+          <span className="dp-actbar-doc">
+            <FileIcon format={data.format} size="sm" />
+            <b className="dp-actbar-title" title={data.title}>
+              {data.title}
+            </b>
           </span>
-        </button>
-        ) : (
-          <span className="dp-locked is-bar">
-            <ShieldCheck className="ic ic-sm" />
-            Chỉ xem trong Kaned
-          </span>
-        )}
+          <span className="dp-actbar-space" />
+          {canDownload || isGithub ? (
+            <button type="button" className="btn btn-primary dl-btn dp-actbar-dl" onClick={isGithub && gh.primary ? gh.primary.run : startDownload} disabled={Boolean(gh.job) || dlState === 'progress'}>
+              <span className="dl-fill" />
+              <span className="dl-label">
+                {isLink ? <ExternalLink className="ic ic-sm" /> : <Download className="ic ic-sm" />}
+                {isGithub ? (ghBusy ? `Đang gom tệp… ${Math.round((gh.job?.share ?? 0) * 100)}%` : (gh.primary?.label ?? 'Tải xuống')) : isLink ? 'Mở liên kết' : dlState === 'progress' ? 'Đang chuẩn bị tệp…' : 'Tải xuống'}
+              </span>
+            </button>
+          ) : (
+            <span className="dp-locked is-bar">
+              <ShieldCheck className="ic ic-sm" />
+              Chỉ xem trong Kaned
+            </span>
+          )}
+          <button
+            type="button"
+            className={cn('btn btn-secondary dp-actbar-save', data.isBookmarked && 'is-on')}
+            aria-pressed={Boolean(data.isBookmarked)}
+            aria-label="Lưu tài liệu"
+            onClick={() => toggleBookmark.mutate(data.id)}
+          >
+            <BookmarkIcon className="ic ic-sm" />
+            <span className="dp-actbar-label">{data.isBookmarked ? 'Đã lưu' : 'Lưu'}</span>
+          </button>
+          {data.access.canShare && (
+            <button
+              type="button"
+              className="btn btn-secondary dp-actbar-share"
+              onClick={async () => {
+                await navigator.clipboard?.writeText(window.location.href);
+                toast.success('Đã sao chép liên kết', data.internal ? 'Chỉ thành viên Kaned đăng nhập mới mở được.' : 'Dán vào nhóm lớp để chia sẻ.');
+              }}
+            >
+              <Link2 className="ic ic-sm" />
+              <span className="dp-actbar-label">Chia sẻ</span>
+            </button>
+          )}
+        </div>
       </div>
 
       <QuickPreview

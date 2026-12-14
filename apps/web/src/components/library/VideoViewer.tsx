@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Download, Film } from 'lucide-react';
+import { Film } from 'lucide-react';
 import type { DocumentDetailDto } from '@kaned/shared';
 import { cn } from '@/lib/cn';
 import { AmbientToggle, AmbientVideo } from '@/components/ui/Ambient';
@@ -10,7 +10,7 @@ import { useAmbient, useAmbientPage } from '@/lib/ambientPref';
  * On the document page (`page`) it is shown like a theatre: no box, as wide as the page, its title bar under it,
  * and with "Ánh sáng nền" on the whole page goes dark so the light spreads over it.
  */
-export function VideoViewer({ doc, onDownload, page }: { doc: DocumentDetailDto; onDownload: () => void; page?: boolean }) {
+export function VideoViewer({ doc, page }: { doc: DocumentDetailDto; page?: boolean }) {
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
   const [ambient] = useAmbient();
@@ -27,10 +27,6 @@ export function VideoViewer({ doc, onDownload, page }: { doc: DocumentDetailDto;
         </div>
         <span className="spacer" />
         <AmbientToggle />
-        <button type="button" className="btn btn-primary btn-sm" onClick={onDownload}>
-          <Download className="ic ic-sm" />
-          Tải về
-        </button>
       </header>
       <div className={cn('lv-stage is-video', ambient && 'is-ambient')}>
         <div className={cn('lv-frame', loaded && 'is-loaded')}>
@@ -40,7 +36,7 @@ export function VideoViewer({ doc, onDownload, page }: { doc: DocumentDetailDto;
           </div>
           {failed ? (
             <div className="lv-loading" style={{ opacity: 1 }}>
-              Không phát được video. Bấm Tải về để xem.
+              Không phát được video. Hãy tải tệp về để xem.
             </div>
           ) : (
             <AmbientVideo src={doc.fileUrl} poster={doc.thumbnailUrl ?? undefined} onReady={() => setLoaded(true)} onFail={() => setFailed(true)} />

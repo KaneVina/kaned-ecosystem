@@ -1271,6 +1271,21 @@ html.amb-page .pal-tile:not(.tone-gray), [data-theme='dark'] .pal-tile:not(.tone
 .rv-more { padding: 16px 22px; display: flex; justify-content: center; text-align: center; }
 .dp-section { margin-top: 56px; }
 .dp-mobilebar { display: none; }
+/* The action bar (prompt 22). Desktop: fixed at the bottom, slides in once the panel's download button is gone. */
+@media (min-width: 861px) {
+  .dp-actbar { display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; padding: 10px 0 calc(10px + env(safe-area-inset-bottom)); background: rgba(255, 255, 255, .94); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid var(--line); transform: translateY(110%); opacity: 0; visibility: hidden; transition: transform .2s var(--ease-out, ease), opacity .2s ease, visibility 0s linear .2s; }
+  .dp-actbar.is-shown { transform: none; opacity: 1; visibility: visible; transition: transform .2s var(--ease-out, ease), opacity .2s ease, visibility 0s; }
+  .dp-actbar-in { display: flex; align-items: center; gap: 10px; width: min(var(--container, 1240px), 100% - 48px); margin: 0 auto; }
+  .dp-actbar-doc { display: inline-flex; align-items: center; gap: 10px; min-width: 0; flex: 0 1 auto; }
+  .dp-actbar-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14.5px; }
+  .dp-actbar-space { flex: 1; }
+  .dp-actbar .btn { flex: none; }
+  body:has(.dp-actbar.is-shown) { padding-bottom: 68px; }
+  body:has(.dp-actbar.is-shown) .to-top { bottom: 86px; }
+}
+html.amb-page .dp-actbar, [data-theme='dark'] .dp-actbar { background: rgba(14, 18, 30, .9); border-top-color: rgba(255, 255, 255, .08); }
+.dp-actbar-save.is-on { color: var(--brand); border-color: var(--brand-200); background: var(--brand-50); }
+@media (prefers-reduced-motion: reduce) { .dp-actbar, .dp-actbar.is-shown { transition: none; } }
 
 /* =========================================================
    Entity pages (university, subject) + browse
@@ -1658,6 +1673,11 @@ legend.label { padding: 0; margin-bottom: 8px; }
   .rv-summary { grid-template-columns: minmax(0, 1fr); gap: 18px; }
   .dp-side { grid-template-columns: minmax(0, 1fr); }
   .dp-mobilebar { display: flex; gap: 8px; position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: rgba(255,255,255,.94); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid var(--line); }
+  /* Phones keep today's bar: save (icon) and download, always visible. */
+  .dp-actbar-in { display: flex; gap: 8px; width: 100%; }
+  .dp-actbar-doc, .dp-actbar-space, .dp-actbar-share, .dp-actbar-label { display: none; }
+  .dp-actbar-save { order: -1; width: 42px; padding: 0; justify-content: center; }
+  .dp-actbar-dl, .dp-actbar .dp-locked.is-bar { flex: 1; }
   .doc-page { padding-bottom: 72px; }
   body[data-page="/doc/:id"] .toast-region { bottom: 84px; }
   body[data-page="/doc/:id"] .footer { padding-bottom: 64px; }

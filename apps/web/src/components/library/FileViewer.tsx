@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { marked } from 'marked';
-import { Download, ExternalLink, FileText } from 'lucide-react';
+import { ExternalLink, FileText } from 'lucide-react';
 import type { DocumentDetailDto } from '@kaned/shared';
 import { cn } from '@/lib/cn';
 import { Watermark } from './Watermark';
@@ -76,7 +76,7 @@ function useTextDocument(doc: DocumentDetailDto) {
   return { html, failed };
 }
 
-export function FileViewer({ doc, embedUrl, onDownload }: { doc: DocumentDetailDto; embedUrl: string; onDownload: () => void }) {
+export function FileViewer({ doc, embedUrl }: { doc: DocumentDetailDto; embedUrl: string }) {
   const [loaded, setLoaded] = useState(false);
   const isText = doc.format === 'HTML' || doc.format === 'MD';
   const text = useTextDocument(doc);
@@ -97,10 +97,6 @@ export function FileViewer({ doc, embedUrl, onDownload }: { doc: DocumentDetailD
           <ExternalLink className="ic ic-sm" />
           Toàn màn hình
         </a>
-        <button type="button" className="btn btn-primary btn-sm" onClick={onDownload}>
-          <Download className="ic ic-sm" />
-          Tải về
-        </button>
       </header>
       <div className={cn('lv-frame', loaded && 'is-loaded')} style={{ height: 'min(86vh, 1100px)' }}>
         <div className="lv-loading" aria-hidden>
@@ -110,7 +106,7 @@ export function FileViewer({ doc, embedUrl, onDownload }: { doc: DocumentDetailD
         {isDrawio ? (
           drawio.failed ? (
             <div className="lv-loading" style={{ opacity: 1 }}>
-              Không mở được sơ đồ. Bấm Tải về để mở bằng draw.io.
+              Không mở được sơ đồ. Hãy tải tệp về để mở bằng draw.io.
             </div>
           ) : (
             drawio.url && (
@@ -120,7 +116,7 @@ export function FileViewer({ doc, embedUrl, onDownload }: { doc: DocumentDetailD
         ) : isText ? (
           text.failed ? (
             <div className="lv-loading" style={{ opacity: 1 }}>
-              Không mở được tệp. Bấm Tải về để xem.
+              Không mở được tệp. Hãy tải tệp về để xem.
             </div>
           ) : (
             text.html !== null && <iframe srcDoc={text.html} sandbox="allow-popups" title={doc.title} onLoad={() => setLoaded(true)} />

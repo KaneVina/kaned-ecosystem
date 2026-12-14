@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { Info } from 'lucide-react';
 
 export const VERSION_HINT =
-  'Tài liệu có thể được cập nhật nhiều phiên bản nhưng vẫn sử dụng chung một đường link. Vui lòng đối chiếu phiên bản trên Kaned với số phiên bản tại góc dưới bên trái của footer tài liệu của bạn. Phiên bản trên Kaned luôn là phiên bản mới nhất.';
+  'Tài liệu có thể trải qua nhiều lần cập nhật mà không thay đổi đường dẫn truy cập. Để đảm bảo bạn đang sử dụng nội dung mới nhất, hãy đối chiếu số phiên bản hiển thị trên Kaned với số phiên bản ở góc dưới bên trái của tài liệu. Kaned luôn hiển thị phiên bản cập nhật mới nhất.';
 
 const GAP = 8;
 const MARGIN = 8;

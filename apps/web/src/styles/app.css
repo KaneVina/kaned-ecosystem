@@ -2901,3 +2901,9 @@ html.amb-page .tr-pop .tr-foot { background: #16171C; border-top-color: rgba(255
 .xs-acts { display: flex; align-items: center; gap: 4px; flex: none; padding-top: 2px; }
 .xs-add { margin-top: 6px; justify-self: start; }
 @media (max-width: 640px) { .xs-row { flex-wrap: wrap; } .xs-acts { width: 100%; justify-content: flex-end; } }
+
+/* Viewers (prompt 22): no outline or ring when the mouse is over or clicks the frame; keyboard focus keeps a ring. */
+.link-viewer :is(.lv-frame, .lv-docx, .lv-stage, .lv-docx-host, iframe):focus:not(:focus-visible),
+.viewer :is(.viewer-body, .viewer-pages, .vp-scroll):focus:not(:focus-visible) { outline: none; box-shadow: none; }
+.link-viewer:hover, .link-viewer:focus-within { border-color: var(--line); }
+.link-viewer :is(.lv-docx, .lv-frame):focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }

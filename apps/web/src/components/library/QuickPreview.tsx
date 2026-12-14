@@ -81,7 +81,7 @@ function FilePreview({ doc, onDownload }: { doc: DocumentSummaryDto; onDownload:
   if (detail.data?.format === 'VIDEO') {
     return (
       <div className="pv-link">
-        <VideoViewer doc={detail.data} onDownload={onDownload} />
+        <VideoViewer doc={detail.data} />
       </div>
     );
   }
@@ -89,7 +89,7 @@ function FilePreview({ doc, onDownload }: { doc: DocumentSummaryDto; onDownload:
   if (detail.data && embed) {
     return (
       <div className="pv-link">
-        <FileViewer doc={detail.data} embedUrl={embed} onDownload={onDownload} />
+        <FileViewer doc={detail.data} embedUrl={embed} />
       </div>
     );
   }
