@@ -31,3 +31,18 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Browser tools (Công cụ PDF, Ảnh thành chữ, Trích dẫn, Bảng trắng)
+
+These run entirely in the browser and are loaded only on their own pages. Full license texts ship inside each package in `node_modules`.
+
+| Package | Used for | License |
+| --- | --- | --- |
+| pdf-lib (Andrew Dillon) | Building, merging and splitting PDFs | MIT |
+| pdfjs-dist (Mozilla) | Page thumbnails | Apache-2.0 |
+| tesseract.js, tesseract.js-core (Jerome Wu, Guillermo Webster, Kevin Kwok) | Text recognition, served from `/vendor/ocr` | Apache-2.0 |
+| @tesseract.js-data/vie, @tesseract.js-data/eng (tessdata_best_int, Google / Tesseract OCR) | Vietnamese and English language data | MIT (package); tessdata models Apache-2.0 |
+| @citation-js/core, plugin-doi, plugin-bibtex, plugin-csl (Lars Willighagen) | Reading DOI / BibTeX, formatting references (APA via citeproc-js, CPAL-1.0 / AGPL-3.0 dual-licensed, used under CPAL) | MIT |
+| IEEE style, `apps/web/src/features/tools/ieee.csl` (Citation Style Language project, Michael Berkowitz and contributors) | IEEE reference format | CC BY-SA 3.0 (http://creativecommons.org/licenses/by-sa/3.0/) |
+| @excalidraw/excalidraw (Excalidraw) | Whiteboard; fonts served from `/vendor/excalidraw` (each font under its own OFL / MIT license in the package) | MIT |
+| DOMPurify (Cure53) | Sanitizing HTML from GitHub and citation data | MPL-2.0 or Apache-2.0 |

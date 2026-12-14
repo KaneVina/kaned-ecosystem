@@ -41,6 +41,10 @@ const VecCreatePe = vecPage('CreatePePage');
 const VecPaper = vecPage('CandidatePaperWindow');
 const VecHostPaper = vecPage('HostPaperWindow');
 const OnboardingPage = lazy(() => import('@/features/onboarding/OnboardingPage').then((m) => ({ default: m.OnboardingPage })));
+const PdfToolPage = lazy(() => import('@/features/tools/PdfToolPage'));
+const OcrPage = lazy(() => import('@/features/tools/OcrPage'));
+const CitationPage = lazy(() => import('@/features/tools/CitationPage'));
+const WhiteboardPage = lazy(() => import('@/features/tools/WhiteboardPage'));
 const KagitPage = lazy(() => import('@/features/kagit/KagitPage'));
 const VotePage = lazy(() => import('@/features/votes/VotePage'));
 const ShrinePage = lazy(() => import('@/features/shrine/ShrinePage'));
@@ -141,6 +145,10 @@ export default function App() {
           <Route path="tools/gpa" element={<GpaPage />} />
           <Route path="timetable" element={<Suspense fallback={null}><TimetablePage /></Suspense>} />
           <Route path="tools/pathway" element={<PathwayPage />} />
+          <Route path="tools/pdf" element={<Suspense fallback={null}><PdfToolPage /></Suspense>} />
+          <Route path="tools/ocr" element={<Suspense fallback={null}><OcrPage /></Suspense>} />
+          <Route path="tools/citation" element={<Suspense fallback={null}><CitationPage /></Suspense>} />
+          <Route path="tools/whiteboard" element={<Suspense fallback={null}><WhiteboardPage /></Suspense>} />
           <Route path="tools/kagit" element={<Suspense fallback={null}><KagitPage /></Suspense>} />
           <Route path="tools/votes" element={<Suspense fallback={null}><VotesListPage /></Suspense>} />
           <Route path="tools/votes/new" element={<Suspense fallback={null}><VoteEditorPage /></Suspense>} />

@@ -1,0 +1,85 @@
+/* Browser tools: PDF, OCR, citations, whiteboard. */
+.bt-page { padding-bottom: 48px; display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+.bt-page > .page-head { margin-bottom: 0; }
+.bt-drop { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 20px; border: 2px dashed var(--line-2); border-radius: 16px; background: var(--paper); transition: border-color .15s, background .15s; }
+.bt-drop > .ic { width: 28px; height: 28px; color: var(--brand); flex: none; }
+.bt-drop > div { flex: 1 1 220px; min-width: 0; }
+.bt-drop-title { font-weight: 600; font-size: 15px; display: block; }
+.bt-drop p { margin: 2px 0 0; font-size: 13px; color: var(--ink-3); }
+.bt-drop.is-over { border-color: var(--brand); background: var(--brand-50); }
+.bt-errors { padding: 10px 14px; border-radius: 12px; background: #fef3f2; color: #b42318; font-size: 13.5px; }
+.bt-errors p { margin: 2px 0; }
+html.amb-page .bt-errors, [data-theme='dark'] .bt-errors { background: rgba(239, 68, 68, .12); color: #fca5a5; }
+.bt-busy { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; font-size: 14px; color: var(--ink-2); }
+.bt-busy progress { flex: 1 1 160px; height: 8px; accent-color: var(--brand); }
+.bt-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.bt-bar .spacer { flex: 1; }
+.bt-count { font-size: 13.5px; color: var(--ink-3); margin-right: 6px; }
+.bt-out { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--paper); position: sticky; bottom: 12px; z-index: 2; box-shadow: var(--sh-2); }
+.bt-range { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.bt-range label { font-size: 13.5px; color: var(--ink-2); }
+.bt-range .input { width: 150px; height: 38px; }
+.bt-field-err { width: 100%; margin: 0; font-size: 13px; color: #b42318; }
+html.amb-page .bt-field-err, [data-theme='dark'] .bt-field-err { color: #fca5a5; }
+.bt-note { font-size: 12.5px; color: var(--ink-3); margin: 0; }
+.spin { animation: bt-spin 1s linear infinite; }
+@keyframes bt-spin { to { transform: rotate(360deg); } }
+
+.pdf-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; list-style: none; margin: 0; padding: 0; }
+.pdf-page { display: grid; gap: 6px; padding: 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); cursor: grab; transition: border-color .15s, box-shadow .15s; }
+.pdf-page.is-on { border-color: var(--brand); box-shadow: 0 0 0 2px var(--brand-100); }
+.pdf-page.is-drag { opacity: .5; }
+.pdf-pick { position: relative; display: block; cursor: pointer; }
+.pdf-pick input { position: absolute; top: 6px; left: 6px; width: 18px; height: 18px; z-index: 1; accent-color: var(--brand); }
+.pdf-thumb { position: relative; display: grid; place-items: center; height: 170px; border-radius: 8px; background: var(--sunk); overflow: hidden; }
+.pdf-thumb canvas { max-width: 100%; max-height: 100%; box-shadow: 0 1px 4px rgba(0, 0, 0, .15); background: #fff; transition: transform .2s; }
+.pdf-thumb-wait { position: absolute; color: var(--ink-4); }
+.pdf-thumb-err { position: absolute; font-size: 12px; color: var(--ink-3); }
+.pdf-meta { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-3); min-width: 0; }
+.pdf-meta b { color: var(--ink); }
+.pdf-meta span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pdf-acts { display: flex; justify-content: space-between; }
+.pdf-acts .icon-btn { width: 32px; height: 32px; }
+
+.ocr-thumbs { display: flex; flex-wrap: wrap; gap: 10px; list-style: none; margin: 0; padding: 0; }
+.ocr-thumbs li { position: relative; width: 110px; height: 110px; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); background: var(--sunk); }
+.ocr-thumbs img { width: 100%; height: 100%; object-fit: cover; }
+.ocr-thumbs .icon-btn { position: absolute; top: 4px; right: 4px; background: var(--paper); width: 30px; height: 30px; }
+.ocr-result { display: grid; gap: 8px; }
+.ocr-result textarea { width: 100%; min-height: 260px; font-family: var(--font-mono, ui-monospace, monospace); font-size: 14px; line-height: 1.6; resize: vertical; }
+
+.ct-add { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: start; }
+.ct-add textarea { width: 100%; min-height: 42px; resize: vertical; }
+.ct-add-acts { display: flex; gap: 8px; flex-wrap: wrap; }
+.ct-add .bt-field-err { grid-column: 1 / -1; }
+.ct-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; counter-reset: ref; }
+.ct-list li { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
+.ct-ref { flex: 1; min-width: 0; font-size: 14.5px; line-height: 1.6; overflow-wrap: anywhere; }
+.ct-ref .csl-entry { padding-left: 2em; text-indent: -2em; }
+.ct-list.is-ieee .ct-ref .csl-entry { padding-left: 0; text-indent: 0; display: flex; gap: 8px; }
+.ct-acts { display: flex; flex: none; gap: 2px; }
+.ct-acts .icon-btn { width: 32px; height: 32px; }
+.ct-form { display: grid; gap: 10px; }
+.ct-field { display: grid; gap: 4px; font-size: 13px; color: var(--ink-2); }
+.ct-field em { color: #b42318; font-style: normal; }
+.ct-field .input, .ct-field .select { width: 100%; }
+.ct-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+
+.wb-page { display: flex; flex-direction: column; height: calc(100dvh - var(--wb-top, 100px)); min-height: 480px; }
+.wb-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding-top: 10px; padding-bottom: 10px; }
+.wb-title { font-size: 18px; margin: 0 6px 0 0; }
+.wb-bar .select { width: auto; max-width: 200px; height: 36px; }
+.wb-bar .spacer { flex: 1; }
+.wb-save { font-size: 12.5px; color: var(--ink-3); }
+.wb-save.is-err { color: #b42318; }
+.wb-canvas { flex: 1; min-height: 0; border-top: 1px solid var(--line); }
+
+@media (max-width: 640px) {
+  .pdf-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bt-out { position: static; }
+  .ct-add { grid-template-columns: minmax(0, 1fr); }
+  .ct-list li { flex-direction: column; }
+  .ct-row { grid-template-columns: 1fr 1fr; }
+  .wb-save { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .spin { animation: none; } .pdf-thumb canvas { transition: none; } }

@@ -18,7 +18,8 @@
 .menu-danger { color: var(--red) !important; }
 .menu-danger .ic { color: var(--red) !important; }
 .menu-danger:hover, .menu-danger:focus-visible { background: var(--red-50) !important; }
-.menu-tools { width: 540px; padding: 10px; transform-origin: top left; border-radius: 16px; }
+.menu-tools { width: 560px; padding: 10px; transform-origin: top left; border-radius: 16px; max-height: calc(100dvh - var(--nav-h, 64px) - 24px); overflow-y: auto; overscroll-behavior: contain; }
+.tools-group + .tools-group { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--line); }
 .menu-tools::before { content: ""; position: absolute; left: 0; right: 0; top: -14px; height: 14px; } /* hover bridge over the gap */
 .menu-tools.open { transition-duration: .2s, .28s; }
 .menu-tools .menu-label { padding: 6px 12px 8px; }

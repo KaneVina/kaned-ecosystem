@@ -3,6 +3,10 @@ import { useScrollLock } from '@/lib/scrollLock';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   GitBranch,
+  FileStack,
+  ScanText,
+  Quote,
+  PenTool,
   Bookmark,
   BookOpen,
   Calculator,
@@ -81,7 +85,17 @@ export interface Tool {
   inNav?: boolean;
   /** A small pill after the label in the menu and the drawer ("Hay sử dụng", "Mới"). Not shown on tools still "Sắp có". */
   tag?: { text: string; tone: 'amber' | 'green' | 'violet' | 'blue' };
+  /** Where it sits in the "Công cụ" menu. */
+  group: ToolGroup;
 }
+
+export type ToolGroup = 'study' | 'utility' | 'other';
+const TOOL_GROUPS: { id: ToolGroup; label: string }[] = [
+  { id: 'study', label: 'Học tập' },
+  { id: 'utility', label: 'Tiện ích' },
+  { id: 'other', label: 'Khác' },
+];
+const NEW = { text: 'Mới', tone: 'green' } as const;
 
 /** The pill after a tool's label: "Sắp có" for tools not open yet, else its tag, never both. */
 function ToolPill({ tool }: { tool: Tool }) {
@@ -102,6 +116,7 @@ export const TOOLS: Tool[] = [
     icon: Calculator,
     tone: 'violet',
     art: 'gpa',
+    group: 'study',
   },
   {
     to: '/app/subjects',
@@ -111,6 +126,7 @@ export const TOOLS: Tool[] = [
     tone: 'teal',
     art: 'subjects',
     inNav: true,
+    group: 'study',
   },
   {
     to: '/app/tools/pathway',
@@ -119,6 +135,7 @@ export const TOOLS: Tool[] = [
     icon: Route,
     tone: 'violet',
     art: 'roadmap',
+    group: 'study',
   },
   {
     to: '/app/flashcards',
@@ -128,6 +145,7 @@ export const TOOLS: Tool[] = [
     tone: 'amber',
     art: 'flashcards',
     tag: { text: 'Hay sử dụng', tone: 'amber' },
+    group: 'study',
   },
   {
     to: '/app/school-info',
@@ -136,6 +154,7 @@ export const TOOLS: Tool[] = [
     icon: Contact,
     tone: 'teal',
     art: 'lecturers',
+    group: 'utility',
   },
   {
     to: '/app/vec',
@@ -144,6 +163,7 @@ export const TOOLS: Tool[] = [
     icon: MonitorCheck,
     tone: 'violet',
     art: 'vec',
+    group: 'study',
   },
   {
     to: '/app/tools/votes',
@@ -152,6 +172,7 @@ export const TOOLS: Tool[] = [
     icon: Vote,
     tone: 'blue',
     art: 'meet',
+    group: 'other',
   },
   {
     to: '/app/tools/kagit',
@@ -160,6 +181,7 @@ export const TOOLS: Tool[] = [
     icon: GitBranch,
     tone: 'violet',
     art: 'vec',
+    group: 'utility',
   },
   {
     to: '/app/timetable',
@@ -169,6 +191,47 @@ export const TOOLS: Tool[] = [
     tone: 'blue',
     art: 'timetable',
     inNav: true,
+    group: 'study',
+  },
+  {
+    to: '/app/tools/pdf',
+    label: 'Công cụ PDF',
+    description: 'Ghép, tách, xoay, sắp xếp trang và chuyển ảnh thành PDF',
+    icon: FileStack,
+    tone: 'blue',
+    art: 'library',
+    tag: NEW,
+    group: 'utility',
+  },
+  {
+    to: '/app/tools/ocr',
+    label: 'Ảnh thành chữ',
+    description: 'Lấy chữ tiếng Việt, tiếng Anh từ ảnh chụp',
+    icon: ScanText,
+    tone: 'teal',
+    art: 'fe',
+    tag: NEW,
+    group: 'utility',
+  },
+  {
+    to: '/app/tools/citation',
+    label: 'Trích dẫn',
+    description: 'Tài liệu tham khảo APA 7, IEEE từ DOI hoặc BibTeX',
+    icon: Quote,
+    tone: 'violet',
+    art: 'subjects',
+    tag: NEW,
+    group: 'study',
+  },
+  {
+    to: '/app/tools/whiteboard',
+    label: 'Bảng trắng',
+    description: 'Vẽ sơ đồ, ghi chú tay, tự lưu trên máy',
+    icon: PenTool,
+    tone: 'amber',
+    art: 'pe',
+    tag: NEW,
+    group: 'utility',
   },
   {
     to: '/mieu',
@@ -178,6 +241,7 @@ export const TOOLS: Tool[] = [
     tone: 'amber',
     art: 'shrine',
     tag: { text: 'Mới', tone: 'green' },
+    group: 'other',
   },
 ];
 
@@ -203,9 +267,13 @@ function ToolsMenu() {
         </button>
       )}
     >
-      <p className="menu-label">Công cụ học tập</p>
+      {TOOL_GROUPS.map((g) => {
+        const list = MENU_TOOLS().filter((t) => t.group === g.id);
+        return list.length ? (
+          <div key={g.id} className="tools-group" role="group" aria-label={g.label}>
+      <p className="menu-label">{g.label}</p>
       <div className="tools-grid">
-        {MENU_TOOLS().map((tool, i) =>
+        {list.map((tool, i) =>
           tool.to ? (
             <Link key={tool.label} role="menuitem" to={tool.to} className="tool-item" style={{ '--i': i } as CSSProperties}>
               <ToolArt name={tool.art} className="tool-thumb" />
@@ -232,6 +300,9 @@ function ToolsMenu() {
           ),
         )}
       </div>
+          </div>
+        ) : null;
+      })}
     </Dropdown>
   );
 }
