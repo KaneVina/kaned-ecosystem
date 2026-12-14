@@ -2321,7 +2321,7 @@ html.amb-page .dk-stat.is-best b, [data-theme='dark'] .dk-stat.is-best b { color
   .dk-hero.is-v2 > .dk-cert { justify-self: stretch; margin: 0; text-align: left; }
 }
 
-/* Stat strip (prompt 27): the label is a hollow watermark in the tile's colour, the zero-padded number sits large in front. */
+/* Stat strip: label on top (small caps, solid, readable), the zero-padded number large below, one colour per tile. */
 .dk-stat { --tc: var(--ink-2); }
 .dk-stat.is-seen { --tc: #2D63CF; }
 .dk-stat.is-ok { --tc: var(--green); }
@@ -2331,19 +2331,22 @@ html.amb-page .dk-stat.is-best b, [data-theme='dark'] .dk-stat.is-best b { color
 html.amb-page .dk-stat.is-seen, [data-theme='dark'] .dk-stat.is-seen { --tc: #8fb0ff; }
 html.amb-page .dk-stat.is-mk, [data-theme='dark'] .dk-stat.is-mk { --tc: #f0c27a; }
 html.amb-page .dk-stat.is-best, [data-theme='dark'] .dk-stat.is-best { --tc: #fb923c; }
-.dk-stats .dk-stat { position: relative; isolation: isolate; container-type: inline-size; display: grid; place-items: center; min-height: 100px; padding: 12px 10px; overflow: hidden; text-align: center; }
-.dk-stats .dk-stat b { position: relative; z-index: 1; text-shadow: 0 1px 0 color-mix(in srgb, var(--paper) 70%, transparent); font-size: clamp(34px, 22cqi, 46px); font-weight: 800; line-height: 1; letter-spacing: -.03em; color: var(--tc); }
-.dk-stats .dk-stat > .dk-stat-wm { position: absolute; inset: 6px 8px; z-index: 0; display: grid; place-items: center; text-align: center; gap: 0; pointer-events: none; user-select: none;
-  font-size: clamp(20px, 15.5cqi, 40px); font-weight: 800; line-height: .98; letter-spacing: -.01em; text-transform: uppercase; text-wrap: balance; overflow-wrap: anywhere;
-  color: transparent; -webkit-text-stroke: 1.2px color-mix(in srgb, var(--tc) 62%, transparent); }
-.dk-stats .dk-stat.is-best > .dk-stat-wm { font-size: clamp(18px, 12cqi, 32px); }
-html.amb-page .dk-stats .dk-stat > .dk-stat-wm, [data-theme='dark'] .dk-stats .dk-stat > .dk-stat-wm { -webkit-text-stroke-color: color-mix(in srgb, var(--tc) 80%, transparent); }
-.dk-stats .dk-stat:disabled > .dk-stat-wm { -webkit-text-stroke-color: color-mix(in srgb, var(--tc) 50%, transparent); }
+.dk-stats { border-radius: 18px; }
+.dk-stats .dk-stat { position: relative; isolation: isolate; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 8px; min-height: 96px; padding: 16px 20px; overflow: hidden; text-align: left;
+  background: radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--tc) 9%, transparent), transparent 60%); transition: background-color .2s ease; }
+.dk-stats .dk-stat::after { content: ''; position: absolute; left: 20px; right: 20px; bottom: 0; height: 2px; border-radius: 2px 2px 0 0; background: var(--tc); opacity: 0; transform: scaleX(.3); transform-origin: left; transition: opacity .25s ease, transform .35s var(--ease-out); }
+.dk-stats .dk-stat:is(:hover, :focus-visible):not(:disabled)::after { opacity: .8; transform: none; }
+.dk-stats .dk-stat:focus-visible { outline: none; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--brand) 55%, transparent); }
+.dk-stats .dk-stat > .dk-stat-wm { order: -1; display: flex; align-items: center; gap: 7px; max-width: 100%; font-size: 11.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; line-height: 1.2; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dk-stats .dk-stat > .dk-stat-wm::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--tc); box-shadow: 0 0 0 3px color-mix(in srgb, var(--tc) 16%, transparent); }
+.dk-stats .dk-stat b { font-size: 34px; font-weight: 750; line-height: 1; letter-spacing: -.03em; color: var(--tc); font-variant-numeric: tabular-nums; }
+.dk-stats .dk-stat:disabled b { opacity: .55; }
 @media (max-width: 860px) {
-  .dk-stats .dk-stat { min-height: 92px; }
-  .dk-stats .dk-stat > .dk-stat-wm { font-size: clamp(19px, 15cqi, 34px); }
-  .dk-stats .dk-stat.is-best:last-child > .dk-stat-wm { font-size: clamp(19px, 8.5cqi, 34px); }
+  .dk-stats .dk-stat { min-height: 88px; padding: 14px 16px; }
+  .dk-stats .dk-stat b { font-size: 30px; }
+  .dk-stats .dk-stat::after { left: 16px; right: 16px; }
 }
+@media (prefers-reduced-motion: reduce) { .dk-stats .dk-stat::after { transition: none; } }
 
 /* PE answer (prompt 28): A− / A+ font size at the end of the editor bar. Line height follows the size (em-based). */
 .pe-font { display: inline-flex; align-items: center; gap: 2px; margin-left: 4px; padding-left: 8px; border-left: 1px solid var(--line); }
