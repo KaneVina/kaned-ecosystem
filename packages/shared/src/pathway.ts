@@ -49,6 +49,32 @@ export const onCampusTermFor = (cohort: number) => `SU${String(29 + (cohort - 18
  */
 export const nvqsTermFor = (cohort: number) => (cohort >= 18 ? `FA${String(26 + (cohort - 18)).padStart(2, '0')}` : null);
 
+/**
+ * NVQS calls come in FA terms, every year from the cohort's first one until the year the student
+ * turns 27 (entering at 18: K18 is born in 2004, so FA31). Selected in an FA term, the student
+ * leaves in the next SP (selected FA27 → SP28), so that FA term can still be studied.
+ */
+export function nvqsCallsFor(cohort: number): { first: string; last: string } | null {
+  const first = nvqsTermFor(cohort);
+  if (!first) return null;
+  const born = 2004 + (cohort - 18);
+  return { first, last: `FA${String((born + 27) % 100).padStart(2, '0')}` };
+}
+
+/** The first NVQS call at or after `from`, or null when the calls are over. */
+export function nextNvqsCall(cohort: number, from: string): string | null {
+  const calls = nvqsCallsFor(cohort);
+  const f = termIndex(from);
+  if (!calls || f === null) return null;
+  const first = termIndex(calls.first)!;
+  const last = termIndex(calls.last)!;
+  for (let i = Math.max(first, f); i <= last; i++) if (i % 3 === 2) return termCode(i);
+  return null;
+}
+
+/** The term a student selected in an FA call leaves in: the next SP. */
+export const nvqsLeaveTerm = (call: string) => termCode(termIndex(call)! + 1);
+
 export interface PathwaySubject extends PlannerSubject {
   difficulty?: number | null;
   coursera?: 'required' | 'bonus' | null;
@@ -85,6 +111,8 @@ export interface PathItem {
   chooseOne?: boolean;
   /** Graduation project or thesis. */
   project?: boolean;
+  /** Học vượt: a later curriculum term's subject taken early so the plan meets its goal. */
+  ahead?: boolean;
   /** Rules this placement breaks; empty when fine. */
   issues: string[];
 }
@@ -170,7 +198,16 @@ export interface PathwayResult {
   mode?: 'main' | 'free';
   /** Main-term plans: what is owed from before, by kind. */
   debt?: { retake: string[]; late: string[]; firstKy: number; lastKy: number };
+  /** Subjects taken ahead of their curriculum term (học vượt) to meet the goal. */
+  ahead?: string[];
 }
+
+/**
+ * Học vượt: a later term's subject may be taken early only when it has Block 3 classes (not marked
+ * ít/không có lớp Block 3), is not OJT or graduation work, and its prerequisites are passed (or
+ * planned before it). Coursera courses qualify too, in Block 10.
+ */
+const canGoAhead = (s: PathwaySubject) => !s.block3Rare && !/^OJT/i.test(s.code) && !(s.requirements ?? []).some((r) => r.kind === 'maxDebt') && !isProject(s);
 
 const ASSUMED_SCORE = 7;
 
@@ -344,7 +381,8 @@ export function planPathway(input: PathwayInput): PathwayResult {
     const ahead = pace === 'fast' ? 9 : (input.ahead ?? 9);
     // Subjects of a later curriculum term are only offered as Block 3 options (the student
     // decides), unless the deadline makes the planner reach ahead.
-    const inTurn = (x: PathwaySubject, _block: BlockName) => failedNow(x) || isOjt(x) || x.termNo == null || x.termNo <= nowTermNo + ahead;
+    const inTurn = (x: PathwaySubject, _block: BlockName) =>
+      failedNow(x) || isOjt(x) || x.termNo == null || x.termNo <= nowTermNo || (x.termNo <= nowTermNo + ahead && canGoAhead(x));
     // How much to take this term.
     const longest = Math.max(0, ...[...todo].map((c) => depth(c)));
     const behind = longest > left;
@@ -595,7 +633,9 @@ export function planPathway(input: PathwayInput): PathwayResult {
  *
  * Returns null when nothing is owed from before: the free plan applies then.
  */
-function planMainTerms(input: PathwayInput, pace: Pace): PathwayResult | null {
+function planMainTerms(input: PathwayInput, pace: Pace, opts: { aheadMax?: number; level?: boolean } = {}): PathwayResult | null {
+  const aheadMax = opts.aheadMax ?? 0;
+  const aheadTaken: string[] = [];
   const passMark = input.passMark ?? 5;
   const B10 = input.block10Max ?? 7;
   const B3 = input.block3Max ?? 3;
@@ -870,6 +910,42 @@ function planMainTerms(input: PathwayInput, pace: Pace): PathwayResult | null {
       }
     }
 
+    // Học vượt (only when the goal needs it): a later term's subject in what room is left,
+    // a free Block 10 seat first, else Block 3. Debt always comes first.
+    let aheadHere = 0;
+    const doneKy = term.mainKy ?? ky - 1;
+    const aheadable = (s: PathwaySubject) => todo.has(s.code) && !isDebt(s.code) && counts(s) && !pins[s.code] && s.termNo != null && s.termNo > doneKy && canGoAhead(s);
+    const aheadOrder = (a: PathwaySubject, b: PathwaySubject) => a.termNo! - b.termNo! || depth(b.code) - depth(a.code) || (a.difficulty ?? 3) - (b.difficulty ?? 3);
+    const aheadPartner = (s: PathwaySubject) => subjects.find((o) => o.code !== s.code && aheadable(o) && o.termNo === s.termNo && letters(o.code) === letters(s.code) && !o.choiceGroup);
+    const ahead3: PathwaySubject[] = [];
+    if (aheadMax > 0 && !ojtHere) {
+      for (const s of [...open].map((c) => byCode.get(c)!).filter(aheadable).sort(aheadOrder)) {
+        if (aheadHere >= aheadMax) break;
+        if (!todo.has(s.code) || ahead3.includes(s)) continue;
+        const p = aheadPartner(s);
+        const group = p ? [s, p] : [s];
+        if (p && !open.has(p.code)) continue;
+        if (aheadHere + group.length > aheadMax) continue;
+        // A free Block 10 seat first: Block 3 is kept for what only opens after Block 10.
+        const fits10 =
+          !runningNow && seats10() + group.length <= cap10 && !(group.some(isCourseraCourse) && courseraNew + group.filter(isCourseraCourse).length > 2);
+        if (!fits10) {
+          if (group.every(block3Ok) && forB3.length + ahead3.length + group.length <= room3()) {
+            ahead3.push(...group);
+            aheadHere += group.length;
+          }
+          continue;
+        }
+        for (const x of group) {
+          term.block10.push({ ...itemOf(x, 'new', [`Học vượt: môn kỳ ${x.termNo}`, ...(p ? [`Học cùng kỳ với ${x === s ? p.code : s.code}`] : [])]), ahead: true });
+          if (isCourseraCourse(x)) courseraNew++;
+          aheadTaken.push(x.code);
+          take(x);
+        }
+        aheadHere += group.length;
+      }
+    }
+
     // Block 3, after Block 10: what was set aside, then debt that Block 10 just opened.
     for (const x of term.block10) if (x.kind !== 'ojt' && x.kind !== 'in_progress') markPassed(byCode.get(x.code)!);
     const open3 = eligible();
@@ -885,6 +961,23 @@ function planMainTerms(input: PathwayInput, pace: Pace): PathwayResult | null {
       for (const x of p ? [s, p] : [s]) {
         term.block3.push(itemOf(x, kindOf(x), debtWhy(x, 'b3', p ? [`Học cùng kỳ với ${x === s ? p.code : s.code}`] : [])));
         take(x);
+      }
+    }
+    // Then học vượt in the Block 3 seats left: what was set aside, then what Block 10 just opened.
+    if (aheadMax > 0 && !runningNow) {
+      const more = [...open3].map((c) => byCode.get(c)!).filter((s) => aheadable(s) && block3Ok(s) && !ahead3.includes(s)).sort(aheadOrder);
+      for (const s of [...ahead3, ...more]) {
+        if (room3() <= 0) break;
+        if (!todo.has(s.code) || !open3.has(s.code)) continue;
+        if (!ahead3.includes(s) && aheadHere >= aheadMax) continue;
+        const p = aheadPartner(s);
+        if (p && (!open3.has(p.code) || room3() < 2 || (!ahead3.includes(s) && aheadHere + 2 > aheadMax))) continue;
+        for (const x of p ? [s, p] : [s]) {
+          term.block3.push({ ...itemOf(x, 'new', [`Học vượt: môn kỳ ${x.termNo}`, ...(p ? [`Học cùng kỳ với ${x === s ? p.code : s.code}`] : [])]), ahead: true });
+          aheadTaken.push(x.code);
+          take(x);
+          if (!ahead3.includes(x)) aheadHere++;
+        }
       }
     }
     // Other debt this Block 3 could take, though planned later (open before this Block 3 starts).
@@ -907,7 +1000,7 @@ function planMainTerms(input: PathwayInput, pace: Pace): PathwayResult | null {
     if (!todo.size) finish = t;
   }
 
-  level();
+  if (opts.level !== false) level();
   annotate(terms, pace, B3);
   for (const t of terms) {
     const catchUp = t.mainKy == null && !t.mainNow;
@@ -949,6 +1042,7 @@ function planMainTerms(input: PathwayInput, pace: Pace): PathwayResult | null {
     mode: 'main',
     // Late also counts curriculum subjects that became late while planning.
     debt: { retake: debt0.retake, late: [...late], firstKy, lastKy },
+    ahead: aheadTaken.length ? aheadTaken : undefined,
   };
 
   /**
@@ -960,7 +1054,8 @@ function planMainTerms(input: PathwayInput, pace: Pace): PathwayResult | null {
   function level() {
     const weight = (x: PathItem) => (x.kind === 'coursera_exam' ? 0.5 : x.project ? 2 : x.kind === 'ojt' ? 0 : 1);
     const loadOf = (t: PathTerm) => [...t.block10, ...t.block3].reduce((a, x) => a + weight(x), 0);
-    const movable = (x: PathItem) => !x.pinned && (x.kind === 'retake' || x.kind === 'late' || x.kind === 'coursera_exam' || (x.kind === 'new' && loose.has(x.code)));
+    // Học vượt stays where it was put: moved later it would no longer be ahead of its term.
+    const movable = (x: PathItem) => !x.pinned && !x.ahead && (x.kind === 'retake' || x.kind === 'late' || x.kind === 'coursera_exam' || (x.kind === 'new' && loose.has(x.code)));
     // How many rules the plan breaks (stopping once past `limit`); a move may not add any.
     const breaks = (limit = Infinity): number => {
       const sim = new Map(input.grades.map((g) => [g.subjectId, { ...g }]));
@@ -1039,7 +1134,38 @@ export function bestPathway(input: Omit<PathwayInput, 'pace' | 'load' | 'ahead'>
   // Owing subjects from before: every curriculum term stays whole, the debt goes around it.
   // The pace does not apply: debt is cleared as early as it can be.
   const main = planMainTerms(input, pace);
-  if (main) return main;
+  if (main) {
+    if (main.onTime) return main;
+    // Not enough terms for the goal: học vượt, as little as meets it (1, 2, 3 per term, then as
+    // much as fits); failing that, whatever finishes earliest.
+    const fin = (r: PathwayResult | null) => (r?.finishTerm ? termIndex(r.finishTerm)! : Infinity);
+    // The most it can do first: if even that is no earlier, học vượt does not help.
+    const most = planMainTerms(input, pace, { aheadMax: 10, level: false });
+    if (!most || most.stuck.length > main.stuck.length || fin(most) >= fin(main)) {
+      // Say why: what holds the last term cannot be taken any earlier.
+      const last = main.terms[main.terms.length - 1];
+      const held = last ? [...last.block10, ...last.block3].filter((x) => x.kind !== 'in_progress').map((x) => x.code) : [];
+      if (main.finishTerm && held.length)
+        main.warnings.push(
+          `Không kịp ${input.deadlineTerm} kể cả học vượt: ${held.slice(0, 5).join(', ')}${held.length > 5 ? '…' : ''} ở ${main.finishTerm} còn chờ môn tiên quyết học trước, hoặc không được học vượt (ít/không có lớp Block 3, đồ án, OJT).`,
+        );
+      return main;
+    }
+    let best: { max: number; fin: number } | null = { max: 10, fin: fin(most) };
+    for (const max of [1, 2, 3]) {
+      const r = planMainTerms(input, pace, { aheadMax: max, level: false });
+      if (!r || r.stuck.length > main.stuck.length) continue;
+      // The lightest that meets the goal, or that already finishes as early as the most can.
+      if (r.onTime || fin(r) <= best.fin) {
+        best = { max, fin: fin(r) };
+        break;
+      }
+    }
+    if (!best) return main;
+    const r = planMainTerms(input, pace, { aheadMax: best.max })!;
+    if (r.ahead?.length) r.warnings.unshift(`Học vượt ${r.ahead.length} môn (${r.ahead.join(', ')}) để ${r.onTime ? `kịp mốc ${input.deadlineTerm}` : 'xong sớm nhất có thể'}.`);
+    return r;
+  }
   const fast = planPathway({ ...input, pace: 'fast' });
   if (pace === 'fast') return { ...fast, mode: 'free' };
   // Prefer keeping subjects in their own curriculum term's turn (ahead 0), then the lightest load

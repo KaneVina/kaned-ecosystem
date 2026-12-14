@@ -1887,6 +1887,8 @@ html.hide-scores :is(.sd-scale, .sd-pill, .sd-letter, .sd-gpa4) { filter: blur(7
 .pwh-ruler li.is-first .pwh-bar { border-top-left-radius: 6px; border-bottom-left-radius: 6px; }
 .pwh-ruler li.is-key .pwh-bar { box-shadow: 0 0 0 2px var(--paper), 0 0 0 3px var(--line-2); }
 .pwh-ruler li.is-nvqs .pwh-mark { color: var(--red); }
+.pwh-ruler li.is-call .pwh-bar { background-image: repeating-linear-gradient(90deg, transparent 0 6px, color-mix(in srgb, var(--red) 55%, transparent) 6px 8px); }
+.pwh-ruler li.is-call .pwh-term { color: var(--red); }
 .pwh-ruler li.is-target .pwh-mark { color: var(--ink); }
 .pwh-term { font-size: 11px; color: var(--ink-4); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .pwh-ruler li.is-key .pwh-term { color: var(--ink-2); font-weight: 650; }

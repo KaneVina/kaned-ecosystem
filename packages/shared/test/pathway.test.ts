@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { bestPathway, nvqsTermFor, type PathwayGrade, type PathwaySubject } from '../src/pathway.js';
+import { bestPathway, nextNvqsCall, nvqsCallsFor, nvqsLeaveTerm, nvqsTermFor, type PathwayGrade, type PathwaySubject } from '../src/pathway.js';
 
 /*
  * A small programme: kỳ 1–2 classes, kỳ 3 is OJT (kỳ 1–2 may owe at most one subject),
@@ -41,6 +41,17 @@ test('nvqs: K18 from FA26, K19 FA27, K20 FA28; none before K18', () => {
   assert.equal(nvqsTermFor(19), 'FA27');
   assert.equal(nvqsTermFor(20), 'FA28');
   assert.equal(nvqsTermFor(17), null);
+});
+
+test('nvqs calls: every FA from the first one until 27 years old; selected in FA, leave the next SP', () => {
+  assert.deepEqual(nvqsCallsFor(18), { first: 'FA26', last: 'FA31' });
+  assert.deepEqual(nvqsCallsFor(19), { first: 'FA27', last: 'FA32' });
+  // K18 starting SP27: FA26 is past, the next call is FA27.
+  assert.equal(nextNvqsCall(18, 'SP27'), 'FA27');
+  assert.equal(nextNvqsCall(18, 'FA27'), 'FA27');
+  assert.equal(nextNvqsCall(19, 'SP26'), 'FA27');
+  assert.equal(nextNvqsCall(18, 'SP32'), null);
+  assert.equal(nvqsLeaveTerm('FA27'), 'SP28');
 });
 
 test('in debt: a failed subject is học lại, an untaken one of a passed term is chậm kỳ', () => {
@@ -164,4 +175,33 @@ test('Block 10 holds 7 including Coursera re-exams (one more exam may be an 8th)
   // Evened out: no term carries 3 or more subjects more than another.
   const loads = r.terms.map((t) => t.block10.length + t.block3.length);
   assert.ok(Math.max(...loads) - Math.min(...loads) <= 2, loads.join(','));
+});
+
+test('học vượt only when the goal needs it, and only subjects with Block 3 classes whose prerequisites are passed', () => {
+  // After OJT: kỳ 4 (C401–C403), kỳ 5 (D501, D502; D504 needs C401), kỳ 6 (E601 marked ít/không B3; E602 needs D501).
+  const after = (code: string, termNo: number, need = 'OJT301', rare = false): PathwaySubject => ({
+    ...S(code, termNo, [{ kind: 'subject', codes: [need], min: need === 'OJT301' ? 'pass' : 4 }]),
+    block3Rare: rare,
+  });
+  const prog: PathwaySubject[] = [...subjects, after('D501', 5), after('D502', 5), after('D504', 5, 'C401'), after('E601', 6, 'OJT301', true), after('E602', 6, 'D501')];
+  const grades = [G('A101', 3, 1), G('B101', 7, 1), G('A201', 7, 2), G('B201', 7, 2), G('C201', 7, 2), G('OJT301', 8, 3)];
+  const run = (deadlineTerm: string) => bestPathway({ subjects: prog, grades, startTerm: 'SP27', currentTerm: 'FA26', deadlineTerm, hardDeadlineTerm: 'SU30' });
+  const placed = (r: ReturnType<typeof run>) => r.terms.flatMap((t) => [...t.block10.map((x) => ({ ...x, term: t.term, block: 'b10' })), ...t.block3.map((x) => ({ ...x, term: t.term, block: 'b3' }))]);
+
+  // Time enough: kỳ 4, 5, 6 one after another, nobody goes ahead.
+  const easy = run('SU30');
+  assert.equal(easy.finishTerm, 'FA27');
+  assert.equal(easy.ahead, undefined);
+
+  // Goal SU27: kỳ 5 is pulled into SP27; E601 (no Block 3 classes) stays in its own term.
+  const tight = run('SU27');
+  assert.equal(tight.finishTerm, 'SU27');
+  assert.ok(tight.onTime);
+  const all = placed(tight);
+  const at = (c: string) => all.find((x) => x.code === c)!;
+  assert.ok(['D501', 'D502', 'D504'].every((c) => at(c).term === 'SP27' && at(c).ahead), JSON.stringify(all.map((x) => [x.code, x.term, x.block, x.ahead])));
+  assert.equal(at('E601').term, 'SU27');
+  assert.ok(!at('E601').ahead, 'never a subject without Block 3 classes');
+  assert.equal(at('D504').block, 'b3', 'D504 only after C401 is passed in Block 10');
+  assert.ok(tight.warnings.some((w) => w.startsWith('Học vượt')));
 });

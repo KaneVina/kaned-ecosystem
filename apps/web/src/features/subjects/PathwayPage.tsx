@@ -21,7 +21,9 @@ import {
 } from 'lucide-react';
 import {
   bestPathway,
-  nvqsTermFor,
+  nextNvqsCall,
+  nvqsCallsFor,
+  nvqsLeaveTerm,
   onCampusTermFor,
   parseStudentId,
   termAt,
@@ -106,12 +108,14 @@ export function PathwayPage() {
     }
   }, [storeKey, cohort, start, pace, pins, view, goals]);
   const campus = onCampusTermFor(cohort);
-  const nvqs = nvqsTermFor(cohort);
-  // Before NVQS: the last term before the call-up. Not offered once that term is before the start.
-  const nvqsBy = nvqs && termIndex(nvqs)! - 1 >= termIndex(start)! ? termCode(termIndex(nvqs)! - 1) : null;
-  const byNvqs = goals.nvqs && Boolean(nvqsBy);
+  // NVQS calls come every FA until 27; the goal is the next call from the start (that FA term can
+  // still be studied: selected, the student leaves the next SP).
+  const calls = nvqsCallsFor(cohort);
+  const nvqsNext = nextNvqsCall(cohort, start);
+  const nvqs = calls ? { ...calls, next: nvqsNext } : null;
+  const byNvqs = goals.nvqs && Boolean(nvqsNext);
   const showDeadline = goals.deadline || !byNvqs;
-  const deadline = byNvqs ? nvqsBy! : campus;
+  const deadline = byNvqs && termIndex(nvqsNext!)! < termIndex(campus)! ? nvqsNext! : campus;
 
   const plan = useMemo<PathwayResult | null>(() => {
     if (!subjects.length) return null;
@@ -217,12 +221,18 @@ export function PathwayPage() {
                     type="button"
                     className="pw-goal"
                     aria-pressed={byNvqs}
-                    disabled={!nvqsBy}
-                    title={nvqs ? (nvqsBy ? `Xong trước khi K${cohort} bị gọi NVQS (${nvqs})` : `Mốc NVQS ${nvqs} đã qua`) : `K${cohort} chưa có mốc NVQS`}
+                    disabled={!nvqsNext}
+                    title={
+                      nvqsNext
+                        ? `Kỳ gọi NVQS gần nhất: ${nvqsNext}. Đậu thì đi từ ${nvqsLeaveTerm(nvqsNext)}.`
+                        : calls
+                          ? `K${cohort} đã qua các kỳ gọi NVQS (tới ${calls.last})`
+                          : `K${cohort} chưa có mốc NVQS`
+                    }
                     onClick={() => toggleGoal('nvqs')}
                   >
                     <i aria-hidden />
-                    Trước NVQS{nvqsBy ? <b>{nvqsBy}</b> : null}
+                    Trước NVQS{nvqsNext ? <b>{nvqsNext}</b> : null}
                   </button>
                 </div>
               </div>
@@ -261,7 +271,7 @@ export function PathwayPage() {
             <PlanHeader plan={plan} cohort={cohort} issueCount={issueCount} start={start} campus={campus} nvqs={nvqs} byNvqs={byNvqs} showDeadline={showDeadline} />
 
             {view === 'board' ? (
-              <Board columns={columns} deadline={deadline} campus={campus} nvqs={nvqs} main={plan.mode === 'main'} onMove={move} onUnpin={unpin} />
+              <Board columns={columns} deadline={deadline} campus={campus} nvqs={nvqsNext} main={plan.mode === 'main'} onMove={move} onUnpin={unpin} />
             ) : (
               <MapView columns={columns} deadline={deadline} subjects={subjects} />
             )}
@@ -274,7 +284,8 @@ export function PathwayPage() {
                   chưa học dù kỳ của nó đã qua (so với kỳ bạn đang học, tới kỳ 9). Môn nợ vào ngay kỳ sớm nhất đủ điều kiện: Block 3 (tối đa 3) hoặc chỗ trống của Block 10 (tối đa 7); hết kỳ chính thì học bù ở các kỳ sau. Nhịp học không áp dụng khi đang nợ môn.
                 </li>
                 <li>Môn của kỳ chính chưa đủ điều kiện (môn tiên quyết còn nợ) thì thành chậm kỳ. Chưa đủ điều kiện OJT thì kỳ đó học bù nợ, kỳ OJT và các kỳ sau dời theo.</li>
-                <li>NVQS: K18 bị gọi từ FA26, K19 từ FA27, K20 từ FA28 (mỗi khoá sau +1 năm).</li>
+                <li>NVQS gọi vào các kỳ FA: K18 từ FA26, K19 từ FA27, K20 từ FA28 (mỗi khoá sau +1 năm), tới năm 27 tuổi. Đậu ở kỳ FA nào thì đi từ kỳ SP liền sau (đậu FA27 thì SP28 đi), nên kỳ FA đó vẫn học được.</li>
+                <li>Không kịp mục tiêu thì được học vượt: môn kỳ sau có lớp Block 3 (không thuộc nhóm ít/không có lớp Block 3), không phải OJT hay đồ án, và đã qua môn tiên quyết. Chỉ học vượt vừa đủ để kịp mốc.</li>
                 <li>Môn học lại trước, rồi đúng thứ tự kỳ của chương trình; trong cùng kỳ, môn mở đường cho nhiều môn sau đi trước.</li>
                 <li>Block 10 (1–7 môn) nhận các môn của kỳ; Block 3 (tối đa 3 môn) nhận môn học lại, môn học sớm của kỳ sau khi đã qua tiên quyết, và phần Block 10 không còn chỗ.</li>
                 <li>Không xếp vào Block 3: môn ít/không có lớp Block 3, môn Coursera (mã kết thúc bằng “c”), đồ án, OJT. Môn khó (mức 4–5) học Block 10 và được chừa 1 chỗ Block 3 để học lại.</li>
@@ -314,7 +325,7 @@ function PlanHeader({
   issueCount: number;
   start: string;
   campus: string;
-  nvqs: string | null;
+  nvqs: { first: string; last: string; next: string | null } | null;
   byNvqs: boolean;
   showDeadline: boolean;
 }) {
@@ -335,7 +346,9 @@ function PlanHeader({
   const s0 = termIndex(start)!;
   const fin = plan.finishTerm ? termIndex(plan.finishTerm) : null;
   const tgt = termIndex(target)!;
-  const nv = nvqs ? termIndex(nvqs) : null;
+  const nv = nvqs?.next ? termIndex(nvqs.next) : null;
+  const callFirst = nvqs ? termIndex(nvqs.first)! : null;
+  const callLast = nvqs ? termIndex(nvqs.last)! : null;
   const end = Math.max(termIndex(campus)!, fin ?? s0, nv ?? s0);
   const ruler = Array.from({ length: Math.max(1, end - s0 + 1) }, (_, i) => {
     const idx = s0 + i;
@@ -346,7 +359,8 @@ function PlanHeader({
       term === campus && showDeadline ? 'Hạn chót' : null,
       byNvqs && idx === tgt ? 'Mục tiêu' : null,
     ].filter(Boolean) as string[];
-    return { term, idx, marks, planned: fin !== null && idx <= fin, over: fin !== null && idx <= fin && idx > tgt };
+    const call = callFirst !== null && idx >= callFirst && idx <= callLast! && idx % 3 === 2;
+    return { term, idx, marks, call, planned: fin !== null && idx <= fin, over: fin !== null && idx <= fin && idx > tgt };
   });
   const main = plan.mode === 'main' && plan.debt;
   // "Lộ trình xong ở …, trễ …" is already the status line above.
@@ -370,7 +384,7 @@ function PlanHeader({
             </div>
             <p className="pwh-goal">
               {byNvqs
-                ? `${target} là kỳ cuối trước khi K${cohort} bị gọi NVQS (${nvqs}); hạn chót học tại trường là ${campus}.`
+                ? `${target} là kỳ gọi NVQS gần nhất của K${cohort}, vẫn học được trong kỳ này (đậu thì đi từ ${nvqsLeaveTerm(target)}); hạn chót tại trường là ${campus}.`
                 : `${campus} là hạn chót học tại trường của K${cohort}, vẫn được học trong kỳ này.`}
             </p>
           </div>
@@ -414,7 +428,8 @@ function PlanHeader({
           {ruler.map((r, i) => (
             <li
               key={r.term}
-              className={cn(r.planned && 'is-planned', r.over && 'is-over', r.marks.length > 0 && 'is-key', i === 0 && 'is-first', r.marks.includes('NVQS') && 'is-nvqs', r.idx === tgt && 'is-target')}
+              className={cn(r.planned && 'is-planned', r.over && 'is-over', r.marks.length > 0 && 'is-key', i === 0 && 'is-first', r.marks.includes('NVQS') && 'is-nvqs', r.call && 'is-call', r.idx === tgt && 'is-target')}
+              title={r.call ? `Kỳ gọi NVQS: đậu thì đi từ ${nvqsLeaveTerm(r.term)}` : undefined}
             >
               <span className="pwh-mark">{r.marks.join(' · ')}</span>
               <span className="pwh-bar" />
@@ -426,14 +441,13 @@ function PlanHeader({
         {nvqs && (
           <ul className="pwh-notes">
             <li className="is-nvqs">
-              K{cohort} bị gọi nghĩa vụ quân sự từ kỳ <b>{nvqs}</b>.
-              {fin === null || done
+              K{cohort} vào diện gọi nghĩa vụ quân sự từ <b>{nvqs.first}</b>: gọi vào các kỳ FA mỗi năm, tới năm 27 tuổi (khoảng {nvqs.last} nếu nhập học năm 18 tuổi). Đậu ở kỳ FA nào thì đi từ kỳ SP liền sau, ví dụ đậu{' '}
+              {nvqs.next ?? nvqs.first} thì {nvqsLeaveTerm(nvqs.next ?? nvqs.first)} đi.
+              {fin === null || done || nv === null
                 ? ''
-                : fin > nv!
-                  ? ` Lộ trình này còn học tới ${plan.finishTerm}, sau mốc đó.`
-                  : fin === nv
-                    ? ` Lộ trình này còn học trong chính kỳ ${plan.finishTerm}.`
-                    : ` Lộ trình này xong ở ${plan.finishTerm}, trước mốc đó.`}
+                : fin > nv
+                  ? ` Lộ trình này còn học tới ${plan.finishTerm}, sau kỳ gọi gần nhất (${nvqs.next}).`
+                  : ` Lộ trình này xong ở ${plan.finishTerm}, kịp trước khi đi nếu đậu ở kỳ gọi ${nvqs.next}.`}
             </li>
           </ul>
         )}
@@ -580,7 +594,7 @@ function Board({
                 <span>Kỳ {c.n}</span>
               )}
               {c.term === campus && <span className="pw-flag">Hạn chót</span>}
-              {c.term === deadline && c.term !== campus && <span className="pw-flag">Mục tiêu</span>}
+              {c.term === deadline && c.term !== campus && c.term !== nvqs && <span className="pw-flag">Mục tiêu</span>}
               {c.term === nvqs && (
                 <span className="pw-flag is-nvqs" title="Mốc gọi nghĩa vụ quân sự của khoá">
                   NVQS
