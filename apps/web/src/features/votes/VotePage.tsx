@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEntityTitle } from '@/lib/pageTitle';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -77,6 +78,7 @@ export default function VotePage() {
     staleTime: Infinity,
     retry: (n, e) => toApiError(e).status !== 404 && n < 2,
   });
+  useEntityTitle(q.data?.vote.title);
   const apply = useCallback((s: VoteStateDto) => qc.setQueryData(qk, s), [qc, qk]);
 
   if (initialising || q.isLoading)

@@ -1,4 +1,5 @@
 import { Fragment, useMemo, useRef, useState } from 'react';
+import { useEntityTitle } from '@/lib/pageTitle';
 import { useOnChange, usePageParams } from '@/lib/usePageParams';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Activity, CalendarClock, EyeOff, ChevronRight, Clock, Download, Eye, FileText, History, KeyRound, Link2, LogIn, LogOut, Ban, Eraser, Trash2, UnlockKeyhole, MonitorSmartphone, Search, ShieldOff, Star, Bookmark, Upload, UserPlus, type LucideIcon, ShieldCheck, ShieldX, GraduationCap, FolderOpen, MapPin } from 'lucide-react';
@@ -541,6 +542,7 @@ export function UserDetailPage() {
 
   const s = data?.stats;
   const u = data?.user;
+  useEntityTitle(u?.name);
   const methods = useMemo(() => u?.signInMethods.map((m) => (m === 'password' ? 'Mật khẩu' : OAUTH_PROVIDER_LABELS[m])).join(', '), [u]);
 
   if (error) {

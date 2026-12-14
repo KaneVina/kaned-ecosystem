@@ -33,3 +33,4 @@ export * from './pagination.js';
 export * from './kagit.js';
 export * from './browserTools.js';
 export * from './searchMatch.js';
+export * from './pageTitles.js';

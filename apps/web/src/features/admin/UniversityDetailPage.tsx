@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useEntityTitle } from '@/lib/pageTitle';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { BookOpen, Building2, CalendarClock, CalendarPlus, CalendarRange, Landmark, Pencil, Plus, Route as RouteIcon, Trash2, Pin, Sparkles } from 'lucide-react';
 import { TimetableSettingsEditor } from './timetable/TimetableSettingsEditor';
@@ -47,6 +48,7 @@ export function UniversityDetailPage() {
   const navigate = useNavigate();
   const toast = useToast();
   const { data: uni, isError } = useUniversityAdmin(id);
+  useEntityTitle(uni?.nameVi);
   const { data: faculties = [], isLoading: loadingFac } = useFacultiesAdmin(id);
   const { data: terms = [], isLoading: loadingTerms } = useTermsAdmin(id);
   const [params] = useSearchParams();

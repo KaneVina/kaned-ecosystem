@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEntityTitle } from '@/lib/pageTitle';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ChevronLeft, CircleCheckBig, Layers, LayoutDashboard, Lightbulb, RotateCcw, Search, Settings2, Sparkles, Timer } from 'lucide-react';
 import { STAFF_ROLES, type CertificateDto, type CertificateKind, type DeckDetailDto } from '@kaned/shared';
@@ -138,6 +139,7 @@ function useSettingsHint(deckId: string) {
 export function DeckPage() {
   const { id = '', mode: rawMode } = useParams();
   const { data, isLoading, isError, error, refetch } = useDeck(id);
+  useEntityTitle(data?.title);
 
   if (isLoading) {
     return (

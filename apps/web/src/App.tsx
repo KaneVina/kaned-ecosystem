@@ -1,4 +1,5 @@
 import { RequireVerified } from '@/components/auth/RequireVerified';
+import { usePageTitle } from '@/lib/pageTitle';
 import { lazy, Suspense, type ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { AppShell } from '@/components/layout/AppShell';
@@ -116,6 +117,7 @@ function GuestOnly({ children }: { children: ReactNode }) {
 }
 
 export default function App() {
+  usePageTitle();
   return (
     <Routes>
       <Route path="/" element={<LandingPage />} />

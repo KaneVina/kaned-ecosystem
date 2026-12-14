@@ -106,7 +106,6 @@ export function AdminShell() {
   }, [location.pathname]);
 
   useEffect(() => {
-    document.title = 'Quản trị · Kaned';
     const onKey = (e: KeyboardEvent) => {
       const typing = /^(INPUT|TEXTAREA|SELECT)$/.test((e.target as HTMLElement)?.tagName ?? '');
       if ((e.key === 'k' && (e.metaKey || e.ctrlKey)) || (e.key === '/' && !typing && !document.querySelector('.sheet-wrap, .dlg-wrap'))) {
@@ -116,7 +115,6 @@ export function AdminShell() {
     };
     window.addEventListener('keydown', onKey);
     return () => {
-      document.title = 'Kaned';
       window.removeEventListener('keydown', onKey);
     };
   }, []);

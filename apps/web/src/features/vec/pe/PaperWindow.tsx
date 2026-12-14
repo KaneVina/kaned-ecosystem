@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useEntityTitle } from '@/lib/pageTitle';
 import { useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { CircleAlert, FileText, Lock, Maximize2, Minus, Plus, ShieldCheck } from 'lucide-react';
@@ -25,9 +26,7 @@ export default function PaperWindow({ host = false }: { host?: boolean }) {
   const [cur, setCur] = useState(0);
   const [closed, setClosed] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (q.data) document.title = `Đề thi ${q.data.examCode} · Kaned`;
-  }, [q.data]);
+  useEntityTitle(q.data?.examCode);
   // The room tells this window when the exam is over.
   useEffect(() => {
     if (host || typeof BroadcastChannel === 'undefined') return;

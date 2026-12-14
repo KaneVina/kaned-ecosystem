@@ -1,4 +1,5 @@
 import { useParams } from 'react-router-dom';
+import { useEntityTitle } from '@/lib/pageTitle';
 import { PageHead } from '@/components/ui/Panel';
 import { ErrorState, Skeleton } from '@/components/ui/Feedback';
 import { fmtInt } from '@/lib/format';
@@ -9,6 +10,7 @@ import './lecturers.css';
 export function LecturerPage() {
   const { id } = useParams();
   const { data, isLoading, isError, refetch } = useLecturer(id);
+  useEntityTitle(data?.fullName);
   const crumbs = [
     { label: 'Tổng quan', to: '/app' },
     { label: 'Tra cứu thông tin học đường', to: '/app/school-info' },

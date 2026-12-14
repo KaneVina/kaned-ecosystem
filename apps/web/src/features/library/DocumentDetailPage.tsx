@@ -1,4 +1,5 @@
 import { VersionHint } from '@/components/library/VersionHint';
+import { useEntityTitle } from '@/lib/pageTitle';
 import { VisibilityBadge } from '@/components/library/VisibilityBadge';
 import { Suspense, lazy, useCallback, useMemo, useState } from 'react';
 import { RichText } from '@/components/ui/RichText';
@@ -73,6 +74,7 @@ export function DocumentDetailPage() {
   const { user } = useAuth();
   const toast = useToast();
   const { data, isLoading, isError, error, refetch } = useDocument(id);
+  useEntityTitle(data?.title);
   const toggleBookmark = useToggleBookmark();
   const download = useDownload();
   const createReview = useCreateReview(id);

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEntityTitle } from '@/lib/pageTitle';
 import { useScrollLock } from '@/lib/scrollLock';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Route, Eye, EyeOff, Columns3, GraduationCap, Info, Layers, Lightbulb, ListTree, RotateCcw, Save, Search } from 'lucide-react';
@@ -124,6 +125,7 @@ export function SubjectsWorkspace() {
     (codeParam && byCode.get(codeParam.toUpperCase())) ||
     subjects.find((s) => resultById.get(s.id)?.status === 'available') ||
     subjects[0];
+  useEntityTitle(codeParam && selected ? `${selected.code} ${selected.nameVi}` : null);
 
   // Bring the selected subject into view in the list: on opening the page it
   // may sit far down (a later term), and the list keeps its own scroll.

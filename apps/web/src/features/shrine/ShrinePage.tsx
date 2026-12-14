@@ -92,7 +92,6 @@ export default function ShrinePage() {
   const music = useShrineMusic(musicHost);
 
   useEffect(() => {
-    document.title = 'Miếu Qua Môn · Kaned';
     const mq = window.matchMedia('(max-width: 760px)');
     const on = () => setPhone(mq.matches);
     mq.addEventListener('change', on);
