@@ -1,5 +1,6 @@
 import { and, asc, count, desc, eq, ilike, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { prepareGuide } from '../kagit/kagit.service.js';
+import * as fileHistory from './fileHistory.service.js';
 import {
   DOCUMENT_STATUSES,
   isExternalFormat,
@@ -150,10 +151,15 @@ export async function updateDocument(actorId: string, role: string, id: string, 
     if (before.format === 'GITHUB') throw ApiError.badRequest('Tài liệu GitHub đổi địa chỉ thay vì tệp.');
     if (isExternalFormat(replaceFile.format)) throw ApiError.badRequest('Tệp thay thế không hợp lệ.');
     await library.assertVideoFile(actorId, replaceFile);
-    await db
+    // The old file is kept and recorded ("Lịch sử tệp"), never deleted here: only an admin deletes it, for good.
+    await db.transaction(async (tx) => {
+      if (before.filePublicId !== replaceFile.filePublicId)
+        await fileHistory.recordReplaced(tx, { id, format: before.format, fileUrl: before.fileUrl, filePublicId: before.filePublicId, fileBytes: before.fileBytes, pages: before.pages }, actorId);
+      await tx
       .update(documents)
       .set({ format: replaceFile.format, fileUrl: replaceFile.fileUrl, filePublicId: replaceFile.filePublicId, fileBytes: replaceFile.fileBytes, ...(replaceFile.thumbnailUrl ? { thumbnailUrl: replaceFile.thumbnailUrl } : before.format === 'LINK' ? { thumbnailUrl: null } : {}), ...(replaceFile.pages && meta.pages === undefined && meta.fileCount === undefined ? { pages: replaceFile.pages, fileCount: null } : {}), thumbnailUrl: null, updatedAt: new Date() })
       .where(eq(documents.id, id));
+    });
   }
   if (status && status !== before.status) {
     await db.update(documents).set({ status }).where(eq(documents.id, id));
@@ -175,8 +181,11 @@ export async function updateDocument(actorId: string, role: string, id: string, 
 export async function deleteDocument(actorId: string, id: string) {
   const row = await findOne(id);
   if (!row) notFound('tài liệu');
+  const old = await fileHistory.versionFilesOf([id]);
   await db.delete(documents).where(eq(documents.id, id));
   if (!isExternalFormat(row.format) && row.filePublicId) await storage.destroy(row.filePublicId).catch(() => undefined);
+  // Its old versions go with it.
+  await fileHistory.destroyFiles(old);
   await logActivity(actorId, 'delete', 'document', id, `Xoá tài liệu “${row.title}”`);
 }
 
@@ -189,7 +198,9 @@ export async function bulk(actorId: string, input: DocumentBulkInput) {
   const ids = rows.map((r) => r.id);
 
   if (input.action === 'delete') {
+    const old = await fileHistory.versionFilesOf(ids);
     await db.delete(documents).where(inArray(documents.id, ids));
+    await fileHistory.destroyFiles(old);
     await Promise.all(
       rows.filter((r) => !isExternalFormat(r.format) && r.filePublicId).map((r) => storage.destroy(r.filePublicId).catch(() => undefined)),
     );

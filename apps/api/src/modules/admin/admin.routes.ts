@@ -90,6 +90,8 @@ import * as noticeAdmin from '../notices/notices.service.js';
 import * as timetable from '../timetable/timetable.service.js';
 import * as ttClasses from '../timetable/classes.service.js';
 import * as taskAdmin from '../tasks/tasks.service.js';
+import * as fileHistory from './fileHistory.service.js';
+import { fileVersionDeleteSchema, orphanAttachSchema, orphanDeleteSchema } from '@kaned/shared';
 
 /**
  * /api/admin — the dashboard's API.
@@ -270,6 +272,14 @@ adminRouter.get('/documents', validateQuery(adminDocumentQuerySchema), async (_r
   res.json(await docs.listDocuments(parsedQuery<AdminDocumentQuery>(res))),
 );
 adminRouter.get('/documents/:id', async (req, res) => res.json(await docs.getDocument(req.params.id)));
+// "Lịch sử tệp" and "Tìm tệp cũ": admins only, every deletion logged.
+adminRouter.get('/documents/:id/files', adminOnly, async (req, res) => res.json(await fileHistory.history(req.params.id!)));
+adminRouter.post('/documents/:id/files/delete', adminOnly, validateBody(fileVersionDeleteSchema), async (req, res) =>
+  res.json(await fileHistory.deleteVersions(req.user!.id, req.params.id!, req.body)),
+);
+adminRouter.get('/storage/orphans', adminOnly, async (_req, res) => res.set('Cache-Control', 'no-store').json(await fileHistory.scanOrphans()));
+adminRouter.post('/storage/orphans/attach', adminOnly, validateBody(orphanAttachSchema), async (req, res) => res.status(201).json(await fileHistory.attachOrphan(req.user!.id, req.body)));
+adminRouter.post('/storage/orphans/delete', adminOnly, validateBody(orphanDeleteSchema), async (req, res) => res.json(await fileHistory.deleteOrphans(req.user!.id, req.body.files)));
 adminRouter.post(
   '/documents',
   validateBody(

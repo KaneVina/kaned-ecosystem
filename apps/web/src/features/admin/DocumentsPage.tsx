@@ -1,4 +1,6 @@
 import { VisibilityBadge } from '@/components/library/VisibilityBadge';
+import { OrphanScanButton } from './FileHistory';
+import { useAuth } from '@/providers/AuthProvider';
 import { useOnChange, usePageParams } from '@/lib/usePageParams';
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -197,6 +199,7 @@ export function DocumentsPage() {
     setQ('');
     patch({ universityId: undefined, type: undefined, format: undefined, q: undefined });
   };
+  const isAdmin = useAuth().user?.role === 'ADMIN';
   const tabs = useMemo(() => [undefined, ...DOCUMENT_STATUSES] as Array<DocumentStatus | undefined>, []);
 
   return (
@@ -205,10 +208,13 @@ export function DocumentsPage() {
         title="Tài liệu"
         count={all}
         actions={
-          <button type="button" className="btn btn-primary" onClick={() => setCreating(true)}>
-            <FilePlus2 className="ic" />
-            Đăng tài liệu
-          </button>
+          <>
+            {isAdmin && <OrphanScanButton />}
+            <button type="button" className="btn btn-primary" onClick={() => setCreating(true)}>
+              <FilePlus2 className="ic" />
+              Đăng tài liệu
+            </button>
+          </>
         }
       />
 

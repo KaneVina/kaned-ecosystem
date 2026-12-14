@@ -139,6 +139,31 @@ export const videoStore = {
     });
   },
 
+  /** Deletes for good and says whether the store accepted it (a missing object counts as gone). */
+  async removeStrict(key: string): Promise<{ ok: boolean; reason?: string }> {
+    const r = await fetch(presign('DELETE', key, 60), { method: 'DELETE', signal: AbortSignal.timeout(10_000) }).catch((e: Error) => e);
+    if (r instanceof Error) return { ok: false, reason: r.message };
+    return r.ok || r.status === 404 ? { ok: true } : { ok: false, reason: `kho video trả lỗi ${r.status}` };
+  },
+
+  /** Every object under a prefix (ListObjectsV2), for the old-file scan. */
+  async list(prefix = 'videos/'): Promise<{ key: string; bytes: number; modified: string }[]> {
+    const out: { key: string; bytes: number; modified: string }[] = [];
+    let token: string | undefined;
+    for (let page = 0; page < 50; page++) {
+      const r = await fetch(presign('GET', '', 60, { 'list-type': '2', prefix, ...(token ? { 'continuation-token': token } : {}) }), { signal: AbortSignal.timeout(15_000) });
+      if (!r.ok) throw new Error(`kho video trả lỗi ${r.status}`);
+      const xml = await r.text();
+      for (const m of xml.matchAll(/<Contents>([\s\S]*?)<\/Contents>/g)) {
+        const pick = (tag: string) => new RegExp(`<${tag}>([^<]*)</${tag}>`).exec(m[1]!)?.[1] ?? '';
+        out.push({ key: pick('Key'), bytes: Number(pick('Size')) || 0, modified: pick('LastModified') });
+      }
+      token = /<IsTruncated>true<\/IsTruncated>/.test(xml) ? /<NextContinuationToken>([^<]*)</.exec(xml)?.[1] : undefined;
+      if (!token) break;
+    }
+    return out;
+  },
+
   async remove(key: string): Promise<void> {
     await fetch(presign('DELETE', key, 60), { method: 'DELETE', signal: AbortSignal.timeout(8000) }).catch(() => undefined);
   },

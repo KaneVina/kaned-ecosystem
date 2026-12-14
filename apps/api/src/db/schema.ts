@@ -2096,3 +2096,22 @@ export const kagitGuides = pgTable(
   },
   (t) => ({ repoIdx: index('kagit_guides_repo_idx').on(t.repo, t.path, t.createdAt) }),
 );
+
+/** Files a document used before it was replaced ("Lịch sử tệp", 0053). Deleted with the document. */
+export const documentFileVersions = pgTable(
+  'document_file_versions',
+  {
+    id: id(),
+    documentId: text('document_id')
+      .notNull()
+      .references(() => documents.id, { onDelete: 'cascade' }),
+    format: fileFormatEnum('format').notNull(),
+    fileUrl: text('file_url').notNull(),
+    filePublicId: text('file_public_id'),
+    bytes: integer('bytes'),
+    pages: integer('pages'),
+    replacedAt: timestamp('replaced_at', { withTimezone: true }).defaultNow().notNull(),
+    replacedBy: text('replaced_by').references(() => users.id, { onDelete: 'set null' }),
+  },
+  (t) => ({ docIdx: index('document_file_versions_doc_idx').on(t.documentId, t.replacedAt) }),
+);

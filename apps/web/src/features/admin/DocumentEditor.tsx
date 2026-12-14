@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { FileHistoryButton } from './FileHistory';
 import { CloudUpload, ExternalLink, FileUp, Github, Link2, Trash2 } from 'lucide-react';
 import {
   createDocumentBase,
@@ -410,6 +411,7 @@ export function DocumentEditor({ doc, open, onClose, defaults }: { doc: AdminDoc
               <FileUp className="ic ic-sm" />
               Thay tệp
             </button>
+            {user?.role === 'ADMIN' && <FileHistoryButton documentId={doc.id} />}
             <input
               ref={replacePicker}
               type="file"

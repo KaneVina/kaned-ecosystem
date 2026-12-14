@@ -124,6 +124,50 @@ export const storage = {
   },
 
   /**
+   * Deletes a file for good and says whether it worked, so the caller can keep its record when it did not.
+   * Cloudinary is asked to drop CDN copies too (invalidate). A file already gone counts as deleted.
+   */
+  async destroyStrict(publicId: string, store?: 'cloudinary-raw' | 'cloudinary-image' | 'video'): Promise<{ ok: boolean; reason?: string }> {
+    if (!publicId) return { ok: true };
+    if (store === 'video' || videoStore.isKey(publicId)) {
+      if (!videoStore.enabled) return { ok: false, reason: 'Chưa cấu hình kho video.' };
+      return videoStore.removeStrict(videoStore.isKey(publicId) ? videoStore.keyOf(publicId) : publicId);
+    }
+    if (!env.cloudinaryEnabled) return { ok: true };
+    const types = store === 'cloudinary-raw' ? ['raw'] : store === 'cloudinary-image' ? ['image'] : ['raw', 'image', 'video'];
+    let found = false;
+    for (const resource_type of types) {
+      try {
+        const r = (await cloudinary.uploader.destroy(publicId, { resource_type, invalidate: true })) as { result?: string };
+        if (r.result === 'ok') found = true;
+        else if (r.result !== 'not found') return { ok: false, reason: `Cloudinary trả về “${r.result ?? 'lỗi'}”` };
+      } catch (e) {
+        return { ok: false, reason: (e as Error).message || 'Cloudinary không phản hồi' };
+      }
+    }
+    return { ok: true, ...(found ? {} : { reason: 'Tệp đã không còn trong kho.' }) };
+  },
+
+  /** Every uploaded file in Cloudinary (raw and image) under the app folder, for the old-file scan. */
+  async listCloudinary(): Promise<{ publicId: string; store: 'cloudinary-raw' | 'cloudinary-image'; url: string; bytes: number; createdAt: string }[]> {
+    if (!env.cloudinaryEnabled) return [];
+    const out: { publicId: string; store: 'cloudinary-raw' | 'cloudinary-image'; url: string; bytes: number; createdAt: string }[] = [];
+    for (const resource_type of ['raw', 'image'] as const) {
+      let next_cursor: string | undefined;
+      for (let page = 0; page < 40; page++) {
+        const r = (await cloudinary.api.resources({ type: 'upload', resource_type, prefix: `${env.CLOUDINARY_FOLDER}/`, max_results: 500, next_cursor })) as {
+          resources: { public_id: string; secure_url: string; bytes: number; created_at: string }[];
+          next_cursor?: string;
+        };
+        for (const x of r.resources) out.push({ publicId: x.public_id, store: resource_type === 'raw' ? 'cloudinary-raw' : 'cloudinary-image', url: x.secure_url, bytes: x.bytes, createdAt: x.created_at });
+        next_cursor = r.next_cursor;
+        if (!next_cursor) break;
+      }
+    }
+    return out;
+  },
+
+  /**
    * The address a browser should use for an uploaded file. Free Cloudinary
    * accounts refuse to deliver PDF and ZIP files from their public URL
    * ("deny or ACL failure"), so those go through a signed download link that
