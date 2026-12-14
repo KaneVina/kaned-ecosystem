@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/cn';
+import './pick.css';
 
 export interface PickOption {
   value: string;
@@ -22,6 +23,8 @@ export function Pick({
   label,
   icon,
   className,
+  id: buttonId,
+  floating,
 }: {
   value: string;
   options: PickOption[];
@@ -29,6 +32,10 @@ export function Pick({
   label: string;
   icon?: ReactNode;
   className?: string;
+  /** For a <label htmlFor>. */
+  id?: string;
+  /** Inside a scrolling panel (a sheet): the list floats over it instead of being cut off by it. */
+  floating?: boolean;
 }) {
   const id = useId();
   const [open, setOpen] = useState(false);
@@ -36,6 +43,27 @@ export function Pick({
   const root = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLUListElement>(null);
   const current = options.find((o) => o.value === value) ?? options[0];
+  const [place, setPlace] = useState<{ top?: number; bottom?: number; left: number; width: number; maxHeight: number } | null>(null);
+  // Floating: placed under the button in viewport coordinates, kept there while anything scrolls.
+  useEffect(() => {
+    if (!open || !floating) return;
+    const put = () => {
+      const r = root.current?.querySelector('.dd-btn')?.getBoundingClientRect();
+      if (!r) return;
+      const below = window.innerHeight - r.bottom - 16;
+      const above = r.top - 16;
+      // Opens downward; only when the screen has no room below does it open above, so it is never cut off.
+      if (below >= 200 || below >= above) setPlace({ top: r.bottom + 6, left: r.left, width: r.width, maxHeight: Math.min(340, Math.max(120, below)) });
+      else setPlace({ bottom: window.innerHeight - r.top + 6, left: r.left, width: r.width, maxHeight: Math.min(340, above) });
+    };
+    put();
+    window.addEventListener('scroll', put, true);
+    window.addEventListener('resize', put);
+    return () => {
+      window.removeEventListener('scroll', put, true);
+      window.removeEventListener('resize', put);
+    };
+  }, [open, floating]);
 
   useEffect(() => {
     if (!open) return;
@@ -71,6 +99,7 @@ export function Pick({
     <div ref={root} className={cn('dd', open && 'is-open', className)} onKeyDown={onKey}>
       <button
         type="button"
+        id={buttonId}
         className={cn('dd-btn', value !== options[0]?.value && 'is-set')}
         aria-haspopup="listbox"
         aria-expanded={open}
@@ -84,7 +113,25 @@ export function Pick({
         <ChevronDown className="ic ic-sm dd-chev" />
       </button>
       {open && (
-        <ul ref={list} id={`${id}-list`} className="dd-list" role="listbox" aria-label={label}>
+        <ul
+          ref={list}
+          id={`${id}-list`}
+          className={cn('dd-list', floating && 'is-floating')}
+          role="listbox"
+          aria-label={label}
+          style={
+            floating && place
+              ? {
+                  top: place.top ?? 'auto',
+                  bottom: place.bottom ?? 'auto',
+                  // Phones: the list takes the screen's width; wider screens: under the button, never past the edge.
+                  ...(window.innerWidth < 560 ? { left: 8, right: 8, width: 'auto', minWidth: 0 } : { left: Math.min(place.left, window.innerWidth - Math.max(place.width, 220) - 8), minWidth: place.width }),
+                  maxWidth: 'calc(100vw - 16px)',
+                  maxHeight: place.maxHeight,
+                }
+              : undefined
+          }
+        >
           {options.map((o, i) => (
             <li key={o.value} role="presentation">
               {o.group && <p className="dd-group">{o.group}</p>}

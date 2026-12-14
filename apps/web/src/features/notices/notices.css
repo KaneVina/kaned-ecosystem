@@ -7,6 +7,9 @@
 .nt-kind.is-assignment { background: #F4F3FF; color: #5925DC; border-color: #D9D6FE; }
 .nt-kind.is-event { background: #FDF2FA; color: #C11574; border-color: #FCCEEE; }
 .nt-kind.is-other { background: #F2F4F7; color: #344054; border-color: #EAECF0; }
+/* Hệ thống: from Kaned itself, in the brand blue. */
+.nt-kind.is-system { background: #EEF2FF; color: #1E3AB8; border-color: #C3CFFD; }
+html.amb-page .nt-kind.is-system, [data-theme='dark'] .nt-kind.is-system { background: rgba(99, 132, 255, .16); color: #AFC2FF; border-color: rgba(99, 132, 255, .35); }
 
 .nt-cd { font-variant-numeric: tabular-nums; font-size: 12.5px; font-weight: 700; color: var(--ink-2); white-space: nowrap; }
 .nt-cd.is-today { color: #D92D20; }
@@ -38,6 +41,8 @@
 .nt-card::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--rail); }
 .nt-card:hover { border-color: #C7D2FE; box-shadow: 0 10px 24px -14px rgba(16, 24, 40, .3); }
 .nt-card.is-exam { --rail: #F04438; }
+.nt-card.is-system { --rail: #2448D8; }
+html.amb-page .nt-card.is-system, [data-theme='dark'] .nt-card.is-system { --rail: #6B8BFF; }
 .nt-card.is-registration { --rail: #444CE7; }
 .nt-card.is-fee { --rail: #F79009; }
 .nt-card.is-schedule { --rail: #12B76A; }
@@ -88,9 +93,11 @@
 @media (prefers-reduced-motion: reduce) { .nt-card, .nt-cd-u b { animation: none !important; } }
 
 /* Admin */
-.nt-adm-title { display: flex; align-items: center; gap: 6px; }
+.nt-adm-title { display: flex; align-items: center; gap: 6px; min-width: 0; }
+/* The title text itself truncates with “…” (the flex row would cut it bare). */
+.nt-adm-title .nt-adm-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nt-adm-title .ic { flex: none; color: var(--brand); }
-.nt-adm-sub { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+.nt-adm-sub, .cell-sub.nt-adm-sub { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
 .nt-adm-read { all: unset; cursor: pointer; display: grid; gap: 5px; min-width: 110px; padding: 4px 6px; border-radius: 8px; }
 .nt-adm-read:hover { background: var(--paper-2); }
 .nt-adm-read span { font-size: 13px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
@@ -172,6 +179,8 @@
 .nb-kind { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--ink-2); }
 .nb-kind::before { content: ''; width: 7px; height: 7px; border-radius: 2px; background: #98A2B3; }
 .nb-kind.k-exam::before { background: #F04438; }
+.nb-kind.k-system::before { background: #2448D8; }
+.nb-from-kaned { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; color: var(--brand); }
 .nb-kind.k-registration::before { background: #444CE7; }
 .nb-kind.k-fee::before { background: #F79009; }
 .nb-kind.k-schedule::before { background: #12B76A; }
@@ -429,3 +438,12 @@
 .nb-role.is-moderator { background: color-mix(in srgb, #0e9f6e 12%, var(--paper)); color: #067647; }
 .nb-when { display: inline-flex; align-items: center; gap: 5px; font-variant-numeric: tabular-nums; }
 .nb-when .ic { color: var(--ink-4, #9aa1ad); }
+
+/* Notice form (admin sheet): Loại + Hạn chót on one even row, the hint under both; the description grows. */
+.nt-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 14px; align-items: start; }
+.nt-pair > .field { margin: 0; }
+.nt-pair .input, .nt-pair .dd-btn { height: 40px; }
+.nt-pair-hint { grid-column: 1 / -1; margin: 0; font-size: 12.5px; color: var(--a-ink-3, var(--ink-3)); }
+.nt-grow { resize: none; overflow: hidden; min-height: 140px; }
+.nt-preview { max-height: none; overflow: visible; }
+@media (max-width: 560px) { .nt-pair { grid-template-columns: minmax(0, 1fr); } }

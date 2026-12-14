@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Pick } from '@/components/ui/Pick';
 import { Eye, ExternalLink, Megaphone, Pencil, Pin, Plus, Trash2 } from 'lucide-react';
 import { NOTICE_KINDS, NOTICE_KIND_LABELS, noticeInputSchema, type NoticeDto, type NoticeKind } from '@kaned/shared';
 import { Field } from '@/components/ui/Field';
@@ -14,6 +15,12 @@ import { MdToolbar, MiniMd } from '@/components/ui/MiniMd';
 import { useAdminCrumbs } from './AdminShell';
 
 /** Admin: post academic notices to the learner dashboard and see who read them. */
+/** The description grows with its text, so only the sheet scrolls (no box inside a box). */
+const grow = (el: HTMLTextAreaElement) => {
+  el.style.height = 'auto';
+  el.style.height = `${el.scrollHeight + 2}px`;
+};
+
 export function NoticesPage() {
   const toast = useToast();
   const { data, isLoading } = useNoticesAdmin();
@@ -110,11 +117,13 @@ export function NoticesPage() {
                       <td style={{ maxWidth: 0, width: '42%' }}>
                         <span className="cell-title nt-adm-title">
                           {n.pinned && <Pin className="ic ic-xs" aria-label="Đã ghim" />}
-                          {n.title}
+                          <span className="nt-adm-t" title={n.title}>
+                            {n.title}
+                          </span>
                         </span>
                         <span className="cell-sub nt-adm-sub">
                           <KindChip kind={n.kind} />
-                          {n.university ? `Chỉ ${n.university.code}` : 'Mọi người học'}
+                          <span>{n.university ? `Chỉ ${n.university.code}` : 'Mọi người học'}</span>
                         </span>
                       </td>
                       <td>
@@ -243,21 +252,41 @@ function NoticeForm({ open, notice, onClose }: { open: boolean; notice: NoticeDt
           <Field label="Tiêu đề" htmlFor="nt-title" required error={errors.title} className="span-2">
             <input id="nt-title" className="input" maxLength={160} placeholder="Lịch thi cuối kỳ FA26 đợt 1" value={d.title} onChange={(e) => set('title', e.target.value)} />
           </Field>
-          <Field label="Loại học vụ" htmlFor="nt-kind" required error={errors.kind}>
-            <select id="nt-kind" className="select" value={d.kind} onChange={(e) => set('kind', e.target.value as NoticeKind)}>
-              {NOTICE_KINDS.map((k) => (
-                <option key={k} value={k}>
-                  {NOTICE_KIND_LABELS[k]}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Hạn chót" htmlFor="nt-deadline" required error={errors.deadline} hint="Người học thấy đồng hồ đếm ngược đến lúc này.">
-            <input id="nt-deadline" type="datetime-local" className="input" value={d.deadline} onChange={(e) => set('deadline', e.target.value)} />
-          </Field>
+          <div className="nt-pair span-2">
+            <Field label="Loại học vụ" htmlFor="nt-kind" required error={errors.kind}>
+              <Pick
+                id="nt-kind"
+                floating
+                label="Loại học vụ"
+                value={d.kind}
+                options={NOTICE_KINDS.map((k) => ({ value: k, label: NOTICE_KIND_LABELS[k] }))}
+                onChange={(k) => {
+                  set('kind', k as NoticeKind);
+                  // An announcement from Kaned is for every learner (still editable below).
+                  if (k === 'SYSTEM') set('universityId', '');
+                }}
+              />
+            </Field>
+            <Field label="Hạn chót" htmlFor="nt-deadline" required error={errors.deadline}>
+              <input id="nt-deadline" type="datetime-local" className="input" value={d.deadline} onChange={(e) => set('deadline', e.target.value)} />
+            </Field>
+            <p className="nt-pair-hint">Người học thấy đồng hồ đếm ngược đến hạn chót.</p>
+          </div>
           <Field label="Mô tả" htmlFor="nt-body" required error={errors.body} className="span-2" hint="Bôi đen chữ rồi bấm B / I / U để định dạng; dòng bắt đầu bằng “- ” hoặc “1. ” thành danh sách.">
             <MdToolbar target="nt-body" value={d.body} onChange={(v) => set('body', v)} />
-            <textarea id="nt-body" className="textarea" rows={6} maxLength={4000} value={d.body} onChange={(e) => set('body', e.target.value)} placeholder="Sinh viên xem lịch thi trên FAP, mang thẻ sinh viên khi vào phòng thi…" />
+            <textarea
+              id="nt-body"
+              className="textarea nt-grow"
+              rows={6}
+              maxLength={4000}
+              value={d.body}
+              onChange={(e) => {
+                set('body', e.target.value);
+                grow(e.target);
+              }}
+              ref={(el) => el && grow(el)}
+              placeholder="Sinh viên xem lịch thi trên FAP, mang thẻ sinh viên khi vào phòng thi…"
+            />
             {d.body.trim() && (
               <div className="nt-preview">
                 <span>Xem trước</span>
@@ -268,15 +297,15 @@ function NoticeForm({ open, notice, onClose }: { open: boolean; notice: NoticeDt
           <Field label="Liên kết" htmlFor="nt-link" error={errors.link} className="span-2" hint="Trang chi tiết, form đăng ký hoặc văn bản gốc.">
             <input id="nt-link" type="url" className="input" placeholder="https://" value={d.link} onChange={(e) => set('link', e.target.value)} />
           </Field>
-          <Field label="Hiện cho" htmlFor="nt-uni" className="span-2">
-            <select id="nt-uni" className="select" value={d.universityId} onChange={(e) => set('universityId', e.target.value)}>
-              <option value="">Mọi người học</option>
-              {universities.map((u) => (
-                <option key={u.id} value={u.id}>
-                  Chỉ sinh viên {u.code} · {u.nameVi}
-                </option>
-              ))}
-            </select>
+          <Field label="Hiện cho" htmlFor="nt-uni" className="span-2" hint={d.kind === 'SYSTEM' ? 'Thông báo hệ thống hiện là “từ Kaned”.' : undefined}>
+            <Pick
+              id="nt-uni"
+              floating
+              label="Hiện cho"
+              value={d.universityId}
+              options={[{ value: '', label: 'Mọi người học' }, ...universities.map((u) => ({ value: u.id, label: `Chỉ sinh viên ${u.code} · ${u.nameVi}` }))]}
+              onChange={(v) => set('universityId', v)}
+            />
           </Field>
           <label className="check-row span-2">
             <input type="checkbox" checked={d.pinned} onChange={(e) => set('pinned', e.target.checked)} />

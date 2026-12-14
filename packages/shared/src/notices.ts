@@ -1,7 +1,8 @@
 import { z } from 'zod';
 
 /** Kinds of academic notice shown on the learner dashboard. */
-export const NOTICE_KINDS = ['EXAM', 'REGISTRATION', 'FEE', 'SCHEDULE', 'ASSIGNMENT', 'EVENT', 'OTHER'] as const;
+/** SYSTEM: an announcement from Kaned itself, not from a school. */
+export const NOTICE_KINDS = ['EXAM', 'REGISTRATION', 'FEE', 'SCHEDULE', 'ASSIGNMENT', 'EVENT', 'SYSTEM', 'OTHER'] as const;
 export type NoticeKind = (typeof NOTICE_KINDS)[number];
 export const NOTICE_KIND_LABELS: Record<NoticeKind, string> = {
   EXAM: 'Lịch thi',
@@ -10,6 +11,7 @@ export const NOTICE_KIND_LABELS: Record<NoticeKind, string> = {
   SCHEDULE: 'Lịch học',
   ASSIGNMENT: 'Bài tập & nộp bài',
   EVENT: 'Sự kiện',
+  SYSTEM: 'Hệ thống',
   OTHER: 'Khác',
 };
 

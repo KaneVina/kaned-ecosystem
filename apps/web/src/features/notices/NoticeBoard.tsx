@@ -393,7 +393,7 @@ export function NoticeCard({ n, i, linked, onRead, onStar }: { n: NoticeDto; i: 
               Đã ghim
             </span>
           )}
-          {n.university && <span className="nb-uni">{n.university.code}</span>}
+          {n.kind === 'SYSTEM' ? <span className="nb-from-kaned">từ Kaned</span> : n.university && <span className="nb-uni">{n.university.code}</span>}
         </p>
         <h3 className="nb-title">
           <span>{n.title}</span>
