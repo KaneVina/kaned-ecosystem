@@ -31,6 +31,7 @@ import {
   Settings,
   Contact,
   MonitorCheck,
+  ArrowRight,
   ArrowUpRight,
   Flame,
 } from 'lucide-react';
@@ -252,12 +253,49 @@ const LINKS = [
   { to: '/app/timetable', label: 'Thời khoá biểu' },
 ];
 
+/** A tool's row in the "Công cụ" menu: thumbnail, name with its pill, a two-line description. */
+function ToolRow({ tool, i, current }: { tool: Tool; i: number; current: boolean }) {
+  const body = (
+    <>
+      <span className="tm-thumb">
+        <ToolArt name={tool.art} className="tool-thumb" />
+      </span>
+      <span className="tm-text">
+        <b className="tm-name">
+          <span className="tool-label">{tool.label}</span>
+          <ToolPill tool={tool} />
+        </b>
+        <small>{tool.description}</small>
+      </span>
+    </>
+  );
+  return tool.to ? (
+    <Link role="menuitem" to={tool.to} className={cn('tool-item tm-item', current && 'is-current')} aria-current={current ? 'page' : undefined} style={{ '--i': i } as CSSProperties}>
+      {body}
+      <ArrowUpRight className="ic ic-sm tm-go" aria-hidden />
+    </Link>
+  ) : (
+    <div className="tool-item tm-item is-soon" aria-disabled="true" style={{ '--i': i } as CSSProperties}>
+      {body}
+    </div>
+  );
+}
+
+/**
+ * The "Công cụ" mega menu: a featured tool on the left (the one tagged "Hay sử dụng"), the rest in their groups on
+ * the right, two per row; one column with the featured tool on top on narrow screens.
+ */
 function ToolsMenu() {
+  const { pathname } = useLocation();
+  const tools = MENU_TOOLS();
+  const featured = tools.find((t) => t.to && t.tag?.tone === 'amber') ?? null;
+  const isHere = (t: Tool) => Boolean(t.to && (pathname === t.to || pathname.startsWith(`${t.to}/`)));
+  let n = 0;
   return (
     <Dropdown
       align="left"
       hover
-      className="menu-tools"
+      className="menu-tools tm"
       centered
       trigger={(props) => (
         <button type="button" className="nav-apps" {...props}>
@@ -267,42 +305,48 @@ function ToolsMenu() {
         </button>
       )}
     >
-      {TOOL_GROUPS.map((g) => {
-        const list = MENU_TOOLS().filter((t) => t.group === g.id);
-        return list.length ? (
-          <div key={g.id} className="tools-group" role="group" aria-label={g.label}>
-      <p className="menu-label">{g.label}</p>
-      <div className="tools-grid">
-        {list.map((tool, i) =>
-          tool.to ? (
-            <Link key={tool.label} role="menuitem" to={tool.to} className="tool-item" style={{ '--i': i } as CSSProperties}>
-              <ToolArt name={tool.art} className="tool-thumb" />
-              <span className="tool-text">
-                <b className="tool-name">
-                  <span className="tool-label">{tool.label}</span>
-                  <ToolPill tool={tool} />
-                </b>
-                <small>{tool.description}</small>
+      <div className="tm-wrap">
+        {featured?.to && (
+          <aside className="tm-side" aria-label="Nổi bật">
+            <p className="tm-eyebrow">Nổi bật</p>
+            <Link role="menuitem" to={featured.to} className={cn('tm-feat', isHere(featured) && 'is-current')}>
+              <span className="tm-feat-art">
+                <ToolArt name={featured.art} className="tool-thumb" />
               </span>
-              <ArrowUpRight className="ic ic-sm tool-go" aria-hidden />
+              <span className="tm-feat-tag">{featured.tag?.text}</span>
+              <b className="tm-feat-name">{featured.label}</b>
+              <small className="tm-feat-desc">{featured.description}</small>
+              <span className="tm-feat-cta">
+                Mở {featured.label.toLowerCase()}
+                <ArrowRight className="ic ic-xs" aria-hidden />
+              </span>
             </Link>
-          ) : (
-            <div key={tool.label} className="tool-item is-soon" aria-disabled="true" style={{ '--i': i } as CSSProperties}>
-              <ToolArt name={tool.art} className="tool-thumb" />
-              <span className="tool-text">
-                <b className="tool-name">
-                  <span className="tool-label">{tool.label}</span>
-                  <ToolPill tool={tool} />
-                </b>
-                <small>{tool.description}</small>
-              </span>
-            </div>
-          ),
+            <p className="tm-hint">
+              <kbd>/</kbd>
+              <span>Tìm nhanh tài liệu, môn học và công cụ</span>
+            </p>
+          </aside>
         )}
+        <div className="tm-main">
+          {TOOL_GROUPS.map((g) => {
+            const list = tools.filter((t) => t.group === g.id && t !== featured);
+            return list.length ? (
+              <div key={g.id} className="tm-group" role="group" aria-label={g.label}>
+                <p className="tm-label">
+                  <span>{g.label}</span>
+                  <i aria-hidden />
+                  <em aria-hidden>{list.length}</em>
+                </p>
+                <div className="tm-grid">
+                  {list.map((tool) => (
+                    <ToolRow key={tool.label} tool={tool} i={n++} current={isHere(tool)} />
+                  ))}
+                </div>
+              </div>
+            ) : null;
+          })}
+        </div>
       </div>
-          </div>
-        ) : null;
-      })}
     </Dropdown>
   );
 }
