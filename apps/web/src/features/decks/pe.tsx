@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Check, ClipboardCopy, Columns2, Download, FileText, Languages, LayoutTemplate, PenLine, Send, Sparkles, X } from 'lucide-react';
-import type { Grade } from '@kaned/shared';
+import { PE_FONT_DEFAULT, PE_FONT_MAX, PE_FONT_MIN, clampPeFont, type Grade } from '@kaned/shared';
 import { cn } from '@/lib/cn';
 import { fmtInt } from '@/lib/format';
 import { useDeckCtx } from './context';
 import { CaretGlow } from './CaretGlow';
-import { qLabel, sfx, type StudyPaper, type StudyQuestion } from './model';
+import { keyVariantOf, qLabel, sfx, type StudyPaper, type StudyQuestion } from './model';
 import { Frame, RichBody, Solution, tipCoveredBy } from './parts';
 
 /* ─────────────────────────── Languages ─────────────────────────── */
@@ -340,7 +340,7 @@ export function PeWorkspace({
   onGrade: (g: Grade) => void;
 }) {
   const frameOpen = frameAsked && !noFrame;
-  const { deck, m, settings } = useDeckCtx();
+  const { deck, m, settings, setSetting } = useDeckCtx();
   const [draft, setDraftState] = useState(() => loadDraft(deck.id, q.id));
   const [copied, setCopied] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -511,6 +511,7 @@ export function PeWorkspace({
     );
   }
 
+  const fontSize = clampPeFont(settings.peFontSize ?? PE_FONT_DEFAULT);
   return (
     <div className={cn('pe-work', frameOpen && q.frame && 'has-frame')}>
       <div className="pe-editor">
@@ -530,19 +531,47 @@ export function PeWorkspace({
               Xem khung
             </button>
           )}
+          <span className="pe-font" role="group" aria-label="Cỡ chữ bài làm">
+            <button
+              type="button"
+              className="icon-btn pe-font-btn"
+              aria-label="Giảm cỡ chữ"
+              data-tip="Giảm cỡ chữ"
+              data-tip-pos="below"
+              disabled={fontSize <= PE_FONT_MIN}
+              onClick={() => setSetting('peFontSize', clampPeFont(fontSize - 1))}
+            >
+              A<span aria-hidden>−</span>
+            </button>
+            <output className="pe-font-n" aria-live="polite" aria-label={`Cỡ chữ ${fontSize}px`}>
+              {fontSize}
+            </output>
+            <button
+              type="button"
+              className="icon-btn pe-font-btn is-up"
+              aria-label="Tăng cỡ chữ"
+              data-tip="Tăng cỡ chữ"
+              data-tip-pos="below"
+              disabled={fontSize >= PE_FONT_MAX}
+              onClick={() => setSetting('peFontSize', clampPeFont(fontSize + 1))}
+            >
+              A<span aria-hidden>+</span>
+            </button>
+          </span>
         </div>
         <div className="pe-area">
           <textarea
             id={`pe-draft-${q.id}`}
             ref={area}
             className={cn(codey && 'is-code')}
+            style={{ fontSize: codey ? fontSize * 0.9 : fontSize }}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             spellCheck={!codey}
             lang="en"
             placeholder={codey ? 'Viết code hoặc các bước làm…' : 'Viết bài bằng tiếng Anh như khi thi. Bài được tự lưu trên máy này.'}
             onKeyDown={(e) => {
-              if (e.key.length === 1 || e.key === 'Backspace' || e.key === 'Enter') sfx('key');
+              if (e.key.length === 1 || e.key === 'Backspace' || e.key === 'Delete' || e.key === 'Enter') sfx('key', { variant: keyVariantOf(e.key) });
               if (e.key === 'Tab' && !e.shiftKey) {
                 e.preventDefault();
                 const t = e.currentTarget;
@@ -562,7 +591,7 @@ export function PeWorkspace({
           </button>
           <p>
             <FileText className="ic ic-xs" />
-            {draft.trim() ? 'Tải tệp .md để nhờ AI chấm, sau đó chọn mức kết quả.' : 'Viết bài để tạo tệp cho AI chấm, hoặc tự chấm.'}
+            <span>{draft.trim() ? 'Tải tệp .md để nhờ AI chấm, sau đó chọn mức kết quả.' : 'Viết bài để tạo tệp cho AI chấm, hoặc tự chấm.'}</span>
           </p>
         </div>
       </div>

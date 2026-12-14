@@ -23,6 +23,8 @@ import {
   type TermFilter,
   chapterTag as chapterTagOf,
   isWritten,
+  PE_FONT_DEFAULT,
+  clampPeFont,
 } from '@kaned/shared';
 import { deckKeys, saveDeckProgress, saveDeckProgressOnExit } from './api';
 
@@ -178,6 +180,8 @@ export interface StudySettings {
   flipFront: 'q' | 'a';
   /** Volume of every sound, 0–1. */
   soundVolume: number;
+  /** PE answer box font size in px (12–28). */
+  peFontSize: number;
   sndOk: boolean;
   sndBad: boolean;
   sndFlip: boolean;
@@ -188,7 +192,7 @@ export interface StudySettings {
 }
 
 const SETTINGS_KEY = 'kaned.decks.settings';
-export const DEFAULT_SETTINGS: StudySettings = { tips: true, sim: true, shuf: false, auto: false, sound: false, srs: true, look: 'minimal', autoDelay: 3, autoBad: false, autoBadDelay: 6, retry: false, holdNav: true, focus: false, autoFlip: false, autoFlipDelay: 5, eos: false, flipFront: 'q', soundVolume: 0.7, sndOk: true, sndBad: true, sndFlip: true, sndMark: true, sndKey: false, sndFinish: true, sndCert: true };
+export const DEFAULT_SETTINGS: StudySettings = { tips: true, sim: true, shuf: false, auto: false, sound: false, srs: true, look: 'minimal', autoDelay: 3, autoBad: false, autoBadDelay: 6, retry: false, holdNav: true, focus: false, autoFlip: false, autoFlipDelay: 5, eos: false, flipFront: 'q', soundVolume: 0.7, peFontSize: PE_FONT_DEFAULT, sndOk: true, sndBad: true, sndFlip: true, sndMark: true, sndKey: false, sndFinish: true, sndCert: true };
 
 /** Settings merged over the defaults, so keys missing from older saved data get their default. */
 export function withDefaults(saved: Partial<StudySettings> | null | undefined): StudySettings {
@@ -197,6 +201,7 @@ export function withDefaults(saved: Partial<StudySettings> | null | undefined): 
     const v = saved?.[k];
     if (v !== undefined && typeof v === typeof DEFAULT_SETTINGS[k]) (out as Record<string, unknown>)[k] = v;
   }
+  out.peFontSize = clampPeFont(out.peFontSize);
   return out;
 }
 
@@ -311,7 +316,7 @@ const SHAPES: Record<SoundKind, () => Note[] | 'noise'> = {
   ],
   flip: () => 'noise',
   mark: () => [{ f: 1800, at: 0, len: 0.04, type: 'square', vol: 0.05 }],
-  key: () => [{ f: 2400 + Math.random() * 300, at: 0, len: 0.025, type: 'square', vol: 0.018 }],
+  key: () => 'noise', // drawn by keystroke(): layered noise and a low thock, never a beep
   finish: () => [
     { f: 523.25, at: 0, len: 0.16 },
     { f: 659.25, at: 0.11, len: 0.16 },
@@ -328,6 +333,91 @@ const SHAPES: Record<SoundKind, () => Note[] | 'noise'> = {
     { f: 1568, at: 0.7, len: 0.9, vol: 0.05 },
   ],
 };
+
+/** Which key was pressed, for the keyboard sound: Space and Enter sound deeper, Backspace lighter. */
+export type KeyVariant = 'letter' | 'space' | 'enter' | 'back';
+export const keyVariantOf = (key: string): KeyVariant =>
+  key === ' ' ? 'space' : key === 'Enter' ? 'enter' : key === 'Backspace' || key === 'Delete' ? 'back' : 'letter';
+
+/** One second of white noise, built once and reused by every keystroke. */
+let noiseBuf: AudioBuffer | null = null;
+function noise(ctx: AudioContext) {
+  if (noiseBuf && noiseBuf.sampleRate === ctx.sampleRate) return noiseBuf;
+  noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+  const d = noiseBuf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  return noiseBuf;
+}
+
+const KEY_TONE: Record<KeyVariant, { thock: number; len: number; click: number; gain: number }> = {
+  letter: { thock: 185, len: 0.05, click: 4000, gain: 1 },
+  space: { thock: 128, len: 0.07, click: 3200, gain: 1.1 },
+  enter: { thock: 140, len: 0.065, click: 3400, gain: 1.08 },
+  back: { thock: 215, len: 0.042, click: 4600, gain: 0.85 },
+};
+
+/**
+ * A mechanical (linear, "thocky") keystroke: a short band-passed click, a low sine thock with a fast pitch drop and
+ * a low-passed noise body, then a faint bottom-out tick. Pitch ±4% and gain ±10% per press so typing never sounds
+ * looped. Every node is disconnected when its sound ends. Returns its length in seconds.
+ */
+function keystroke(ctx: AudioContext, out: AudioNode, t0: number, variant: KeyVariant) {
+  const k = KEY_TONE[variant];
+  const p = 1 + (Math.random() * 2 - 1) * 0.04;
+  const v = k.gain * (1 + (Math.random() * 2 - 1) * 0.1);
+  const nodes: AudioNode[] = [];
+  const burst = (at: number, len: number, type: BiquadFilterType, f: number, q: number, peak: number) => {
+    const src = ctx.createBufferSource();
+    src.buffer = noise(ctx);
+    const flt = ctx.createBiquadFilter();
+    flt.type = type;
+    flt.frequency.value = f * p;
+    flt.Q.value = q;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t0 + at);
+    g.gain.exponentialRampToValueAtTime(peak * v, t0 + at + 0.0015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + at + len);
+    src.connect(flt).connect(g).connect(out);
+    src.start(t0 + at, Math.random() * 0.8);
+    src.stop(t0 + at + len + 0.01);
+    nodes.push(src, flt, g);
+  };
+  // Click: ~12 ms of noise around 3-5 kHz.
+  burst(0, 0.012, 'bandpass', k.click, 1.4, 0.05);
+  // Thock: low sine with a fast pitch drop, plus a short low-passed noise body.
+  const o = ctx.createOscillator();
+  o.type = 'sine';
+  o.frequency.setValueAtTime(k.thock * 1.6 * p, t0);
+  o.frequency.exponentialRampToValueAtTime(k.thock * p, t0 + 0.012);
+  const og = ctx.createGain();
+  og.gain.setValueAtTime(0.0001, t0);
+  og.gain.exponentialRampToValueAtTime(0.09 * v, t0 + 0.003);
+  og.gain.exponentialRampToValueAtTime(0.0001, t0 + k.len);
+  o.connect(og).connect(out);
+  o.start(t0);
+  o.stop(t0 + k.len + 0.01);
+  nodes.push(o, og);
+  burst(0.001, k.len * 0.6, 'lowpass', 700, 0.7, 0.06);
+  // Bottom-out tick.
+  burst(0.018, 0.006, 'highpass', 6000, 0.7, 0.012);
+  // Space bar: a faint stabiliser rattle.
+  if (variant === 'space') burst(0.03, 0.02, 'bandpass', 2200, 3, 0.012);
+  const len = Math.max(k.len, 0.05) + 0.02;
+  o.onended = () => window.setTimeout(() => nodes.forEach((n) => n.disconnect()), 80);
+  return len;
+}
+
+/** Keys play on their own short-lived bus, so fast typing overlaps instead of cutting earlier keys. */
+function renderKey(volume: number, variant: KeyVariant) {
+  audio ??= new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
+  if (audio.state === 'suspended') void audio.resume();
+  const ctx = audio;
+  const out = ctx.createGain();
+  out.gain.value = Math.max(0, Math.min(1, volume));
+  out.connect(ctx.destination);
+  const len = keystroke(ctx, out, ctx.currentTime + 0.005, variant);
+  window.setTimeout(() => out.disconnect(), (len + 0.2) * 1000);
+}
 
 function render(kind: SoundKind, volume: number) {
   audio ??= new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
@@ -384,15 +474,19 @@ function render(kind: SoundKind, volume: number) {
  * Never before the first user interaction, never two at once: a sound of lower priority than the one playing is
  * dropped, an equal or higher one cuts it short. "Finish" waits a moment so a certificate earned with it wins alone.
  */
-export function sfx(kind: SoundKind, opts: { force?: boolean } = {}) {
+export function sfx(kind: SoundKind, opts: { force?: boolean; variant?: KeyVariant } = {}) {
   try {
     if (typeof window === 'undefined' || !mayPlay()) return;
     const st = readStudySettings();
     if (!opts.force && (!st.sound || !st[SOUND_KEYS[kind]])) return;
     const now = performance.now();
     if (kind === 'key') {
-      if (now - lastKey < 70) return;
+      // Polyphonic and lowest priority: skipped while another sound plays, never cuts an earlier key.
+      if (now - lastKey < 20) return;
+      if ((playing && playing.until > now) || pendingFinish) return;
       lastKey = now;
+      renderKey(st.soundVolume ?? 0.7, opts.variant ?? 'letter');
+      return;
     }
     if (kind === 'cert' && pendingFinish) {
       window.clearTimeout(pendingFinish);
@@ -408,7 +502,6 @@ export function sfx(kind: SoundKind, opts: { force?: boolean } = {}) {
     }
     if (playing && playing.until > now) {
       if (PRIORITY[kind] < PRIORITY[playing.kind]) return;
-      if (kind === 'key') return;
       const old = playing.out;
       try {
         old.gain.setTargetAtTime(0, audio!.currentTime, 0.015);
@@ -423,6 +516,12 @@ export function sfx(kind: SoundKind, opts: { force?: boolean } = {}) {
   } catch {
     /* no audio: silence is fine */
   }
+}
+
+/** "Nghe thử" for the keyboard: a short burst of about five keystrokes with uneven timing. */
+export function tryKeys() {
+  const seq: [number, KeyVariant][] = [[0, 'letter'], [95, 'letter'], [170, 'letter'], [300, 'space'], [390, 'letter'], [520, 'enter']];
+  for (const [at, variant] of seq) window.setTimeout(() => sfx('key', { force: true, variant }), at + Math.random() * 25);
 }
 
 /** Right or wrong answer (kept for existing callers). */

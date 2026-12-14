@@ -110,3 +110,13 @@ test('PE: a written question may carry only a frame (no answer)', () => {
   assert.match(q.frame!, /\| 1 \| 2 \|$/);
   assert.deepEqual(q.tips, [20]);
 });
+
+test('study settings: peFontSize defaults for old payloads and is clamped', async () => {
+  const { studySettingsSchema, PE_FONT_DEFAULT } = await import('../src/deck.js');
+  // An older payload, saved before the font size existed.
+  const base = { tips: true, sim: true, shuf: false, auto: false, autoDelay: 3, autoBad: false, autoBadDelay: 6, sound: false, srs: true, look: 'minimal', at: 1 };
+  assert.equal(studySettingsSchema.parse(base).peFontSize, PE_FONT_DEFAULT);
+  assert.equal(studySettingsSchema.parse({ ...base, peFontSize: 40 }).peFontSize, 28);
+  assert.equal(studySettingsSchema.parse({ ...base, peFontSize: 3 }).peFontSize, 12);
+  assert.equal(studySettingsSchema.parse({ ...base, peFontSize: 17.4 }).peFontSize, 17);
+});

@@ -966,6 +966,12 @@ export const certStars = (score: number | null | undefined) =>
 
 /* ───────── Study settings, kept per account ───────── */
 
+/** PE answer box font size: 12-28 px, step 1, default 15 (the size the box used before it was adjustable). */
+export const PE_FONT_MIN = 12;
+export const PE_FONT_MAX = 28;
+export const PE_FONT_DEFAULT = 15;
+export const clampPeFont = (v: number) => (Number.isFinite(v) ? Math.min(PE_FONT_MAX, Math.max(PE_FONT_MIN, Math.round(v))) : PE_FONT_DEFAULT);
+
 /**
  * The learner's study settings as stored on the server. `at` is when they were
  * last changed on a device (ms since epoch): the newest copy wins. Only these keys are accepted.
@@ -997,6 +1003,8 @@ export const studySettingsSchema = z
     flipFront: z.enum(['q', 'a']).default('q'),
     /** Sound volume, 0–1 (the master switch is `sound`). */
     soundVolume: z.number().min(0).max(1).default(0.7),
+    /** PE answer box font size in px; older payloads without it get the default, out-of-range values are clamped. */
+    peFontSize: z.number().default(PE_FONT_DEFAULT).transform(clampPeFont),
     /** Each sound on its own: right, wrong, card flip, bookmark, key tick (PE answer), session finished, certificate. */
     sndOk: z.boolean().default(true),
     sndBad: z.boolean().default(true),

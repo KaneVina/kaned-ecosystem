@@ -27,6 +27,7 @@ import {
   orderIds,
   setStudySettings,
   sfx,
+  tryKeys,
   SOUND_KEYS,
   type SoundKind,
   useDeckModel,
@@ -82,7 +83,7 @@ const SOUNDS: Array<[SoundKind, string, string]> = [
   ['bad', 'Trả lời sai', 'Hai nốt trầm khi bạn chọn sai.'],
   ['flip', 'Lật thẻ', 'Tiếng sột soạt nhẹ khi thẻ lật.'],
   ['mark', 'Đánh dấu', 'Tiếng tách khi đánh dấu hoặc bỏ đánh dấu câu.'],
-  ['key', 'Gõ phím bài PE', 'Tiếng gõ rất nhỏ khi viết câu trả lời PE.'],
+  ['key', 'Gõ phím bài PE', 'Tiếng gõ phím cơ khi viết câu trả lời PE.'],
   ['finish', 'Hoàn thành lượt học', 'Một đoạn nhạc ngắn khi bạn làm xong một lượt.'],
   ['cert', 'Nhận chứng nhận', 'Đoạn nhạc riêng, rộn ràng hơn khi bạn nhận chứng nhận.'],
 ];
@@ -700,7 +701,7 @@ function DeckStudy({ deck, mode }: { deck: DeckDetailDto; mode: Mode }) {
                     <b>{t}</b>
                     <small>{d}</small>
                   </span>
-                  <button type="button" className="btn btn-ghost btn-sm dk-snd-try" onClick={() => sfx(k, { force: true })} aria-label={`Nghe thử: ${t}`}>
+                  <button type="button" className="btn btn-ghost btn-sm dk-snd-try" onClick={() => (k === 'key' ? tryKeys() : sfx(k, { force: true }))} aria-label={`Nghe thử: ${t}`}>
                     Nghe thử
                   </button>
                   <input
