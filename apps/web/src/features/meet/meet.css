@@ -1,4 +1,4 @@
-/* Hẹn họp nhóm: create form, the public event page and the shared time grid. */
+/* Biểu quyết cộng đồng, "Chọn thời gian họp": the meeting grid editor and the shared time grid. */
 
 :root {
   --mt-free: #2448D8;
@@ -625,3 +625,9 @@ button.tg-time:hover { color: var(--brand); }
   .tg-cell.is-pulse, .tg-ov.is-hover, .tg-paint .tg-cell.is-mark, .mt-final.is-new, .mt-done, .mt-status-dot, .mt-live-dot { animation: none; }
 }
 .mt-create.is-done .mt-preview { position: static; }
+
+/* "Có thể" (maybe) cells of Biểu quyết's meeting question */
+.tg-paint .tg-cell.is-maybe { background: repeating-linear-gradient(135deg, #F2B13B 0 3px, #FBE3B3 3px 7px); border-left-color: #F2B13B; border-right-color: #F2B13B; }
+.tg-paint .tg-cell.is-pv-maybe { background: #F6C870; }
+.mt-cfg { display: grid; gap: 12px; }
+.mt-cfg-h { margin: 12px 0 2px; font-size: 14px; font-weight: 700; color: var(--ink); }

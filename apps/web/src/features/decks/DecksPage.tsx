@@ -16,7 +16,9 @@ import {
   Flame,
   LayoutGrid,
   Layers,
+  Lightbulb,
   List,
+  ListTree,
   Play,
   RotateCcw,
   Sparkles,
@@ -40,6 +42,7 @@ import { exactPattern, exactTerms, fmtScore, highlight, summaryCounts, useStudyS
 import { SearchOpts } from '@/components/ui/SearchOpts';
 import { Typewriter } from '@/components/ui/Typewriter';
 import { UnlockDialog, isLocked } from './UnlockDeck';
+import { LatestTerm } from './LatestTerm';
 import './decks.css';
 
 type Show = 'all' | 'studying' | 'new' | 'due' | 'done';
@@ -967,7 +970,7 @@ function DeckCard({ d, srs, terms, i }: { d: DeckSummaryDto; srs: boolean; terms
         <ShareBtn d={d} />
         <StarBtn d={d} />
       </div>
-      <h3>
+      <h3 className="dk-deck-title" title={d.title}>
         <Link to={`/app/flashcards/${d.id}`} className="dk-deck-link" onClick={gate(`/app/flashcards/${d.id}`)}>
           <Hl text={d.title} terms={terms} />
         </Link>
@@ -978,10 +981,20 @@ function DeckCard({ d, srs, terms, i }: { d: DeckSummaryDto; srs: boolean; terms
       <div className="dk-deck-facts">
         <span>
           <Layers className="ic ic-xs" />
-          {fmtInt(d.questionCount)} câu
+          <b>{fmtInt(d.questionCount)}</b> câu
         </span>
-        {d.chapterCount > 0 && <span>{fmtInt(d.chapterCount)} chương</span>}
-        {d.tipCount > 0 && <span>{fmtInt(d.tipCount)} mẹo</span>}
+        {d.chapterCount > 0 && (
+          <span>
+            <ListTree className="ic ic-xs" />
+            <b>{fmtInt(d.chapterCount)}</b> chương
+          </span>
+        )}
+        {d.tipCount > 0 && (
+          <span>
+            <Lightbulb className="ic ic-xs" />
+            <b>{fmtInt(d.tipCount)}</b> mẹo
+          </span>
+        )}
         {f.p?.bestScore != null && (
           <span className="dk-best" title={`Thi thử ${f.p.exams} lần`}>
             <Trophy className="ic ic-xs" />
@@ -993,6 +1006,11 @@ function DeckCard({ d, srs, terms, i }: { d: DeckSummaryDto; srs: boolean; terms
         <Clock className="ic ic-xs" />
         Cập nhật {fmtRelative(d.updatedAt)}
       </p>
+      {d.latestTerm && (
+        <p className="dk-deck-term">
+          <LatestTerm term={d.latestTerm} />
+        </p>
+      )}
 
       <div className="dk-deck-prog">
         {f.due > 0 && (
@@ -1066,6 +1084,7 @@ function DeckRow({ d, srs, terms, i }: { d: DeckSummaryDto; srs: boolean; terms:
             </span>
           )}
           {fmtInt(d.questionCount)} câu · cập nhật {fmtRelative(d.updatedAt)}
+          {d.latestTerm ? ` · Bộ đề mới nhất: ${d.latestTerm}` : ''}
           {f.p && f.started ? ` · học ${timeAgo(f.p.updatedAt)}` : ''}
         </small>
       </div>

@@ -91,3 +91,17 @@ export function parseTermFilter(key: string): TermFilter | null {
   const m = /^(only|from):([A-Z]{2}\d{2}(?:_[A-Z0-9]+)*)$/.exec(key);
   return m ? { mode: m[1] as 'only' | 'from', code: m[2] } : null;
 }
+
+/**
+ * The most recent exam term among tagged texts (questions, PE papers): "FA26".
+ * Terms order by year, then SP < SU < FA; block, retake and other suffixes (_B10, _RE, _C2, _TE2) are ignored.
+ * Null when nothing is tagged.
+ */
+export function latestTerm(texts: Iterable<string | null | undefined>): string | null {
+  let best: AskedTag | null = null;
+  for (const text of texts) {
+    if (!text) continue;
+    for (const t of splitAskedTags(text).tags) if (t.rank > 0 && (!best || t.rank > best.rank)) best = t;
+  }
+  return best ? best.term : null;
+}

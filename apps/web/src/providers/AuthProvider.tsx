@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { AuthResponse, CurrentUserDto, LoginInput, RegisterInput, UpdateProfileInput } from '@kaned/shared';
-import { bootstrapSession, http, onUnauthenticated, setAccessToken } from '@/lib/api';
+import { bootstrapSession, getAccessToken, http, onConsentRequired, onUnauthenticated, setAccessToken } from '@/lib/api';
 import { queryClient } from '@/lib/queryClient';
 
 interface AuthContextValue {
@@ -39,6 +39,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setAccessToken(null);
       queryClient.clear();
     });
+  }, []);
+
+  // Onboarding state can change in another tab (or a new version of the notes): read the account again
+  // when the API says consent is missing, and when this tab comes back into focus.
+  useEffect(() => {
+    let last = 0;
+    const refetch = (force: boolean) => {
+      if (!getAccessToken()) return;
+      if (!force && Date.now() - last < 10_000) return;
+      last = Date.now();
+      http
+        .get<CurrentUserDto>('/auth/me')
+        .then(({ data }) => setUser((u) => (u ? data : u)))
+        .catch(() => undefined);
+    };
+    onConsentRequired(() => refetch(true));
+    const onFocus = () => refetch(false);
+    const onVisible = () => document.visibilityState === 'visible' && refetch(false);
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
   }, []);
 
   const apply = useCallback((data: AuthResponse) => {

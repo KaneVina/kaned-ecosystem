@@ -10,6 +10,7 @@ export const BASE_URL = import.meta.env.VITE_API_URL?.replace(/\/$/, '') ?? '';
  */
 let accessToken: string | null = null;
 let onSessionLost: (() => void) | null = null;
+let onConsentNeeded: (() => void) | null = null;
 
 export function setAccessToken(token: string | null) {
   accessToken = token;
@@ -19,6 +20,10 @@ export function getAccessToken() {
 }
 export function onUnauthenticated(handler: () => void) {
   onSessionLost = handler;
+}
+/** Called when the API answers CONSENT_REQUIRED: the account must go (back) through /onboarding. */
+export function onConsentRequired(handler: () => void) {
+  onConsentNeeded = handler;
 }
 
 export const http: AxiosInstance = axios.create({
@@ -98,6 +103,12 @@ http.interceptors.response.use(
     if (status === 403 && error.response?.data?.error?.code === 'ACCOUNT_BANNED' && !isAuthCall) {
       accessToken = null;
       onSessionLost?.();
+      return Promise.reject(toApiError(error));
+    }
+
+    // Signed in but the notes are not accepted (a new account, or a new version of them).
+    if (status === 403 && error.response?.data?.error?.code === 'CONSENT_REQUIRED') {
+      onConsentNeeded?.();
       return Promise.reject(toApiError(error));
     }
 

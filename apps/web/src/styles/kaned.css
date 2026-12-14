@@ -468,12 +468,31 @@ kbd { font-family: var(--font); font-size: 11px; font-weight: 600; color: var(--
   font-size: 14px; color: var(--ink-2); text-align: left; transition: background .12s;
 }
 .menu a:hover, .menu [role=menuitem]:hover, .menu [role=menuitem]:focus-visible { background: var(--sunk); color: var(--ink); outline: none; }
-.menu-me { display: flex; gap: 10px; align-items: center; padding: 8px 10px 12px; border-bottom: 1px solid var(--line); margin-bottom: 6px; }
-.menu-me b { display: block; font-size: 14px; }
-.menu-me div > span { font-size: 12.5px; color: var(--ink-3); }
+.menu-user { width: 288px; max-width: calc(100vw - 24px); }
+.menu-me { display: flex; gap: 12px; align-items: stretch; padding: 8px 10px 12px; border-bottom: 1px solid var(--line); margin-bottom: 6px; }
+/* Name, e-mail and school fill exactly the avatar's height. */
+.menu-me-text { display: flex; flex-direction: column; justify-content: space-between; min-width: 0; flex: 1; height: 56px; }
+.menu-me-name { display: flex; align-items: center; gap: 6px; min-width: 0; line-height: 18px; }
+.menu-me-name b { font-size: 14px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.menu-me-email, .menu-me-school { display: block; font-size: 12.5px; line-height: 16px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.menu-me-email { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+/* Role pill: same shape for every role, one hue each, light background of the text hue. */
+.role-pill { --rp: var(--brand-600); flex: none; display: inline-flex; align-items: center; height: 18px; padding: 0 7px; border-radius: 999px; font-size: 10.5px; font-weight: 700; letter-spacing: .02em; color: var(--rp); background: color-mix(in srgb, var(--rp) 13%, transparent); }
+.role-pill.role-student { --rp: #2D63CF; }
+.role-pill.role-moderator { --rp: #B45309; }
+.role-pill.role-admin { --rp: #C8342B; }
+html.amb-page .role-pill.role-student, [data-theme='dark'] .role-pill.role-student { --rp: #8fb0ff; }
+html.amb-page .role-pill.role-moderator, [data-theme='dark'] .role-pill.role-moderator { --rp: #f0c27a; }
+html.amb-page .role-pill.role-admin, [data-theme='dark'] .role-pill.role-admin { --rp: #ff8a82; }
 .menu-count { margin-left: auto; font-size: 12px; color: var(--ink-3); background: var(--sunk); border-radius: 999px; padding: 1px 8px; font-variant-numeric: tabular-nums; }
 .menu-sep { height: 1px; background: var(--line); margin: 6px 0; }
-.menu-notif { width: 360px; padding: 0; overflow: hidden; }
+.menu-notif { width: 360px; max-width: calc(100vw - 16px); padding: 0; overflow: hidden; }
+.menu-notif .notif-list { max-height: min(440px, 70vh); overflow-y: auto; }
+.menu-notif .notif { text-decoration: none; }
+.menu-notif .notif p { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.notif-empty { margin: 0; padding: 22px 16px; text-align: center; font-size: 13.5px; color: var(--ink-3); }
+.nav-bell { position: relative; }
+.nav-bell-n { position: absolute; top: 2px; right: 1px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 99px; background: var(--red); color: #fff; font-size: 10px; font-weight: 700; line-height: 16px; text-align: center; box-shadow: 0 0 0 2px var(--bg); }
 .menu-head { display: flex; justify-content: space-between; align-items: center; padding: 13px 16px; border-bottom: 1px solid var(--line); font-size: 14px; }
 .notif { display: flex; gap: 12px; padding: 13px 16px; border-bottom: 1px solid var(--line); font-size: 13.5px; color: var(--ink-2); position: relative; line-height: 1.5; }
 .notif:last-child { border-bottom: 0; }

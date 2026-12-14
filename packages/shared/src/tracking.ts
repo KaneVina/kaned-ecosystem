@@ -53,6 +53,8 @@ export const USER_EVENT_TYPES = [
   'bookmark',
   'review',
   'signed_out_by_admin',
+  'consent_accepted',
+  'consent_declined',
 ] as const;
 export type UserEventType = (typeof USER_EVENT_TYPES)[number];
 
@@ -69,6 +71,8 @@ export const USER_EVENT_LABELS: Record<UserEventType, string> = {
   bookmark: 'Lưu tài liệu',
   review: 'Đánh giá tài liệu',
   signed_out_by_admin: 'Bị quản trị viên đăng xuất',
+  consent_accepted: 'Đồng ý lưu ý khi tạo tài khoản',
+  consent_declined: 'Không đồng ý lưu ý khi tạo tài khoản',
 };
 
 export const ACTIVITY_FILTERS = ['online', 'today', 'week', 'idle30', 'never'] as const;

@@ -27,7 +27,7 @@ const VIEWS: Array<{ id: View; label: string; icon: LucideIcon }> = [
   { id: 'decks', label: 'Thẻ ôn tập', icon: Layers },
   { id: 'exams', label: 'Phòng thi', icon: ClipboardCheck },
   { id: 'files', label: 'File phòng thi', icon: FileArchive },
-  { id: 'meets', label: 'Hẹn họp', icon: CalendarClock },
+  { id: 'meets', label: 'Biểu quyết', icon: CalendarClock },
 ];
 
 const STATUS: Record<string, { label: string; tone: string }> = {
@@ -86,7 +86,7 @@ export function UserLibraryTab({ userId }: { userId: string }) {
     );
   }
   if (!total) {
-    return <EmptyBlock icon={Bookmark} title="Chưa có dữ liệu" text="Người này chưa lưu, tải, đăng hay đánh giá tài liệu nào, chưa ôn thẻ, vào phòng thi hay hẹn họp." />;
+    return <EmptyBlock icon={Bookmark} title="Chưa có dữ liệu" text="Người này chưa lưu, tải, đăng hay đánh giá tài liệu nào, chưa ôn thẻ, vào phòng thi hay tham gia biểu quyết." />;
   }
 
   return (
@@ -320,15 +320,15 @@ function LibView({ view, data, has, onDeck }: { view: View; data: AdminUserLibra
       const rows = data.meets.filter((m) => has(m.title, m.slug));
       return (
         <table className="adm-table">
-          <thead><tr><th>Sự kiện</th><th>Vai trò</th><th>Trạng thái</th><th className="num">Giờ rảnh đã tô</th><th>Cập nhật</th></tr></thead>
-          {!rows.length ? <Empty cols={5} text="Chưa tạo hay tham gia sự kiện hẹn họp nào." /> : (
+          <thead><tr><th>Biểu quyết</th><th>Vai trò</th><th>Trạng thái</th><th className="num">Câu đã trả lời</th><th>Cập nhật</th></tr></thead>
+          {!rows.length ? <Empty cols={5} text="Chưa tạo hay tham gia biểu quyết nào." /> : (
             <tbody>
               {rows.map((m) => (
                 <tr key={m.slug}>
                   <td><a href={`/m/${m.slug}`} target="_blank" rel="noopener" className="cell-title">{m.title}</a><span className="cell-sub lib-sub"><span>/m/{m.slug}</span></span></td>
-                  <td>{m.owner ? <span className="lib-chip is-lead">Trưởng nhóm</span> : <span className="lib-chip">Thành viên</span>}</td>
-                  <td><span className={cn('lib-st', m.status === 'FINAL' ? 'is-green' : 'is-blue')}>{m.status === 'FINAL' ? 'Đã chốt' : 'Đang lấy giờ'}</span></td>
-                  <td className="num">{m.savedAt ? fmtInt(m.free) + ' ô' : '—'}</td>
+                  <td>{m.owner ? <span className="lib-chip is-lead">Người tạo</span> : <span className="lib-chip">Người bình chọn</span>}</td>
+                  <td><span className={cn('lib-st', m.status === 'open' ? 'is-blue' : 'is-green')}>{m.status === 'open' ? 'Đang mở' : m.status === 'draft' ? 'Bản nháp' : 'Đã đóng'}</span></td>
+                  <td className="num">{m.savedAt ? fmtInt(m.free) + ' câu' : '—'}</td>
                   <td><When at={m.updatedAt} /></td>
                 </tr>
               ))}

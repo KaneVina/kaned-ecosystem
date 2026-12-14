@@ -1,6 +1,6 @@
 import { Fragment, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Activity, CalendarClock, EyeOff, ChevronRight, Clock, Download, Eye, FileText, History, KeyRound, Link2, LogIn, LogOut, Ban, Eraser, Trash2, UnlockKeyhole, MonitorSmartphone, Search, ShieldOff, Star, Bookmark, Upload, UserPlus, type LucideIcon, GraduationCap, FolderOpen, MapPin } from 'lucide-react';
+import { Activity, CalendarClock, EyeOff, ChevronRight, Clock, Download, Eye, FileText, History, KeyRound, Link2, LogIn, LogOut, Ban, Eraser, Trash2, UnlockKeyhole, MonitorSmartphone, Search, ShieldOff, Star, Bookmark, Upload, UserPlus, type LucideIcon, ShieldCheck, ShieldX, GraduationCap, FolderOpen, MapPin } from 'lucide-react';
 import {
   OAUTH_PROVIDER_LABELS,
   ROLE_LABELS,
@@ -158,7 +158,7 @@ function SessionTimeline({ sessionId }: { sessionId: string }) {
 /** A raw path as a readable place: "/app/flashcards/<id>/practice" → "Bộ đề · Luyện tập". */
 function prettyPath(label: string) {
   if (!label.startsWith('/')) return label;
-  const MAP: Record<string, string> = { flashcards: 'Bộ đề', practice: 'Luyện tập', flip: 'Lật thẻ', exam: 'Thi thử', browse: 'Tra cứu', tips: 'Mẹo nhớ', meet: 'Hẹn họp', library: 'Thư viện', subjects: 'Môn học', saved: 'Đã lưu', settings: 'Cài đặt', lecturers: 'Giảng viên', docs: 'Tài liệu', app: '' };
+  const MAP: Record<string, string> = { flashcards: 'Bộ đề', practice: 'Luyện tập', flip: 'Lật thẻ', exam: 'Thi thử', browse: 'Tra cứu', tips: 'Mẹo nhớ', meet: 'Biểu quyết', votes: 'Biểu quyết', library: 'Thư viện', subjects: 'Môn học', saved: 'Đã lưu', settings: 'Cài đặt', lecturers: 'Giảng viên', docs: 'Tài liệu', app: '' };
   const parts = label.split(/[?#]/)[0].split('/').filter(Boolean).filter((x) => !/^[0-9a-f-]{16,}$/i.test(x)).map((x) => MAP[x] ?? x).filter(Boolean);
   return parts.join(' · ') || 'Trang chủ';
 }
@@ -396,6 +396,8 @@ function DocumentsTab({ userId }: { userId: string }) {
 
 const EVENT_ICON: Record<UserEventType, LucideIcon> = {
   sign_up: UserPlus,
+  consent_accepted: ShieldCheck,
+  consent_declined: ShieldX,
   sign_in: LogIn,
   sign_out: LogOut,
   password_change: KeyRound,

@@ -14,6 +14,10 @@ export interface BrowseState {
   /** Match case and match whole word, as in a code editor's find box. */
   cs?: boolean;
   ww?: boolean;
+  /** "Xem nhanh": only the question and its right answer(s). Overrides `hide` while on. */
+  quick?: boolean;
+  /** "Ẩn mẹo": no memory tips on the cards. */
+  hideTips?: boolean;
 }
 
 export interface StartOptions {

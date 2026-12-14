@@ -1,4 +1,5 @@
 import { Router, type Request } from 'express';
+import * as schoolInfo from '../schoolInfo/schoolInfo.service.js';
 import { z } from 'zod';
 import {
   noticeInputSchema,
@@ -37,6 +38,10 @@ import {
   lecturerQuerySchema,
   lecturerUpdateSchema,
   deckUpdateSchema,
+  campusInputSchema,
+  departmentInputSchema,
+  resourceInputSchema,
+  universityProfileSchema,
   type DeckListQuery,
   curriculumAddSchema,
   curriculumEntryUpdateSchema,
@@ -143,6 +148,30 @@ adminRouter.delete('/universities/:id', adminOnly, async (req, res) => {
 });
 
 /* faculties */
+/* school info (staff): logo and website, campuses, offices, links */
+adminRouter.patch('/universities/:id/profile', validateBody(universityProfileSchema), async (req, res) => res.json(await schoolInfo.updateProfile(actor(req), String(req.params.id), req.body)));
+adminRouter.get('/universities/:id/campuses', async (req, res) => res.json(await schoolInfo.listCampuses(String(req.params.id))));
+adminRouter.post('/universities/:id/campuses', validateBody(campusInputSchema), async (req, res) => res.status(201).json(await schoolInfo.createCampus(actor(req), String(req.params.id), req.body)));
+adminRouter.put('/campuses/:id', validateBody(campusInputSchema), async (req, res) => res.json(await schoolInfo.updateCampus(actor(req), String(req.params.id), req.body)));
+adminRouter.delete('/campuses/:id', async (req, res) => {
+  await schoolInfo.deleteCampus(actor(req), String(req.params.id));
+  res.status(204).end();
+});
+adminRouter.get('/universities/:id/departments', async (req, res) => res.json(await schoolInfo.listDepartments(String(req.params.id))));
+adminRouter.post('/universities/:id/departments', validateBody(departmentInputSchema), async (req, res) => res.status(201).json(await schoolInfo.createDepartment(actor(req), String(req.params.id), req.body)));
+adminRouter.put('/departments/:id', validateBody(departmentInputSchema), async (req, res) => res.json(await schoolInfo.updateDepartment(actor(req), String(req.params.id), req.body)));
+adminRouter.delete('/departments/:id', async (req, res) => {
+  await schoolInfo.deleteDepartment(actor(req), String(req.params.id));
+  res.status(204).end();
+});
+adminRouter.get('/universities/:id/resources', async (req, res) => res.json(await schoolInfo.listResources(String(req.params.id))));
+adminRouter.post('/universities/:id/resources', validateBody(resourceInputSchema), async (req, res) => res.status(201).json(await schoolInfo.createResource(actor(req), String(req.params.id), req.body)));
+adminRouter.put('/resources/:id', validateBody(resourceInputSchema), async (req, res) => res.json(await schoolInfo.updateResource(actor(req), String(req.params.id), req.body)));
+adminRouter.delete('/resources/:id', async (req, res) => {
+  await schoolInfo.deleteResource(actor(req), String(req.params.id));
+  res.status(204).end();
+});
+
 adminRouter.get('/universities/:id/faculties', async (req, res) => res.json(await institutions.listFaculties(req.params.id)));
 adminRouter.post('/faculties', adminOnly, validateBody(facultyInputSchema), async (req, res) =>
   res.status(201).json(await institutions.createFaculty(actor(req), req.body)),

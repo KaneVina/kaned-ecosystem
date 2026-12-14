@@ -25,6 +25,9 @@ import {
   NO_SLICE,
   orderIds,
   setStudySettings,
+  sfx,
+  SOUND_KEYS,
+  type SoundKind,
   useDeckModel,
   useDeckProgress,
   useStudySettings,
@@ -39,6 +42,7 @@ import { Exam } from './Exam';
 import { TipsView } from './TipsView';
 import { Browse } from './Browse';
 import { UnlockPanel, isLocked } from './UnlockDeck';
+import { DeckMetaRow, OutOfSourceDonuts } from './DeckHeader';
 import './decks.css';
 
 const TABS: Array<{ mode: Mode; label: string; icon: typeof Layers }> = [
@@ -69,8 +73,18 @@ const AFTER = [
   ['retry', 'Cho thử lại câu sai', 'Trả lời sai thì được chọn lại, chưa hiện đáp án đúng ngay.', ['practice']],
   ['tips', 'Hiện mẹo nhớ', 'Mẹo ghi nhớ và từ khoá nhận ra đáp án. Lưu ý về đáp án luôn hiện.', ['practice', 'flip', 'browse']],
   ['sim', 'Hiện câu dễ nhầm', 'Các câu gần giống kèm đáp án để so sánh.', ['practice', 'browse']],
-  ['sound', 'Âm thanh', 'Tiếng báo nhỏ khi đúng hoặc sai.', ['practice', 'flip']],
 ] as const satisfies ReadonlyArray<readonly [string, string, string, readonly SetMode[]]>;
+
+/** Each study sound, with what it is for. */
+const SOUNDS: Array<[SoundKind, string, string]> = [
+  ['ok', 'Trả lời đúng', 'Hai nốt sáng khi bạn chọn đúng.'],
+  ['bad', 'Trả lời sai', 'Hai nốt trầm khi bạn chọn sai.'],
+  ['flip', 'Lật thẻ', 'Tiếng sột soạt nhẹ khi thẻ lật.'],
+  ['mark', 'Đánh dấu', 'Tiếng tách khi đánh dấu hoặc bỏ đánh dấu câu.'],
+  ['key', 'Gõ phím bài PE', 'Tiếng gõ rất nhỏ khi viết câu trả lời PE.'],
+  ['finish', 'Hoàn thành lượt học', 'Một đoạn nhạc ngắn khi bạn làm xong một lượt.'],
+  ['cert', 'Nhận chứng nhận', 'Đoạn nhạc riêng, rộn ràng hơn khi bạn nhận chứng nhận.'],
+];
 
 /** The pages a setting changes, as small labels beside its name. */
 function Where({ modes }: { modes: readonly SetMode[] }) {
@@ -197,7 +211,10 @@ function DeckStudy({ deck, mode }: { deck: DeckDetailDto; mode: Mode }) {
     return k.all > 0 && k.ok === k.all;
   }, [m, state, settings.srs]);
   const [won, setWon] = useState<{ created: CertificateKind[]; items: CertificateDto[] } | null>(null);
-  useCertificateClaims(deck.id, finished, state, setWon);
+  useCertificateClaims(deck.id, finished, state, (r) => {
+    if (r.created.length) sfx('cert');
+    setWon(r);
+  });
   const [settingsOpen, setSettingsOpen] = useState(false);
   // Which page the settings are shown for: the one you are on when it has settings, else all of them.
   const [setFor, setSetFor] = useState<SetFor>('all');
@@ -213,7 +230,8 @@ function DeckStudy({ deck, mode }: { deck: DeckDetailDto; mode: Mode }) {
   useEffect(() => {
     if (!hint.show) return;
     const r = hintAnchor.current?.getBoundingClientRect();
-    if (r) setHintLeft(r.right < Math.min(330, window.innerWidth - 32) + 16);
+    // Open rightwards when the popover fits to the right of the button's left edge, else leftwards.
+    if (r) setHintLeft(r.left + Math.min(330, window.innerWidth - 32) <= window.innerWidth - 12);
   }, [hint.show]);
   const vis = (md: readonly SetMode[]) => setFor === 'all' || md.includes(setFor);
   const [resetOpen, setResetOpen] = useState(false);
@@ -295,6 +313,15 @@ function DeckStudy({ deck, mode }: { deck: DeckDetailDto; mode: Mode }) {
     window.addEventListener('beforeunload', warn);
   return () => window.removeEventListener('beforeunload', warn);
   }, [exam.phase]);
+
+  // A short fanfare when a session ends: practice finished, the last flip card rated, an exam handed in.
+  const ended = useRef({ practice: practice.finished, flip: flip.ids.length > 0 && flip.idx >= flip.ids.length, exam: exam.phase });
+  useEffect(() => {
+    const flipDone = flip.ids.length > 0 && flip.idx >= flip.ids.length;
+    const was = ended.current;
+    if ((practice.finished && !was.practice) || (flipDone && !was.flip) || (exam.phase === 'result' && was.exam === 'run')) sfx('finish');
+    ended.current = { practice: practice.finished, flip: flipDone, exam: exam.phase };
+  }, [practice.finished, flip.idx, flip.ids.length, exam.phase]);
 
   const ctx: DeckCtx = {
     deck,
@@ -389,61 +416,61 @@ function DeckStudy({ deck, mode }: { deck: DeckDetailDto; mode: Mode }) {
         title={deck.title}
         description={
           <>
-            <Link className="dk-subj" to={`/app/subjects/${subject.code}`}>
-              <i style={{ background: subjectTint }} />
-              {subject.code} · {subject.nameVi}
-            </Link>
-            {deck.description ? ` — ${deck.description}` : ''}
+            <DeckMetaRow deck={deck} tint={subjectTint} />
+            {deck.description && <span className="dk-desc clamp-2">{deck.description}</span>}
           </>
         }
         actions={
           <>
             {staff && (
-              <Link className="btn btn-ghost btn-sm" to={`/admin/decks?edit=${deck.id}`}>
+              <Link className="btn btn-ghost btn-sm dk-edit-deck" to={`/admin/decks?edit=${deck.id}`}>
                 Sửa bộ đề
               </Link>
             )}
-            <span ref={hintAnchor} className={cn('dk-settings-anchor', hint.show && 'is-hinting', hintLeft && 'is-left')}>
-              <button type="button" className="btn btn-sm dk-settings-btn" onClick={openSettings} aria-describedby={hint.show ? 'dk-set-hint' : undefined}>
-                <span className="dk-settings-ic" aria-hidden>
-                  <Settings2 className="ic ic-sm" />
-                </span>
-                Cài đặt học
-              </button>
-              {hint.show && (
-                <span id="dk-set-hint" className="dk-set-hint" role="status">
-                  <span className="dk-set-hint-ic" aria-hidden>
-                    <Sparkles className="ic ic-sm" />
-                  </span>
-                  <span className="dk-set-hint-txt">
-                    <b>Chỉnh cách học ở đây</b>
-                    <small>Kiểu màn hình, chế độ tập trung, mẹo nhớ, tự chuyển câu… Lưu theo tài khoản của bạn.</small>
-                  </span>
-                  <span className="dk-set-hint-acts">
-                    <button type="button" className="btn btn-ghost btn-sm" onClick={hint.dismiss}>
-                      Để sau
-                    </button>
-                    <button type="button" className="btn btn-primary btn-sm" onClick={openSettings}>
-                      Mở cài đặt
-                    </button>
-                  </span>
-                </span>
-              )}
-            </span>
+            <OutOfSourceDonuts deck={deck} />
           </>
         }
       >
-        <div className="tabs dk-tabs" role="tablist" aria-label="Chế độ học">
-          {TABS.map((t) => (
-            <button key={t.mode} type="button" role="tab" aria-selected={mode === t.mode} onClick={() => go(t.mode)}>
-              <t.icon className="ic ic-sm" />
-              {t.label}
-              {t.mode === 'practice' && counts.bad > 0 && <span className="count dk-count-bad">{fmtInt(counts.bad)}</span>}
-              {t.mode === 'exam' && exam.phase === 'run' && <span className="count dk-count-live">Đang thi</span>}
-              {t.mode === 'tips' && tipTotal > 0 && <span className="count">{fmtInt(tipTotal)}</span>}
-              {t.mode === 'browse' && <span className="count">{fmtInt(m.Q.length)}</span>}
+        <div className="dk-tabrow">
+          <div className="tabs dk-tabs" role="tablist" aria-label="Chế độ học">
+            {TABS.map((t) => (
+              <button key={t.mode} type="button" role="tab" aria-selected={mode === t.mode} onClick={() => go(t.mode)}>
+                <t.icon className="ic ic-sm" />
+                {t.label}
+                {t.mode === 'practice' && counts.bad > 0 && <span className="count dk-count-bad">{fmtInt(counts.bad)}</span>}
+                {t.mode === 'exam' && exam.phase === 'run' && <span className="count dk-count-live">Đang thi</span>}
+                {t.mode === 'tips' && tipTotal > 0 && <span className="count">{fmtInt(tipTotal)}</span>}
+                {t.mode === 'browse' && <span className="count">{fmtInt(m.Q.length)}</span>}
+              </button>
+            ))}
+          </div>
+          <span ref={hintAnchor} className={cn('dk-settings-anchor', hint.show && 'is-hinting', hintLeft && 'is-left')}>
+            <button type="button" className="btn btn-sm dk-settings-btn" onClick={openSettings} aria-label="Tùy chỉnh trải nghiệm" aria-describedby={hint.show ? 'dk-set-hint' : undefined}>
+              <span className="dk-settings-ic" aria-hidden>
+                <Settings2 className="ic ic-sm" />
+              </span>
+              <span className="dk-settings-label">Tùy chỉnh trải nghiệm</span>
             </button>
-          ))}
+            {hint.show && (
+              <span id="dk-set-hint" className="dk-set-hint" role="status">
+                <span className="dk-set-hint-ic" aria-hidden>
+                  <Sparkles className="ic ic-sm" />
+                </span>
+                <span className="dk-set-hint-txt">
+                  <b>Chỉnh cách học ở đây</b>
+                  <small>Kiểu màn hình, chế độ tập trung, mẹo nhớ, âm thanh, tự chuyển câu… Lưu theo tài khoản của bạn.</small>
+                </span>
+                <span className="dk-set-hint-acts">
+                  <button type="button" className="btn btn-ghost btn-sm" onClick={hint.dismiss}>
+                    Để sau
+                  </button>
+                  <button type="button" className="btn btn-primary btn-sm" onClick={openSettings}>
+                    Mở tùy chỉnh
+                  </button>
+                </span>
+              </span>
+            )}
+          </span>
         </div>
       </PageHead>
 
@@ -461,7 +488,7 @@ function DeckStudy({ deck, mode }: { deck: DeckDetailDto; mode: Mode }) {
         onClose={() => setSettingsOpen(false)}
         size="xl"
         className="dk-set-modal"
-        title="Cài đặt học"
+        title="Tùy chỉnh trải nghiệm"
         description={
           user ? (
             <>
@@ -527,6 +554,22 @@ function DeckStudy({ deck, mode }: { deck: DeckDetailDto; mode: Mode }) {
                     </span>
                   </div>
                 )}
+                {vis(['flip']) && (
+                  <div className="dk-set-row">
+                    <span>
+                      <b>
+                        Mặt trước <Where modes={['flip']} />
+                      </b>
+                      <small>Mặt thẻ hiện ra trước. Chọn Đáp án để nhìn đáp án đúng rồi nhớ lại câu hỏi.</small>
+                    </span>
+                    <span className="dk-pill-select">
+                      <select aria-label="Mặt trước của thẻ" value={settings.flipFront} onChange={(e) => setSetting('flipFront', e.target.value === 'a' ? 'a' : 'q')}>
+                        <option value="q">Câu hỏi</option>
+                        <option value="a">Đáp án</option>
+                      </select>
+                    </span>
+                  </div>
+                )}
                 {vis(['practice']) && (
                   <label className="dk-set-row">
                     <span>
@@ -568,6 +611,7 @@ function DeckStudy({ deck, mode }: { deck: DeckDetailDto; mode: Mode }) {
                 ))}
               </section>
             )}
+
           </div>
           <div className="dk-set-col">
             {(vis(['practice']) || vis(['flip'])) && (
@@ -628,6 +672,53 @@ function DeckStudy({ deck, mode }: { deck: DeckDetailDto; mode: Mode }) {
                 {vis(['practice']) && <p className="dk-set-note">Khi đang đếm để tự chuyển, bấm Ở lại câu này để dừng.</p>}
               </section>
             )}
+
+            <section className="dk-set-group dk-sound">
+              <h4>Âm thanh</h4>
+              <label className="dk-set-row">
+                <span>
+                  <b>Bật âm thanh</b>
+                  <small>Âm thanh nhỏ khi học. Không phát trước khi bạn bấm hoặc gõ phím trên trang.</small>
+                </span>
+                <input type="checkbox" className="switch" checked={settings.sound} onChange={(e) => setSetting('sound', e.target.checked)} />
+              </label>
+              <div className={cn('dk-set-row dk-vol', !settings.sound && 'is-off')}>
+                <label htmlFor="dk-vol">
+                  <b>Âm lượng</b>
+                </label>
+                <input
+                  id="dk-vol"
+                  type="range"
+                  min={0}
+                  max={100}
+                  step={5}
+                  disabled={!settings.sound}
+                  value={Math.round(settings.soundVolume * 100)}
+                  onChange={(e) => setSetting('soundVolume', Number(e.target.value) / 100)}
+                  aria-valuetext={`${Math.round(settings.soundVolume * 100)}%`}
+                />
+                <output htmlFor="dk-vol">{Math.round(settings.soundVolume * 100)}%</output>
+              </div>
+              {SOUNDS.map(([k, t, d]) => (
+                <div key={k} className={cn('dk-set-row dk-snd', !settings.sound && 'is-off')}>
+                  <span>
+                    <b>{t}</b>
+                    <small>{d}</small>
+                  </span>
+                  <button type="button" className="btn btn-ghost btn-sm dk-snd-try" onClick={() => sfx(k, { force: true })} aria-label={`Nghe thử: ${t}`}>
+                    Nghe thử
+                  </button>
+                  <input
+                    type="checkbox"
+                    className="switch"
+                    aria-label={t}
+                    disabled={!settings.sound}
+                    checked={settings[SOUND_KEYS[k]]}
+                    onChange={(e) => setSetting(SOUND_KEYS[k], e.target.checked)}
+                  />
+                </div>
+              ))}
+            </section>
 
             <section className="dk-set-group is-danger">
               <h4>Dữ liệu</h4>

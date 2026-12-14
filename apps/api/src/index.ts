@@ -6,6 +6,9 @@ import { env } from './env.js';
 import { configuredProviders } from './modules/auth/oauth/providers.js';
 import { sweepActivity } from './modules/activity/activity.service.js';
 import { sqlClient } from './db/index.js';
+import { backfillLatestTerms } from './modules/decks/decks.service.js';
+import { tick as voteTick } from './modules/votes/votes.service.js';
+import { sweepNotifications } from './modules/notifications/notifications.service.js';
 
 const app = createApp();
 
@@ -17,6 +20,19 @@ const server = app.listen(env.PORT, () => {
   console.log(`  Sign-in with: ${providers.length ? providers.join(', ') : 'password only (no provider configured)'}`);
   console.log(`  Cloudinary  : ${env.cloudinaryEnabled ? 'enabled' : 'not configured'}\n`);
 });
+
+// Decks saved before "Bộ đề mới nhất" existed get their newest exam term worked out once.
+setTimeout(() => {
+  backfillLatestTerms()
+    .then((n) => n && console.log(`  [decks] latest exam term filled in for ${n} deck(s)`))
+    .catch((e: Error) => console.warn(`  [decks] latest term backfill failed: ${e.message}`));
+}, 2_000).unref();
+
+// Votes close at their deadline and warn a day before: checked every two minutes.
+const votesJob = () => voteTick().catch((e: Error) => console.warn(`  [votes] tick failed: ${e.message}`));
+setTimeout(votesJob, 15_000).unref();
+setInterval(votesJob, 2 * 60_000).unref();
+setInterval(() => void sweepNotifications().catch(() => undefined), 24 * 3600_000).unref();
 
 // Old activity history is dropped a minute after start, then every six hours.
 const sweep = () =>

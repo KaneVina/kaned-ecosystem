@@ -6,7 +6,7 @@ import {
   BookOpen,
   Calculator,
   Route,
-  CalendarClock,
+  Vote,
   CalendarDays,
   ChevronDown,
   ChevronRight,
@@ -33,7 +33,7 @@ import { useAuth } from '@/providers/AuthProvider';
 import { useStudySettingsSync } from '@/features/decks/settingsSync';
 import { SelectionTranslate } from '@/components/ui/SelectionTranslate';
 import { useActivityTracker } from '@/lib/activity';
-import { STAFF_ROLES } from '@kaned/shared';
+import { ROLE_LABELS, STAFF_ROLES, maskEmail } from '@kaned/shared';
 import { useToast } from '@/providers/ToastProvider';
 import { SiteFooter } from './SiteFooter';
 import { Wordmark } from '@/components/ui/Wordmark';
@@ -41,6 +41,7 @@ import { Avatar } from '@/components/ui/Avatar';
 import { Dropdown, MenuButton, MenuLink, MenuSeparator } from '@/components/ui/Dropdown';
 import { StarDefs } from '@/components/ui/Stars';
 import { SearchPalette } from './SearchPalette';
+import { NotificationBell } from './NotificationBell';
 import { useSavedDocuments } from '@/features/library/queries';
 import { cn } from '@/lib/cn';
 import { useTabBadge } from '@/features/notices/useTabBadge';
@@ -77,6 +78,15 @@ export interface Tool {
   art: ToolArtName;
   /** Left out of the header's "Công cụ" menu because the header already links to it. */
   inNav?: boolean;
+  /** A small pill after the label in the menu and the drawer ("Hay sử dụng", "Mới"). Not shown on tools still "Sắp có". */
+  tag?: { text: string; tone: 'amber' | 'green' | 'violet' | 'blue' };
+}
+
+/** The pill after a tool's label: "Sắp có" for tools not open yet, else its tag, never both. */
+function ToolPill({ tool }: { tool: Tool }) {
+  if (!tool.to) return <span className="badge badge-gray tool-pill">Sắp có</span>;
+  if (!tool.tag) return null;
+  return <span className={`badge badge-${tool.tag.tone} tool-pill`}>{tool.tag.text}</span>;
 }
 
 /** The tools the "Công cụ" menu lists. */
@@ -116,11 +126,12 @@ export const TOOLS: Tool[] = [
     icon: Layers,
     tone: 'amber',
     art: 'flashcards',
+    tag: { text: 'Hay sử dụng', tone: 'amber' },
   },
   {
-    to: '/app/lecturers',
-    label: 'Tra cứu giảng viên',
-    description: 'Liên hệ, bộ môn và tài liệu của giảng viên',
+    to: '/app/school-info',
+    label: 'Tra cứu thông tin học đường',
+    description: 'Thông báo học vụ, giảng viên, cán bộ, phòng ban và tài nguyên của trường',
     icon: Contact,
     tone: 'teal',
     art: 'lecturers',
@@ -134,10 +145,10 @@ export const TOOLS: Tool[] = [
     art: 'vec',
   },
   {
-    to: '/app/tools/meet',
-    label: 'Hẹn họp nhóm',
-    description: 'Cả nhóm đánh dấu giờ rảnh, Kaned tìm giờ họp chung',
-    icon: CalendarClock,
+    to: '/app/tools/votes',
+    label: 'Biểu quyết cộng đồng',
+    description: 'Bình chọn, khảo sát nhanh và chọn giờ họp chung cho nhóm',
+    icon: Vote,
     tone: 'blue',
     art: 'meet',
   },
@@ -157,6 +168,7 @@ export const TOOLS: Tool[] = [
     icon: Flame,
     tone: 'amber',
     art: 'shrine',
+    tag: { text: 'Mới', tone: 'green' },
   },
 ];
 
@@ -189,7 +201,10 @@ function ToolsMenu() {
             <Link key={tool.label} role="menuitem" to={tool.to} className="tool-item" style={{ '--i': i } as CSSProperties}>
               <ToolArt name={tool.art} className="tool-thumb" />
               <span className="tool-text">
-                <b>{tool.label}</b>
+                <b className="tool-name">
+                  <span className="tool-label">{tool.label}</span>
+                  <ToolPill tool={tool} />
+                </b>
                 <small>{tool.description}</small>
               </span>
               <ArrowUpRight className="ic ic-sm tool-go" aria-hidden />
@@ -198,9 +213,9 @@ function ToolsMenu() {
             <div key={tool.label} className="tool-item is-soon" aria-disabled="true" style={{ '--i': i } as CSSProperties}>
               <ToolArt name={tool.art} className="tool-thumb" />
               <span className="tool-text">
-                <b>
-                  {tool.label}
-                  <span className="badge badge-gray">Sắp có</span>
+                <b className="tool-name">
+                  <span className="tool-label">{tool.label}</span>
+                  <ToolPill tool={tool} />
                 </b>
                 <small>{tool.description}</small>
               </span>
@@ -310,8 +325,10 @@ export function AppShell() {
               <CloudUpload className="ic ic-sm" />
               Tải lên
             </Link>
+            <NotificationBell />
             <Dropdown
               className="menu-user"
+              hover
               trigger={(props) => (
                 <button type="button" className="avatar-btn" aria-label="Tài khoản" {...props}>
                   <Avatar name={user.name} src={user.avatarUrl} size="sm" />
@@ -319,10 +336,20 @@ export function AppShell() {
               )}
             >
               <div className="menu-me">
-                <Avatar name={user.name} src={user.avatarUrl} size="md" />
-                <div>
-                  <b>{user.name}</b>
-                  <span>{user.university?.name ?? user.email}</span>
+                <Avatar name={user.name} src={user.avatarUrl} size="lg" />
+                <div className="menu-me-text">
+                  <span className="menu-me-name">
+                    <b title={user.name}>{user.name}</b>
+                    <span className={cn('role-pill', `role-${user.role.toLowerCase()}`)} title={ROLE_LABELS[user.role].vi}>
+                      {ROLE_LABELS[user.role].short}
+                    </span>
+                  </span>
+                  <span className="menu-me-email" title={maskEmail(user.email)}>
+                    {maskEmail(user.email)}
+                  </span>
+                  <span className="menu-me-school" title={user.university?.name ?? undefined}>
+                    {user.university?.name ?? 'Chưa chọn trường'}
+                  </span>
                 </div>
               </div>
               <MenuLink to="/app/profile" icon={<User className="ic ic-sm" />}>
@@ -402,13 +429,14 @@ export function AppShell() {
               tool.to ? (
                 <NavLink key={tool.label} to={tool.to}>
                   <tool.icon className="ic" />
-                  {tool.label}
+                  <span className="drawer-tool-label">{tool.label}</span>
+                  <ToolPill tool={tool} />
                 </NavLink>
               ) : (
                 <span key={tool.label} className="drawer-soon" aria-disabled="true">
                   <tool.icon className="ic" />
-                  {tool.label}
-                  <span className="badge badge-gray">Sắp có</span>
+                  <span className="drawer-tool-label">{tool.label}</span>
+                  <ToolPill tool={tool} />
                 </span>
               ),
             )}

@@ -6,7 +6,7 @@ import { buzz } from '@/lib/haptics';
 import { fmtInt } from '@/lib/format';
 import { track } from './track';
 import { useDeckCtx } from './context';
-import { beep, LET, makePerm, qLabel } from './model';
+import { beep, LET, makePerm, qLabel, sfx } from './model';
 import { Banner, FilterBar, Inline, Notes, QText, StudyAids, StudyEmpty, HintToggle, Frame, PaperCard, QuestionText, Solution } from './parts';
 import type { StudyQuestion } from './model';
 
@@ -85,6 +85,12 @@ export function FlipCards() {
     setFlip((s) => ({ ...s, perm: {} }));
   }, [settings.shuf, setFlip]);
 
+  /** Turns the card over, with its swoosh. */
+  const turn = useCallback(() => {
+    sfx('flip');
+    setFlipped((f) => !f);
+  }, []);
+
   const card = useRef<HTMLDivElement>(null);
   useEffect(() => {
     setFlipped(false);
@@ -96,7 +102,10 @@ export function FlipCards() {
   const autoFlip = settings.autoFlip && !flipped && !leaving && Boolean(q);
   useEffect(() => {
     if (!autoFlip) return;
-    const t = window.setTimeout(() => setFlipped(true), Math.max(1, settings.autoFlipDelay) * 1000);
+    const t = window.setTimeout(() => {
+      sfx('flip');
+      setFlipped(true);
+    }, Math.max(1, settings.autoFlipDelay) * 1000);
     return () => window.clearTimeout(t);
   }, [autoFlip, id, settings.autoFlipDelay]);
 
@@ -121,6 +130,8 @@ export function FlipCards() {
   // Swipe: drag sideways past 110px to answer; a tap flips.
   const rateRef = useRef(rate);
   rateRef.current = rate;
+  const turnRef = useRef(turn);
+  turnRef.current = turn;
   useEffect(() => {
     const d = drag.current;
     if (!d) return;
@@ -163,7 +174,7 @@ export function FlipCards() {
       if (x0 === null) return;
       x0 = null;
       if (!moved) {
-        if (!(e.target as HTMLElement).closest('button,summary,details,a')) setFlipped((f) => !f);
+        if (!(e.target as HTMLElement).closest('button,summary,details,a')) turnRef.current();
         return;
       }
       if (Math.abs(dx) > 110) {
@@ -235,7 +246,7 @@ export function FlipCards() {
       if (e.key === ' ' || e.key === 'Enter') {
         if ((t.tagName === 'BUTTON' && !t.closest('.dk-tabs')) || t.tagName === 'SUMMARY') return;
         e.preventDefault();
-        setFlipped((f) => !f);
+        turn();
       } else if (e.key === 'ArrowRight' || e.key === '2') {
         e.preventDefault();
         rate(true);
@@ -246,7 +257,7 @@ export function FlipCards() {
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [q, rate]);
+  }, [q, rate, turn]);
 
   const header = F.custom ? (
     <Banner label={F.custom.label} exitLabel="Về toàn bộ thẻ" onExit={() => startFlip()} />
@@ -297,6 +308,60 @@ export function FlipCards() {
   const chTag = m.chapterTag(q.chapter);
   const behind = Math.min(3, total - F.idx - 1);
   const mark = () => progress.toggleMark(q.id);
+  // "Mặt trước: Đáp án" turns the card around: the right answer(s) up first, the question on the back.
+  const answerFirst = settings.flipFront === 'a';
+  const questionBand = <CardBand q={q} title={qLabel(q)} sub={chTag} marked={isMarked} onMark={mark} />;
+  const answerBand = <CardBand q={q} title="Đáp án" sub={answerFirst ? chTag : qLabel(q)} marked={isMarked} onMark={mark} />;
+  const questionBody = (
+    <>
+      <CardTags q={q} />
+      <QuestionText q={q} />
+      <ul className="dk-fopts">
+        {perm.map((k, pos) => (
+          <li key={k} className={answerFirst && q.answers.includes(k) ? 'is-right' : undefined}>
+            <b>{LET[pos]}</b>
+            <span>
+              <Inline text={q.options[k]} />
+            </span>
+          </li>
+        ))}
+      </ul>
+      {answerFirst ? <Notes q={q} /> : <HintToggle key={q.id} hint={q.hint} />}
+    </>
+  );
+  const answerBody = (
+    <>
+      {q.written && (q.solution ? <Solution q={q} /> : <Frame q={q} />)}
+      <ul className="dk-ans">
+        {q.answers.map((k) => (
+          <li key={k}>
+            <b>{LET[perm.indexOf(k)]}</b>
+            <span>
+              <Inline text={q.options[k]} />
+            </span>
+          </li>
+        ))}
+      </ul>
+      {!answerFirst && <Notes q={q} />}
+      {!answerFirst && <StudyAids q={q} sim={false} />}
+      {!answerFirst && (
+        <details className="dk-review">
+          <summary>Xem lại câu hỏi</summary>
+          <QText text={q.text} small as="div" />
+          <ul className="dk-fopts">
+            {perm.map((k, pos) => (
+              <li key={k} className={q.answers.includes(k) ? 'is-right' : ''}>
+                <b>{LET[pos]}</b>
+                <span>
+                  <Inline text={q.options[k]} />
+                </span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </>
+  );
   const keys = (
     <span className="dk-fkeys">
       <span className="dk-fkeys-kb">
@@ -350,25 +415,13 @@ export function FlipCards() {
         >
           <div className="dk-swipe is-l">Chưa nhớ</div>
           <div className="dk-swipe is-r">Đã nhớ</div>
-          <div ref={card} className={cn('dk-fc', `is-${suit(F.idx)}`, flipped && 'is-flipped')} role="button" tabIndex={0} aria-label={flipped ? 'Mặt đáp án. Bấm để lật lại' : 'Mặt câu hỏi. Bấm để lật'}>
+          <div ref={card} className={cn('dk-fc', `is-${suit(F.idx)}`, flipped && 'is-flipped')} role="button" tabIndex={0} aria-label={flipped !== answerFirst ? 'Mặt đáp án. Bấm để lật' : 'Mặt câu hỏi. Bấm để lật'}>
             <div className="dk-face is-front" aria-hidden={flipped}>
-              <CardBand q={q} title={qLabel(q)} sub={chTag} marked={isMarked} onMark={mark} />
-              <div className="dk-face-body">
-                <CardTags q={q} />
-                <QuestionText q={q} />
-                <ul className="dk-fopts">
-                  {perm.map((k, pos) => (
-                    <li key={k}>
-                      <b>{LET[pos]}</b>
-                      <span><Inline text={q.options[k]} /></span>
-                    </li>
-                  ))}
-                </ul>
-                <HintToggle key={q.id} hint={q.hint} />
-              </div>
+              {answerFirst ? answerBand : questionBand}
+              <div className="dk-face-body">{answerFirst ? answerBody : questionBody}</div>
               <div className="dk-face-foot">
                 <RefreshCw className="ic ic-xs" />
-                {q.written && <span>{q.solution ? 'Nghĩ cách làm rồi lật thẻ để xem lời giải' : 'Nghĩ cách làm rồi lật thẻ để xem khung làm bài'}</span>}
+                {answerFirst ? <span>Nhớ lại câu hỏi có đáp án này rồi lật thẻ</span> : q.written && <span>{q.solution ? 'Nghĩ cách làm rồi lật thẻ để xem lời giải' : 'Nghĩ cách làm rồi lật thẻ để xem khung làm bài'}</span>}
                 {keys}
               </div>
               {autoFlip && (
@@ -379,35 +432,10 @@ export function FlipCards() {
               <span className="dk-sheen" aria-hidden />
             </div>
             <div className="dk-face is-back" aria-hidden={!flipped}>
-              <CardBand q={q} title="Đáp án" sub={qLabel(q)} marked={isMarked} onMark={mark} />
-              <div className="dk-face-body">
-                {q.written && (q.solution ? <Solution q={q} /> : <Frame q={q} />)}
-                <ul className="dk-ans">
-                  {q.answers.map((k) => (
-                    <li key={k}>
-                      <b>{LET[perm.indexOf(k)]}</b>
-                      <span><Inline text={q.options[k]} /></span>
-                    </li>
-                  ))}
-                </ul>
-                <Notes q={q} />
-                <StudyAids q={q} sim={false} />
-                <details className="dk-review">
-                  <summary>Xem lại câu hỏi</summary>
-                  {/* written questions have no options to list */}
-                  <QText text={q.text} small as="div" />
-                  <ul className="dk-fopts">
-                    {perm.map((k, pos) => (
-                      <li key={k} className={q.answers.includes(k) ? 'is-right' : ''}>
-                        <b>{LET[pos]}</b>
-                        <span><Inline text={q.options[k]} /></span>
-                      </li>
-                    ))}
-                  </ul>
-                </details>
-              </div>
+              {answerFirst ? questionBand : answerBand}
+              <div className="dk-face-body">{answerFirst ? questionBody : answerBody}</div>
               <div className="dk-face-foot">
-                <span>{q.written ? (q.solution ? 'Bạn có làm ra được như lời giải không?' : 'Bài bạn nghĩ ra đã đủ ý theo khung chưa?') : 'Bạn đã nhớ đúng đáp án chưa?'}</span>
+                <span>{answerFirst ? 'Bạn có nhớ đúng câu hỏi không?' : q.written ? (q.solution ? 'Bạn có làm ra được như lời giải không?' : 'Bài bạn nghĩ ra đã đủ ý theo khung chưa?') : 'Bạn đã nhớ đúng đáp án chưa?'}</span>
                 {keys}
               </div>
               <span className="dk-sheen" aria-hidden />
@@ -422,7 +450,7 @@ export function FlipCards() {
           <X className="ic ic-sm" />
           Chưa nhớ
         </button>
-        <button type="button" className="btn btn-secondary btn-lg dk-flipb" onClick={() => setFlipped((f) => !f)}>
+        <button type="button" className="btn btn-secondary btn-lg dk-flipb" onClick={turn}>
           <RefreshCw className="ic ic-sm" />
           Lật thẻ
         </button>

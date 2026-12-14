@@ -447,10 +447,10 @@ async function searchReply(q: AssistantSearchQuery, p: Parsed, deps: Deps, more:
     blocks.push({ k: 'text', md: `Giảng viên khớp “${q.q || p.lecturerName}”:` });
     blocks.push({ k: 'lecturers', items: res.lecturers });
   } else if (res.lecturersNeedLogin) {
-    blocks.push({ k: 'note', md: 'Tra cứu giảng viên cần **đăng nhập**.' });
+    blocks.push({ k: 'note', md: 'Tra cứu thông tin học đường cần **đăng nhập**.' });
   } else if (p.wants.has('lecturers') && !res.lecturers.length) {
     blocks.push({ k: 'text', md: `Mình không thấy giảng viên nào khớp “${q.q || p.lecturerName || ''}”. Thử gõ họ tên đầy đủ hoặc email.` });
-    blocks.push({ k: 'actions', items: [{ label: 'Mở Tra cứu giảng viên', to: '/app/lecturers' }] });
+    blocks.push({ k: 'actions', items: [{ label: 'Mở Tra cứu thông tin học đường', to: '/app/school-info?tab=lecturers' }] });
   }
   if (res.subjects.length && (!total || p.wants.has('subjects')) && !res.decks.length) {
     if (!total) blocks.push({ k: 'text', md: 'Môn học liên quan:' });

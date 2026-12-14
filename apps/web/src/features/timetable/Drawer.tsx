@@ -154,7 +154,7 @@ export function ItemDetail({ it, now, settings }: { it: CalItem; now: Now; setti
             {!s.lecturer ? (
               <span className="tt-muted">Chưa rõ</span>
             ) : s.lecturer.id ? (
-              <Link to={`/app/lecturers/${s.lecturer.id}`} className="tt-link">
+              <Link to={`/app/school-info/lecturers/${s.lecturer.id}`} className="tt-link">
                 {s.lecturer.name ?? s.lecturer.code}
                 <span className="tt-muted"> ({s.lecturer.code})</span>
               </Link>

@@ -174,10 +174,21 @@ export interface StudySettings {
   autoFlipDelay: number;
   /** PE written questions split the screen like the EOS exam room. */
   eos: boolean;
+  /** Flip cards: the side that faces up first, question ('q') or answer ('a'). */
+  flipFront: 'q' | 'a';
+  /** Volume of every sound, 0–1. */
+  soundVolume: number;
+  sndOk: boolean;
+  sndBad: boolean;
+  sndFlip: boolean;
+  sndMark: boolean;
+  sndKey: boolean;
+  sndFinish: boolean;
+  sndCert: boolean;
 }
 
 const SETTINGS_KEY = 'kaned.decks.settings';
-export const DEFAULT_SETTINGS: StudySettings = { tips: true, sim: true, shuf: false, auto: false, sound: false, srs: true, look: 'minimal', autoDelay: 3, autoBad: false, autoBadDelay: 6, retry: false, holdNav: true, focus: false, autoFlip: false, autoFlipDelay: 5, eos: false };
+export const DEFAULT_SETTINGS: StudySettings = { tips: true, sim: true, shuf: false, auto: false, sound: false, srs: true, look: 'minimal', autoDelay: 3, autoBad: false, autoBadDelay: 6, retry: false, holdNav: true, focus: false, autoFlip: false, autoFlipDelay: 5, eos: false, flipFront: 'q', soundVolume: 0.7, sndOk: true, sndBad: true, sndFlip: true, sndMark: true, sndKey: false, sndFinish: true, sndCert: true };
 
 /** Settings merged over the defaults, so keys missing from older saved data get their default. */
 export function withDefaults(saved: Partial<StudySettings> | null | undefined): StudySettings {
@@ -256,26 +267,167 @@ export function useStudySettings() {
   return [settings, set] as const;
 }
 
+/* ─────────────────────────────── sounds ─────────────────────────────── */
+
+/** Every sound is made with WebAudio: no audio files. */
+export type SoundKind = 'ok' | 'bad' | 'flip' | 'mark' | 'key' | 'finish' | 'cert';
+export const SOUND_KEYS: Record<SoundKind, 'sndOk' | 'sndBad' | 'sndFlip' | 'sndMark' | 'sndKey' | 'sndFinish' | 'sndCert'> = {
+  ok: 'sndOk',
+  bad: 'sndBad',
+  flip: 'sndFlip',
+  mark: 'sndMark',
+  key: 'sndKey',
+  finish: 'sndFinish',
+  cert: 'sndCert',
+};
+/** Which sound wins when two would overlap: certificate > finish > the rest. */
+const PRIORITY: Record<SoundKind, number> = { cert: 3, finish: 2, ok: 1, bad: 1, flip: 1, mark: 1, key: 0 };
+
 let audio: AudioContext | null = null;
-export function beep(ok: boolean) {
+/** The sound now playing: a newer sound of equal or higher priority stops it first, a lower one is skipped. */
+let playing: { kind: SoundKind; until: number; out: GainNode } | null = null;
+let lastKey = 0;
+let pendingFinish = 0;
+let interacted = false;
+if (typeof window !== 'undefined') {
+  const mark = () => {
+    interacted = true;
+  };
+  window.addEventListener('pointerdown', mark, { once: true, capture: true });
+  window.addEventListener('keydown', mark, { once: true, capture: true });
+}
+/** Browsers block sound before the first click or key press; so do we, so nothing ever plays on page load. */
+const mayPlay = () => interacted || Boolean((navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation?.hasBeenActive);
+
+type Note = { f: number; at: number; len: number; type?: OscillatorType; vol?: number; to?: number };
+const SHAPES: Record<SoundKind, () => Note[] | 'noise'> = {
+  ok: () => [
+    { f: 660, at: 0, len: 0.2, type: 'sine' },
+    { f: 990, at: 0.09, len: 0.2, type: 'sine' },
+  ],
+  bad: () => [
+    { f: 300, at: 0, len: 0.2, type: 'triangle' },
+    { f: 220, at: 0.09, len: 0.22, type: 'triangle' },
+  ],
+  flip: () => 'noise',
+  mark: () => [{ f: 1800, at: 0, len: 0.04, type: 'square', vol: 0.05 }],
+  key: () => [{ f: 2400 + Math.random() * 300, at: 0, len: 0.025, type: 'square', vol: 0.018 }],
+  finish: () => [
+    { f: 523.25, at: 0, len: 0.16 },
+    { f: 659.25, at: 0.11, len: 0.16 },
+    { f: 783.99, at: 0.22, len: 0.16 },
+    { f: 1046.5, at: 0.33, len: 0.42 },
+  ],
+  cert: () => [
+    { f: 392, at: 0, len: 0.2, type: 'triangle' },
+    { f: 523.25, at: 0.14, len: 0.2, type: 'triangle' },
+    { f: 659.25, at: 0.28, len: 0.2, type: 'triangle' },
+    { f: 783.99, at: 0.42, len: 0.5, type: 'triangle' },
+    { f: 1046.5, at: 0.42, len: 0.7, vol: 0.08 },
+    { f: 1318.5, at: 0.56, len: 0.75, vol: 0.06 },
+    { f: 1568, at: 0.7, len: 0.9, vol: 0.05 },
+  ],
+};
+
+function render(kind: SoundKind, volume: number) {
+  audio ??= new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
+  if (audio.state === 'suspended') void audio.resume();
+  const ctx = audio;
+  const t0 = ctx.currentTime + 0.01;
+  const out = ctx.createGain();
+  out.gain.value = Math.max(0, Math.min(1, volume));
+  out.connect(ctx.destination);
+  const shape = SHAPES[kind]();
+  let end = 0;
+  if (shape === 'noise') {
+    // A soft swoosh: band-passed noise sweeping upwards.
+    const len = 0.22;
+    const buf = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * len), ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.Q.value = 0.9;
+    bp.frequency.setValueAtTime(500, t0);
+    bp.frequency.exponentialRampToValueAtTime(2600, t0 + len);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(0.22, t0 + 0.05);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + len);
+    src.connect(bp).connect(g).connect(out);
+    src.start(t0);
+    src.stop(t0 + len + 0.02);
+    end = len;
+  } else {
+    for (const n of shape) {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = n.type ?? 'sine';
+      o.frequency.setValueAtTime(n.f, t0 + n.at);
+      const peak = n.vol ?? 0.14;
+      g.gain.setValueAtTime(0.0001, t0 + n.at);
+      g.gain.exponentialRampToValueAtTime(peak, t0 + n.at + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + n.at + n.len);
+      o.connect(g).connect(out);
+      o.start(t0 + n.at);
+      o.stop(t0 + n.at + n.len + 0.02);
+      end = Math.max(end, n.at + n.len);
+    }
+  }
+  return { out, end: performance.now() + (end + 0.05) * 1000 };
+}
+
+/**
+ * Plays one of the study sounds if the master switch and that sound are on (`force` skips both, for "Nghe thử").
+ * Never before the first user interaction, never two at once: a sound of lower priority than the one playing is
+ * dropped, an equal or higher one cuts it short. "Finish" waits a moment so a certificate earned with it wins alone.
+ */
+export function sfx(kind: SoundKind, opts: { force?: boolean } = {}) {
   try {
-    audio ??= new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
-    const t0 = audio.currentTime;
-    (ok ? [660, 990] : [300, 220]).forEach((f, i) => {
-      const o = audio!.createOscillator();
-      const g = audio!.createGain();
-      o.type = ok ? 'sine' : 'triangle';
-      o.frequency.value = f;
-      g.gain.setValueAtTime(0.0001, t0 + i * 0.09);
-      g.gain.exponentialRampToValueAtTime(0.14, t0 + i * 0.09 + 0.015);
-      g.gain.exponentialRampToValueAtTime(0.0001, t0 + i * 0.09 + 0.2);
-      o.connect(g).connect(audio!.destination);
-      o.start(t0 + i * 0.09);
-      o.stop(t0 + i * 0.09 + 0.22);
-    });
+    if (typeof window === 'undefined' || !mayPlay()) return;
+    const st = readStudySettings();
+    if (!opts.force && (!st.sound || !st[SOUND_KEYS[kind]])) return;
+    const now = performance.now();
+    if (kind === 'key') {
+      if (now - lastKey < 70) return;
+      lastKey = now;
+    }
+    if (kind === 'cert' && pendingFinish) {
+      window.clearTimeout(pendingFinish);
+      pendingFinish = 0;
+    }
+    if (kind === 'finish' && !opts.force) {
+      window.clearTimeout(pendingFinish);
+      pendingFinish = window.setTimeout(() => {
+        pendingFinish = 0;
+        sfx('finish', { force: true });
+      }, 650);
+      return;
+    }
+    if (playing && playing.until > now) {
+      if (PRIORITY[kind] < PRIORITY[playing.kind]) return;
+      if (kind === 'key') return;
+      const old = playing.out;
+      try {
+        old.gain.setTargetAtTime(0, audio!.currentTime, 0.015);
+        window.setTimeout(() => old.disconnect(), 120);
+      } catch {
+        /* already gone */
+      }
+    }
+    if (pendingFinish && PRIORITY[kind] < PRIORITY.finish) return;
+    const r = render(kind, st.soundVolume ?? 0.7);
+    playing = { kind, until: r.end, out: r.out };
   } catch {
     /* no audio: silence is fine */
   }
+}
+
+/** Right or wrong answer (kept for existing callers). */
+export function beep(ok: boolean) {
+  sfx(ok ? 'ok' : 'bad');
 }
 
 /* ─────────────────────────────── progress ─────────────────────────────── */
@@ -372,6 +524,7 @@ export function useDeckProgress(deck: DeckDetailDto) {
   const toggleMark = useCallback(
     (id: string) => {
       const on = !latest.current.mk[id];
+      sfx('mark');
       update((s) => {
         const mk = { ...s.mk };
         if (on) mk[id] = 1;

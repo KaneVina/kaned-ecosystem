@@ -11,6 +11,7 @@ import {
   lecturerLinkKind,
   parseLecturerSheet,
   type LecturerDto,
+  type DepartmentDto,
   type LecturerGender,
   type LecturerKind,
   type LecturerLinkDto,
@@ -69,7 +70,7 @@ export function LecturersPage() {
       <AdminHead
         title="Giảng viên & cán bộ"
         count={data?.total}
-        description="Danh bạ cho công cụ Tra cứu giảng viên. Người đăng tài liệu chọn giảng viên từ đây để tài liệu dẫn tới hồ sơ."
+        description="Danh bạ cho Tra cứu thông tin học đường. Người đăng tài liệu chọn giảng viên từ đây để tài liệu dẫn tới hồ sơ."
         actions={
           <>
             <button type="button" className="btn btn-secondary" onClick={() => setImporting(true)}>
@@ -166,7 +167,7 @@ export function LecturersPage() {
                         label={`Thao tác cho ${l.fullName}`}
                         items={[
                           { label: 'Sửa thông tin', icon: Pencil, onSelect: () => setEditing(l) },
-                          { label: 'Xem hồ sơ', icon: ExternalLink, onSelect: () => window.open(`/app/lecturers/${l.id}`, '_blank', 'noopener') },
+                          { label: 'Xem hồ sơ', icon: ExternalLink, onSelect: () => window.open(`/app/school-info/lecturers/${l.id}`, '_blank', 'noopener') },
                           'separator',
                           { label: 'Xoá giảng viên', icon: Trash2, danger: true, onSelect: () => askDelete(l) },
                         ]}
@@ -202,6 +203,7 @@ interface Draft {
   code: string;
   fullName: string;
   department: string;
+  departmentId: string;
   gender: LecturerGender | '';
   birthDate: string;
   phone: string;
@@ -218,6 +220,7 @@ const toDraft = (l: LecturerDto | null, uni: string): Draft =>
         code: l.code,
         fullName: l.fullName,
         department: l.department ?? '',
+        departmentId: l.departmentId ?? '',
         gender: l.gender ?? '',
         birthDate: l.birthDate ?? '',
         phone: l.phone ?? '',
@@ -225,7 +228,7 @@ const toDraft = (l: LecturerDto | null, uni: string): Draft =>
         description: l.description ?? '',
         links: l.links.map((x) => ({ label: x.label ?? '', url: x.url })),
       }
-    : { universityId: uni, kind: 'LECTURER', code: '', fullName: '', department: '', gender: '', birthDate: '', phone: '', email: '', description: '', links: [] };
+    : { universityId: uni, kind: 'LECTURER', code: '', fullName: '', department: '', departmentId: '', gender: '', birthDate: '', phone: '', email: '', description: '', links: [] };
 
 function LecturerForm({
   open,
@@ -245,6 +248,12 @@ function LecturerForm({
   const [d, setD] = useState<Draft>(() => toDraft(null, defaultUniversity));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const departments = useLecturersAdmin({ universityId: d.universityId || undefined, page: 1, pageSize: 60 });
+  // Administrative offices (phòng ban) of the school, for staff.
+  const offices = useQuery({
+    queryKey: ['admin', 'school-info', d.universityId, 'departments'],
+    queryFn: async () => (await http.get<DepartmentDto[]>(`/admin/universities/${d.universityId}/departments`)).data,
+    enabled: open && Boolean(d.universityId) && d.kind === 'STAFF',
+  });
   const deptOptions = useMemo(() => [...new Set((departments.data?.items ?? []).map((x) => x.department).filter(Boolean))] as string[], [departments.data]);
 
   useEffect(() => {
@@ -267,7 +276,7 @@ function LecturerForm({
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const links = d.links.filter((l) => l.url.trim()).map((l) => ({ label: l.label.trim() || null, url: l.url.trim() }));
-    const parsed = lecturerInputSchema.safeParse({ ...d, gender: d.gender || null, birthDate: d.birthDate || null, links });
+    const parsed = lecturerInputSchema.safeParse({ ...d, departmentId: d.kind === 'STAFF' && d.departmentId ? d.departmentId : null, gender: d.gender || null, birthDate: d.birthDate || null, links });
     if (!parsed.success) {
       const next: Record<string, string> = {};
       for (const i of parsed.error.issues) {
@@ -296,7 +305,7 @@ function LecturerForm({
       open={open}
       onClose={onClose}
       title={lecturer ? `Sửa ${lecturer.fullName}` : `Thêm ${LECTURER_KIND_LABELS[d.kind].toLowerCase()}`}
-      description="Sinh viên đã đăng nhập xem được các thông tin này trong Tra cứu giảng viên."
+      description="Sinh viên đã đăng nhập xem được các thông tin này trong Tra cứu thông tin học đường."
       footer={
         <>
           <button type="button" className="btn btn-secondary" onClick={onClose} disabled={save.isPending}>
@@ -351,7 +360,27 @@ function LecturerForm({
           <Field label="Ngày sinh" htmlFor="lf-birth" error={errors.birthDate} hint={ageFrom(d.birthDate) != null ? `${ageFrom(d.birthDate)} tuổi tính đến hôm nay.` : 'Tuổi tự tính theo ngày hiện tại.'}>
             <input id="lf-birth" className="input" type="date" min="1900-01-01" max={new Date().toISOString().slice(0, 10)} value={d.birthDate} onChange={(e) => set('birthDate', e.target.value)} />
           </Field>
-          <Field label={d.kind === 'STAFF' ? 'Đơn vị / phòng ban' : 'Bộ môn'} htmlFor="lf-dept" error={errors.department} className="span-2">
+          {d.kind === 'STAFF' && (
+            <Field label="Phòng ban" htmlFor="lf-office" error={errors.departmentId} className="span-2" hint={offices.data?.length ? 'Cán bộ hiện trong phòng ban này ở Tra cứu thông tin học đường.' : 'Trường chưa có phòng ban: thêm ở trang Trường học → Thông tin học đường.'}>
+              <select
+                id="lf-office"
+                className="select"
+                value={d.departmentId}
+                onChange={(e) => {
+                  const o = offices.data?.find((x) => x.id === e.target.value);
+                  setD((x) => ({ ...x, departmentId: e.target.value, department: o ? o.name : x.department }));
+                }}
+              >
+                <option value="">Không gắn phòng ban</option>
+                {(offices.data ?? []).map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.name}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          )}
+          <Field label={d.kind === 'STAFF' ? 'Đơn vị (chữ)' : 'Bộ môn'} htmlFor="lf-dept" error={errors.department} className="span-2">
             <input id="lf-dept" className="input" list="lf-depts" maxLength={160} placeholder="Kỹ thuật phần mềm" value={d.department} onChange={(e) => set('department', e.target.value)} />
             <datalist id="lf-depts">
               {deptOptions.map((x) => (

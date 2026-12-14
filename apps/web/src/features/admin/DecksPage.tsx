@@ -13,6 +13,7 @@ import { DeckActivitySheet } from './DeckActivitySheet';
 import { VisibilityBadge } from '@/components/library/VisibilityBadge';
 import type { Visibility } from '@kaned/shared';
 import { cn } from '@/lib/cn';
+import { LatestTerm } from '@/features/decks/LatestTerm';
 import { fmtDate, fmtDateTime, fmtInt, fmtRelative } from '@/lib/format';
 import { Avatar } from '@/components/ui/Avatar';
 import { useCreateDeck, useDeckAdmin, useDeckLearners, useDecksAdmin, useDeleteDeck, useUpdateDeck } from './api';
@@ -163,8 +164,9 @@ export function DecksPage() {
                       <b className="clamp-1">
                         {d.title} <VisibilityBadge value={d.visibility} />
                       </b>
-                      {(d.lock || d.description) && (
+                      {(d.lock || d.description || d.latestTerm) && (
                         <div className="dke-meta">
+                          <LatestTerm term={d.latestTerm} className="muted" />
                           {d.lock && (
                             <span className="dke-locks" title="Người học cần một trong các điều kiện này để mở">
                               <Lock className="ic ic-xs" aria-label="Đang khoá" />

@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { marked } from 'marked';
 import { Download, ExternalLink, X } from 'lucide-react';
 import { githubPageUrl, githubRawUrl, type GithubTarget } from '@kaned/shared';
 import { fmtBytes } from '@/lib/format';
 import { useScrollLock } from '@/lib/scrollLock';
 import { AmbientVideo } from '@/components/ui/Ambient';
+import { markdownToSafeHtml } from '@/lib/sanitize';
 import './githubPreview.css';
 
 type Kind = 'pdf' | 'office' | 'image' | 'md' | 'text' | 'video' | 'audio';
@@ -69,6 +69,8 @@ export function GithubPreview({
     };
   }, [kind, raw]);
 
+  const mdHtml = useMemo(() => (kind === 'md' && text ? markdownToSafeHtml(text) : ''), [kind, text]);
+
   // PDFs go through Google's viewer: phones (Android Chrome) can't show a PDF inside a page by themselves.
   const frame =
     kind === 'pdf'
@@ -104,7 +106,7 @@ export function GithubPreview({
       </div>
     );
   } else if (kind === 'md' && text != null) {
-    body = <article className="ghp-md md-body" dangerouslySetInnerHTML={{ __html: marked.parse(text, { async: false }) as string }} />;
+    body = <article className="ghp-md md-body" dangerouslySetInnerHTML={{ __html: mdHtml }} />;
   } else if (kind === 'text' && text != null) {
     body = <pre className="ghp-text">{text}</pre>;
   } else body = null;

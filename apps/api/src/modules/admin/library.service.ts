@@ -6,7 +6,7 @@ import { notFound } from './util.js';
 /*
  * Everything one person keeps on Kaned, for admins: saved documents and
  * collections, what they uploaded, downloaded and rated, their flashcard
- * progress, exam rooms and files, and group-meeting events.
+ * progress, exam rooms and files, and community votes (Biểu quyết cộng đồng).
  */
 
 const LIMIT = 300;
@@ -85,10 +85,11 @@ export async function userLibrary(userId: string): Promise<AdminUserLibraryDto> 
       order by f.created_at desc limit ${LIMIT}`),
     db.execute<{ slug: string; title: string; owner: boolean; status: string; free: number; saved_at: Date | null; updated_at: Date }>(sql`
       select e.slug, e.title, (e.owner_id = ${userId}) as owner, e.status,
-        coalesce((select sum(jsonb_array_length(v)) from jsonb_each(p.free) as j(k, v)), 0)::int as free,
-        p.saved_at, e.updated_at
-      from meet_events e
-      left join meet_participants p on p.event_id = e.id and p.user_id = ${userId}
+        coalesce((select count(*) from jsonb_object_keys(r.answers)), 0)::int as free,
+        r.updated_at as saved_at, e.updated_at
+      from votes e
+      left join vote_voters p on p.vote_id = e.id and p.user_id = ${userId}
+      left join vote_responses r on r.voter_id = p.id
       where e.owner_id = ${userId} or p.user_id = ${userId}
       order by e.updated_at desc limit ${LIMIT}`),
   ]);

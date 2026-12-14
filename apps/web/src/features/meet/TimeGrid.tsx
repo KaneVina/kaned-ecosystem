@@ -11,8 +11,8 @@ import { cn } from '@/lib/cn';
  *    time and one person's answers drawn on top.
  */
 
-export type CellState = 'free' | 'busy' | 'blocked' | null;
-export type PaintTool = 'free' | 'busy' | 'blocked' | 'erase';
+export type CellState = 'free' | 'maybe' | 'busy' | 'blocked' | null;
+export type PaintTool = 'free' | 'maybe' | 'busy' | 'blocked' | 'erase';
 
 export interface GridCol {
   key: string;

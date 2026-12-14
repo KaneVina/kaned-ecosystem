@@ -5,7 +5,7 @@ import { Typewriter } from '@/components/ui/Typewriter';
 import { cn } from '@/lib/cn';
 
 /** The library's large search box, with example searches typed out while it is empty. */
-export function BigSearch({ id, value, onChange, placeholder, hints, label, extra }: { id: string; value: string; onChange: (v: string) => void; placeholder: string; hints: string[]; label: string; extra?: ReactNode }) {
+export function BigSearch({ id, value, onChange, placeholder, hints, label, extra, onEnter }: { id: string; value: string; onChange: (v: string) => void; placeholder: string; hints: string[]; label: string; extra?: ReactNode; /** Enter in the box (the deck lookup's "Đi đến câu"). */ onEnter?: () => void }) {
   const [focus, setFocus] = useState(false);
   const typing = !value && !focus && hints.length > 0;
   return (
@@ -24,6 +24,16 @@ export function BigSearch({ id, value, onChange, placeholder, hints, label, extr
           onFocus={() => setFocus(true)}
           onBlur={() => setFocus(false)}
           onChange={(e) => onChange(e.target.value)}
+          onKeyDown={
+            onEnter
+              ? (e) => {
+                  if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+                    e.preventDefault();
+                    onEnter();
+                  }
+                }
+              : undefined
+          }
           autoComplete="off"
         />
         {typing && (

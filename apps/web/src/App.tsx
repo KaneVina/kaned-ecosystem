@@ -1,6 +1,6 @@
 import { RequireVerified } from '@/components/auth/RequireVerified';
 import { lazy, Suspense, type ReactNode } from 'react';
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { AppShell } from '@/components/layout/AppShell';
 import { Wordmark } from '@/components/ui/Wordmark';
 import { LandingPage } from '@/features/landing/LandingPage';
@@ -18,12 +18,13 @@ import { SubjectsWorkspace } from '@/features/subjects/SubjectsWorkspace';
 import { PathwayPage } from '@/features/subjects/PathwayPage';
 import { GpaPage } from '@/features/gpa/GpaPage';
 import { DecksPage } from '@/features/decks/DecksPage';
-import { LecturersPage } from '@/features/lecturers/LecturersPage';
+import { SchoolInfoPage } from '@/features/lecturers/SchoolInfoPage';
 import { LecturerPage } from '@/features/lecturers/LecturerPage';
 import { DeckPage } from '@/features/decks/DeckPage';
 import { ProfilePage } from '@/features/profile/ProfilePage';
 import { useAuth } from '@/providers/AuthProvider';
 import { STAFF_ROLES } from '@kaned/shared';
+import { needsOnboarding } from '@/features/onboarding/guard';
 
 // The admin area is its own chunk: students never download it.
 const vecPage = <T extends string>(name: T) => lazy(() => import('@/features/vec').then((m) => ({ default: (m as unknown as Record<T, () => ReactNode>)[name] as () => ReactNode })));
@@ -39,12 +40,13 @@ const VecRoom = vecPage('RoomPage');
 const VecCreatePe = vecPage('CreatePePage');
 const VecPaper = vecPage('CandidatePaperWindow');
 const VecHostPaper = vecPage('HostPaperWindow');
-const MeetPage = lazy(() => import('@/features/meet/MeetPage'));
+const OnboardingPage = lazy(() => import('@/features/onboarding/OnboardingPage').then((m) => ({ default: m.OnboardingPage })));
+const VotePage = lazy(() => import('@/features/votes/VotePage'));
 const ShrinePage = lazy(() => import('@/features/shrine/ShrinePage'));
-const MeetListPage = lazy(() => import('@/features/meet/MeetListPage'));
+const VotesListPage = lazy(() => import('@/features/votes/VotesListPage'));
 const TimetablePage = lazy(() => import('@/features/timetable/TimetablePage'));
 const AdminTimetablePage = lazy(() => import('@/features/admin/timetable/TimetablePage'));
-const MeetCreatePage = lazy(() => import('@/features/meet/MeetCreatePage'));
+const VoteEditorPage = lazy(() => import('@/features/votes/VoteEditorPage'));
 const admin = () => import('@/features/admin');
 const AdminShell = lazy(() => admin().then((m) => ({ default: m.AdminShell })));
 const OverviewPage = lazy(() => admin().then((m) => ({ default: m.OverviewPage })));
@@ -79,6 +81,16 @@ function RequireAuth({ children }: { children: ReactNode }) {
   const location = useLocation();
   if (initialising) return <Booting />;
   if (!user) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
+  // New accounts read the notes first; nothing signed-in opens until they agree.
+  if (needsOnboarding(user)) return <Navigate to="/onboarding" replace state={{ next: location.pathname + location.search }} />;
+  return <>{children}</>;
+}
+
+/** Signed in, but onboarding is the only page allowed until it is done. */
+function RequireSession({ children }: { children: ReactNode }) {
+  const { user, initialising } = useAuth();
+  if (initialising) return <Booting />;
+  if (!user) return <Navigate to="/login" replace />;
   return <>{children}</>;
 }
 
@@ -106,10 +118,11 @@ export default function App() {
       <Route path="/register" element={<GuestOnly><RegisterPage /></GuestOnly>} />
       {/* Back from Google / Microsoft / GitHub / Facebook; works signed in or out. */}
       <Route path="/auth/callback" element={<OAuthCallbackPage />} />
-      {/* Hẹn họp nhóm: the shared link works without an account. */}
-      <Route path="/m/:slug" element={<Suspense fallback={<Booting />}><MeetPage /></Suspense>} />
+      {/* Biểu quyết cộng đồng: the shared link works without an account (old meeting links included). */}
+      <Route path="/m/:slug" element={<Suspense fallback={<Booting />}><VotePage /></Suspense>} />
       {/* Miếu Qua Môn: open to everyone, signed in or not. */}
       <Route path="/mieu" element={<Suspense fallback={<Booting />}><ShrinePage /></Suspense>} />
+      <Route path="/onboarding" element={<RequireSession><Suspense fallback={<Booting />}><OnboardingPage /></Suspense></RequireSession>} />
       <Route path="/welcome" element={<RequireAuth><WelcomePage /></RequireAuth>} />
 
       <Route path="/app/vec/room/:attemptId" element={<RequireAuth><Suspense fallback={null}><VecRoom /></Suspense></RequireAuth>} />
@@ -127,12 +140,12 @@ export default function App() {
           <Route path="tools/gpa" element={<GpaPage />} />
           <Route path="timetable" element={<Suspense fallback={null}><TimetablePage /></Suspense>} />
           <Route path="tools/pathway" element={<PathwayPage />} />
-          <Route path="tools/meet" element={<Suspense fallback={null}><MeetListPage /></Suspense>} />
-          <Route path="tools/meet/new" element={<Suspense fallback={null}><MeetCreatePage /></Suspense>} />
-          <Route path="tools/meet/:id/edit" element={<Suspense fallback={null}><MeetCreatePage /></Suspense>} />
+          <Route path="tools/votes" element={<Suspense fallback={null}><VotesListPage /></Suspense>} />
+          <Route path="tools/votes/new" element={<Suspense fallback={null}><VoteEditorPage /></Suspense>} />
+          <Route path="tools/votes/:id/edit" element={<Suspense fallback={null}><VoteEditorPage /></Suspense>} />
           <Route path="flashcards" element={<DecksPage />} />
-          <Route path="lecturers" element={<LecturersPage />} />
-          <Route path="lecturers/:id" element={<LecturerPage />} />
+          <Route path="school-info" element={<SchoolInfoPage />} />
+          <Route path="school-info/lecturers/:id" element={<LecturerPage />} />
           <Route path="flashcards/:id" element={<DeckPage />} />
           <Route path="flashcards/:id/:mode" element={<DeckPage />} />
           <Route path="vec" element={<Suspense fallback={null}><VecHub /></Suspense>} />
@@ -155,6 +168,13 @@ export default function App() {
         <Route path="planner" element={<Navigate to="/app/subjects" replace />} />
         <Route path="tools/subjects" element={<Navigate to="/app/subjects" replace />} />
         <Route path="tools/planner" element={<Navigate to="/app/subjects" replace />} />
+        {/* "Tra cứu giảng viên" became "Tra cứu thông tin học đường". */}
+        <Route path="lecturers" element={<LecturersRedirect />} />
+        <Route path="lecturers/:id" element={<ParamRedirect to={(p) => `/app/school-info/lecturers/${p.id}`} />} />
+        {/* "Hẹn họp nhóm" became "Biểu quyết cộng đồng". */}
+        <Route path="tools/meet" element={<Navigate to="/app/tools/votes" replace />} />
+        <Route path="tools/meet/new" element={<Navigate to="/app/tools/votes/new" replace />} />
+        <Route path="tools/meet/:id/edit" element={<ParamRedirect to={(p) => `/app/tools/votes/${p.id}/edit`} />} />
 
         <Route path="*" element={<NotFoundPage inShell />} />
       </Route>
@@ -193,4 +213,19 @@ export default function App() {
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );
+}
+
+/** A redirect that carries route params over (old addresses with an id). */
+function ParamRedirect({ to }: { to: (p: Readonly<Record<string, string | undefined>>) => string }) {
+  const params = useParams();
+  return <Navigate to={to(params)} replace />;
+}
+
+/** /app/lecturers?q=… → the lecturers tab of the school-info page, keeping the search. */
+function LecturersRedirect() {
+  const { search } = useLocation();
+  const p = new URLSearchParams(search);
+  if (!p.get('tab')) p.set('tab', p.get('kind') === 'STAFF' ? 'staff' : 'lecturers');
+  p.delete('kind');
+  return <Navigate to={`/app/school-info?${p.toString()}`} replace />;
 }

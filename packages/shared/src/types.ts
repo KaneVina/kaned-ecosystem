@@ -164,6 +164,11 @@ export interface CurrentUserDto extends UserSummaryDto {
   /** Outside accounts this account can sign in with. */
   providers: OAuthProviderId[];
   createdAt: string;
+  /** The onboarding terms version this account accepted (CONSENT_VERSION), null until then. */
+  consentVersion: string | null;
+  consentAcceptedAt: string | null;
+  /** The welcome step (step 3) was seen. */
+  welcomeSeenAt: string | null;
   stats?: {
     uploads: number;
     bookmarks: number;

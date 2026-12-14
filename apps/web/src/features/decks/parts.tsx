@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Search, Eraser } from 'lucide-react';
 import { Typewriter } from '@/components/ui/Typewriter';
 import { ArrowDownUp, BookOpenCheck, LayoutTemplate, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Copy, FileCode2, Flame, Lightbulb, ListChecks, Maximize2, Minimize2, Shuffle, SlidersHorizontal, TriangleAlert } from 'lucide-react';
@@ -717,13 +717,22 @@ export function StudyEmpty({ scope, onAll, custom, kw, onClearKw, filtered }: { 
 }
 
 /** A ring that fills to `value` percent. */
-export function Ring({ value, tone = 'violet', size = 200, children }: { value: number; tone?: 'violet' | 'good' | 'low'; size?: number; children?: ReactNode }) {
+export function Ring({ value, tone = 'violet', size = 200, gradient = false, children }: { value: number; tone?: 'violet' | 'good' | 'low'; size?: number; gradient?: boolean; children?: ReactNode }) {
   const v = Math.max(0, Math.min(100, value));
+  const gid = `dk-ring-g-${useId().replace(/:/g, '')}`;
   return (
-    <div className={cn('dk-ring', `is-${tone}`)} style={{ width: size, height: size }}>
+    <div className={cn('dk-ring', `is-${tone}`, gradient && 'is-gradient')} style={{ width: size, height: size }}>
       <svg viewBox="0 0 120 120" aria-hidden>
+        {gradient && (
+          <defs>
+            <linearGradient id={gid} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" className="dk-ring-g1" />
+              <stop offset="100%" className="dk-ring-g2" />
+            </linearGradient>
+          </defs>
+        )}
         <circle className="dk-ring-track" cx="60" cy="60" r="52" />
-        <circle className={cn('dk-ring-fill', v < 0.5 && 'is-zero')} cx="60" cy="60" r="52" pathLength={100} style={{ ['--v' as string]: v }} />
+        <circle className={cn('dk-ring-fill', v < 0.5 && 'is-zero')} cx="60" cy="60" r="52" pathLength={100} style={{ ['--v' as string]: v, ...(gradient ? { stroke: `url(#${gid})` } : {}) }} />
       </svg>
       <div className="dk-ring-in">{children}</div>
     </div>

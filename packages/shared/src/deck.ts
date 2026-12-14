@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { latestTerm } from './askedTags.js';
 
 /**
  * Bộ đề ôn tập (deck): one plain-text format for every subject.
@@ -95,6 +96,10 @@ export interface DeckQuestion {
    */
   frame?: string;
 }
+
+/** The newest exam term tagged on a deck's questions or PE papers ("FA26"), null when nothing is tagged. */
+export const deckLatestTerm = (content: Pick<DeckContent, 'questions' | 'papers'>): string | null =>
+  latestTerm([...content.questions.map((q) => q.text), ...(content.papers ?? []).map((p) => p.body)]);
 
 /** Written questions have no options to pick: they are checked against the model answer. */
 export const isWritten = (q: Pick<DeckQuestion, 'options'>) => q.options.length === 0;
@@ -807,6 +812,8 @@ export interface DeckSummaryDto {
   chapterCount: number;
   /** Practical-exam (PE) questions; the rest are FE multiple choice. */
   peCount?: number;
+  /** Newest exam term tagged in the deck ("FA26"), derived from its content; null when nothing is tagged. */
+  latestTerm?: string | null;
   subject: DeckSubjectRef;
   updatedAt: string;
   progress: DeckProgressSummary | null;
@@ -986,6 +993,18 @@ export const studySettingsSchema = z
     autoFlipDelay: z.number().min(1).max(30).default(5),
     /** PE written questions: the paper on the left, the question and the answer box on the right, like the EOS exam room. */
     eos: z.boolean().default(false),
+    /** Flip cards: which side faces up first, the question (default) or the answer. */
+    flipFront: z.enum(['q', 'a']).default('q'),
+    /** Sound volume, 0–1 (the master switch is `sound`). */
+    soundVolume: z.number().min(0).max(1).default(0.7),
+    /** Each sound on its own: right, wrong, card flip, bookmark, key tick (PE answer), session finished, certificate. */
+    sndOk: z.boolean().default(true),
+    sndBad: z.boolean().default(true),
+    sndFlip: z.boolean().default(true),
+    sndMark: z.boolean().default(true),
+    sndKey: z.boolean().default(false),
+    sndFinish: z.boolean().default(true),
+    sndCert: z.boolean().default(true),
     at: z.number().int().min(0),
   })
   .strict();

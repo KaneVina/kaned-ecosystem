@@ -8,6 +8,7 @@
  * is a new table pointing at users and subjects; nothing here has to change.
  */
 import { relations, sql } from 'drizzle-orm';
+import type { VoteAnswers, VoteFinal, VoteQuestion, VoteSettings } from '@kaned/shared';
 import type { AssessmentItem, DeckContent, DeckProgress, MeetDay, MeetSlots, PassCriteriaValues, PassCriterion, PeStoredConfig, Requirement, TimetableSettings, VecSettings } from '@kaned/shared';
 import {
   type AnyPgColumn,
@@ -90,9 +91,65 @@ export const universities = pgTable('universities', {
   /** Term an admin marked as current; replaced by the dates once a later term starts. */
   currentTermId: text('current_term_id').references((): AnyPgColumn => academicTerms.id, { onDelete: 'set null' }),
   currentTermPinnedOn: date('current_term_pinned_on'),
+  logoUrl: text('logo_url'),
+  website: text('website'),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
+
+/** A school's campuses (cơ sở), one marked as the main one. */
+export const universityCampuses = pgTable(
+  'university_campuses',
+  {
+    id: id(),
+    universityId: text('university_id')
+      .notNull()
+      .references(() => universities.id, { onDelete: 'cascade' }),
+    name: varchar('name', { length: 120 }).notNull(),
+    address: varchar('address', { length: 300 }),
+    mapUrl: text('map_url'),
+    isMain: boolean('is_main').notNull().default(false),
+    sortOrder: integer('sort_order').notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (t) => ({ uniIdx: index('university_campuses_uni_idx').on(t.universityId, t.sortOrder) }),
+);
+
+/** Administrative offices (phòng ban): training, student affairs… Not faculties (khoa). */
+export const departments = pgTable('departments', {
+  id: id(),
+  universityId: text('university_id')
+    .notNull()
+    .references(() => universities.id, { onDelete: 'cascade' }),
+  name: varchar('name', { length: 160 }).notNull(),
+  code: varchar('code', { length: 32 }),
+  description: text('description'),
+  email: varchar('email', { length: 160 }),
+  phone: varchar('phone', { length: 40 }),
+  website: text('website'),
+  location: varchar('location', { length: 200 }),
+  sortOrder: integer('sort_order').notNull().default(0),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+/** Useful external links of a school (portal, regulations, forms…), shown under "Tài nguyên". */
+export const universityResources = pgTable(
+  'university_resources',
+  {
+    id: id(),
+    universityId: text('university_id')
+      .notNull()
+      .references(() => universities.id, { onDelete: 'cascade' }),
+    title: varchar('title', { length: 160 }).notNull(),
+    url: text('url').notNull(),
+    category: varchar('category', { length: 16 }).notNull().default('OTHER'),
+    description: varchar('description', { length: 500 }),
+    sortOrder: integer('sort_order').notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (t) => ({ uniIdx: index('university_resources_uni_idx').on(t.universityId, t.category, t.sortOrder) }),
+);
 
 export const faculties = pgTable(
   'faculties',
@@ -170,8 +227,10 @@ export const lecturers = pgTable(
     kind: varchar('kind', { length: 12 }).notNull().default('LECTURER'),
     code: varchar('code', { length: 32 }).notNull(),
     fullName: text('full_name').notNull(),
-    /** Bộ môn. */
+    /** Bộ môn (lecturers) or office name (staff), kept as text. */
     department: text('department'),
+    /** The office (phòng ban) record of a staff member, when linked. */
+    departmentId: text('department_id').references((): AnyPgColumn => departments.id, { onDelete: 'set null' }),
     /** MALE | FEMALE | OTHER */
     gender: varchar('gender', { length: 8 }),
     /** YYYY-MM-DD */
@@ -350,6 +409,11 @@ export const users = pgTable(
     bannedReason: text('banned_reason'),
     /** Study time kept from page views an admin cleared; added to the live total. */
     archivedSeconds: integer('archived_seconds').notNull().default(0),
+    /** Onboarding terms accepted (CONSENT_VERSION) and when; null until a new account accepts. */
+    consentVersion: varchar('consent_version', { length: 16 }),
+    consentAcceptedAt: timestamp('consent_accepted_at', { withTimezone: true }),
+    /** Step 3 of onboarding seen. */
+    welcomeSeenAt: timestamp('welcome_seen_at', { withTimezone: true }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -718,6 +782,8 @@ export const decks = pgTable(
     questionCount: integer('question_count').notNull().default(0),
     tipCount: integer('tip_count').notNull().default(0),
     chapterCount: integer('chapter_count').notNull().default(0),
+    /** Newest exam term tagged in the content ("FA26"), derived on every save; '' when nothing is tagged, null until worked out. */
+    latestTerm: varchar('latest_term', { length: 8 }),
     /** Locked until the learner holds a certificate in every one of these subjects (or enters a K-Key). */
     lockCertSubjectIds: text('lock_cert_subject_ids').array().notNull().default(sql`'{}'::text[]`),
     /** Locked until the learner enters the deck's current K-Key (or holds the certificates above). */
@@ -1450,7 +1516,7 @@ export type VecAttemptRow = typeof vecAttempts.$inferSelect;
 export type VecParticipantRow = typeof vecParticipants.$inferSelect;
 export type VecQuestionRow = typeof vecSessionQuestions.$inferSelect;
 
-/* ───────────────────────── Hẹn họp nhóm ───────────────────────── */
+/* ───────────── Legacy meetings (copied into votes by migration 0049) ───────────── */
 
 export const meetEvents = pgTable(
   'meet_events',
@@ -1511,6 +1577,142 @@ export const meetParticipants = pgTable(
     nameIdx: uniqueIndex('meet_participants_name_idx').on(t.eventId, t.nameKey),
     tokenIdx: index('meet_participants_token_idx').on(t.tokenHash),
   }),
+);
+
+/* ───────────────────────── Biểu quyết cộng đồng ───────────────────────── */
+
+/** A poll or small form shared by link (/m/<slug>). Old "Hẹn họp nhóm" meetings were copied in (legacy_meet_id). */
+export const votes = pgTable(
+  'votes',
+  {
+    id: id(),
+    slug: varchar('slug', { length: 16 }).notNull(),
+    ownerId: text('owner_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    /** The group (task group) whose members are expected to answer. */
+    communityId: text('community_id').references(() => taskGroups.id, { onDelete: 'set null' }),
+    title: varchar('title', { length: 200 }).notNull(),
+    description: text('description').notNull().default(''),
+    questions: jsonb('questions').$type<VoteQuestion[]>().notNull(),
+    settings: jsonb('settings').$type<Partial<VoteSettings>>().notNull().default({}),
+    /** draft | open | closed */
+    status: varchar('status', { length: 8 }).notNull().default('open'),
+    deadline: timestamp('deadline', { withTimezone: true }),
+    closedAt: timestamp('closed_at', { withTimezone: true }),
+    /** Confirmed meeting time per "Chọn thời gian họp" question, with who confirmed it and when. */
+    final: jsonb('final').$type<Record<string, VoteFinal>>().notNull().default({}),
+    version: integer('version').notNull().default(1),
+    reminded24hAt: timestamp('reminded_24h_at', { withTimezone: true }),
+    lastRemindAt: timestamp('last_remind_at', { withTimezone: true }),
+    notifiedVotesAt: timestamp('notified_votes_at', { withTimezone: true }),
+    legacyMeetId: text('legacy_meet_id'),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => ({
+    slugIdx: uniqueIndex('votes_slug_idx').on(t.slug),
+    ownerIdx: index('votes_owner_idx').on(t.ownerId, t.updatedAt),
+    communityIdx: index('votes_community_idx').on(t.communityId),
+    deadlineIdx: index('votes_deadline_idx').on(t.status, t.deadline),
+  }),
+);
+
+/** One identity per vote: a Kaned account, or a guest's browser token with a name (and an optional PIN). */
+export const voteVoters = pgTable(
+  'vote_voters',
+  {
+    id: id(),
+    voteId: text('vote_id')
+      .notNull()
+      .references(() => votes.id, { onDelete: 'cascade' }),
+    userId: text('user_id').references(() => users.id, { onDelete: 'set null' }),
+    tokenHash: varchar('token_hash', { length: 64 }),
+    name: varchar('name', { length: 60 }).notNull(),
+    nameKey: varchar('name_key', { length: 80 }).notNull(),
+    pinHash: varchar('pin_hash', { length: 64 }),
+    pinFails: integer('pin_fails').notNull().default(0),
+    lockedUntil: timestamp('locked_until', { withTimezone: true }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => ({
+    nameIdx: uniqueIndex('vote_voters_name_idx').on(t.voteId, t.nameKey),
+    tokenIdx: index('vote_voters_token_idx').on(t.tokenHash),
+    userIdx: index('vote_voters_user_idx').on(t.userId),
+  }),
+);
+
+/** One response per identity, changed in place when changes are allowed. */
+export const voteResponses = pgTable(
+  'vote_responses',
+  {
+    voterId: text('voter_id')
+      .primaryKey()
+      .references(() => voteVoters.id, { onDelete: 'cascade' }),
+    voteId: text('vote_id')
+      .notNull()
+      .references(() => votes.id, { onDelete: 'cascade' }),
+    answers: jsonb('answers').$type<VoteAnswers>().notNull(),
+    changes: integer('changes').notNull().default(0),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => ({ voteIdx: index('vote_responses_vote_idx').on(t.voteId) }),
+);
+
+/** "Bạn là ai": a name of the creator's list taken by one voter, kept with its own PIN. */
+export const voteClaims = pgTable(
+  'vote_claims',
+  {
+    voteId: text('vote_id')
+      .notNull()
+      .references(() => votes.id, { onDelete: 'cascade' }),
+    questionId: varchar('question_id', { length: 24 }).notNull(),
+    entryId: varchar('entry_id', { length: 24 }).notNull(),
+    voterId: text('voter_id')
+      .notNull()
+      .references(() => voteVoters.id, { onDelete: 'cascade' }),
+    pinHash: varchar('pin_hash', { length: 64 }).notNull(),
+    pinFails: integer('pin_fails').notNull().default(0),
+    lockedUntil: timestamp('locked_until', { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => ({ pk: primaryKey({ name: 'vote_claims_pk', columns: [t.voteId, t.questionId, t.entryId] }) }),
+);
+
+/** What happened to a vote, for the creator's timeline. */
+export const voteActivity = pgTable(
+  'vote_activity',
+  {
+    id: id(),
+    voteId: text('vote_id')
+      .notNull()
+      .references(() => votes.id, { onDelete: 'cascade' }),
+    kind: varchar('kind', { length: 16 }).notNull(),
+    text: varchar('text', { length: 300 }).notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => ({ voteIdx: index('vote_activity_vote_idx').on(t.voteId, t.createdAt) }),
+);
+
+/** In-app notifications for one account (new votes on your poll, a deadline close, a confirmed time…). */
+export const userNotifications = pgTable(
+  'user_notifications',
+  {
+    id: id(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    kind: varchar('kind', { length: 24 }).notNull(),
+    refId: text('ref_id'),
+    title: varchar('title', { length: 200 }).notNull(),
+    body: varchar('body', { length: 400 }).notNull().default(''),
+    link: varchar('link', { length: 300 }),
+    readAt: timestamp('read_at', { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => ({ userIdx: index('user_notifications_user_idx').on(t.userId, t.createdAt) }),
 );
 
 /** People allowed to open a private document or deck. */
