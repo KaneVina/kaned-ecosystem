@@ -78,6 +78,15 @@ export interface Tool {
   art: ToolArtName;
   /** Left out of the header's "Công cụ" menu because the header already links to it. */
   inNav?: boolean;
+  /** A small pill after the label in the menu and the drawer ("Hay sử dụng", "Mới"). Not shown on tools still "Sắp có". */
+  tag?: { text: string; tone: 'amber' | 'green' | 'violet' | 'blue' };
+}
+
+/** The pill after a tool's label: "Sắp có" for tools not open yet, else its tag, never both. */
+function ToolPill({ tool }: { tool: Tool }) {
+  if (!tool.to) return <span className="badge badge-gray tool-pill">Sắp có</span>;
+  if (!tool.tag) return null;
+  return <span className={`badge badge-${tool.tag.tone} tool-pill`}>{tool.tag.text}</span>;
 }
 
 /** The tools the "Công cụ" menu lists. */
@@ -117,6 +126,7 @@ export const TOOLS: Tool[] = [
     icon: Layers,
     tone: 'amber',
     art: 'flashcards',
+    tag: { text: 'Hay sử dụng', tone: 'amber' },
   },
   {
     to: '/app/school-info',
@@ -158,6 +168,7 @@ export const TOOLS: Tool[] = [
     icon: Flame,
     tone: 'amber',
     art: 'shrine',
+    tag: { text: 'Mới', tone: 'green' },
   },
 ];
 
@@ -190,7 +201,10 @@ function ToolsMenu() {
             <Link key={tool.label} role="menuitem" to={tool.to} className="tool-item" style={{ '--i': i } as CSSProperties}>
               <ToolArt name={tool.art} className="tool-thumb" />
               <span className="tool-text">
-                <b>{tool.label}</b>
+                <b className="tool-name">
+                  <span className="tool-label">{tool.label}</span>
+                  <ToolPill tool={tool} />
+                </b>
                 <small>{tool.description}</small>
               </span>
               <ArrowUpRight className="ic ic-sm tool-go" aria-hidden />
@@ -199,9 +213,9 @@ function ToolsMenu() {
             <div key={tool.label} className="tool-item is-soon" aria-disabled="true" style={{ '--i': i } as CSSProperties}>
               <ToolArt name={tool.art} className="tool-thumb" />
               <span className="tool-text">
-                <b>
-                  {tool.label}
-                  <span className="badge badge-gray">Sắp có</span>
+                <b className="tool-name">
+                  <span className="tool-label">{tool.label}</span>
+                  <ToolPill tool={tool} />
                 </b>
                 <small>{tool.description}</small>
               </span>
@@ -415,13 +429,14 @@ export function AppShell() {
               tool.to ? (
                 <NavLink key={tool.label} to={tool.to}>
                   <tool.icon className="ic" />
-                  {tool.label}
+                  <span className="drawer-tool-label">{tool.label}</span>
+                  <ToolPill tool={tool} />
                 </NavLink>
               ) : (
                 <span key={tool.label} className="drawer-soon" aria-disabled="true">
                   <tool.icon className="ic" />
-                  {tool.label}
-                  <span className="badge badge-gray">Sắp có</span>
+                  <span className="drawer-tool-label">{tool.label}</span>
+                  <ToolPill tool={tool} />
                 </span>
               ),
             )}
