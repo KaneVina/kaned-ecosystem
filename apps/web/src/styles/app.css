@@ -1896,6 +1896,20 @@ html.hide-scores :is(.sd-scale, .sd-pill, .sd-letter, .sd-gpa4) { filter: blur(7
 .pwh-notes li::before { content: ""; position: absolute; left: 2px; top: .62em; width: 5px; height: 5px; border-radius: 50%; background: var(--ink-4); }
 .pwh-notes li.is-nvqs::before { background: var(--red); }
 .pwh-notes b { color: var(--ink); font-weight: 650; }
+.pwh-notes li.is-ahead::before { background: var(--brand); }
+/* one callout per problem: one icon, a bold title naming the goal, then why */
+.pw-alert { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: 12px; background: color-mix(in srgb, var(--red) 6%, var(--paper)); border: 1px solid color-mix(in srgb, var(--red) 28%, var(--line)); color: var(--ink-2); font-size: 13.5px; line-height: 1.55; }
+.pw-alert > .ic { flex: none; width: 18px; height: 18px; margin-top: 2px; color: var(--red); }
+.pw-alert p { margin: 0; }
+.pw-alert p + p { margin-top: 4px; }
+.pw-alert-title { font-size: 14.5px; font-weight: 600; color: var(--ink); }
+.pw-alert b { color: var(--ink); }
+.pw-alert-title b { color: var(--red); font-weight: 700; }
+.pw-alert-why { color: var(--ink-3); }
+.pw-alert code { font: 600 12.5px/1 var(--font-mono, ui-monospace, monospace); margin-right: 4px; padding: 2px 5px; border-radius: 5px; background: var(--paper); border: 1px solid var(--line); color: var(--ink); }
+.pw-alert ul { margin: 0; padding-left: 16px; display: grid; gap: 3px; }
+.pw-alert.is-soft { background: color-mix(in srgb, var(--amber) 7%, var(--paper)); border-color: color-mix(in srgb, var(--amber) 35%, var(--line)); }
+.pw-alert.is-soft > .ic { color: var(--amber-700); }
 @media (max-width: 760px) {
   .pwh { padding: 16px 16px 14px; }
   .pwh-finish strong { font-size: 28px; }

@@ -380,18 +380,13 @@ function PlanHeader({
     return { term, idx, marks, call, planned: fin !== null && idx <= fin, over: fin !== null && idx <= fin && idx > tgt };
   });
   const main = plan.mode === 'main' && plan.debt;
-  // "Lộ trình xong ở …, trễ …" is already the status line above; "Không kịp …" is said below for both goals.
-  const warnings = plan.warnings.filter((w) => !w.startsWith('Lộ trình xong ở') && !w.startsWith('Không kịp'));
-  // Late whatever the student does: say so for the deadline and for NVQS, with the reason.
+  // "Lộ trình xong ở …, trễ …" is already the status line above; học vượt is information, said in the notes.
+  const warnings = plan.warnings.filter((w) => !w.startsWith('Lộ trình xong ở') && !w.startsWith('Học vượt'));
+  const aheadNote = plan.warnings.find((w) => w.startsWith('Học vượt'));
+  // Late whatever the student does (học vượt, the fullest terms): which goals, and what holds the last term.
   const soonest = earliest?.finishTerm ? termIndex(earliest.finishTerm)! : null;
-  const impossible: string[] = [];
-  if (!done && soonest !== null) {
-    if (soonest > termIndex(campus)!) impossible.push(`Không thể xong trước hạn chót ${campus} bằng mọi cách, kể cả học vượt: sớm nhất là ${earliest!.finishTerm}.`);
-    if (nvqs?.next && soonest > termIndex(nvqs.next)!)
-      impossible.push(`Không thể xong trước kỳ gọi NVQS ${nvqs.next} bằng mọi cách, kể cả học vượt: sớm nhất là ${earliest!.finishTerm}.`);
-    const why = earliest!.warnings.find((w) => w.startsWith('Không kịp'));
-    if (impossible.length && why) impossible.push(why.replace(/^Không kịp \S+ kể cả học vượt: /, 'Lý do: '));
-  }
+  const missDeadline = !done && soonest !== null && soonest > termIndex(campus)!;
+  const missNvqs = !done && soonest !== null && Boolean(nvqs?.next) && soonest > termIndex(nvqs!.next!)!;
   // NVQS is reachable but not asked for: a nudge.
   const nvqsReachable = Boolean(nvqs?.next && !byNvqs && fin !== null && fin > termIndex(nvqs.next)! && soonest !== null && soonest <= termIndex(nvqs.next)!);
 
@@ -484,23 +479,56 @@ function PlanHeader({
               {nvqsReachable ? ` Bật mục tiêu “Trước NVQS” để xếp kịp ${nvqs.next}.` : ''}
             </li>
           )}
+          {aheadNote && <li className="is-ahead">{aheadNote.replace(/^Học vượt/, 'Đã học vượt')}</li>}
         </ul>
       </section>
-      {(warnings.length > 0 || plan.stuck.length > 0 || impossible.length > 0) && (
-        <ul className="pw-warn">
-          {[...impossible, ...warnings].map((w) => (
-            <li key={w}>
-              <AlertTriangle className="ic ic-xs" />
-              {w}
-            </li>
-          ))}
-          {plan.stuck.map((s) => (
-            <li key={s.code}>
-              <AlertTriangle className="ic ic-xs" />
-              <b>{s.code}</b> {s.name}: {s.reason}
-            </li>
-          ))}
-        </ul>
+      {(missDeadline || missNvqs) && (
+        <section className="pw-alert" role="alert">
+          <AlertTriangle className="ic" />
+          <div>
+            <p className="pw-alert-title">
+              Không kịp{' '}
+              {missDeadline && (
+                <>
+                  <b>hạn chót học tại trường</b> {campus}
+                </>
+              )}
+              {missDeadline && missNvqs ? ' và ' : ''}
+              {missNvqs && (
+                <>
+                  <b>mốc NVQS</b> (kỳ gọi {nvqs!.next})
+                </>
+              )}
+            </p>
+            <p>
+              Kể cả học vượt và xếp tối đa mỗi kỳ, sớm nhất vẫn xong ở <b>{earliest!.finishTerm}</b>.
+            </p>
+            {earliest!.limit && (
+              <p className="pw-alert-why">
+                Kỳ cuối phải chờ{' '}
+                {earliest!.limit.codes.map((c) => (
+                  <code key={c}>{c}</code>
+                ))}
+                : các môn này còn chờ môn tiên quyết học trước, hoặc không được học vượt (ít/không có lớp Block 3, đồ án, OJT).
+              </p>
+            )}
+          </div>
+        </section>
+      )}
+      {(warnings.length > 0 || plan.stuck.length > 0) && (
+        <section className="pw-alert is-soft" role="note">
+          <AlertTriangle className="ic" />
+          <ul>
+            {warnings.map((w) => (
+              <li key={w}>{w}</li>
+            ))}
+            {plan.stuck.map((s) => (
+              <li key={s.code}>
+                <b>{s.code}</b> {s.name}: {s.reason}
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
     </>
   );

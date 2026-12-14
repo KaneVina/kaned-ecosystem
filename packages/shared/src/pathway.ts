@@ -200,6 +200,8 @@ export interface PathwayResult {
   debt?: { retake: string[]; late: string[]; firstKy: number; lastKy: number };
   /** Subjects taken ahead of their curriculum term (học vượt) to meet the goal. */
   ahead?: string[];
+  /** When even học vượt cannot finish earlier: the last term and what holds it there. */
+  limit?: { term: string; codes: string[] };
 }
 
 /**
@@ -633,7 +635,7 @@ export function planPathway(input: PathwayInput): PathwayResult {
  *
  * Returns null when nothing is owed from before: the free plan applies then.
  */
-function planMainTerms(input: PathwayInput, pace: Pace, opts: { aheadMax?: number; level?: boolean } = {}): PathwayResult | null {
+export function planMainTerms(input: PathwayInput, pace: Pace, opts: { aheadMax?: number; level?: boolean } = {}): PathwayResult | null {
   const aheadMax = opts.aheadMax ?? 0;
   const aheadTaken: string[] = [];
   const passMark = input.passMark ?? 5;
@@ -706,6 +708,9 @@ function planMainTerms(input: PathwayInput, pace: Pace, opts: { aheadMax?: numbe
   const hard = (s: PathwaySubject) => (s.difficulty ?? 0) >= 4;
   const block3Ok = (s: PathwaySubject) => !s.block3Rare && !isCourseraCourse(s) && !isOjt(s) && !isProject(s);
   const isDebt = (c: string) => retake.has(c) || late.has(c) || loose.has(c);
+  // One Block 3 seat kept free while Block 10 holds a hard subject that has Block 3 classes.
+  const reserveFor = (t: PathTerm) =>
+    t.block10.some((x) => x.kind !== 'in_progress' && x.kind !== 'ojt' && x.kind !== 'coursera_exam' && (x.difficulty ?? 0) >= 4 && !x.block3Rare && !x.coursera && !x.project) ? 1 : 0;
 
   // The longest chain of owed subjects waiting on each one: bottlenecks first.
   const dependents = new Map<string, string[]>();
@@ -724,9 +729,32 @@ function planMainTerms(input: PathwayInput, pace: Pace, opts: { aheadMax?: numbe
     depthMemo.set(code, d);
     return d;
   };
-  // What opens the most first (SWE201c before SSL101c: SWR302, SWT301 and SWP391 wait on it), then
-  // retakes, then the oldest term.
-  const priority = (s: PathwaySubject) => depth(s.code) * 10000 + (retake.has(s.code) ? 1000 : 0) - (s.termNo ?? 9) * 10 + (s.difficulty ?? 3);
+  // Real prerequisite chains (a subject naming another), not OJT's "owe at most two" rule, which
+  // every early subject feeds and so tells them apart from nothing.
+  const needsMe = new Map<string, string[]>();
+  const named = (r: Requirement): string[] => (r.kind === 'subject' ? r.codes : r.kind === 'avgScore' ? r.groups.flat() : r.kind === 'maxDebt' ? [] : r.of.flatMap(named));
+  for (const sub of subjects) for (const r of sub.requirements ?? []) for (const c of new Set(named(r))) needsMe.set(c, [...(needsMe.get(c) ?? []), sub.code]);
+  const chainMemo = new Map<string, { depth: number; reach: Set<string> }>();
+  const chain = (code: string, seen = new Set<string>()): { depth: number; reach: Set<string> } => {
+    if (chainMemo.has(code)) return chainMemo.get(code)!;
+    if (seen.has(code)) return { depth: 0, reach: new Set() };
+    seen.add(code);
+    let d = 0;
+    const reach = new Set<string>();
+    for (const n of needsMe.get(code) ?? []) {
+      if (!todo.has(n)) continue;
+      const c = chain(n, seen);
+      d = Math.max(d, c.depth);
+      reach.add(n);
+      for (const x of c.reach) reach.add(x);
+    }
+    const out = { depth: d + 1, reach };
+    chainMemo.set(code, out);
+    return out;
+  };
+  // The prerequisite of the longest chain first (SWE201c before WED201c: SWP391, then OJT and every
+  // later term wait on it), then the one more subjects wait on, then retakes, then the oldest term.
+  const priority = (s: PathwaySubject) => chain(s.code).depth * 100000 + chain(s.code).reach.size * 100 + (retake.has(s.code) ? 50 : 0) - (s.termNo ?? 9);
 
   const eligible = (): Set<string> => {
     const out = new Set<string>();
@@ -855,14 +883,19 @@ function planMainTerms(input: PathwayInput, pace: Pace, opts: { aheadMax?: numbe
       changed = true;
     }
 
-    const catchUp = term.mainKy == null && !runningNow;
-    // Debt goes in as soon as it is open: Block 3 and the free seats of Block 10, up to seven.
+    // Debt goes in as soon as it is open: a free Block 10 seat first (up to seven), then Block 3.
+    // Block 3 is short and intense: never a hard subject there, and while Block 10 holds a hard
+    // subject that has Block 3 classes, one Block 3 seat stays free to retake it.
     // The term under way keeps its Block 10; the OJT term's Block 10 is the internship.
-    const room3 = () => B3 - term.block3.length;
+    const ok3 = (s: PathwaySubject) => block3Ok(s) && !hard(s);
+    const room3 = () => B3 - term.block3.length - reserveFor(term);
     const cap10 = runningNow || ojtHere ? 0 : B10;
+    // At most two Coursera courses (new or re-exam) a term: their exams all fall at the end of
+    // Block 10. A curriculum term with more keeps its own and takes no other.
+    const courseraMax = Math.max(2, term.block10.filter((x) => x.coursera && x.kind === 'new').length);
+    const courseraLeft = () => courseraMax - term.block10.filter((x) => x.coursera).length;
     const forB3: PathwaySubject[] = [];
     const queued = new Set<string>();
-    let courseraNew = term.block10.filter((x) => x.coursera && x.kind === 'new').length;
     // A Coursera re-exam takes a Block 10 seat like a class; one more may be an 8th item.
     const seats10 = () => term.block10.filter((x) => x.kind !== 'in_progress' && x.kind !== 'ojt').length;
     let extraExam = false;
@@ -874,7 +907,7 @@ function planMainTerms(input: PathwayInput, pace: Pace, opts: { aheadMax?: numbe
       if (!todo.has(s.code) || queued.has(s.code)) continue;
       // Failed Coursera: only the exam again, at the end of Block 10.
       if (retake.has(s.code) && isCourseraCourse(s)) {
-        if (cap10 === 0) continue;
+        if (cap10 === 0 || courseraLeft() <= 0) continue;
         if (seats10() >= cap10) {
           if (extraExam) continue;
           extraExam = true;
@@ -884,29 +917,21 @@ function planMainTerms(input: PathwayInput, pace: Pace, opts: { aheadMax?: numbe
         continue;
       }
       const p = partnerOf(s);
-      const need = p && open.has(p.code) ? 2 : p ? -1 : 1;
-      if (need < 0) continue;
-      // In a curriculum term the debt goes to Block 3 when it can; a catch-up term uses Block 10 first.
-      const to3 = block3Ok(s) && !(hard(s) && seats10() < cap10) && forB3.length + need <= room3();
-      const queue = () => {
-        for (const x of need === 2 ? [s, p!] : [s]) {
+      if (p && !open.has(p.code)) continue;
+      const group = p ? [s, p] : [s];
+      const nC = group.filter(isCourseraCourse).length;
+      if (seats10() + group.length <= cap10 && nC <= courseraLeft()) {
+        for (const x of group) {
+          term.block10.push(itemOf(x, kindOf(x), debtWhy(x, 'b10', p ? [`Học cùng kỳ với ${x === s ? p.code : s.code}`] : [])));
+          take(x);
+        }
+        continue;
+      }
+      if (group.every(ok3) && forB3.length + group.length <= room3()) {
+        for (const x of group) {
           forB3.push(x);
           queued.add(x.code);
         }
-      };
-      if (!catchUp && to3) {
-        queue();
-        continue;
-      }
-      if (seats10() + need > cap10) {
-        if (to3) queue();
-        continue;
-      }
-      if (isCourseraCourse(s) && courseraNew >= 2) continue;
-      for (const x of need === 2 ? [s, p!] : [s]) {
-        term.block10.push(itemOf(x, kindOf(x), debtWhy(x, 'b10', need === 2 ? [`Học cùng kỳ với ${x === s ? p!.code : s.code}`] : [])));
-        if (isCourseraCourse(x)) courseraNew++;
-        take(x);
       }
     }
 
@@ -927,10 +952,9 @@ function planMainTerms(input: PathwayInput, pace: Pace, opts: { aheadMax?: numbe
         if (p && !open.has(p.code)) continue;
         if (aheadHere + group.length > aheadMax) continue;
         // A free Block 10 seat first: Block 3 is kept for what only opens after Block 10.
-        const fits10 =
-          !runningNow && seats10() + group.length <= cap10 && !(group.some(isCourseraCourse) && courseraNew + group.filter(isCourseraCourse).length > 2);
+        const fits10 = !runningNow && seats10() + group.length <= cap10 && group.filter(isCourseraCourse).length <= courseraLeft();
         if (!fits10) {
-          if (group.every(block3Ok) && forB3.length + ahead3.length + group.length <= room3()) {
+          if (group.every(ok3) && forB3.length + ahead3.length + group.length <= room3()) {
             ahead3.push(...group);
             aheadHere += group.length;
           }
@@ -938,7 +962,6 @@ function planMainTerms(input: PathwayInput, pace: Pace, opts: { aheadMax?: numbe
         }
         for (const x of group) {
           term.block10.push({ ...itemOf(x, 'new', [`Học vượt: môn kỳ ${x.termNo}`, ...(p ? [`Học cùng kỳ với ${x === s ? p.code : s.code}`] : [])]), ahead: true });
-          if (isCourseraCourse(x)) courseraNew++;
           aheadTaken.push(x.code);
           take(x);
         }
@@ -949,11 +972,11 @@ function planMainTerms(input: PathwayInput, pace: Pace, opts: { aheadMax?: numbe
     // Block 3, after Block 10: what was set aside, then debt that Block 10 just opened.
     for (const x of term.block10) if (x.kind !== 'ojt' && x.kind !== 'in_progress') markPassed(byCode.get(x.code)!);
     const open3 = eligible();
+    // What was set aside and what Block 10 just opened compete in one order.
     const later3 = [...open3]
       .map((c) => byCode.get(c)!)
-      .filter((s) => isDebt(s.code) && block3Ok(s) && !pins[s.code] && !queued.has(s.code))
-      .sort((a, b) => priority(b) - priority(a));
-    for (const s of [...forB3, ...later3]) {
+      .filter((s) => isDebt(s.code) && ok3(s) && !pins[s.code] && !queued.has(s.code));
+    for (const s of [...forB3, ...later3].sort((a, b) => priority(b) - priority(a))) {
       if (!todo.has(s.code) || !open3.has(s.code)) continue;
       if (room3() <= 0) break;
       const p = partnerOf(s);
@@ -965,7 +988,7 @@ function planMainTerms(input: PathwayInput, pace: Pace, opts: { aheadMax?: numbe
     }
     // Then học vượt in the Block 3 seats left: what was set aside, then what Block 10 just opened.
     if (aheadMax > 0 && !runningNow) {
-      const more = [...open3].map((c) => byCode.get(c)!).filter((s) => aheadable(s) && block3Ok(s) && !ahead3.includes(s)).sort(aheadOrder);
+      const more = [...open3].map((c) => byCode.get(c)!).filter((s) => aheadable(s) && ok3(s) && !ahead3.includes(s)).sort(aheadOrder);
       for (const s of [...ahead3, ...more]) {
         if (room3() <= 0) break;
         if (!todo.has(s.code) || !open3.has(s.code)) continue;
@@ -1001,7 +1024,7 @@ function planMainTerms(input: PathwayInput, pace: Pace, opts: { aheadMax?: numbe
   }
 
   if (opts.level !== false) level();
-  annotate(terms, pace, B3);
+  annotate(terms, 'balanced', B3);
   for (const t of terms) {
     const catchUp = t.mainKy == null && !t.mainNow;
     const own = placeNotes.get(t.term) ?? [];
@@ -1071,7 +1094,13 @@ function planMainTerms(input: PathwayInput, pace: Pace, opts: { aheadMax?: numbe
         const items10 = t.block10.filter((x) => x.kind !== 'in_progress' && x.kind !== 'ojt');
         const exams = items10.filter((x) => x.kind === 'coursera_exam').length;
         if (items10.length > B10 + (exams ? 1 : 0)) bad += items10.length - B10;
-        if (t.block3.length > B3) bad += t.block3.length - B3;
+        if (t.block3.length > B3 - reserveFor(t)) bad += t.block3.length - (B3 - reserveFor(t));
+        // Coursera: two a term (more only when the curriculum term has them itself).
+        const nC = items10.filter((x) => x.coursera).length;
+        const ownC = items10.filter((x) => x.coursera && x.kind === 'new' && !x.ahead).length;
+        if (nC > Math.max(2, ownC)) bad += nC - Math.max(2, ownC);
+        // Block 3 never holds a hard subject (unless placed by hand).
+        bad += t.block3.filter((x) => !x.pinned && (x.difficulty ?? 0) >= 4).length;
         let st = status();
         for (const x of t.block10) if (x.kind !== 'in_progress' && !open(st, x.code)) bad++;
         for (const x of t.block10) if (x.kind !== 'ojt' && x.kind !== 'in_progress') pass(x.code);
@@ -1082,6 +1111,13 @@ function planMainTerms(input: PathwayInput, pace: Pace, opts: { aheadMax?: numbe
       }
       return bad;
     };
+    // Direct prerequisites (not the OJT debt rule): a subject another planned one needs stays as early
+    // as it was put, so a failed attempt still has time to be retaken.
+    const needed = new Set<string>();
+    const planned = new Set(terms.flatMap((t) => [...t.block10, ...t.block3].map((x) => x.code)));
+    const direct = (r: Requirement): string[] => (r.kind === 'subject' ? r.codes : r.kind === 'avgScore' ? r.groups.flat() : r.kind === 'maxDebt' ? [] : r.of.flatMap(direct));
+    for (const sub of subjects) if (planned.has(sub.code)) for (const r of sub.requirements ?? []) for (const c of direct(r)) needed.add(c);
+    const indexOf = (t: PathTerm) => terms.indexOf(t);
     let base = breaks();
     for (let round = 0; round < 60; round++) {
       let moved = false;
@@ -1089,16 +1125,20 @@ function planMainTerms(input: PathwayInput, pace: Pace, opts: { aheadMax?: numbe
       search: for (const from of heavy) {
         const items = [...from.block10.map((x) => ({ x, b: 'b10' as BlockName })), ...from.block3.map((x) => ({ x, b: 'b3' as BlockName }))]
           .filter(({ x }) => movable(x))
-          .sort((a, b) => (a.x.difficulty ?? 3) - (b.x.difficulty ?? 3));
+          // What nothing waits on moves first, easy before hard.
+          .sort((a, b) => (needed.has(a.x.code) ? 1 : 0) - (needed.has(b.x.code) ? 1 : 0) || (a.x.difficulty ?? 3) - (b.x.difficulty ?? 3));
         for (const { x, b } of items) {
           const w = weight(x);
           const s = byCode.get(x.code)!;
-          const targets = terms.filter((t) => t !== from && loadOf(t) + w < loadOf(from)).sort((a, b2) => loadOf(a) - loadOf(b2));
+          const targets = terms
+            .filter((t) => t !== from && loadOf(t) + w < loadOf(from) && !(needed.has(x.code) && indexOf(t) > indexOf(from)))
+            .sort((a, b2) => loadOf(a) - loadOf(b2));
           for (const to of targets) {
             const ojtTerm = to.block10.some((y) => y.kind === 'ojt');
-            const can3 = x.kind !== 'coursera_exam' && block3Ok(s) && to.block3.length < B3;
+            const can3 = x.kind !== 'coursera_exam' && block3Ok(s) && !hard(s) && to.block3.length < B3 - reserveFor(to);
             const can10 = !ojtTerm && !to.mainNow;
-            const blocks: BlockName[] = to.mainKy == null && !to.mainNow ? [can10 ? 'b10' : null, can3 ? 'b3' : null].filter(Boolean) as BlockName[] : ([can3 ? 'b3' : null, can10 ? 'b10' : null].filter(Boolean) as BlockName[]);
+            // A free Block 10 seat first, as when placing.
+            const blocks = [can10 ? 'b10' : null, can3 ? 'b3' : null].filter(Boolean) as BlockName[];
             for (const nb of blocks) {
               const src = b === 'b10' ? from.block10 : from.block3;
               const at = src.indexOf(x);
@@ -1143,12 +1183,11 @@ export function bestPathway(input: Omit<PathwayInput, 'pace' | 'load' | 'ahead'>
     const most = planMainTerms(input, pace, { aheadMax: 10, level: false });
     if (!most || most.stuck.length > main.stuck.length || fin(most) >= fin(main)) {
       // Say why: what holds the last term cannot be taken any earlier.
+      // What holds the last term: its own curriculum subjects (debt there was only put there to even the load).
       const last = main.terms[main.terms.length - 1];
-      const held = last ? [...last.block10, ...last.block3].filter((x) => x.kind !== 'in_progress').map((x) => x.code) : [];
-      if (main.finishTerm && held.length)
-        main.warnings.push(
-          `Không kịp ${input.deadlineTerm} kể cả học vượt: ${held.slice(0, 5).join(', ')}${held.length > 5 ? '…' : ''} ở ${main.finishTerm} còn chờ môn tiên quyết học trước, hoặc không được học vượt (ít/không có lớp Block 3, đồ án, OJT).`,
-        );
+      const items = last ? [...last.block10, ...last.block3].filter((x) => x.kind !== 'in_progress') : [];
+      const own = items.filter((x) => x.kind === 'new' || x.kind === 'ojt');
+      if (main.finishTerm && items.length) main.limit = { term: main.finishTerm, codes: (own.length ? own : items).map((x) => x.code) };
       return main;
     }
     let best: { max: number; fin: number } | null = { max: 10, fin: fin(most) };

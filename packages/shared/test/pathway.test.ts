@@ -83,11 +83,14 @@ test('a curriculum term keeps its own subjects; its subject whose prerequisite i
     const r = plan(grades, pace);
     const sp27 = r.terms.find((t) => t.term === 'SP27')!;
     assert.equal(sp27.mainKy, 4);
-    assert.deepEqual(sp27.block10.map((x) => x.code).sort(), ['C401', 'C403'], 'nothing of kỳ 4 moves elsewhere but C402');
+    assert.deepEqual(sp27.block10.filter((x) => x.kind === 'new').map((x) => x.code).sort(), ['C401', 'C403'], 'nothing of kỳ 4 moves elsewhere but C402');
     assert.equal(where(r, 'A101')?.term, 'SP27', 'the retake goes beside the curriculum term');
     assert.equal(where(r, 'C402')?.kind, 'late');
     assert.ok(sp27.notes.some((n) => n.includes('chuyển thành chậm kỳ: C402')), sp27.notes.join(' | '));
-    assert.equal(r.finishTerm, 'SU27');
+    // A101 retaken in Block 10 opens C402 for Block 3 of the same term.
+    assert.ok(sp27.block10.some((x) => x.code === 'A101'));
+    assert.ok(sp27.block3.some((x) => x.code === 'C402'));
+    assert.equal(r.finishTerm, 'SP27');
   }
 });
 
@@ -204,4 +207,31 @@ test('học vượt only when the goal needs it, and only subjects with Block 3 
   assert.ok(!at('E601').ahead, 'never a subject without Block 3 classes');
   assert.equal(at('D504').block, 'b3', 'D504 only after C401 is passed in Block 10');
   assert.ok(tight.warnings.some((w) => w.startsWith('Học vượt')));
+});
+
+test('Block 3 never takes a hard subject, keeps a seat to retake a hard Block 10 subject, and a term has at most 2 Coursera', () => {
+  const H = (code: string, termNo: number, difficulty = 2, req: string[] = []): PathwaySubject => ({
+    ...S(code, termNo, req.map((c) => ({ kind: 'subject' as const, codes: [c], min: 4 }))),
+    difficulty,
+  });
+  const prog = [
+    H('A11c', 1), H('A12c', 1), H('A13c', 1), H('A14', 1, 4), H('A15', 1), H('A16', 1),
+    H('B21', 2, 5, ['A14']), H('B22', 2), H('B23', 2), H('B24', 2),
+    H('C31', 3), H('C32', 3),
+  ];
+  // Kỳ 1–2 taken: three Coursera and A14 (hard) failed, B21 (very hard, needs A14) never taken.
+  const failed = new Set(['A11c', 'A12c', 'A13c', 'A14']);
+  const grades = prog.filter((x) => x.termNo! <= 2 && x.code !== 'B21').map((x) => G(x.code, failed.has(x.code) ? 3 : 7, x.termNo!));
+  const r = bestPathway({ subjects: prog, grades, startTerm: 'SP27', currentTerm: 'FA26', deadlineTerm: 'SU30' });
+  assert.equal(r.mode, 'main');
+  for (const t of r.terms) {
+    assert.ok(t.block10.filter((x) => x.coursera).length <= 2, `${t.term}: ${t.block10.map((x) => x.code)}`);
+    assert.ok(!t.block3.some((x) => (x.difficulty ?? 0) >= 4), `${t.term} Block 3: ${t.block3.map((x) => x.code)}`);
+    const hardIn10 = t.block10.some((x) => (x.difficulty ?? 0) >= 4 && !x.coursera && x.kind !== 'in_progress');
+    if (hardIn10) assert.ok(t.block3.length <= 2, `${t.term} keeps a Block 3 seat`);
+  }
+  // A14 (it opens B21) is retaken first; B21 after it, in Block 10.
+  const where2 = (c: string) => r.terms.findIndex((t) => [...t.block10, ...t.block3].some((x) => x.code === c));
+  assert.ok(where2('A14') < where2('B21'));
+  assert.ok(r.terms[where2('B21')]!.block10.some((x) => x.code === 'B21'));
 });
