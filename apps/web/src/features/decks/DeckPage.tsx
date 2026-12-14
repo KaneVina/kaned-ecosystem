@@ -214,7 +214,8 @@ function DeckStudy({ deck, mode }: { deck: DeckDetailDto; mode: Mode }) {
   useEffect(() => {
     if (!hint.show) return;
     const r = hintAnchor.current?.getBoundingClientRect();
-    if (r) setHintLeft(r.right < Math.min(330, window.innerWidth - 32) + 16);
+    // Open rightwards when the popover fits to the right of the button's left edge, else leftwards.
+    if (r) setHintLeft(r.left + Math.min(330, window.innerWidth - 32) <= window.innerWidth - 12);
   }, [hint.show]);
   const vis = (md: readonly SetMode[]) => setFor === 'all' || md.includes(setFor);
   const [resetOpen, setResetOpen] = useState(false);
@@ -419,11 +420,11 @@ function DeckStudy({ deck, mode }: { deck: DeckDetailDto; mode: Mode }) {
             ))}
           </div>
           <span ref={hintAnchor} className={cn('dk-settings-anchor', hint.show && 'is-hinting', hintLeft && 'is-left')}>
-            <button type="button" className="btn btn-sm dk-settings-btn" onClick={openSettings} aria-describedby={hint.show ? 'dk-set-hint' : undefined}>
+            <button type="button" className="btn btn-sm dk-settings-btn" onClick={openSettings} aria-label="Tùy chỉnh trải nghiệm" aria-describedby={hint.show ? 'dk-set-hint' : undefined}>
               <span className="dk-settings-ic" aria-hidden>
                 <Settings2 className="ic ic-sm" />
               </span>
-              Tùy chỉnh trải nghiệm
+              <span className="dk-settings-label">Tùy chỉnh trải nghiệm</span>
             </button>
             {hint.show && (
               <span id="dk-set-hint" className="dk-set-hint" role="status">

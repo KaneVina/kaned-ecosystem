@@ -1,20 +1,23 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { ArrowRight, CircleCheckBig, Eye, EyeOff, Hash, Lightbulb, Star } from 'lucide-react';
+import { CircleCheckBig, Eye, EyeOff, Flame, Lightbulb, LightbulbOff, Star, Zap } from 'lucide-react';
 import { chapterTitle, foldVi } from '@kaned/shared';
 import { cn } from '@/lib/cn';
 import { Pick } from '@/components/ui/Pick';
 import { fmtInt } from '@/lib/format';
 import { useDeckCtx, type BrowseState } from './context';
 import { countsOf, exactPattern, exactTerms, fmtWait, LET, makeStatus, markTerms, matchScore, NEAR_MATCH, NEAR_MATCH_WITH_FULL, qLabel, searchTerms, type StudyQuestion } from './model';
-import { BigSearch, Frame, Inline, KindTags, Notes, QText, Solution, StudyAids, hasAids, SeenTags } from './parts';
+import { BigSearch, Frame, Inline, KindTags, Notes, QText, Solution, StudyAids, hasAids } from './parts';
 
 export function Browse() {
   const { m, state, settings, browse: B, setBrowse, startPractice, go, progress } = useDeckCtx();
   const [text, setText] = useState(B.q);
   const [shown, setShown] = useState<Set<string>>(new Set());
-  // Jump to a question by the number printed on it ("Câu 172"), not by its place in the list.
-  const [jumpText, setJumpText] = useState('');
-  const [jumpMsg, setJumpMsg] = useState<{ text: string; clear?: boolean } | null>(null);
+  // "to1" (Đi đến câu): the digits typed in the search box jump to the question printed with that number ("Câu 172"),
+  // not its place in the list, and do not filter the list while it is on.
+  const [goMode, setGoMode] = useState(false);
+  const [jumpMsg, setJumpMsg] = useState<{ text: string } | null>(null);
+  /** Exam tags shown under "Ra N lần", per question; collapsed by default. */
+  const [openTags, setOpenTags] = useState<Set<string>>(new Set());
   const [pending, setPending] = useState<{ id: string; at: number } | null>(null);
   const flashT = useRef<number>();
   const listRef = useRef<HTMLDivElement>(null);
@@ -41,8 +44,10 @@ export function Browse() {
     if (m.Q.length > 12) out.push(`“${m.Q[11].id}” để mở câu ${m.Q[11].id}`);
     return out;
   }, [m]);
-  const exact = useMemo(() => (B.cs || B.ww ? exactPattern(B.q, Boolean(B.cs), Boolean(B.ww)) : null), [B.q, B.cs, B.ww]);
-  const terms = useMemo(() => searchTerms(B.q), [B.q]);
+  // In "Đi đến câu" mode the box holds a question number, not a search.
+  const fq = goMode ? '' : B.q;
+  const exact = useMemo(() => (B.cs || B.ww ? exactPattern(fq, Boolean(B.cs), Boolean(B.ww)) : null), [fq, B.cs, B.ww]);
+  const terms = useMemo(() => searchTerms(fq), [fq]);
   const marks = useMemo(() => (exact ? exactTerms(exact) : markTerms(terms)), [terms, exact]);
   /**
    * Questions with every search word come first, in deck order. When the
@@ -50,7 +55,7 @@ export function Browse() {
    * (another wording of the same exam question) follow, closest first.
    */
   const { list, near } = useMemo(() => {
-    const nd = foldVi(B.q.trim());
+    const nd = foldVi(fq.trim());
     const full: StudyQuestion[] = [];
     const part: Array<[number, StudyQuestion]> = [];
     m.Q.forEach((q, i) => {
@@ -60,7 +65,6 @@ export function Browse() {
       if (B.scope === 'bad' && s !== 'bad') return;
       if (B.scope === 'new' && s !== 'new') return;
       if (B.scope === 'mk' && !marked(q.id)) return;
-      if (B.scope === 'multi' && q.answers.length < 2) return;
       if (/^\d+(\.\d+)?$/.test(nd)) {
         if (q.id === nd || m.search[i].includes(nd)) full.push(q);
         return;
@@ -78,7 +82,7 @@ export function Browse() {
     return { list: [...full, ...keep.map((x) => x[1])], near: keep.length };
     // status/marked come from state
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [m, state, B.q, B.ch, B.scope, terms, exact]);
+  }, [m, state, fq, B.ch, B.scope, terms, exact]);
 
   /**
    * Scrolls the row of question `id` to the middle of the visible area and highlights it.
@@ -219,23 +223,44 @@ export function Browse() {
     [],
   );
 
-  /** The one way to jump: from the field, from "Bỏ bộ lọc", and after the rows have rendered. `at` is the place in the list, when the caller knows it. */
+  /** The one way to jump. `at` is the place in the list, when the caller knows it. */
   const jumpTo = (n: string, at?: number) => {
     job.current?.cancel();
-    if (!m.Q.some((q) => q.id === n)) return setJumpMsg({ text: `Không có câu ${n} trong bộ đề này` });
+    if (!m.QI.has(n)) return setJumpMsg({ text: 'Không có câu này' });
     const place = at ?? list.findIndex((q) => q.id === n);
-    if (place < 0) return setJumpMsg({ text: `Câu ${n} không có trong bộ lọc hiện tại`, clear: true });
+    if (place < 0) return setJumpMsg({ text: 'Không có câu này' });
     setJumpMsg(null);
     // Render far enough down for the question to exist; the rows are scrolled to once they are on the page.
     setBrowse((b) => (place < b.limit ? b : { ...b, limit: place + 20 }));
     pendingRef.current = true;
     setPending({ id: n, at: place });
   };
-  const onJump = (e?: FormEvent) => {
-    e?.preventDefault();
-    const n = jumpText.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
-    if (n) jumpTo(n);
+  /** "Đi đến câu": the number in the box. A filter hiding the question is cleared first. */
+  const goToTyped = () => {
+    const raw = text.trim().replace(/^câu\s*/i, '');
+    const n = /^\d+(\.\d+)?$/.test(raw) ? raw.replace(/^0+(?=\d)/, '') : '';
+    if (!n || !m.QI.has(n)) return setJumpMsg({ text: 'Không có câu này' });
+    const place = list.findIndex((q) => q.id === n);
+    if (place >= 0) return jumpTo(n, place);
+    // Filters hide it: drop them; with none the list is the whole deck in order.
+    setBrowse((b) => ({ ...b, ch: 0, scope: 'all', cs: false, ww: false, limit: 40 }));
+    jumpTo(n, m.Q.findIndex((q) => q.id === n));
   };
+  // Turning "to1" on with a number already typed jumps once the list has dropped the number as a filter.
+  const [goSoon, setGoSoon] = useState(false);
+  const toggleGo = () => {
+    setJumpMsg(null);
+    if (!goMode) {
+      setGoMode(true);
+      if (/\d/.test(text)) setGoSoon(true);
+    } else setGoMode(false);
+  };
+  useEffect(() => {
+    if (!goSoon || !goMode) return;
+    setGoSoon(false);
+    goToTyped();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [goSoon, goMode, list]);
   useLayoutEffect(() => {
     if (!pending || pending.at >= B.limit) return;
     pendingRef.current = false;
@@ -244,7 +269,6 @@ export function Browse() {
   }, [pending, B.limit, settle]);
 
   const k = countsOf(m, state, settings.srs, B.ch);
-  const multiN = m.Q.filter((q) => (!B.ch || q.chapter === B.ch) && q.answers.length > 1).length;
   const set = (patch: Partial<BrowseState>) => setBrowse((b) => ({ ...b, ...patch, limit: 40 }));
   const scopes: Array<[BrowseState['scope'], string, number]> = [
     ['all', 'Tất cả', k.all],
@@ -252,8 +276,9 @@ export function Browse() {
     ['ok', 'Đã thuộc', k.ok],
     ['bad', 'Cần ôn', k.bad],
     ['mk', 'Đánh dấu', k.mk],
-    ...(multiN ? [['multi', 'Nhiều đáp án', multiN] as [BrowseState['scope'], string, number]] : []),
   ];
+  const quick = Boolean(B.quick);
+  const hideTips = Boolean(B.hideTips);
 
   return (
     <div className="dk-browse">
@@ -261,63 +286,50 @@ export function Browse() {
       <BigSearch
         id="dk-bq"
         value={text}
-        onChange={setText}
-        label="Tìm câu hỏi"
-        placeholder="Tìm theo từ khoá hoặc số câu"
-        hints={hints}
+        onChange={(v) => {
+          setText(v);
+          setJumpMsg(null);
+        }}
+        onEnter={goMode ? goToTyped : undefined}
+        label={goMode ? 'Nhập số câu rồi nhấn Enter' : 'Tìm câu hỏi'}
+        placeholder={goMode ? 'Nhập số câu, ví dụ 231, rồi nhấn Enter' : 'Tìm theo từ khoá hoặc số câu'}
+        hints={goMode ? [] : hints}
         extra={
-          <div className="dk-sopts" role="group" aria-label="Kiểu tìm">
-            <button type="button" className={cn('dk-sopt', B.cs && 'is-on')} aria-pressed={Boolean(B.cs)} onClick={() => setBrowse((b) => ({ ...b, cs: !b.cs, limit: 40 }))} data-tip="Phân biệt hoa thường: Hello khác hello">
+          <div className="dk-sopts has-go" role="group" aria-label="Kiểu tìm">
+            <button
+              type="button"
+              className={cn('dk-sopt is-go', goMode && 'is-on')}
+              aria-pressed={goMode}
+              aria-label="Đi đến câu"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={toggleGo}
+              data-tip="Đi đến câu"
+            >
+              to1
+            </button>
+            <button type="button" className={cn('dk-sopt', B.cs && 'is-on')} aria-pressed={Boolean(B.cs)} disabled={goMode} onClick={() => setBrowse((b) => ({ ...b, cs: !b.cs, limit: 40 }))} data-tip="Phân biệt hoa thường: Hello khác hello">
               Aa
             </button>
-            <button type="button" className={cn('dk-sopt is-ww', B.ww && 'is-on')} aria-pressed={Boolean(B.ww)} onClick={() => setBrowse((b) => ({ ...b, ww: !b.ww, limit: 40 }))} data-tip="Chỉ khớp nguyên từ: cat không khớp category">
+            <button type="button" className={cn('dk-sopt is-ww', B.ww && 'is-on')} aria-pressed={Boolean(B.ww)} disabled={goMode} onClick={() => setBrowse((b) => ({ ...b, ww: !b.ww, limit: 40 }))} data-tip="Chỉ khớp nguyên từ: cat không khớp category">
               ab
             </button>
           </div>
         }
       />
-      <form className="dk-jump" onSubmit={onJump} role="search" aria-label="Đến câu hỏi">
-        <div className="input-group ex-search-box">
-          <Hash className="ic" />
-          <label htmlFor="dk-jump" className="sr-only">
-            Đến câu số
-          </label>
-          <input
-            id="dk-jump"
-            className="input input-lg"
-            inputMode="numeric"
-            pattern="[0-9]*"
-            autoComplete="off"
-            placeholder="Đến câu…"
-            value={jumpText}
-            maxLength={5}
-            onChange={(e) => (setJumpText(e.target.value.replace(/\D/g, '')), setJumpMsg(null))}
-          />
-          <button type="submit" className="dk-jump-go" aria-label="Đến câu" disabled={!jumpText}>
-            <ArrowRight className="ic ic-sm" />
-          </button>
-        </div>
-      </form>
+      <button
+        type="button"
+        className={cn('dk-toggle dk-quick-toggle', quick && 'is-on')}
+        aria-pressed={quick}
+        onClick={() => setBrowse((b) => ({ ...b, quick: !b.quick }))}
+        data-tip="Chỉ xem câu hỏi và đáp án đúng"
+      >
+        <Zap className="ic ic-sm" />
+        Xem nhanh
+      </button>
       </div>
       {jumpMsg && (
-        <p className="dk-jumpmsg" role="status">
+        <p className="dk-jumpmsg" role="status" aria-live="polite">
           {jumpMsg.text}
-          {jumpMsg.clear && (
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={() => {
-                setText('');
-                setBrowse((b) => ({ ...b, q: '', ch: 0, scope: 'all', cs: false, ww: false, limit: 40 }));
-                setJumpMsg(null);
-                const id = jumpText.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
-                // With no filters the list is the whole deck in order.
-                jumpTo(id, m.Q.findIndex((q) => q.id === id));
-              }}
-            >
-              Bỏ bộ lọc
-            </button>
-          )}
         </p>
       )}
       <div className="dk-filters dk-browse-filters">
@@ -338,15 +350,26 @@ export function Browse() {
             </button>
           ))}
         </div>
-        <button type="button" className={cn('dk-toggle', B.hide && 'is-on')} aria-pressed={B.hide} onClick={() => (setBrowse((b) => ({ ...b, hide: !b.hide })), setShown(new Set()))}>
+        <button type="button" className={cn('dk-toggle', hideTips && 'is-on')} aria-pressed={hideTips} onClick={() => setBrowse((b) => ({ ...b, hideTips: !b.hideTips }))}>
+          {hideTips ? <LightbulbOff className="ic ic-sm" /> : <Lightbulb className="ic ic-sm" />}
+          Ẩn mẹo
+        </button>
+        <button
+          type="button"
+          className={cn('dk-toggle', B.hide && !quick && 'is-on')}
+          aria-pressed={B.hide && !quick}
+          disabled={quick}
+          title={quick ? 'Đang tắt khi bật Xem nhanh' : undefined}
+          onClick={() => (setBrowse((b) => ({ ...b, hide: !b.hide })), setShown(new Set()))}
+        >
           {B.hide ? <EyeOff className="ic ic-sm" /> : <Eye className="ic ic-sm" />}
-          Che đáp án
+          Ẩn đáp án
         </button>
       </div>
       <div className="dk-count">
         <span>
-          {fmtInt(list.length - near)} câu{B.q.trim() ? ` khớp ${exact ? 'chính xác ' : ''}với “${B.q.trim()}”` : ''}
-          {exact && B.q.trim() ? ` (${[B.cs && 'phân biệt hoa thường', B.ww && 'nguyên từ'].filter(Boolean).join(', ')})` : ''}
+          Bạn đang xem tổng cộng: <b>{fmtInt(list.length - near)}</b> câu{fq.trim() ? ` khớp ${exact ? 'chính xác ' : ''}với “${fq.trim()}”` : ''}
+          {exact && fq.trim() ? ` (${[B.cs && 'phân biệt hoa thường', B.ww && 'nguyên từ'].filter(Boolean).join(', ')})` : ''}
           {near ? `, thêm ${fmtInt(near)} câu gần giống (khác vài từ)` : ''}
         </span>
         {list.length > 0 && (
@@ -367,14 +390,44 @@ export function Browse() {
       <div className="dk-qlist" ref={listRef}>
         {list.slice(0, B.limit).map((q) => {
           const s = status(q.id);
-          const hidden = B.hide && !shown.has(q.id);
+          const hidden = !quick && B.hide && !shown.has(q.id);
           const isMarked = marked(q.id);
+          const tagsOpen = openTags.has(q.id);
+          const aids = !quick && !hidden && !hideTips && (hasAids(q, settings, m.tips) || (q.written && Boolean(q.frame)));
+          // Exam tags collapsed: the tip sits in a narrow column on the right of the card (desktop).
+          const side = aids && !tagsOpen;
+          const tip = aids && (
+            <>
+              {q.written && q.frame && <Frame q={q} />}
+              <StudyAids q={q} />
+            </>
+          );
           return (
-            <article key={q.id} data-qid={q.id} tabIndex={-1} className={cn('dk-qitem', hidden && 'is-hidden')}>
+            <article key={q.id} data-qid={q.id} tabIndex={-1} className={cn('dk-qitem', hidden && 'is-hidden', quick && 'is-quick', side && 'has-side')}>
+              <div className="dk-qmain">
               <div className="dk-qhead">
                 <span className="dk-qnum">{qLabel(q)}</span>
                 <KindTags q={q} />
-                <SeenTags q={q} />
+                {q.freq > 0 && (
+                  <button
+                    type="button"
+                    className={cn('dk-tag dk-freq dk-freq-sum dk-freq-btn', q.freq >= 3 && 'is-hot', tagsOpen && 'is-open')}
+                    aria-expanded={tagsOpen}
+                    aria-label={`Ra ${q.freq} lần. ${tagsOpen ? 'Ẩn' : 'Xem'} các kỳ thi`}
+                    onClick={() =>
+                      setOpenTags((x) => {
+                        const n = new Set(x);
+                        if (n.has(q.id)) n.delete(q.id);
+                        else n.add(q.id);
+                        return n;
+                      })
+                    }
+                  >
+                    <Flame className="ic ic-sm" />
+                    Ra {q.freq} lần
+                  </button>
+                )}
+                {tagsOpen && <SeenTerms q={q} />}
                 {q.parent && <span className="dk-tag is-var">Kiểu hỏi khác</span>}
                 {q.answers.length > 1 && <span className="dk-tag is-multi">{q.answers.length} đáp án</span>}
                 {s !== 'new' && (
@@ -390,42 +443,55 @@ export function Browse() {
                 </button>
               </div>
               <QText text={q.text} terms={marks} small as="h3" />
-              {q.paper != null && m.papers.get(q.paper) && (
+              {!quick && q.paper != null && m.papers.get(q.paper) && (
                 <p className="dk-paper-ref">
                   Thuộc <b>Đề {q.paper}: {m.papers.get(q.paper)!.title}</b>
                 </p>
               )}
               {q.written && !hidden && <Solution q={q} />}
               <ul className="dk-fopts">
-                {q.options.map((o, j) => (
-                  <li key={j} className={!hidden && q.answers.includes(j) ? 'is-right' : ''}>
-                    <b>{LET[j]}</b>
-                    <span>
-                      <Inline text={o} terms={marks} />
-                    </span>
-                  </li>
-                ))}
+                {q.options.map((o, j) =>
+                  quick && !q.answers.includes(j) ? null : (
+                    <li key={j} className={!hidden && q.answers.includes(j) ? 'is-right' : ''}>
+                      <b>{LET[j]}</b>
+                      <span>
+                        <Inline text={o} terms={marks} />
+                      </span>
+                    </li>
+                  ),
+                )}
               </ul>
               {hidden ? (
                 <button type="button" className="btn btn-secondary btn-sm dk-reveal" onClick={() => setShown((x) => new Set(x).add(q.id))}>
                   <Eye className="ic ic-sm" />
                   Hiện đáp án
                 </button>
-              ) : (
+              ) : quick ? null : (
                 <>
                   <Notes q={q} compact />
-                  {(hasAids(q, settings, m.tips) || (q.written && q.frame)) && (
+                  {aids && !side && (
                     <details className="dk-tipd">
                       <summary>
                         <Lightbulb className="ic ic-xs" />
                         Mẹo nhớ{settings.sim && q.similar.length ? ' và câu dễ nhầm' : ''}
                         {q.warning ? ' · có lưu ý đáp án' : ''}
                       </summary>
-                      {q.written && q.frame && <Frame q={q} />}
-                      <StudyAids q={q} />
+                      {tip}
                     </details>
                   )}
                 </>
+              )}
+              </div>
+              {side && (
+                <aside className="dk-qside" aria-label={`Mẹo nhớ câu ${q.id}`}>
+                  <div className="dk-qside-in">
+                    <p className="dk-qside-h">
+                      <Lightbulb className="ic ic-xs" />
+                      Mẹo nhớ
+                    </p>
+                    {tip}
+                  </div>
+                </aside>
               )}
             </article>
           );
@@ -445,5 +511,18 @@ export function Browse() {
         </div>
       )}
     </div>
+  );
+}
+
+/** The exams a question was asked in, shown when its "Ra N lần" chip is opened. */
+function SeenTerms({ q }: { q: StudyQuestion }) {
+  return (
+    <>
+      {q.seen.map((t) => (
+        <span key={t.label} className="dk-tag dk-term" title={`Kỳ ${t.term}${t.block ? `, block ${t.block} tuần` : ''}${t.retake ? ', thi lại' : ''}`}>
+          {t.label}
+        </span>
+      ))}
+    </>
   );
 }

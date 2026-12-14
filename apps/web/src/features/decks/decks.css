@@ -2223,3 +2223,38 @@ html.amb-page .dk-stat.is-best b, [data-theme='dark'] .dk-stat.is-best b { color
 .dk-lname { min-width: 0; }
 .dk-lname b.dk-one { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dk-lname small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ───────── Tra cứu: to1, Xem nhanh, tip column ───────── */
+.dk-bigsearch .ex-search-box:has(.dk-sopts.has-go) .input-lg { padding-right: 136px; }
+.dk-sopt.is-go { width: 38px; font-size: 13px; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+.dk-sopt:disabled { opacity: .4; cursor: default; }
+.dk-browse .dk-searchrow { align-items: stretch; }
+.dk-quick-toggle { flex: none; height: auto; min-height: 44px; align-self: stretch; padding: 0 16px; border-radius: 12px; }
+.dk-browse .dk-browse-filters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; padding-bottom: 2px; }
+.dk-browse .dk-browse-filters > * { flex: none; }
+.dk-browse .dk-browse-filters .dk-pick-ch { flex: 0 1 260px; min-width: 180px; }
+.dk-browse .dk-browse-filters .dk-seg { flex-wrap: nowrap; }
+.dk-toggle:disabled { opacity: .5; cursor: default; }
+.dk-count b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.dk-freq-btn { cursor: pointer; font: inherit; border: 0; }
+.dk-freq-btn.is-open { box-shadow: inset 0 0 0 1px currentColor; }
+.dk-freq-btn:focus-visible { outline: none; box-shadow: var(--ring); }
+.dk-qitem.is-quick .dk-fopts li { border-color: transparent; }
+.dk-qmain { min-width: 0; }
+.dk-qitem.has-side { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 1fr); gap: 18px; }
+.dk-qside { position: relative; min-height: 120px; border-left: 1px dashed var(--line-2); }
+.dk-qside-in { position: absolute; inset: 0; overflow-y: auto; padding: 0 2px 0 14px; font-size: 13px; overscroll-behavior: contain; }
+.dk-qside-h { display: flex; align-items: center; gap: 6px; margin: 2px 0 8px; font-size: 12.5px; font-weight: 700; color: var(--amber-700); }
+@media (max-width: 900px) {
+  .dk-qitem.has-side { display: block; }
+  .dk-qside { border-left: 0; border-top: 1px dashed var(--line-2); margin-top: 12px; min-height: 0; }
+  .dk-qside-in { position: static; overflow: visible; padding: 10px 0 0; }
+}
+@media (max-width: 640px) { .dk-browse .dk-searchrow { flex-wrap: nowrap; } .dk-quick-toggle { padding: 0 10px; } }
+@media (max-width: 420px) { .dk-quick-toggle { font-size: 0; gap: 0; width: 44px; justify-content: center; padding: 0; } .dk-quick-toggle .ic { font-size: 14px; } }
+
+@media (max-width: 640px) {
+  .dk-tabrow { gap: 6px; }
+  .dk-settings-btn .dk-settings-label { display: none; }
+  .dk-settings-btn { padding: 0 8px; }
+}
