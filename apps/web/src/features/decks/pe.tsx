@@ -5,7 +5,7 @@ import { cn } from '@/lib/cn';
 import { fmtInt } from '@/lib/format';
 import { useDeckCtx } from './context';
 import { CaretGlow } from './CaretGlow';
-import { qLabel, type StudyPaper, type StudyQuestion } from './model';
+import { qLabel, sfx, type StudyPaper, type StudyQuestion } from './model';
 import { Frame, RichBody, Solution, tipCoveredBy } from './parts';
 
 /* ─────────────────────────── Languages ─────────────────────────── */
@@ -542,6 +542,7 @@ export function PeWorkspace({
             lang="en"
             placeholder={codey ? 'Viết code hoặc các bước làm…' : 'Viết bài bằng tiếng Anh như khi thi. Bài được tự lưu trên máy này.'}
             onKeyDown={(e) => {
+              if (e.key.length === 1 || e.key === 'Backspace' || e.key === 'Enter') sfx('key');
               if (e.key === 'Tab' && !e.shiftKey) {
                 e.preventDefault();
                 const t = e.currentTarget;

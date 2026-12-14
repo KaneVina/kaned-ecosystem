@@ -993,6 +993,18 @@ export const studySettingsSchema = z
     autoFlipDelay: z.number().min(1).max(30).default(5),
     /** PE written questions: the paper on the left, the question and the answer box on the right, like the EOS exam room. */
     eos: z.boolean().default(false),
+    /** Flip cards: which side faces up first, the question (default) or the answer. */
+    flipFront: z.enum(['q', 'a']).default('q'),
+    /** Sound volume, 0–1 (the master switch is `sound`). */
+    soundVolume: z.number().min(0).max(1).default(0.7),
+    /** Each sound on its own: right, wrong, card flip, bookmark, key tick (PE answer), session finished, certificate. */
+    sndOk: z.boolean().default(true),
+    sndBad: z.boolean().default(true),
+    sndFlip: z.boolean().default(true),
+    sndMark: z.boolean().default(true),
+    sndKey: z.boolean().default(false),
+    sndFinish: z.boolean().default(true),
+    sndCert: z.boolean().default(true),
     at: z.number().int().min(0),
   })
   .strict();
