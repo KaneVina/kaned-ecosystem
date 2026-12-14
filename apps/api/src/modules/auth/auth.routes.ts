@@ -12,6 +12,9 @@ import { ApiError } from '../../lib/errors.js';
 import * as oauth from './oauth/oauth.service.js';
 import { updateProfile } from '../users/users.service.js';
 import { trackEvent } from '../../lib/track.js';
+import { markUnconsented } from '../../lib/banned.js';
+import * as consent from './consent.service.js';
+import { z } from 'zod';
 
 export const authRouter = Router();
 
@@ -51,6 +54,8 @@ authRouter.post('/verify-email/confirm', requireAuth, authLimiter, async (req, r
 
 authRouter.post('/register', authLimiter, validateBody(registerSchema), async (req, res) => {
   const session = await service.register(req.body, req.headers['user-agent']);
+  // A new account starts in onboarding: gated until it accepts the terms.
+  markUnconsented(session.user.id);
   setRefreshCookie(res, session.refreshToken, session.refreshExpiresAt);
   void trackEvent(session.user.id, 'sign_up', { method: 'password' }, req);
   res.status(201).json({ user: session.user, accessToken: session.accessToken });
@@ -91,6 +96,7 @@ authRouter.get('/oauth/:provider/callback', oauthLimiter, async (req, res) => {
   try {
     const result = await oauth.completeFlow(req.params.provider, req.query, req.cookies?.[oauth.STATE_COOKIE]);
     if (result.signInUserId) {
+      if (result.created) markUnconsented(result.signInUserId);
       const session = await service.issueSession(result.signInUserId, req.headers['user-agent']);
       setRefreshCookie(res, session.refreshToken, session.refreshExpiresAt);
       void trackEvent(result.signInUserId, result.created ? 'sign_up' : 'sign_in', { method: result.provider }, req);
@@ -152,6 +158,27 @@ authRouter.post('/logout', async (req, res) => {
   void trackEvent(userId, 'sign_out', {}, req);
   clearRefreshCookie(res);
   res.status(204).end();
+});
+
+/* ─────────────────────────────── onboarding consent ─────────────────────────────── */
+
+authRouter.post('/consent', requireAuth, validateBody(z.object({ version: z.string().trim().min(1).max(16) })), async (req, res) => {
+  const user = await consent.accept(req.user!.id, req.body.version);
+  void trackEvent(req.user!.id, 'consent_accepted', { version: req.body.version }, req);
+  res.json({ user });
+});
+
+authRouter.post('/consent/decline', requireAuth, async (req, res) => {
+  const out = await consent.decline(req.user!.id);
+  void trackEvent(out.deleted ? null : req.user!.id, 'consent_declined', { deleted: out.deleted }, req);
+  // Either way this browser is signed out.
+  await service.revokeSession(req.cookies?.[REFRESH_COOKIE]);
+  clearRefreshCookie(res);
+  res.json(out);
+});
+
+authRouter.post('/welcome-seen', requireAuth, async (req, res) => {
+  res.json({ user: await consent.welcomeSeen(req.user!.id) });
 });
 
 authRouter.get('/me', requireAuth, async (req, res) => {

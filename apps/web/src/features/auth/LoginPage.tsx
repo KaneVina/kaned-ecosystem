@@ -2,10 +2,11 @@ import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff, Info, X } from 'lucide-react';
 import { loginSchema, type LoginInput } from '@kaned/shared';
 import { AuthLayout, FloatField } from './AuthLayout';
 import { ProviderButtons } from './ProviderButtons';
+import { UI } from '@/features/onboarding/copy';
 import { OAuthProblemAlert } from './OAuthProblemAlert';
 import type { OAuthProblem } from './oauth';
 import { useAuth } from '@/providers/AuthProvider';
@@ -20,10 +21,11 @@ export function LoginPage() {
   const location = useLocation();
   const [showPassword, setShowPassword] = useState(false);
   const [shake, setShake] = useState(false);
-  const state = location.state as { from?: string; oauthProblem?: OAuthProblem } | null;
+  const state = location.state as { from?: string; oauthProblem?: OAuthProblem; notice?: string } | null;
   const redirectTo = state?.from ?? '/app';
   // Why a sign-in with Google / Microsoft / … came back without a session.
   const [problem, setProblem] = useState<OAuthProblem | null>(state?.oauthProblem ?? null);
+  const [notice, setNotice] = useState<string | null>(state?.notice ?? null);
 
   const form = useForm<LoginInput>({ resolver: zodResolver(loginSchema), defaultValues: { email: '', password: '' } });
   const email = form.watch('email');
@@ -54,6 +56,17 @@ export function LoginPage() {
     <AuthLayout title="Chào mừng trở lại" subtitle="Đăng nhập để tiếp tục học cùng Kaned.">
       <form onSubmit={onSubmit} noValidate className={cn(shake && 'shake')}>
         {problem && <OAuthProblemAlert problem={problem} onDismiss={() => setProblem(null)} />}
+        {notice && (
+          <div className="auth-alert is-soft" role="status">
+            <Info className="ic ic-sm" aria-hidden />
+            <div>
+              <p>{notice}</p>
+            </div>
+            <button type="button" className="auth-alert-x" onClick={() => setNotice(null)} aria-label="Đóng thông báo">
+              <X className="ic ic-sm" />
+            </button>
+          </div>
+        )}
         <div className="step-pane">
           <div className="auth-fields">
             <FloatField
@@ -96,6 +109,8 @@ export function LoginPage() {
 
 
         <ProviderButtons next={redirectTo} />
+
+        <p className="auth-onb-note">{UI.authNote}</p>
 
         <p className="auth-switch">
           Mới dùng Kaned? <Link to="/register" className="link">Tạo tài khoản</Link>

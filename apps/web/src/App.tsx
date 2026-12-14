@@ -24,6 +24,7 @@ import { DeckPage } from '@/features/decks/DeckPage';
 import { ProfilePage } from '@/features/profile/ProfilePage';
 import { useAuth } from '@/providers/AuthProvider';
 import { STAFF_ROLES } from '@kaned/shared';
+import { needsOnboarding } from '@/features/onboarding/guard';
 
 // The admin area is its own chunk: students never download it.
 const vecPage = <T extends string>(name: T) => lazy(() => import('@/features/vec').then((m) => ({ default: (m as unknown as Record<T, () => ReactNode>)[name] as () => ReactNode })));
@@ -39,6 +40,7 @@ const VecRoom = vecPage('RoomPage');
 const VecCreatePe = vecPage('CreatePePage');
 const VecPaper = vecPage('CandidatePaperWindow');
 const VecHostPaper = vecPage('HostPaperWindow');
+const OnboardingPage = lazy(() => import('@/features/onboarding/OnboardingPage').then((m) => ({ default: m.OnboardingPage })));
 const VotePage = lazy(() => import('@/features/votes/VotePage'));
 const ShrinePage = lazy(() => import('@/features/shrine/ShrinePage'));
 const VotesListPage = lazy(() => import('@/features/votes/VotesListPage'));
@@ -79,6 +81,16 @@ function RequireAuth({ children }: { children: ReactNode }) {
   const location = useLocation();
   if (initialising) return <Booting />;
   if (!user) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
+  // New accounts read the notes first; nothing signed-in opens until they agree.
+  if (needsOnboarding(user)) return <Navigate to="/onboarding" replace state={{ next: location.pathname + location.search }} />;
+  return <>{children}</>;
+}
+
+/** Signed in, but onboarding is the only page allowed until it is done. */
+function RequireSession({ children }: { children: ReactNode }) {
+  const { user, initialising } = useAuth();
+  if (initialising) return <Booting />;
+  if (!user) return <Navigate to="/login" replace />;
   return <>{children}</>;
 }
 
@@ -110,6 +122,7 @@ export default function App() {
       <Route path="/m/:slug" element={<Suspense fallback={<Booting />}><VotePage /></Suspense>} />
       {/* Miếu Qua Môn: open to everyone, signed in or not. */}
       <Route path="/mieu" element={<Suspense fallback={<Booting />}><ShrinePage /></Suspense>} />
+      <Route path="/onboarding" element={<RequireSession><Suspense fallback={<Booting />}><OnboardingPage /></Suspense></RequireSession>} />
       <Route path="/welcome" element={<RequireAuth><WelcomePage /></RequireAuth>} />
 
       <Route path="/app/vec/room/:attemptId" element={<RequireAuth><Suspense fallback={null}><VecRoom /></Suspense></RequireAuth>} />

@@ -167,6 +167,9 @@ export function toCurrentUser(
     emailVerifiedAt?: Date | null;
     identities?: Array<{ provider: string }>;
     createdAt: Date;
+    consentVersion?: string | null;
+    consentAcceptedAt?: Date | null;
+    welcomeSeenAt?: Date | null;
   },
   stats?: CurrentUserDto['stats'],
 ): CurrentUserDto {
@@ -187,6 +190,9 @@ export function toCurrentUser(
       .map((i) => i.provider)
       .filter((p): p is OAuthProviderId => (OAUTH_PROVIDERS as readonly string[]).includes(p)),
     createdAt: row.createdAt.toISOString(),
+    consentVersion: row.consentVersion ?? null,
+    consentAcceptedAt: row.consentAcceptedAt?.toISOString() ?? null,
+    welcomeSeenAt: row.welcomeSeenAt?.toISOString() ?? null,
     stats,
   };
 }

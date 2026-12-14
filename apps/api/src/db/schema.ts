@@ -409,6 +409,11 @@ export const users = pgTable(
     bannedReason: text('banned_reason'),
     /** Study time kept from page views an admin cleared; added to the live total. */
     archivedSeconds: integer('archived_seconds').notNull().default(0),
+    /** Onboarding terms accepted (CONSENT_VERSION) and when; null until a new account accepts. */
+    consentVersion: varchar('consent_version', { length: 16 }),
+    consentAcceptedAt: timestamp('consent_accepted_at', { withTimezone: true }),
+    /** Step 3 of onboarding seen. */
+    welcomeSeenAt: timestamp('welcome_seen_at', { withTimezone: true }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

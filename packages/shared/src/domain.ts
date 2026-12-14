@@ -232,3 +232,9 @@ export const DOCUMENT_SORT_LABELS: Record<DocumentSort, string> = {
   recent: 'Mới nhất',
   rating: 'Đánh giá cao nhất',
 };
+
+/**
+ * Version of the onboarding notes and privacy terms a new account must accept.
+ * Bumping it asks everyone to read and accept again (step 2 of /onboarding).
+ */
+export const CONSENT_VERSION = '2026-12';

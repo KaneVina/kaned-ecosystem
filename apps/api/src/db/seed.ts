@@ -7,7 +7,7 @@
  */
 import bcrypt from 'bcryptjs';
 import { and, eq, inArray, notInArray, sql } from 'drizzle-orm';
-import { requirementCodes, type Requirement } from '@kaned/shared';
+import { CONSENT_VERSION, requirementCodes, type Requirement } from '@kaned/shared';
 import { db, sqlClient } from './index.js';
 import {
   FPTU_SE,
@@ -315,6 +315,8 @@ const SEED_VERSION = '3';
 const FORCE = process.argv.includes('--force');
 
 const ADMIN = { email: 'admin@kaned.vn', name: 'Kaned' };
+/** Demo accounts are not new sign-ups: they skip onboarding like every account that existed before it. */
+const SEEDED_CONSENT = () => ({ consentVersion: CONSENT_VERSION, consentAcceptedAt: new Date(), welcomeSeenAt: new Date() });
 
 /** Each school names its terms its own way; dates are the published calendars, rounded. */
 function termsFor(code: string) {
@@ -374,7 +376,7 @@ async function ensureBasics(universityIds: Record<string, string>) {
   // Created once; an admin who changes the role or password later keeps it.
   await db
     .insert(users)
-    .values({ email: ADMIN.email, name: ADMIN.name, passwordHash, role: 'ADMIN' })
+    .values({ email: ADMIN.email, name: ADMIN.name, passwordHash, role: 'ADMIN', ...SEEDED_CONSENT() })
     .onConflictDoNothing({ target: users.email });
 }
 
@@ -437,6 +439,7 @@ changes made in the admin dashboard are kept. To reload it anyway:
     const [row] = await db
       .insert(users)
       .values({
+        ...SEEDED_CONSENT(),
         email: person.email,
         name: person.name,
         passwordHash,

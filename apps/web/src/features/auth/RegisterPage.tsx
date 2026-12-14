@@ -6,6 +6,7 @@ import { ArrowLeft, ArrowRight, Eye, EyeOff } from 'lucide-react';
 import { registerSchema, STUDY_YEARS, studentIdError, type RegisterInput } from '@kaned/shared';
 import { AuthLayout, FloatField, FloatSelect } from './AuthLayout';
 import { ProviderButtons } from './ProviderButtons';
+import { UI } from '@/features/onboarding/copy';
 import { useAuth } from '@/providers/AuthProvider';
 import { useToast } from '@/providers/ToastProvider';
 import { useMajors, useUniversities } from '@/features/catalog/queries';
@@ -288,6 +289,8 @@ export function RegisterPage() {
         )}
 
         <ProviderButtons divider="hoặc đăng ký nhanh với" />
+
+        <p className="auth-onb-note">{UI.authNote}</p>
 
         <p className="auth-switch">
           Đã có tài khoản? <Link to="/login" className="link">Đăng nhập</Link>
