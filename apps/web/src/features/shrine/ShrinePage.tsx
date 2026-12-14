@@ -10,6 +10,7 @@ import { MistDefs, MistVeils, SKY_VEILS } from './Mist';
 import { Peaks } from './Peaks';
 import { Fairy } from './Fairy';
 import { LotusFrame } from './LotusFrame';
+import { LotusLamps } from './LotusLamps';
 import { drawFortune, GRADE_TONE, type Fortune } from './fortunes';
 import { usePetals, useSmoke } from './fx';
 import { useShrineMusic } from './music';
@@ -390,8 +391,11 @@ export default function ShrinePage() {
           <div className="mq-rays" style={raysAt} aria-hidden />
           <div className="mq-halo" style={raysAt} aria-hidden />
           <Temple ref={svg} lit={lit} viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`} />
+          <div className="mq-moonglow" aria-hidden />
           <canvas ref={smoke} className="mq-smoke" aria-hidden />
         </div>
+
+        <LotusLamps still={reduced()} />
 
         <aside className="mq-panel">
           {phase === 'done' && offering ? (

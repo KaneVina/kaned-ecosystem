@@ -238,6 +238,71 @@
 .mq-temple.is-lit .mq-gilt {
   filter: drop-shadow(0 0 6px rgba(255, 214, 120, 0.85)) drop-shadow(0 1px 0 rgba(60, 30, 0, 0.4));
 }
+.mq-hallrays {
+  mix-blend-mode: screen;
+  opacity: 0.55;
+  transform-box: view-box;
+  transform-origin: 600px 420px;
+  transition: opacity 2.4s ease;
+  animation: mq-rays-sway 14s ease-in-out infinite;
+}
+.mq-temple.is-lit .mq-hallrays {
+  opacity: 0.95;
+}
+.mq-reflect {
+  mix-blend-mode: screen;
+  opacity: 0.7;
+  animation: mq-glow-breathe 5s ease-in-out infinite;
+}
+/* soft moonlight resting above the main roof */
+.mq-moonglow {
+  position: absolute;
+  z-index: 0;
+  top: 1%;
+  left: 66%;
+  width: 12%;
+  aspect-ratio: 1;
+  translate: -50% 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 50%, rgba(255, 251, 236, 0.92) 0 17%, rgba(240, 236, 214, 0.5) 19%, rgba(214, 226, 240, 0.16) 38%, transparent 68%);
+  filter: blur(1.5px);
+  pointer-events: none;
+  animation: mq-glow-breathe 9s ease-in-out infinite;
+}
+/* the lotus-lamp ponds beside the prayer form */
+.mq-pond-side {
+  position: absolute;
+  z-index: 1;
+  top: calc(var(--horizon) + 96px);
+  width: calc((100% - 780px) / 2 - 28px);
+  max-width: 360px;
+  height: 560px;
+  overflow: visible;
+  pointer-events: none;
+}
+.mq-pond-left {
+  left: 16px;
+}
+.mq-pond-right {
+  right: 16px;
+}
+.mq-lamp {
+  animation: mq-bob 7s ease-in-out infinite;
+}
+.mq-lamp-glow {
+  animation: mq-glow-breathe 4.5s ease-in-out infinite;
+}
+.mq-lamp-flame {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: mq-flicker 3.2s ease-in-out infinite;
+}
+@media (max-width: 1180px) {
+  .mq-pond-side {
+    display: none;
+  }
+}
 .mq-spill {
   mix-blend-mode: screen;
   opacity: 0.65;
@@ -1465,6 +1530,15 @@
     opacity: 0.98;
   }
 }
+@keyframes mq-rays-sway {
+  0%,
+  100% {
+    transform: rotate(-1.5deg);
+  }
+  50% {
+    transform: rotate(1.5deg);
+  }
+}
 @keyframes mq-glint {
   0%,
   100% {
@@ -1580,6 +1654,12 @@
   .mq-fairy-halo,
   .mq-thread,
   .mq-glint,
+  .mq-hallrays,
+  .mq-reflect,
+  .mq-moonglow,
+  .mq-lamp,
+  .mq-lamp-glow,
+  .mq-lamp-flame,
   .mq-temple.is-lit .mq-spill,
   .mq-pond-flower,
   .mq-form,

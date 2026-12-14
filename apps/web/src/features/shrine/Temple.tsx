@@ -527,6 +527,19 @@ export const Temple = forwardRef(function Temple({ lit, viewBox }: TempleProps, 
           <stop offset="0" stopColor="#3A2A10" stopOpacity=".35" />
           <stop offset="1" stopColor="#3A2A10" stopOpacity="0" />
         </radialGradient>
+        <radialGradient id="mq-hallRay" cx="600" cy="420" r="980" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#FFE3A0" stopOpacity=".55" />
+          <stop offset=".35" stopColor="#FFD27A" stopOpacity=".22" />
+          <stop offset="1" stopColor="#FFD27A" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id="mq-reflect">
+          <stop offset="0" stopColor="#FFDE94" stopOpacity=".6" />
+          <stop offset="1" stopColor="#FFDE94" stopOpacity="0" />
+        </radialGradient>
+        <linearGradient id="mq-reflectStreak" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#FFE2A0" stopOpacity=".55" />
+          <stop offset="1" stopColor="#FFE2A0" stopOpacity="0" />
+        </linearGradient>
         <radialGradient id="mq-mum" cx=".45" cy=".4" r=".6">
           <stop offset="0" stopColor="#FFF3B0" />
           <stop offset=".6" stopColor="#F6C531" />
@@ -542,6 +555,17 @@ export const Temple = forwardRef(function Temple({ lit, viewBox }: TempleProps, 
           <stop offset="1" stopColor="#FFF6D6" stopOpacity="0" />
         </radialGradient>
       </defs>
+
+      {/* golden rays fanning out from behind the main hall */}
+      <g className="mq-hallrays" aria-hidden>
+        {Array.from({ length: 13 }, (_, i) => {
+          const a = (-168 + i * 13) * (Math.PI / 180);
+          const w = i % 2 ? 0.035 : 0.06;
+          const r = 980;
+          const p = (k: number) => `${(600 + Math.cos(a + k) * r).toFixed(0)} ${(420 + Math.sin(a + k) * r).toFixed(0)}`;
+          return <path key={i} d={`M600 420L${p(-w)}L${p(w)}Z`} fill="url(#mq-hallRay)" />;
+        })}
+      </g>
 
       {/* the marble terrace, fading into the clouds at both ends */}
       <g mask="url(#mq-floorMask)">
@@ -568,6 +592,20 @@ export const Temple = forwardRef(function Temple({ lit, viewBox }: TempleProps, 
             const my = 752 + Math.sin(a + 0.11) * 30;
             return <path key={i} d={`M${x1.toFixed(1)} ${y1.toFixed(1)}Q${mx.toFixed(1)} ${my.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`} strokeOpacity=".28" />;
           })}
+        </g>
+        {/* warm light mirrored on the polished floor: the open bay, the hanging and stone lanterns */}
+        <g className="mq-reflect" aria-hidden>
+          <rect x="548" y="684" width="104" height="120" fill="url(#mq-reflectStreak)" />
+          {[
+            [396, 700, 60, 12],
+            [804, 700, 60, 12],
+            [356, 760, 42, 9],
+            [844, 760, 42, 9],
+            [10, 700, 90, 14],
+            [1190, 700, 90, 14],
+          ].map(([x, y, rx, ry]) => (
+            <ellipse key={x} cx={x} cy={y} rx={rx} ry={ry} fill="url(#mq-reflect)" />
+          ))}
         </g>
       </g>
 

@@ -89,9 +89,9 @@ function moteSprite() {
   s.width = s.height = 32;
   const g = s.getContext('2d')!;
   const grad = g.createRadialGradient(16, 16, 0, 16, 16, 16);
-  grad.addColorStop(0, 'rgba(255, 250, 225, 1)');
-  grad.addColorStop(0.25, 'rgba(255, 226, 150, .75)');
-  grad.addColorStop(1, 'rgba(255, 210, 120, 0)');
+  grad.addColorStop(0, 'rgba(255, 246, 205, 1)');
+  grad.addColorStop(0.25, 'rgba(255, 208, 110, .8)');
+  grad.addColorStop(1, 'rgba(245, 180, 70, 0)');
   g.fillStyle = grad;
   g.fillRect(0, 0, 32, 32);
   return s;
@@ -163,12 +163,12 @@ export function usePetals(ref: RefObject<HTMLCanvasElement | null>, dense: boole
     const mote = (anywhere: boolean): Mote => ({
       x: rnd(0, size.width),
       y: anywhere ? rnd(0, size.height) : size.height + rnd(4, 40),
-      vy: -rnd(0.18, 0.5),
-      r: rnd(3, 8) * (size.width < 600 ? 0.8 : 1),
+      vy: -rnd(0.08, 0.26),
+      r: rnd(2, 6) * (size.width < 600 ? 0.8 : 1),
       phase: rnd(0, Math.PI * 2),
       tw: rnd(0.02, 0.05),
     });
-    const moteCount = calm ? 8 : size.width < 600 ? 16 : 30;
+    const moteCount = calm ? 10 : size.width < 600 ? 22 : 46;
     for (let i = 0; i < moteCount; i++) motes.push(mote(true));
 
     let t = 0;
