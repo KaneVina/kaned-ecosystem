@@ -121,18 +121,18 @@ export function Overview() {
       </section>
 
       <div className="dk-stats">
-        <div className="dk-stat is-seen" onMouseEnter={seenHover.replay} onFocus={seenHover.replay} tabIndex={0}>
+        <div className="dk-stat is-seen" role="group" aria-label={`${fmtInt(c.seen)} Đã làm`} onMouseEnter={seenHover.replay} onFocus={seenHover.replay} tabIndex={0}>
           <b>
-            <HoverCountUp value={c.seen} tick={seenHover.tick} />
+            <HoverCountUp value={c.seen} tick={seenHover.tick} pad={2} />
           </b>
-          <span>
-            <i className="dk-dot is-seen" />
+          <span className="dk-stat-wm" aria-hidden>
             Đã làm
           </span>
         </div>
         <button
           type="button"
           className="dk-stat is-link is-ok"
+          aria-label={`${fmtInt(c.ok)} Đã thuộc`}
           onMouseEnter={okHover.replay}
           onFocus={okHover.replay}
           onClick={() => {
@@ -141,16 +141,16 @@ export function Overview() {
           }}
         >
           <b>
-            <HoverCountUp value={c.ok} tick={okHover.tick} />
+            <HoverCountUp value={c.ok} tick={okHover.tick} pad={2} />
           </b>
-          <span>
-            <i className="dk-dot is-ok" />
+          <span className="dk-stat-wm" aria-hidden>
             Đã thuộc
           </span>
         </button>
         <button
           type="button"
           className="dk-stat is-link is-bad"
+          aria-label={`${fmtInt(c.bad)} Cần ôn lại`}
           disabled={!c.bad}
           onMouseEnter={badHover.replay}
           onFocus={badHover.replay}
@@ -160,16 +160,16 @@ export function Overview() {
           }}
         >
           <b>
-            <HoverCountUp value={c.bad} tick={badHover.tick} />
+            <HoverCountUp value={c.bad} tick={badHover.tick} pad={2} />
           </b>
-          <span>
-            <i className="dk-dot is-bad" />
+          <span className="dk-stat-wm" aria-hidden>
             Cần ôn lại
           </span>
         </button>
         <button
           type="button"
           className="dk-stat is-link is-mk"
+          aria-label={`${fmtInt(c.mk)} Đánh dấu`}
           disabled={!c.mk}
           onMouseEnter={mkHover.replay}
           onFocus={mkHover.replay}
@@ -179,19 +179,17 @@ export function Overview() {
           }}
         >
           <b>
-            <HoverCountUp value={c.mk} tick={mkHover.tick} />
+            <HoverCountUp value={c.mk} tick={mkHover.tick} pad={2} />
           </b>
-          <span>
-            <Bookmark className="ic ic-xs" />
+          <span className="dk-stat-wm" aria-hidden>
             Đánh dấu
           </span>
         </button>
-        <div className="dk-stat is-best" onMouseEnter={bestHover.replay} onFocus={bestHover.replay} tabIndex={0}>
+        <div className="dk-stat is-best" role="group" aria-label={`${fmtInt(state.best)} Kỷ lục chuỗi đúng`} onMouseEnter={bestHover.replay} onFocus={bestHover.replay} tabIndex={0}>
           <b>
-            <HoverCountUp value={state.best} tick={bestHover.tick} />
+            <HoverCountUp value={state.best} tick={bestHover.tick} pad={2} />
           </b>
-          <span>
-            <Flame className="ic ic-xs dk-flame" />
+          <span className="dk-stat-wm" aria-hidden>
             Kỷ lục chuỗi đúng
           </span>
         </div>

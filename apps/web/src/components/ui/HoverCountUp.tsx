@@ -12,7 +12,8 @@ export function useHoverCount(durationMs = 600) {
   return { tick, replay, durationMs };
 }
 
-export function HoverCountUp({ value, tick, durationMs = 600 }: { value: number; tick: number; durationMs?: number }) {
+/** `pad` zero-pads to at least that many digits (also while counting, so the width never jumps). */
+export function HoverCountUp({ value, tick, durationMs = 600, pad = 0 }: { value: number; tick: number; durationMs?: number; pad?: number }) {
   const [shown, setShown] = useState(value);
   const first = useRef(true);
   useEffect(() => {
@@ -41,7 +42,7 @@ export function HoverCountUp({ value, tick, durationMs = 600 }: { value: number;
   }, [tick]);
   return (
     <span className="countup" aria-label={String(value)}>
-      <span aria-hidden>{shown.toLocaleString('vi-VN')}</span>
+      <span aria-hidden>{pad && shown >= 0 && shown < 10 ** pad ? String(shown).padStart(pad, '0') : shown.toLocaleString('vi-VN')}</span>
     </span>
   );
 }
