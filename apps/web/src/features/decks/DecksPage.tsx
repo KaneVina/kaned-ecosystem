@@ -131,7 +131,8 @@ export function DecksPage() {
   const { data = [], isLoading, isError, refetch } = useDecks();
   const [settings] = useStudySettings();
   const srs = settings.srs;
-  const [q, setQ] = useState('');
+  // The search palette's "Xem tất cả" opens this page with ?q=.
+  const [q, setQ] = useState(() => new URLSearchParams(window.location.search).get('q') ?? '');
   const [opt, setOpt] = useState({ cs: false, ww: false });
   const [unis, setUnis] = useState<string[]>([]);
   const [peOnly, setPeOnly] = useState(false);

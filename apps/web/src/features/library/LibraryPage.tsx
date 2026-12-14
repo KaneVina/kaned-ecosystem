@@ -21,7 +21,7 @@ import { DeckDocCard, DeckDocRow } from '@/components/library/DeckDocCard';
 import { useDecks } from '@/features/decks/api';
 import { FLASHCARD, LIB_PAGE, LIB_SIZES, matchDecks, pageCount, pageSlice, splitDeckFilter } from './deckDocs';
 import { Pagination } from '@/components/ui/Pagination';
-import { pageAfterResize } from '@kaned/shared';
+import { mergeHistory, pageAfterResize } from '@kaned/shared';
 import { Filters } from '@/components/library/Filters';
 import { QuickPreview } from '@/components/library/QuickPreview';
 import { Chip } from '@/components/ui/Badge';
@@ -94,15 +94,17 @@ export function LibraryPage() {
 
   type Suggestion =
     | { kind: 'history'; key: string; q: string }
-    | { kind: 'subject'; key: string; s: SubjectSummaryDto }
-    | { kind: 'deck'; key: string; d: DeckSummaryDto };
+    | { kind: 'subject'; key: string; s: SubjectSummaryDto; history?: string }
+    | { kind: 'deck'; key: string; d: DeckSummaryDto; history?: string };
+  // Real results first. A history entry that names one of them marks that row (clock) and moves it first in its
+  // group; only unmatched history stays, below (at most 2). Cached subjects are filtered at once while the next
+  // answer loads, so rows never jump or show an older query's matches.
+  const resultsReady = typed === search.trim();
   const suggestions = useMemo<Suggestion[]>(() => {
     const fold = (x: string) => foldVi(x).toLowerCase();
     const n = fold(needle);
-    const hist = history.items.filter((x) => x.toLowerCase() !== needle && (!needle || fold(x).includes(n)));
-    if (!needle) return hist.map((q) => ({ kind: 'history', key: `h${q}`, q }));
-    // Codes that start with what was typed come first (sw → SWP391, SWD392, SWR302), then name matches.
-    const subjects = (typed.toLowerCase() === needle ? (subjectHits?.items ?? []) : [])
+    if (!needle) return history.items.map((q) => ({ kind: 'history', key: `h${q}`, q }));
+    const subjects = (subjectHits?.items ?? [])
       .map((s) => {
         const words = fold(`${s.nameVi} ${s.name}`).split(/[^a-z0-9]+/);
         const rank = fold(s.code).startsWith(n) ? 0 : fold(s.code).includes(n) ? 1 : words.some((w) => w.startsWith(n)) || fold(s.nameVi).includes(n) ? 2 : 3;
@@ -117,8 +119,21 @@ export function LibraryPage() {
       .filter((d) => fold(`${d.subject.code} ${d.title} ${d.subject.nameVi}`).includes(n))
       .slice(0, 2)
       .map((d) => ({ kind: 'deck' as const, key: `d${d.id}`, d }));
-    return [...hist.slice(0, 3).map((q) => ({ kind: 'history' as const, key: `h${q}`, q })), ...subjects, ...decks];
-  }, [needle, typed, subjectHits, deckList, history.items]);
+    const hs = mergeHistory(history.items, needle, subjects, (x) => [x.s.code, x.s.nameVi], 0);
+    const used = new Set(hs.marked.values());
+    const hd = mergeHistory(history.items.filter((h) => !used.has(h)), needle, decks, (x) => [x.d.title], 0);
+    hd.marked.forEach((h) => used.add(h));
+    const rest = mergeHistory(history.items.filter((h) => !used.has(h)), needle, [], () => [], 2).leftover;
+    return [
+      ...hs.ordered.map((x) => ({ ...x, history: hs.marked.get(x) })),
+      ...hd.ordered.map((x) => ({ ...x, history: hd.marked.get(x) })),
+      ...rest.map((q) => ({ kind: 'history' as const, key: `h${q}`, q })),
+    ];
+  }, [needle, subjectHits, deckList, history.items]);
+  // The first real result is preselected once the answer for what is typed is in; before that, Enter searches the text.
+  useEffect(() => {
+    setHi(needle && resultsReady && suggestions[0] && suggestions[0].kind !== 'history' ? 0 : -1);
+  }, [needle, resultsReady, suggestions]);
   const showHistory = searchFocus && suggestions.length > 0;
   const pick = (q: string) => {
     setSearch(q);
@@ -375,7 +390,7 @@ export function LibraryPage() {
                         </>
                       ) : x.kind === 'subject' ? (
                         <>
-                          <BookOpen className="ic ic-sm" aria-hidden />
+                          {x.history ? <Clock className="ic ic-sm" aria-label="Đã tìm trước đây" /> : <BookOpen className="ic ic-sm" aria-hidden />}
                           <b className="sh-code">
                             <Mark text={x.s.code} needle={needle} />
                           </b>
@@ -389,7 +404,7 @@ export function LibraryPage() {
                         </>
                       ) : (
                         <>
-                          <Layers className="ic ic-sm sh-deck-ic" aria-hidden />
+                          {x.history ? <Clock className="ic ic-sm" aria-label="Đã tìm trước đây" /> : <Layers className="ic ic-sm sh-deck-ic" aria-hidden />}
                           <span className="sh-name">
                             <Mark text={x.d.title} needle={needle} />
                           </span>
@@ -397,8 +412,8 @@ export function LibraryPage() {
                         </>
                       )}
                     </button>
-                    {x.kind === 'history' && (
-                      <button type="button" className="sh-del" aria-label={`Xóa “${x.q}” khỏi lịch sử`} onClick={() => history.remove(x.q)}>
+                    {(x.kind === 'history' || x.history) && (
+                      <button type="button" className="sh-del" aria-label={`Xóa “${x.kind === 'history' ? x.q : x.history}” khỏi lịch sử`} onClick={() => history.remove(x.kind === 'history' ? x.q : x.history!)}>
                         <X className="ic ic-sm" />
                       </button>
                     )}

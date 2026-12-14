@@ -32,3 +32,4 @@ export * from './safeHtml.js';
 export * from './pagination.js';
 export * from './kagit.js';
 export * from './browserTools.js';
+export * from './searchMatch.js';

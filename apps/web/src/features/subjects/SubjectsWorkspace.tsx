@@ -65,7 +65,8 @@ export function SubjectsWorkspace() {
   const toast = useToast();
   const [majorId, setMajorId] = useState(user?.majorId ?? '');
   const [filter, setFilter] = useState<Filter>('all');
-  const [query, setQuery] = useState('');
+  // The search palette's "Xem tất cả" opens this page with ?q=.
+  const [query, setQuery] = useState(() => new URLSearchParams(window.location.search).get('q') ?? '');
   const [withDecks, setWithDecks] = useState(false);
   const { data: allDecks = [] } = useDecks();
   /** Flashcard decks by subject id, so each subject can show it has one. */

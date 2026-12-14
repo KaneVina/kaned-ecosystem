@@ -8,11 +8,13 @@ export const deckKeys = {
   one: (id: string) => ['decks', 'one', id] as const,
 };
 
-export const useDecks = (q: DeckListQuery = {}) =>
+export const useDecks = (q: DeckListQuery = {}, enabled = true) =>
   useQuery({
     queryKey: deckKeys.list(q),
     queryFn: async () => (await http.get<DeckSummaryDto[]>('/decks', { params: q })).data,
     staleTime: 60_000,
+    placeholderData: (previous) => previous,
+    enabled,
   });
 
 /** The whole deck and my saved progress. Content is large and rarely changes, so it is kept a while. */
