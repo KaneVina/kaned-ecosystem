@@ -316,7 +316,7 @@ export function DocumentDetailPage() {
             )}
 
             <section className="panel panel-pad dp-about">
-              <h2 className="t-h3">Về tài liệu này</h2>
+              <h2 className="t-h3 dp-card-title">Về tài liệu này</h2>
               <dl className="dp-status">
                 <div>
                   <dt>Trạng thái</dt>
@@ -348,7 +348,7 @@ export function DocumentDetailPage() {
             </section>
 
             <section className="panel panel-pad">
-              <h2 className="t-h3">Thông tin môn học</h2>
+              <h2 className="t-h3 dp-card-title">Thông tin môn học</h2>
               <dl className="facts facts-list">
                 <div>
                   <dt>Trường</dt>
@@ -417,7 +417,7 @@ export function DocumentDetailPage() {
 
             <section className="panel" id="reviews">
               <div className="panel-head">
-                <h2 className="t-h3">Đánh giá</h2>
+                <h2 className="t-h3 dp-card-title">Đánh giá</h2>
                 <span className="t-small">{fmtInt(data.ratingCount)} lượt chấm</span>
               </div>
               <div className="rv-summary">

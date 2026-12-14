@@ -433,7 +433,7 @@ export function GithubGetPanel({ doc, gh }: { doc: DocumentDetailDto; gh: Github
 
   return (
     <section className="panel panel-pad gh-get">
-      <h2 className="t-h3">Cách tải về</h2>
+      <h2 className="t-h3 dp-card-title">Cách tải về</h2>
       {doc.guide && (
         <div className="gh-note-from">
           <span className="gh-note-label">Người chia sẻ dặn</span>
