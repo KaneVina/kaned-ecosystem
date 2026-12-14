@@ -75,7 +75,7 @@ test('a curriculum term keeps its own subjects; its subject whose prerequisite i
     assert.deepEqual(sp27.block10.map((x) => x.code).sort(), ['C401', 'C403'], 'nothing of kỳ 4 moves elsewhere but C402');
     assert.equal(where(r, 'A101')?.term, 'SP27', 'the retake goes beside the curriculum term');
     assert.equal(where(r, 'C402')?.kind, 'late');
-    assert.ok(sp27.notes.some((n) => n.startsWith('C402') && n.includes('chậm kỳ')));
+    assert.ok(sp27.notes.some((n) => n.includes('chuyển thành chậm kỳ: C402')), sp27.notes.join(' | '));
     assert.equal(r.finishTerm, 'SU27');
   }
 });
@@ -136,4 +136,32 @@ test('Block 3 suggestions never offer a subject marked ít/không có lớp Bloc
     }
   }
   assert.equal(runs[1]!.mode, 'main');
+});
+
+test('Block 10 holds 7 including Coursera re-exams (one more exam may be an 8th), and the load is evened out', () => {
+  // Kỳ 1–3 taken; five Coursera courses and five classes failed: far more than one term holds.
+  const C = (code: string, termNo: number): PathwaySubject => S(code, termNo);
+  const prog = [
+    ...['K11c', 'K12c', 'K13c', 'K14c', 'K15c'].map((c) => C(c, 1)),
+    ...['K21', 'K22', 'K23', 'K24', 'K25'].map((c) => C(c, 2)),
+    ...['K31', 'K32', 'K33'].map((c) => C(c, 3)),
+    ...['K41', 'K42'].map((c) => C(c, 4)),
+    ...['K51', 'K52'].map((c) => C(c, 5)),
+  ];
+  const failed = new Set(['K11c', 'K12c', 'K13c', 'K14c', 'K15c', 'K21', 'K22', 'K23', 'K24', 'K25']);
+  const grades = prog.filter((x) => x.termNo! <= 3).map((x) => G(x.code, failed.has(x.code) ? 3 : 7, x.termNo!));
+  const r = bestPathway({ subjects: prog, grades, startTerm: 'SP27', currentTerm: 'FA26', deadlineTerm: 'SU30' });
+  assert.equal(r.mode, 'main');
+  for (const t of r.terms) {
+    const b10 = t.block10.filter((x) => x.kind !== 'in_progress' && x.kind !== 'ojt');
+    const exams = b10.filter((x) => x.kind === 'coursera_exam').length;
+    assert.ok(b10.length <= 7 + (exams ? 1 : 0), `${t.term}: ${b10.map((x) => x.code)}`);
+    assert.ok(t.issues.length === 0, `${t.term}: ${t.issues}`);
+  }
+  // Kỳ 4 and 5 stay whole, each in its own term.
+  assert.deepEqual(r.terms.find((t) => t.mainKy === 4)!.block10.filter((x) => x.kind === 'new').map((x) => x.code).sort(), ['K41', 'K42']);
+  assert.deepEqual(r.terms.find((t) => t.mainKy === 5)!.block10.filter((x) => x.kind === 'new').map((x) => x.code).sort(), ['K51', 'K52']);
+  // Evened out: no term carries 3 or more subjects more than another.
+  const loads = r.terms.map((t) => t.block10.length + t.block3.length);
+  assert.ok(Math.max(...loads) - Math.min(...loads) <= 2, loads.join(','));
 });

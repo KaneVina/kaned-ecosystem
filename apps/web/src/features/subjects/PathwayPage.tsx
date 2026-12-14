@@ -51,10 +51,14 @@ import { cn } from '@/lib/cn';
 
 const DIFF = ['', 'Dễ', 'Vừa', 'Khá khó', 'Khó', 'Rất khó'];
 type View = 'board' | 'map';
-/** Finish by the cohort's last on-campus term, or before the cohort is called up (NVQS). */
-type Goal = 'deadline' | 'nvqs';
+/** Goals the plan is checked against, like filters: the on-campus deadline, NVQS, or both. */
+interface Goals {
+  deadline: boolean;
+  nvqs: boolean;
+}
 interface Saved {
-  goal?: Goal;
+  goal?: 'deadline' | 'nvqs';
+  goals?: Goals;
   cohort?: number;
   start?: string;
   pace?: Pace;
@@ -91,19 +95,22 @@ export function PathwayPage() {
   const [pace, setPace] = useState<Pace>(saved.pace ?? 'balanced');
   const [pins, setPins] = useState<PathPins>(saved.pins ?? {});
   const [view, setView] = useState<View>(saved.view ?? 'board');
-  const [goal, setGoal] = useState<Goal>(saved.goal ?? 'deadline');
+  const [goals, setGoals] = useState<Goals>(saved.goals ?? { deadline: true, nvqs: saved.goal === 'nvqs' });
+  // Like a filter, but one goal always stays on.
+  const toggleGoal = (k: keyof Goals) => setGoals((g) => (g[k] && !g[k === 'deadline' ? 'nvqs' : 'deadline'] ? g : { ...g, [k]: !g[k] }));
   useEffect(() => {
     try {
-      localStorage.setItem(storeKey, JSON.stringify({ cohort, start, pace, pins, view, goal }));
+      localStorage.setItem(storeKey, JSON.stringify({ cohort, start, pace, pins, view, goals }));
     } catch {
       /* not remembered */
     }
-  }, [storeKey, cohort, start, pace, pins, view, goal]);
+  }, [storeKey, cohort, start, pace, pins, view, goals]);
   const campus = onCampusTermFor(cohort);
   const nvqs = nvqsTermFor(cohort);
   // Before NVQS: the last term before the call-up. Not offered once that term is before the start.
   const nvqsBy = nvqs && termIndex(nvqs)! - 1 >= termIndex(start)! ? termCode(termIndex(nvqs)! - 1) : null;
-  const byNvqs = goal === 'nvqs' && Boolean(nvqsBy);
+  const byNvqs = goals.nvqs && Boolean(nvqsBy);
+  const showDeadline = goals.deadline || !byNvqs;
   const deadline = byNvqs ? nvqsBy! : campus;
 
   const plan = useMemo<PathwayResult | null>(() => {
@@ -201,19 +208,21 @@ export function PathwayPage() {
               </label>
               <div className="pw-field">
                 <span id="pw-goal">Mục tiêu</span>
-                <div className="seg" role="radiogroup" aria-labelledby="pw-goal">
-                  <button type="button" role="radio" aria-checked={!byNvqs} onClick={() => setGoal('deadline')}>
-                    Trước hạn chót · {campus}
+                <div className="pw-goals" role="group" aria-labelledby="pw-goal">
+                  <button type="button" className="pw-goal" aria-pressed={showDeadline} onClick={() => toggleGoal('deadline')}>
+                    <i aria-hidden />
+                    Trước hạn chót <b>{campus}</b>
                   </button>
                   <button
                     type="button"
-                    role="radio"
-                    aria-checked={byNvqs}
+                    className="pw-goal"
+                    aria-pressed={byNvqs}
                     disabled={!nvqsBy}
                     title={nvqs ? (nvqsBy ? `Xong trước khi K${cohort} bị gọi NVQS (${nvqs})` : `Mốc NVQS ${nvqs} đã qua`) : `K${cohort} chưa có mốc NVQS`}
-                    onClick={() => setGoal('nvqs')}
+                    onClick={() => toggleGoal('nvqs')}
                   >
-                    Trước NVQS{nvqsBy ? ` · ${nvqsBy}` : ''}
+                    <i aria-hidden />
+                    Trước NVQS{nvqsBy ? <b>{nvqsBy}</b> : null}
                   </button>
                 </div>
               </div>
@@ -249,7 +258,7 @@ export function PathwayPage() {
             </div>
             {id?.cohort && id.cohort !== cohort && <p className="pw-hint">Mã số sinh viên {id.code} thuộc K{id.cohort}; bạn đang xem thử K{cohort}.</p>}
 
-            <PlanHeader plan={plan} cohort={cohort} issueCount={issueCount} start={start} campus={campus} nvqs={nvqs} byNvqs={byNvqs} />
+            <PlanHeader plan={plan} cohort={cohort} issueCount={issueCount} start={start} campus={campus} nvqs={nvqs} byNvqs={byNvqs} showDeadline={showDeadline} />
 
             {view === 'board' ? (
               <Board columns={columns} deadline={deadline} campus={campus} nvqs={nvqs} main={plan.mode === 'main'} onMove={move} onUnpin={unpin} />
@@ -298,6 +307,7 @@ function PlanHeader({
   campus,
   nvqs,
   byNvqs,
+  showDeadline,
 }: {
   plan: PathwayResult;
   cohort: number;
@@ -306,19 +316,21 @@ function PlanHeader({
   campus: string;
   nvqs: string | null;
   byNvqs: boolean;
+  showDeadline: boolean;
 }) {
   const target = plan.deadlineTerm;
   const done = plan.owed === 0;
   const tone = !plan.onTime ? 'is-late' : plan.slack && plan.slack > 0 ? 'is-ok' : 'is-tight';
-  const status = done
-    ? 'Đã học xong chương trình'
-    : plan.slack === null
-      ? 'Chưa xếp hết được các môn'
-      : plan.slack > 0
-        ? `Sớm ${plan.slack} kỳ so với mốc ${target}`
-        : plan.slack === 0
-          ? `Vừa đúng mốc ${target}`
-          : `Trễ ${-plan.slack} kỳ so với mốc ${target}`;
+  // One line per goal that is on: how the finish compares with it.
+  const against = (goalTerm: string, label: string) => {
+    const gap = plan.finishTerm ? termIndex(goalTerm)! - termIndex(plan.finishTerm)! : null;
+    const t = gap === null ? 'is-late' : gap > 0 ? 'is-ok' : gap === 0 ? 'is-tight' : 'is-late';
+    const text = gap === null ? `chưa xếp hết được các môn` : gap > 0 ? `sớm ${gap} kỳ` : gap === 0 ? `vừa đúng mốc` : `trễ ${-gap} kỳ`;
+    return { key: label, tone: t, text: `${label} ${goalTerm}: ${text}` };
+  };
+  const lines = done
+    ? [{ key: 'done', tone: 'is-ok', text: 'Đã học xong chương trình' }]
+    : [...(showDeadline ? [against(campus, 'Hạn chót')] : []), ...(byNvqs ? [against(target, 'Trước NVQS')] : [])];
 
   const s0 = termIndex(start)!;
   const fin = plan.finishTerm ? termIndex(plan.finishTerm) : null;
@@ -331,7 +343,7 @@ function PlanHeader({
     const marks = [
       fin === idx && !done ? 'Xong' : null,
       nv === idx ? 'NVQS' : null,
-      term === campus ? 'Hạn chót' : null,
+      term === campus && showDeadline ? 'Hạn chót' : null,
       byNvqs && idx === tgt ? 'Mục tiêu' : null,
     ].filter(Boolean) as string[];
     return { term, idx, marks, planned: fin !== null && idx <= fin, over: fin !== null && idx <= fin && idx > tgt };
@@ -348,18 +360,18 @@ function PlanHeader({
             <span className="pwh-eyebrow">{done ? 'Chương trình' : 'Dự kiến hoàn thành'}</span>
             <div className="pwh-when">
               <strong>{done ? 'Hoàn tất' : (plan.finishTerm ?? '—')}</strong>
-              <span className="pwh-status">{status}</span>
+              <span className="pwh-lines">
+                {lines.map((l) => (
+                  <span key={l.key} className={cn('pwh-status', l.tone)}>
+                    {l.text}
+                  </span>
+                ))}
+              </span>
             </div>
             <p className="pwh-goal">
-              {byNvqs ? (
-                <>
-                  Mục tiêu <b>{target}</b>: kỳ cuối trước khi K{cohort} bị gọi NVQS ({nvqs}). Hạn chót tại trường vẫn là {campus}.
-                </>
-              ) : (
-                <>
-                  Mục tiêu <b>{target}</b>: hạn chót học tại trường của K{cohort}, được học trong kỳ này.
-                </>
-              )}
+              {byNvqs
+                ? `${target} là kỳ cuối trước khi K${cohort} bị gọi NVQS (${nvqs}); hạn chót học tại trường là ${campus}.`
+                : `${campus} là hạn chót học tại trường của K${cohort}, vẫn được học trong kỳ này.`}
             </p>
           </div>
           <dl className="pwh-stats">
@@ -411,15 +423,8 @@ function PlanHeader({
           ))}
         </ol>
 
-        <ul className="pwh-notes">
-          {main && (
-            <li>
-              {!plan.terms.some((t) => t.mainKy != null && !t.mainNow)
-                ? 'Các kỳ chính đã qua hết: lộ trình chỉ còn học bù các môn nợ.'
-                : `Từ kỳ ${plan.debt!.firstKy}, mỗi kỳ chính giữ nguyên các môn của nó. Môn học lại và chậm kỳ vào kỳ sớm nhất đủ điều kiện, ở Block 3 hoặc chỗ trống của Block 10 (tối đa 7 môn).`}
-            </li>
-          )}
-          {nvqs && (
+        {nvqs && (
+          <ul className="pwh-notes">
             <li className="is-nvqs">
               K{cohort} bị gọi nghĩa vụ quân sự từ kỳ <b>{nvqs}</b>.
               {fin === null || done
@@ -430,8 +435,8 @@ function PlanHeader({
                     ? ` Lộ trình này còn học trong chính kỳ ${plan.finishTerm}.`
                     : ` Lộ trình này xong ở ${plan.finishTerm}, trước mốc đó.`}
             </li>
-          )}
-        </ul>
+          </ul>
+        )}
       </section>
       {(warnings.length > 0 || plan.stuck.length > 0) && (
         <ul className="pw-warn">
