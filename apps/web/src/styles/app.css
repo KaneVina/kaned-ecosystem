@@ -3086,3 +3086,6 @@ html.amb-page .sd .sd-scale-mark, [data-theme='dark'] .sd .sd-scale-mark { backg
 @media (prefers-reduced-motion: reduce) {
   .sd .sd-tabs button, .sd .sd-score-box, .sd .sd-grade-out, .sd .sd-scale-fill, .sd .sd-spec > div { transition: none; }
 }
+/* Score box and result card: same height, side by side. */
+.sd .sd-grade-body { align-items: stretch; }
+.sd .sd-score-box { height: auto; min-height: 0; align-self: stretch; }

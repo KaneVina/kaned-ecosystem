@@ -1003,15 +1003,19 @@ function DeckCard({ d, srs, terms, i }: { d: DeckSummaryDto; srs: boolean; terms
           </span>
         )}
       </div>
-      <p className="dk-deck-upd" title={fmtDateTime(d.updatedAt)}>
-        <Clock className="ic ic-xs" />
-        Cập nhật {fmtRelative(d.updatedAt)}
+      {/* One line: last update, then the newest exam term; neither wraps, the update shortens first. */}
+      <p className="dk-deck-upd">
+        <span className="dk-deck-upd-t" title={fmtDateTime(d.updatedAt)}>
+          <Clock className="ic ic-xs" />
+          <span>Cập nhật {fmtRelative(d.updatedAt)}</span>
+        </span>
+        {d.latestTerm && (
+          <>
+            <i className="dk-deck-sep" aria-hidden />
+            <LatestTerm term={d.latestTerm} className="dk-deck-term" />
+          </>
+        )}
       </p>
-      {d.latestTerm && (
-        <p className="dk-deck-term">
-          <LatestTerm term={d.latestTerm} />
-        </p>
-      )}
 
       <div className="dk-deck-prog">
         {f.due > 0 && (

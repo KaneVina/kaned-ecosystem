@@ -270,18 +270,27 @@ const countsOf = (content: ReturnType<typeof readSource>) => ({
 });
 
 /**
- * Works out the newest exam term of decks saved before the column existed (latest_term is null).
- * Runs once on start; cheap afterwards because every save sets the column.
+ * Keeps the stored newest exam term in step with each deck's content. Runs once on start, for every deck: a value
+ * worked out by an older tag parser (or before the column existed) is corrected, so no deck keeps a stale or empty
+ * "Bộ đề mới nhất". Every save sets the column too.
  */
 export async function backfillLatestTerms(): Promise<number> {
-  const rows = await db.select({ id: decks.id, content: decks.content }).from(decks).where(isNull(decks.latestTerm));
+  const rows = await db.select({ id: decks.id, content: decks.content, latestTerm: decks.latestTerm }).from(decks);
+  let changed = 0;
   for (const r of rows) {
     // Some old rows hold the content as a JSON string.
-    const content = (typeof r.content === 'string' ? JSON.parse(r.content) : r.content) as DeckDetailDto['content'];
+    let content: DeckDetailDto['content'] | null = null;
+    try {
+      content = (typeof r.content === 'string' ? JSON.parse(r.content) : r.content) as DeckDetailDto['content'];
+    } catch {
+      content = null;
+    }
     const term = content?.questions ? (deckLatestTerm(content) ?? '') : '';
-    await db.update(decks).set({ latestTerm: term }).where(and(eq(decks.id, r.id), isNull(decks.latestTerm)));
+    if (term === r.latestTerm) continue;
+    await db.update(decks).set({ latestTerm: term }).where(eq(decks.id, r.id));
+    changed++;
   }
-  return rows.length;
+  return changed;
 }
 
 async function adminRows(where?: SQL) {

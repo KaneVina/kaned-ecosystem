@@ -57,8 +57,9 @@ html.amb-page .dk-oos-chip, [data-theme='dark'] .dk-oos-chip { background: color
 .dk-title-edit { display: inline-grid; place-items: center; width: 30px; height: 30px; margin-left: 6px; vertical-align: middle; border-radius: 8px; color: var(--ink-4); transition: color .15s, background .15s; }
 .dk-title-edit:hover { color: var(--brand); background: var(--brand-50); }
 .dk-title-edit:focus-visible { outline: none; color: var(--brand); box-shadow: var(--ring); }
-/* Meta row: one line, equal gaps, scrolls sideways when short of room. */
-.dk-meta { gap: 30px; }
+/* Meta row: equal gaps; items never break inside, the row wraps to a second line when short of room. */
+.dk-meta { flex-wrap: wrap; overflow: visible; gap: 8px 28px; }
+.dk-meta > * { white-space: nowrap; flex: none; }
 /* Settings button pushed to the far right of the tab row. */
 .dk-tabrow .dk-settings-anchor { margin-left: auto; }
 @media (max-width: 1100px) {
@@ -67,7 +68,7 @@ html.amb-page .dk-oos-chip, [data-theme='dark'] .dk-oos-chip { background: color
   .dk-oos { width: 100%; max-width: 560px; height: auto; }
 }
 @media (max-width: 560px) {
-  .dk-meta { gap: 22px; }
+  .dk-meta { gap: 6px 20px; }
   .dk-oos { padding: 12px; }
   .dk-oos-body { gap: 12px; }
   .dk-oos-mean .dk-donut-ring { width: 72px; height: 72px; }
@@ -2381,3 +2382,9 @@ html.amb-page .dk-stat.is-best, [data-theme='dark'] .dk-stat.is-best { --tc: #fb
 /* Settings, "Dữ liệu": the delete button flush at the row's right end, same edge as the toggles, never wrapping under. */
 .dk-set-group.is-danger .dk-set-row { flex-wrap: nowrap; align-items: center; cursor: default; }
 .dk-set-group.is-danger .dk-set-row > .btn { flex: none; margin-left: auto; white-space: nowrap; }
+/* Deck card: "Cập nhật …" and "Bộ đề mới nhất: …" share one line and never wrap. */
+.dk-deck-upd { display: flex; align-items: center; gap: 8px; min-width: 0; white-space: nowrap; }
+.dk-deck-upd-t { display: inline-flex; align-items: center; gap: 6px; min-width: 0; flex: 0 1 auto; overflow: hidden; }
+.dk-deck-upd-t > span { overflow: hidden; text-overflow: ellipsis; }
+.dk-deck-sep { flex: none; width: 3px; height: 3px; border-radius: 50%; background: currentColor; opacity: .5; }
+.dk-deck-upd .dk-deck-term { flex: none; margin: 0; color: var(--ink-2); font-weight: 600; }
