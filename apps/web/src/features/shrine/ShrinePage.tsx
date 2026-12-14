@@ -341,6 +341,8 @@ export default function ShrinePage() {
 
   const showFairy = phase === 'fairy' || phase === 'fortune';
   const raysAt = useMemo(() => ({ left: `${((600 - vb.x) / vb.w) * 100}%`, top: `${((74 - vb.y) / vb.h) * 100}%` }), [vb]);
+  // the moon sits behind the centre of the main roof: 200 units wide, its lowest quarter hidden by the ridge (y 98)
+  const moonAt = useMemo(() => ({ left: `${((600 - vb.x) / vb.w) * 100}%`, top: `${((48 - vb.y) / vb.h) * 100}%`, width: `${(200 / vb.w) * 100}%` }), [vb]);
   const musicOn = music.state !== 'failed' && (phase === 'fairy' || phase === 'fortune' || music.state === 'playing' || music.state === 'paused' || music.state === 'blocked');
 
   return (
@@ -388,10 +390,10 @@ export default function ShrinePage() {
         </div>
 
         <div className="mq-scene" ref={scene} style={{ aspectRatio: `${vb.w} / ${vb.h}` } as CSSProperties}>
+          <div className="mq-moon" style={moonAt} aria-hidden />
           <div className="mq-rays" style={raysAt} aria-hidden />
           <div className="mq-halo" style={raysAt} aria-hidden />
           <Temple ref={svg} lit={lit} viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`} />
-          <div className="mq-moonglow" aria-hidden />
           <canvas ref={smoke} className="mq-smoke" aria-hidden />
         </div>
 
