@@ -120,8 +120,13 @@ export interface PathwayInput {
   subjects: PathwaySubject[];
   grades: PathwayGrade[];
   startTerm: string;
-  /** Last term allowed (inclusive). */
+  /** Last term allowed (inclusive): the goal the plan is measured against. */
   deadlineTerm: string;
+  /**
+   * The cohort's real last on-campus term, when the goal is earlier (finish before NVQS): only a
+   * subject after this one is a broken rule; after the goal it is just late against the goal.
+   */
+  hardDeadlineTerm?: string;
   /** Term being studied now: in-progress subjects sit in it. */
   currentTerm?: string;
   pace?: Pace;
@@ -547,7 +552,7 @@ export function planPathway(input: PathwayInput): PathwayResult {
       );
     }
   }
-  validate(terms, subjects, input.grades, { passMark, deadline, B10, B3, current: firstHoldsCurrent ? start : null });
+  validate(terms, subjects, input.grades, { passMark, deadline: termIndex(input.hardDeadlineTerm ?? '') ?? deadline, B10, B3, current: firstHoldsCurrent ? start : null });
   const stuck = [...todo].map((c) => {
     const s = byCode.get(c)!;
     const r = evaluatePlan(subjects, [...grades.values()], { passMark }).results.find((x) => x.code === c);
@@ -915,7 +920,7 @@ function planMainTerms(input: PathwayInput, pace: Pace): PathwayResult | null {
       });
     }
   }
-  validate(terms, subjects, input.grades, { passMark, deadline: deadline, B10, B3, current: current === start ? start : null });
+  validate(terms, subjects, input.grades, { passMark, deadline: termIndex(input.hardDeadlineTerm ?? '') ?? deadline, B10, B3, current: current === start ? start : null });
   const stuck = [...todo].map((c) => {
     const s = byCode.get(c)!;
     const miss = missing(c);
