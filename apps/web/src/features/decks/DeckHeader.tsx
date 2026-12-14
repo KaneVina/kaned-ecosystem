@@ -1,12 +1,12 @@
 import { useMemo } from 'react';
 import type React from 'react';
 import { Link } from 'react-router-dom';
-import { CalendarClock, GraduationCap, History, Layers, Lightbulb, ListTree, Settings, CircleHelp } from 'lucide-react';
+import { CalendarClock, GraduationCap, History, Layers, Settings, CircleHelp } from 'lucide-react';
 import { OOS_COLUMNS, oosCellCode, oosQuestionsOf, outOfSourceByExam, type DeckDetailDto, type OosColumn } from '@kaned/shared';
 import { fmtInt, timeAgo } from '@/lib/format';
 import { cn } from '@/lib/cn';
 
-/** One line under the deck title: subject code, question, chapter and tip counts, the newest exam term and the last update. */
+/** One line under the deck title: subject code, question count, the newest exam term and the last update. */
 export function DeckMetaRow({ deck, tint }: { deck: DeckDetailDto; tint?: string }) {
   const code = deck.subject.code;
   return (
@@ -19,18 +19,6 @@ export function DeckMetaRow({ deck, tint }: { deck: DeckDetailDto; tint?: string
         <Layers className="ic ic-sm" aria-hidden />
         <b>{fmtInt(deck.questionCount)}</b> câu
       </span>
-      {deck.chapterCount > 0 && (
-        <span className="dk-meta-i" title={`${fmtInt(deck.chapterCount)} chương`}>
-          <ListTree className="ic ic-sm" aria-hidden />
-          <b>{fmtInt(deck.chapterCount)}</b> chương
-        </span>
-      )}
-      {deck.tipCount > 0 && (
-        <span className="dk-meta-i" title={`${fmtInt(deck.tipCount)} mẹo nhớ`}>
-          <Lightbulb className="ic ic-sm" aria-hidden />
-          <b>{fmtInt(deck.tipCount)}</b> mẹo
-        </span>
-      )}
       {deck.latestTerm && (
         <span className="dk-meta-i">
           <CalendarClock className="ic ic-sm" aria-hidden />
