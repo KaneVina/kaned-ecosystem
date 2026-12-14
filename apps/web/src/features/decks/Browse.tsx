@@ -337,6 +337,7 @@ export function Browse() {
           <Pick
             className="dk-pick dk-pick-ch"
             label="Chương"
+            floating
             value={String(B.ch)}
             onChange={(v) => set({ ch: Number(v) })}
             options={[{ value: '0', label: 'Tất cả chương', count: m.Q.length }, ...m.chapters.map((c) => ({ value: String(c.n), label: chapterTitle(c), count: m.Q.filter((q) => q.chapter === c.n).length }))]}

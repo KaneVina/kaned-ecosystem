@@ -2388,3 +2388,8 @@ html.amb-page .dk-stat.is-best, [data-theme='dark'] .dk-stat.is-best { --tc: #fb
 .dk-deck-upd-t > span { overflow: hidden; text-overflow: ellipsis; }
 .dk-deck-sep { flex: none; width: 3px; height: 3px; border-radius: 50%; background: currentColor; opacity: .5; }
 .dk-deck-upd .dk-deck-term { flex: none; margin: 0; color: var(--ink-2); font-weight: 600; }
+/* Tra cứu: the chapter picker on its own row, as wide as the search box; long chapter names stay on one line. */
+.dk-browse .dk-browse-filters > .dk-pick-ch { flex: 1 1 100%; width: 100%; min-width: 0; max-width: none; }
+.dk-browse-filters > .dk-pick-ch .dd-btn { width: 100%; }
+.dk-browse-filters > .dk-pick-ch .dd-val { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dk-browse .dk-browse-filters { flex-wrap: wrap; overflow: visible; padding-bottom: 0; }
