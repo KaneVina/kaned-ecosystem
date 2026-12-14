@@ -635,7 +635,7 @@ function Board({
           <section
             key={c.term}
             role="listitem"
-            className={cn('pwk-col', idx > dl && (c.block10.length > 0 || c.block3.length > 0) && (idx > termIndex(campus)! ? 'is-late' : 'is-past-goal'), c.term === deadline && 'is-deadline')}
+            className={cn('pwk-col', idx > dl && (c.block10.length > 0 || c.block3.length > 0) && (idx > termIndex(campus)! ? 'is-late' : 'is-past-goal'), c.term === campus && 'is-campus', c.term === nvqs && 'is-nvqs')}
           >
             <header>
               <b>{c.term}</b>
@@ -655,7 +655,7 @@ function Board({
               ) : (
                 <span>Kỳ {c.n}</span>
               )}
-              {c.term === campus && <span className="pw-flag">Hạn chót</span>}
+              {c.term === campus && <span className="pw-flag is-campus">Hạn chót</span>}
               {c.term === deadline && c.term !== campus && c.term !== nvqs && <span className="pw-flag">Mục tiêu</span>}
               {c.term === nvqs && (
                 <span className="pw-flag is-nvqs" title="Mốc gọi nghĩa vụ quân sự của khoá">

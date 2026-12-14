@@ -1841,7 +1841,11 @@ html.hide-scores :is(.sd-scale, .sd-pill, .sd-letter, .sd-gpa4) { filter: blur(7
 .pw-term header span { font-size: 12.5px; color: var(--ink-4); }
 .pw-term .pw-cr { margin-left: auto; font-weight: 700; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .pw-flag { padding: 1px 8px; border-radius: 99px; background: var(--amber-50); color: var(--amber-700) !important; font-weight: 700; }
-.pw-flag.is-nvqs { background: var(--red-50); color: var(--red) !important; }
+.pw-flag.is-nvqs { background: var(--amber-50); color: var(--amber-700) !important; }
+.pw-flag.is-campus { background: var(--red-50); color: var(--red) !important; }
+/* NVQS call term: light yellow; on-campus deadline: light red */
+.pwk-col.is-nvqs { border-color: color-mix(in srgb, var(--amber) 45%, var(--line)); background: color-mix(in srgb, var(--amber) 8%, var(--paper-2, #f4f6fb)); }
+.pwk-col.is-campus { border-color: color-mix(in srgb, var(--red) 35%, var(--line)); background: color-mix(in srgb, var(--red) 6%, var(--paper-2, #f4f6fb)); }
 /* plan header: finish against the goal, what is left, a ruler of terms */
 .pw-field { display: grid; gap: 4px; font-size: 12px; color: var(--ink-3); font-weight: 600; }
 .pw-goals { display: flex; flex-wrap: wrap; gap: 6px; }
