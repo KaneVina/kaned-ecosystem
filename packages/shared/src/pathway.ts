@@ -463,10 +463,6 @@ export function planPathway(input: PathwayInput): PathwayResult {
 
     // Block 3, after Block 10 results: subjects those passes just opened (even from later terms).
     const open3 = [...eligible()].map((c) => byCode.get(c)!).filter((s) => block3Ok(s) && !pinnedLater(s.code, t) && (!hard(s) || behind));
-    // Options also include "ít lớp Block 3" subjects: a class may open, the student checks.
-    const maybe3 = [...eligible()]
-      .map((c) => byCode.get(c)!)
-      .filter((s) => s.block3Rare && !isCourseraCourse(s) && !isOjt(s) && !isProject(s) && !hard(s) && !pinnedLater(s.code, t));
     const el3 = open3
       .filter((s) => inTurn(s, 'b3'))
       .sort((a, b) => (failedNow(b) ? 1 : 0) - (failedNow(a) ? 1 : 0) || (a.termNo ?? 9) - (b.termNo ?? 9) || depth(b.code) - depth(a.code) || (a.difficulty ?? 3) - (b.difficulty ?? 3));
@@ -487,7 +483,8 @@ export function planPathway(input: PathwayInput): PathwayResult {
       }
     }
     // What else this Block 3 could hold: open now, has Block 3 classes, planned for a later term.
-    optionsAt.set(term.term, [...open3, ...maybe3].filter((x) => todo.has(x.code) && !hard(x)).sort((a, b) => (a.termNo ?? 9) - (b.termNo ?? 9)).map((x) => x.code));
+    // Only subjects with Block 3 classes: one marked "ít/không có lớp Block 3" is never offered there.
+    optionsAt.set(term.term, open3.filter((x) => todo.has(x.code) && !hard(x)).sort((a, b) => (a.termNo ?? 9) - (b.termNo ?? 9)).map((x) => x.code));
     // OJT: which subjects of the OJT terms are still owed when it starts (allowed up to the rule's limit).
     if (ojt) {
       const rule = (ojt.requirements ?? []).find((r) => r.kind === 'maxDebt');
@@ -527,7 +524,7 @@ export function planPathway(input: PathwayInput): PathwayResult {
     if (opts.length && t.block3.length < B3 - (t.reserved3?.length ? 1 : 0)) {
       t.options3 = opts.slice(0, 6).map((c) => {
         const x = byCode.get(c)!;
-        return itemOf(x, 'new', [`Đang xếp ở ${plannedAt.get(c)}`, ...(x.block3Rare ? ['Ít lớp Block 3: xem lịch mở lớp trước khi đăng ký'] : [])]);
+        return itemOf(x, 'new', [`Đang xếp ở ${plannedAt.get(c)}`]);
       });
     }
     const ojTerm = [...ojtInfo.keys()][0];
@@ -884,7 +881,7 @@ function planMainTerms(input: PathwayInput, pace: Pace): PathwayResult | null {
     // Other debt this Block 3 could take, though planned later (open before this Block 3 starts).
     optionsAt.set(
       term.term,
-      [...open3].map((c) => byCode.get(c)!).filter((s) => todo.has(s.code) && isDebt(s.code) && !isCourseraCourse(s) && !isOjt(s) && !isProject(s) && !hard(s) && !pins[s.code]).map((s) => s.code),
+      [...open3].map((c) => byCode.get(c)!).filter((s) => todo.has(s.code) && isDebt(s.code) && block3Ok(s) && !hard(s) && !pins[s.code]).map((s) => s.code),
     );
     // The term is over: everything in it counts as passed for the next one.
     for (const x of [...term.block10, ...term.block3]) markPassed(byCode.get(x.code)!);
@@ -914,7 +911,7 @@ function planMainTerms(input: PathwayInput, pace: Pace): PathwayResult | null {
     if (opts.length && t.block3.length < B3 - (t.reserved3?.length ? 1 : 0)) {
       t.options3 = opts.slice(0, 6).map((c) => {
         const x = byCode.get(c)!;
-        return itemOf(x, kindOf(x), [`Đang xếp ở ${plannedAt.get(c)}`, ...(x.block3Rare ? ['Ít lớp Block 3: xem lịch mở lớp trước khi đăng ký'] : [])]);
+        return itemOf(x, kindOf(x), [`Đang xếp ở ${plannedAt.get(c)}`]);
       });
     }
   }

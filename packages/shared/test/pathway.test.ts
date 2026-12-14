@@ -119,3 +119,21 @@ test('chậm kỳ goes into the first term it is open: the 5 subjects of kỳ 8 
     assert.equal(r.finishTerm, 'SU27');
   }
 });
+
+test('Block 3 suggestions never offer a subject marked ít/không có lớp Block 3, in either plan', () => {
+  const R = (code: string, termNo: number, rare = false): PathwaySubject => ({ ...S(code, termNo), block3Rare: rare });
+  const prog = [R('P101', 1), R('P102', 1), R('Q201', 2, true), R('Q202', 2), R('Q203', 2, true), R('Q301', 3), R('Q302', 3, true), R('Q303', 3)];
+  const runs = [
+    // Free plan: nothing owed.
+    bestPathway({ subjects: prog, grades: [G('P101', 7, 1), G('P102', 7, 1)], startTerm: 'SP27', currentTerm: 'FA26', deadlineTerm: 'SU30' }),
+    // Main-term plan: kỳ 2 partly taken, Q203 (rare) late.
+    bestPathway({ subjects: prog, grades: [G('P101', 7, 1), G('P102', 7, 1), G('Q201', 7, 2), G('Q202', 7, 2)], startTerm: 'SP27', currentTerm: 'FA26', deadlineTerm: 'SU30' }),
+  ];
+  for (const r of runs) {
+    for (const t of r.terms) {
+      assert.ok(!(t.options3 ?? []).some((o) => o.block3Rare), `${r.mode} ${t.term}: ${(t.options3 ?? []).map((o) => o.code)}`);
+      assert.ok(!t.block3.some((x) => x.block3Rare && !x.pinned), `${r.mode} ${t.term} Block 3`);
+    }
+  }
+  assert.equal(runs[1]!.mode, 'main');
+});
