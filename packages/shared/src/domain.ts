@@ -14,6 +14,7 @@ export const DOCUMENT_TYPES = [
   'REPORT',
   'PROJECT',
   'TEXTBOOK',
+  'TEMPLATE',
 ] as const;
 export type DocumentType = (typeof DOCUMENT_TYPES)[number];
 
@@ -28,6 +29,8 @@ export const DOCUMENT_TYPE_LABELS: Record<DocumentType, { en: string; vi: string
   REPORT: { en: 'Project reports', vi: 'Báo cáo đồ án', icon: 'scroll-text' },
   PROJECT: { en: 'Group projects', vi: 'Dự án nhóm', icon: 'users' },
   TEXTBOOK: { en: 'Textbooks', vi: 'Giáo trình', icon: 'library' },
+  /** Report templates, forms, study sheets. */
+  TEMPLATE: { en: 'Templates', vi: 'Mẫu biểu', icon: 'layout-template' },
 };
 
 /**

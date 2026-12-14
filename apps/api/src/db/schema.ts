@@ -46,6 +46,7 @@ export const documentTypeEnum = pgEnum('document_type', [
   'REPORT',
   'PROJECT',
   'TEXTBOOK',
+  'TEMPLATE',
 ]);
 /**
  * LINK: the document is a URL (Google Slides, Canva, YouTube…) instead of an uploaded file.

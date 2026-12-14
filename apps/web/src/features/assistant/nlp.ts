@@ -64,6 +64,8 @@ type Rule<T> = { re: RegExp; v: T; on?: 'fold' | 'low' };
 
 /** Longest phrases first: "bài tập lớn" before "bài tập", "đề cương" before "đề". */
 const TYPE_RULES: Array<Rule<DocumentType[]>> = [
+  // Before REPORT, so "mẫu báo cáo" is a template, not a report. Never "mẫu" alone: it folds to "mau", same as "màu".
+  { re: /\b(mau bieu|bieu mau|mau bao cao|mau don|templates?|forms?)\b/, v: ['TEMPLATE'] },
   { re: /\b(bai tap lon|assignments?|asm|assigment)\b/, v: ['ASSIGNMENT'] },
   { re: /\b(de cuong|on tap|review|cheat ?sheet|tong hop kien thuc)\b/, v: ['REVIEW'] },
   { re: /\b(on thi)\b/, v: ['REVIEW', 'EXAM'] },
@@ -74,7 +76,7 @@ const TYPE_RULES: Array<Rule<DocumentType[]>> = [
   { re: /\b(ghi chep|ghi chu|notes?|tom tat)\b/, v: ['NOTES'] },
   { re: /\b(giao trinh|textbooks?)\b/, v: ['TEXTBOOK'] },
   { re: /\b(sach|tham khao|references?|ebook)\b/, v: ['BOOK'] },
-  { re: /\b(bao cao|reports?)\b/, v: ['REPORT'] },
+  { re: /(?<!mau )\b(bao cao|reports?)\b/, v: ['REPORT'] },
   { re: /\b(do an|du an|projects?)\b/, v: ['PROJECT'] },
 ];
 
