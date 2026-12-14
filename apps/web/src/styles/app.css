@@ -1854,7 +1854,18 @@ html.hide-scores :is(.sd-scale, .sd-pill, .sd-letter, .sd-gpa4) { filter: blur(7
 .pw-term header b { font-size: 17px; }
 .pw-term header span { font-size: 12.5px; color: var(--ink-4); }
 .pw-term .pw-cr { margin-left: auto; font-weight: 700; color: var(--ink-2); font-variant-numeric: tabular-nums; }
-.pw-flag { padding: 1px 8px; border-radius: 99px; background: #FDF0D5; color: #b45309 !important; font-weight: 700; }
+.pw-flag { padding: 1px 8px; border-radius: 99px; background: var(--amber-50); color: var(--amber-700) !important; font-weight: 700; }
+.pw-flag.is-nvqs { background: var(--red-50); color: var(--red) !important; }
+/* main-term plans: the debt line, the NVQS reminder, column labels */
+.pw-debt { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 10px 12px; border-radius: 10px; background: var(--paper-2, #f4f6fb); border: 1px solid var(--line); }
+.pw-debt .pw-b { font-size: 12px; padding: 1px 9px; }
+.pw-debt p { margin: 0; flex: 1 1 260px; font-size: 13px; color: var(--ink-2); line-height: 1.5; }
+.pw-nvqs { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 10px 12px; border-radius: 10px; font-size: 13px; line-height: 1.5; color: var(--ink-2); background: var(--paper-2, #f4f6fb); border: 1px solid var(--line); }
+.pw-nvqs > .ic { flex: none; margin-top: 2px; color: var(--red); }
+.pw-nvqs b { color: var(--ink); }
+.pw-nvqs.is-past { background: var(--red-50); border-color: color-mix(in srgb, var(--red) 30%, var(--line)); }
+.pwk-col header .pwk-ky { font-weight: 700; color: var(--brand-600, var(--brand)); }
+.pwk-col header .pwk-ky.is-catch { color: var(--amber-700); }
 .pw-blocks { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 10px; }
 .pw-block { border-radius: 10px; background: var(--paper-2, #f6f7fb); padding: 8px; min-width: 0; }
 .pw-block h4 { display: flex; align-items: baseline; gap: 6px; margin: 0 2px 6px; font-size: 12.5px; }
@@ -1873,7 +1884,7 @@ html.hide-scores :is(.sd-scale, .sd-pill, .sd-letter, .sd-gpa4) { filter: blur(7
 .pw-badges:empty { display: none; }
 .pw-b { display: inline-flex; align-items: center; gap: 3px; padding: 0 7px; border-radius: 99px; background: var(--paper-2, #f1f3f8); color: var(--ink-3); font-size: 11px; font-weight: 600; line-height: 1.7; }
 .pw-b.is-red { background: color-mix(in srgb, var(--red) 10%, transparent); color: var(--red); }
-.pw-b.is-amber { background: #FDF0D5; color: #b45309; }
+.pw-b.is-amber { background: var(--amber-50); color: var(--amber-700); }
 .pw-b.is-blue { background: var(--brand-50, #EBF0FE); color: var(--brand, #2547d0); }
 .pw-why { margin: 4px 0 0; font-size: 11.5px; color: var(--ink-4); }
 .pw-empty { margin: 4px 2px; font-size: 12.5px; color: var(--ink-4); }
@@ -1915,6 +1926,8 @@ html.hide-scores :is(.sd-scale, .sd-pill, .sd-letter, .sd-gpa4) { filter: blur(7
 .pwk-card.is-pinned { border-color: color-mix(in srgb, var(--brand, #2547d0) 45%, var(--line)); }
 .pwk-card.is-bad { border-color: var(--red); background: color-mix(in srgb, var(--red) 4%, var(--paper)); }
 .pwk-card.is-ojt { background: var(--brand-50, #EBF0FE); }
+.pwk-card.is-retake { box-shadow: inset 3px 0 0 var(--red); }
+.pwk-card.is-late { box-shadow: inset 3px 0 0 var(--amber); }
 .pwk-card.is-in_progress { cursor: default; opacity: .8; }
 .pwk-card-top { display: flex; align-items: center; gap: 6px; }
 .pwk-card-top b { font-size: 13.5px; }
@@ -1952,6 +1965,7 @@ html.hide-scores :is(.sd-scale, .sd-pill, .sd-letter, .sd-gpa4) { filter: blur(7
 .pwm-node.is-bad { border-color: var(--red); }
 .pwm-node.is-ojt { background: var(--brand-50, #EBF0FE); }
 .pwm-node.is-retake { border-left: 3px solid var(--red); }
+.pwm-node.is-late { border-left: 3px solid var(--amber); }
 .pwm-hard { position: absolute; top: 6px; right: 7px; width: 7px; height: 7px; border-radius: 50%; background: var(--red); }
 .pwp-body > * { min-width: 0; }
 .pwm, .pwk { max-width: 100%; }
@@ -1965,6 +1979,8 @@ html.hide-scores :is(.sd-scale, .sd-pill, .sd-letter, .sd-gpa4) { filter: blur(7
 .pwm-legend .l-bad { width: 22px; border-top: 2px dashed var(--red); }
 .pwm-legend .l-ojt { width: 26px; height: 12px; border-radius: 4px; background: #EEF2FF; box-shadow: inset 0 0 0 1px #c7d2fe; }
 .pwm-legend .l-hard { width: 7px; height: 7px; border-radius: 50%; background: var(--red); }
+.pwm-legend .l-retake, .pwm-legend .l-late { width: 14px; height: 12px; border-radius: 3px; background: var(--paper); box-shadow: inset 3px 0 0 var(--red), inset 0 0 0 1px var(--line); }
+.pwm-legend .l-late { box-shadow: inset 3px 0 0 var(--amber), inset 0 0 0 1px var(--line); }
 .pwm-edge { stroke: color-mix(in srgb, var(--brand, #2547d0) 22%, transparent); }
 .pwm-arrow { fill: color-mix(in srgb, var(--brand, #2547d0) 45%, transparent); }
 .pwm-ojt { position: absolute; right: 6px; bottom: 4px; font-style: normal; font-size: 10px; font-weight: 700; padding: 0 5px; border-radius: 4px; background: #EEF2FF; color: #4338ca; }

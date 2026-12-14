@@ -1,0 +1,95 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { bestPathway, nvqsTermFor, type PathwayGrade, type PathwaySubject } from '../src/pathway.js';
+
+/*
+ * A small programme: kỳ 1–2 classes, kỳ 3 is OJT (kỳ 1–2 may owe at most one subject),
+ * kỳ 4 has two classes after OJT, one of which also needs A101 ≥ 4.
+ */
+const S = (code: string, termNo: number, requirements: PathwaySubject['requirements'] = []): PathwaySubject => ({
+  id: code,
+  code,
+  name: code,
+  credits: 3,
+  termNo,
+  requirements,
+});
+const subjects: PathwaySubject[] = [
+  S('A101', 1),
+  S('B101', 1),
+  S('A201', 2, [{ kind: 'subject', codes: ['A101'], min: 4 }]),
+  S('B201', 2),
+  S('C201', 2),
+  S('OJT301', 3, [{ kind: 'maxDebt', terms: [1, 2], maxSubjects: 1 }]),
+  S('C401', 4, [{ kind: 'subject', codes: ['OJT301'], min: 'pass' }]),
+  S('C402', 4, [
+    { kind: 'subject', codes: ['OJT301'], min: 'pass' },
+    { kind: 'subject', codes: ['A101'], min: 4 },
+  ]),
+  S('C403', 4, [{ kind: 'subject', codes: ['OJT301'], min: 'pass' }]),
+];
+const G = (code: string, score: number | null, termNo: number, inProgress = false): PathwayGrade => ({ subjectId: code, score10: score, termNo, inProgress });
+const plan = (grades: PathwayGrade[], pace: 'balanced' | 'fast' = 'balanced') =>
+  bestPathway({ subjects, grades, startTerm: 'SP27', currentTerm: 'FA26', deadlineTerm: 'SU30' }, pace);
+const where = (r: ReturnType<typeof plan>, code: string) => {
+  for (const t of r.terms) for (const x of [...t.block10, ...t.block3]) if (x.code === code) return { term: t.term, mainKy: t.mainKy, kind: x.kind };
+  return null;
+};
+
+test('nvqs: K18 from FA26, K19 FA27, K20 FA28; none before K18', () => {
+  assert.equal(nvqsTermFor(18), 'FA26');
+  assert.equal(nvqsTermFor(19), 'FA27');
+  assert.equal(nvqsTermFor(20), 'FA28');
+  assert.equal(nvqsTermFor(17), null);
+});
+
+test('in debt: a failed subject is học lại, an untaken one of a passed term is chậm kỳ', () => {
+  // Kỳ 1–2 taken except A201; A101 failed.
+  const r = plan([G('A101', 3, 1), G('B101', 7, 1), G('B201', 7, 2), G('C201', 7, 2)]);
+  assert.equal(r.mode, 'main');
+  assert.deepEqual(r.debt?.retake, ['A101']);
+  assert.deepEqual(r.debt?.late, ['A201']);
+  assert.equal(where(r, 'A101')?.kind, 'retake');
+  assert.equal(where(r, 'A201')?.kind, 'late');
+});
+
+test('OJT not allowed yet: that term only clears debt, OJT and the later terms wait whole', () => {
+  const r = plan([G('A101', 3, 1), G('B101', 7, 1), G('B201', 7, 2), G('C201', 7, 2)]);
+  const first = r.terms[0]!;
+  assert.equal(first.term, 'SP27');
+  assert.equal(first.mainKy, null, 'SP27 is a catch-up term');
+  assert.ok(first.notes.some((n) => n.includes('OJT301') && n.includes('dời sang kỳ sau')));
+  assert.deepEqual(where(r, 'OJT301'), { term: 'SU27', mainKy: 3, kind: 'ojt' });
+  // Kỳ 4 is studied whole, in one term, after OJT.
+  const k4 = ['C401', 'C402', 'C403'].map((c) => where(r, c));
+  assert.ok(k4.every((w) => w?.term === 'FA27' && w.mainKy === 4 && w.kind === 'new'), JSON.stringify(k4));
+});
+
+test('a curriculum term keeps its own subjects; its subject whose prerequisite is still owed becomes chậm kỳ', () => {
+  // Through OJT; only A101 is owed (failed), and C402 needs A101 ≥ 4.
+  const grades = [G('A101', 3, 1), G('B101', 7, 1), G('A201', 7, 2), G('B201', 7, 2), G('C201', 7, 2), G('OJT301', 8, 3)];
+  for (const pace of ['balanced', 'fast'] as const) {
+    const r = plan(grades, pace);
+    const sp27 = r.terms.find((t) => t.term === 'SP27')!;
+    assert.equal(sp27.mainKy, 4);
+    assert.deepEqual(sp27.block10.map((x) => x.code).sort(), ['C401', 'C403'], 'nothing of kỳ 4 moves elsewhere but C402');
+    assert.equal(where(r, 'A101')?.term, 'SP27', 'the retake goes beside the curriculum term');
+    assert.equal(where(r, 'C402')?.kind, 'late');
+    assert.ok(sp27.notes.some((n) => n.startsWith('C402') && n.includes('chậm kỳ')));
+    assert.equal(r.finishTerm, 'SU27');
+  }
+});
+
+test('nothing owed from before: the free plan, unchanged', () => {
+  const r = plan([G('A101', 7, 1), G('B101', 7, 1), G('A201', 7, 2), G('B201', 7, 2), G('C201', 7, 2)]);
+  assert.equal(r.mode, 'free');
+  assert.equal(r.debt, undefined);
+});
+
+test('past the last curriculum term: only catch-up terms', () => {
+  const all = subjects.filter((s) => s.code !== 'C403').map((s) => G(s.code, 7, s.termNo!));
+  const r = plan([...all, G('C403', 2, 4)], 'fast');
+  assert.equal(r.mode, 'main');
+  assert.deepEqual(r.terms.map((t) => [t.term, t.mainKy]), [['SP27', null]]);
+  assert.equal(where(r, 'C403')?.kind, 'retake');
+});

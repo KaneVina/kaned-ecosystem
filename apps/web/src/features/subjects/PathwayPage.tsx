@@ -11,16 +11,19 @@ import {
   Gauge,
   GitBranch,
   GraduationCap,
+  Hourglass,
   Info,
   Pin,
   PinOff,
   Plus,
   Sparkles,
   RotateCcw,
+  ShieldAlert,
   Wand2,
 } from 'lucide-react';
 import {
   bestPathway,
+  nvqsTermFor,
   onCampusTermFor,
   parseStudentId,
   termAt,
@@ -95,6 +98,7 @@ export function PathwayPage() {
     }
   }, [storeKey, cohort, start, pace, pins, view]);
   const deadline = onCampusTermFor(cohort);
+  const nvqs = nvqsTermFor(cohort);
 
   const plan = useMemo<PathwayResult | null>(() => {
     if (!subjects.length) return null;
@@ -117,7 +121,7 @@ export function PathwayPage() {
             block3Rare: s.block3Rare,
             alternatives: s.alternatives,
           })),
-          grades: grades.plannerGrades.map((g) => ({ ...g, takenAs: grades.draft[g.subjectId]?.takenAs })),
+          grades: grades.plannerGrades.map((g) => ({ ...g, takenAs: grades.draft[g.subjectId]?.takenAs, termNo: grades.draft[g.subjectId]?.termNo ?? null })),
           startTerm: start,
           currentTerm: now,
           deadlineTerm: deadline,
@@ -155,7 +159,7 @@ export function PathwayPage() {
       <PageHead
         crumbs={[{ label: 'Tổng quan', to: '/app' }, { label: 'Môn học', to: '/app/subjects' }, { label: 'Lộ trình tốt nghiệp' }]}
         title="Lộ trình tốt nghiệp"
-        description="Các môn còn lại được xếp theo từng kỳ để hoàn thành đúng hạn. Kéo thả để đổi kỳ hoặc block, các môn khác tự xếp lại."
+        description="Các môn còn lại được xếp theo từng kỳ để hoàn thành đúng hạn. Đang nợ môn thì mỗi kỳ chính giữ nguyên, môn học lại và chậm kỳ được xếp thêm vào. Kéo thả để đổi kỳ hoặc block."
       />
       <div className="container pwp-body">
         {!majorId ? (
@@ -219,9 +223,10 @@ export function PathwayPage() {
             {id?.cohort && id.cohort !== cohort && <p className="pw-hint">Mã số sinh viên {id.code} thuộc K{id.cohort}; bạn đang xem thử K{cohort}.</p>}
 
             <Summary plan={plan} cohort={cohort} issueCount={issueCount} />
+            {nvqs && <NvqsNote cohort={cohort} term={nvqs} plan={plan} />}
 
             {view === 'board' ? (
-              <Board columns={columns} deadline={deadline} onMove={move} onUnpin={unpin} />
+              <Board columns={columns} deadline={deadline} nvqs={nvqs} main={plan.mode === 'main'} onMove={move} onUnpin={unpin} />
             ) : (
               <MapView columns={columns} deadline={deadline} subjects={subjects} />
             )}
@@ -229,13 +234,19 @@ export function PathwayPage() {
               <summary>Lộ trình được xếp theo quy tắc nào?</summary>
               <ul>
                 <li>Mỗi năm 3 kỳ SP → SU → FA; hạn chót là kỳ học tại trường của khoá (K18 → SU29, mỗi khoá sau +1 năm), được học trong kỳ đó. Nhịp cân bằng chừa 1 kỳ dự phòng.</li>
+                <li>
+                  Đang nợ môn: mỗi kỳ chính học đủ và đúng các môn của kỳ đó trong chương trình, không tách sang kỳ khác, không học trước môn của kỳ sau. Chỉ thêm môn nợ: <b>học lại</b> là môn đã rớt, <b>chậm kỳ</b> là môn
+                  chưa học dù kỳ của nó đã qua (so với kỳ bạn đang học, tới kỳ 9). Môn nợ vào Block 3 trước, rồi chỗ trống của Block 10; hết kỳ chính thì học bù ở các kỳ sau.
+                </li>
+                <li>Môn của kỳ chính chưa đủ điều kiện (môn tiên quyết còn nợ) thì thành chậm kỳ. Chưa đủ điều kiện OJT thì kỳ đó học bù nợ, kỳ OJT và các kỳ sau dời theo.</li>
+                <li>NVQS: K18 bị gọi từ FA26, K19 từ FA27, K20 từ FA28 (mỗi khoá sau +1 năm).</li>
                 <li>Môn học lại trước, rồi đúng thứ tự kỳ của chương trình; trong cùng kỳ, môn mở đường cho nhiều môn sau đi trước.</li>
                 <li>Block 10 (1–7 môn) nhận các môn của kỳ; Block 3 (tối đa 3 môn) nhận môn học lại, môn học sớm của kỳ sau khi đã qua tiên quyết, và phần Block 10 không còn chỗ.</li>
                 <li>Không xếp vào Block 3: môn ít/không có lớp Block 3, môn Coursera (mã kết thúc bằng “c”), đồ án, OJT. Môn khó (mức 4–5) học Block 10 và được chừa 1 chỗ Block 3 để học lại.</li>
                 <li>Coursera: tối đa 2 môn mới mỗi kỳ vì cùng thi cuối Block 10; trượt chỉ thi lại cuối Block 10 (được thêm làm môn thứ 8).</li>
                 <li>Môn tiên quyết theo điểm sàn: ví dụ PRJ301 cần PRO192 ≥ 4, nên PRO192 trượt nhưng được 4,5 vẫn học được PRJ301.</li>
                 <li>Môn cùng kỳ, cùng nhóm mã (MLN111 + MLN122) học cùng kỳ, cùng block; nếu đã trượt một môn thì học lại môn đó riêng.</li>
-                <li>OJT khi các môn kỳ 1–5 nợ không quá 2 môn (trượt hay chưa học đều được), học bù sau OJT. Kỳ OJT chiếm Block 10; Block 3 vẫn học môn không cần OJT.</li>
+                <li>OJT khi các môn kỳ 1–5 nợ không quá 2 môn (trượt hay chưa học đều được), học bù sau OJT. Kỳ OJT chiếm Block 10 (môn Coursera của kỳ đó học online song song); Block 3 vẫn học môn không cần OJT.</li>
                 <li>Đồ án tốt nghiệp chọn 1 trong các đồ án của chương trình, chỉ học Block 10, tính như 2 môn khi cân tải.</li>
                 {plan.assumptions.map((a) => (
                   <li key={a}>{a}</li>
@@ -276,7 +287,7 @@ function Summary({ plan, cohort, issueCount }: { plan: PathwayResult; cohort: nu
           </div>
           <div>
             <dt>Nhịp</dt>
-            <dd>{plan.pace === 'fast' ? 'Tối đa mỗi kỳ' : `~${plan.load} môn/kỳ`}</dd>
+            <dd>{plan.mode === 'main' ? (plan.pace === 'fast' ? 'Kỳ chính · trả nợ tối đa' : 'Theo kỳ chính') : plan.pace === 'fast' ? 'Tối đa mỗi kỳ' : `~${plan.load} môn/kỳ`}</dd>
           </div>
           <div>
             <dt>Lỗi xếp</dt>
@@ -284,6 +295,23 @@ function Summary({ plan, cohort, issueCount }: { plan: PathwayResult; cohort: nu
           </div>
         </dl>
       </section>
+      {plan.mode === 'main' && plan.debt && (
+        <div className="pw-debt" role="note">
+          <span className="pw-b is-red">
+            <RotateCcw className="ic ic-xs" />
+            {plan.debt.retake.length} học lại
+          </span>
+          <span className="pw-b is-amber">
+            <Hourglass className="ic ic-xs" />
+            {plan.debt.late.length} chậm kỳ
+          </span>
+          <p>
+            {!plan.terms.some((t) => t.mainKy != null && !t.mainNow)
+              ? 'Các kỳ chính đã qua hết: lộ trình chỉ còn học bù các môn nợ.'
+              : `Từ kỳ ${plan.debt.firstKy}, mỗi kỳ chính giữ nguyên môn của nó; môn học lại và chậm kỳ được xếp thêm vào Block 3 hoặc chỗ trống của Block 10.`}
+          </p>
+        </div>
+      )}
       {(plan.warnings.length > 0 || plan.stuck.length > 0) && (
         <ul className="pw-warn">
           {plan.warnings.map((w) => (
@@ -304,9 +332,42 @@ function Summary({ plan, cohort, issueCount }: { plan: PathwayResult; cohort: nu
   );
 }
 
+/** NVQS reminder: when the cohort is called up, and whether the plan still runs past it. */
+function NvqsNote({ cohort, term, plan }: { cohort: number; term: string; plan: PathwayResult }) {
+  const at = termIndex(term)!;
+  const fin = plan.finishTerm ? termIndex(plan.finishTerm) : null;
+  return (
+    <p className={cn('pw-nvqs', fin !== null && fin >= at && 'is-past')} role="note">
+      <ShieldAlert className="ic ic-sm" />
+      <span>
+        <b>Nhớ mốc NVQS:</b> K{cohort} bị gọi nghĩa vụ quân sự từ kỳ <b>{term}</b>.
+        {fin === null || plan.owed === 0
+          ? null
+          : fin >= at
+            ? ` Lộ trình này còn học tới ${plan.finishTerm}, sau mốc đó.`
+            : ` Lộ trình này xong ở ${plan.finishTerm}, trước mốc đó.`}
+      </span>
+    </p>
+  );
+}
+
 /* ───────────────────────────── board ───────────────────────────── */
 
-function Board({ columns, deadline, onMove, onUnpin }: { columns: PathTerm[]; deadline: string; onMove: (code: string, term: string, block: BlockName) => void; onUnpin: (code: string) => void }) {
+function Board({
+  columns,
+  deadline,
+  nvqs,
+  main,
+  onMove,
+  onUnpin,
+}: {
+  columns: PathTerm[];
+  deadline: string;
+  nvqs: string | null;
+  main: boolean;
+  onMove: (code: string, term: string, block: BlockName) => void;
+  onUnpin: (code: string) => void;
+}) {
   const [over, setOver] = useState<string | null>(null);
   const [dragging, setDragging] = useState<string | null>(null);
   const dl = termIndex(deadline)!;
@@ -389,8 +450,28 @@ function Board({ columns, deadline, onMove, onUnpin }: { columns: PathTerm[]; de
           <section key={c.term} role="listitem" className={cn('pwk-col', idx > dl && 'is-late', c.term === deadline && 'is-deadline')}>
             <header>
               <b>{c.term}</b>
-              <span>Kỳ {c.n}</span>
+              {main ? (
+                c.mainKy != null ? (
+                  <span className="pwk-ky" title={c.mainNow ? 'Kỳ chính đang học' : `Kỳ chính: đủ các môn kỳ ${c.mainKy} theo chương trình`}>
+                    Kỳ {c.mainKy}
+                    {c.mainNow ? ' · đang học' : ''}
+                  </span>
+                ) : c.mainKy === null ? (
+                  <span className="pwk-ky is-catch" title="Chỉ học môn nợ">
+                    Học bù
+                  </span>
+                ) : (
+                  <span>Dự phòng</span>
+                )
+              ) : (
+                <span>Kỳ {c.n}</span>
+              )}
               {c.term === deadline && <span className="pw-flag">Hạn chót</span>}
+              {c.term === nvqs && (
+                <span className="pw-flag is-nvqs" title="Mốc gọi nghĩa vụ quân sự của khoá">
+                  NVQS
+                </span>
+              )}
               <span className="pw-cr">{c.credits} TC</span>
             </header>
             {c.issues.map((i) => (
@@ -491,6 +572,12 @@ function Badges({ x }: { x: PathItem }) {
         <span className="pw-b is-red">
           <RotateCcw className="ic ic-xs" />
           Học lại
+        </span>
+      )}
+      {x.kind === 'late' && (
+        <span className="pw-b is-amber" title={x.termNo ? `Môn kỳ ${x.termNo} chưa học` : undefined}>
+          <Hourglass className="ic ic-xs" />
+          Chậm kỳ{x.termNo ? ` · kỳ ${x.termNo}` : ''}
         </span>
       )}
       {x.kind === 'coursera_exam' && <span className="pw-b is-amber">Thi lại Coursera</span>}
@@ -629,6 +716,8 @@ function MapView({ columns, deadline, subjects }: { columns: PathTerm[]; deadlin
       <ul className="pwm-legend">
         <li><i className="l-line" /> Môn tiên quyết → môn cần nó</li>
         <li><i className="l-bad" /> Xếp sai thứ tự</li>
+        <li><i className="l-retake" /> Học lại</li>
+        <li><i className="l-late" /> Chậm kỳ</li>
         <li><i className="l-ojt" /> Sau OJT: cần qua OJT</li>
         <li><i className="l-hard" /> Môn khó</li>
       </ul>
