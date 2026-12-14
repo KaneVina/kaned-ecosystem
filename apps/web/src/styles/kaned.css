@@ -335,6 +335,7 @@ a.tag:hover, button.tag:hover { border-color: var(--brand-200); color: var(--bra
 .rating { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 600; color: var(--ink); }
 .rating .ic { width: 14px; height: 14px; fill: var(--amber); stroke: var(--amber); }
 .rating .n { font-weight: 400; color: var(--ink-3); }
+.rating.is-neutral .ic { fill: none; stroke: currentColor; color: var(--ink-3); }
 
 /* Stat inline */
 .stat-inline { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
@@ -2187,7 +2188,11 @@ legend.label { padding: 0; margin-bottom: 8px; }
 .doc-stats li { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; }
 .doc-stats .ic { flex: none; width: 15px; height: 15px; color: var(--ink-3); }
 .doc-stats b { font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
-.doc-stats .is-rate .ic { color: #E8A317; fill: #F5B82E; }
+.doc-stats .is-rate { gap: 5px; white-space: nowrap; }
+.doc-stat-n { margin-left: -2px; font-weight: 400; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+/* Saved: the outline takes the subject colour on top, right and bottom; the rail already shows it on the left. */
+.doc-card.has-rail.is-saved, .doc-card.has-rail.is-saved:hover, .doc-card.has-rail.is-saved:focus-within { border-top-color: var(--rc); border-right-color: var(--rc); border-bottom-color: var(--rc); }
+.doc-row.is-saved, .doc-row.is-saved:hover, .doc-row.is-saved:focus-within { border-color: var(--rc); }
 .has-rail .doc-foot { gap: 8px; }
 
 /* Hover: the details, drawn over the right of the card; the card itself stays the link. */

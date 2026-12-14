@@ -163,7 +163,7 @@ function DocHover({ doc }: { doc: DocumentSummaryDto }) {
 export function DocCard({ doc, onToggleBookmark, onPreview, reason }: CardProps) {
   const { main, ordered, tone } = useCardSubjects(doc);
   return (
-    <article className="doc-card has-rail" data-pfx="card" style={{ ['--rc' as string]: tone.c }}>
+    <article className={cn('doc-card has-rail', doc.isBookmarked && 'is-saved')} data-pfx="card" style={{ ['--rc' as string]: tone.c }}>
       <DocRail doc={doc} onToggleBookmark={onToggleBookmark} onPreview={onPreview} />
       <div className="doc-main">
         <div className="doc-media">
@@ -201,6 +201,7 @@ export function DocCard({ doc, onToggleBookmark, onPreview, reason }: CardProps)
             <li className="is-rate" title={doc.ratingCount ? `${doc.ratingAvg.toFixed(1)} trên 5 sao, ${fmtInt(doc.ratingCount)} đánh giá` : 'Chưa có đánh giá'}>
               <Star className="ic" aria-hidden />
               <b>{doc.ratingCount ? doc.ratingAvg.toFixed(1) : '—'}</b>
+              {doc.ratingCount > 0 && <span className="doc-stat-n">({fmtInt(doc.ratingCount)})</span>}
             </li>
           </ul>
           <div className="doc-foot">
@@ -218,7 +219,7 @@ export function DocCard({ doc, onToggleBookmark, onPreview, reason }: CardProps)
 export function DocRow({ doc, onToggleBookmark, onPreview, onDownload }: CardProps) {
   const { main, ordered, tone } = useCardSubjects(doc);
   return (
-    <article className="doc-row">
+    <article className={cn('doc-row', doc.isBookmarked && 'is-saved')} style={{ ['--rc' as string]: tone.c }}>
       <div className="row-thumb">
         <DocThumb doc={doc} />
       </div>
@@ -267,9 +268,8 @@ export function DocRow({ doc, onToggleBookmark, onPreview, onDownload }: CardPro
       <div className="row-side">
         <div className="row-stats">
           {!doc.ratingCount && <RatingInline value={doc.ratingAvg} count={doc.ratingCount} />}
-          <span className="rs rs-rate" title={`${doc.ratingCount} đánh giá`}>
-            {doc.ratingCount > 0 && <RatingInline value={doc.ratingAvg} count={doc.ratingCount} />}
-            <span>{fmtInt(doc.ratingCount)} đánh giá</span>
+          <span className="rs rs-rate" title={doc.ratingCount ? `${doc.ratingAvg.toFixed(1)} trên 5 sao, ${fmtInt(doc.ratingCount)} đánh giá` : 'Chưa có đánh giá'}>
+            {doc.ratingCount > 0 ? <RatingInline value={doc.ratingAvg} count={doc.ratingCount} neutral /> : <span>{fmtInt(doc.ratingCount)} đánh giá</span>}
           </span>
           <span className="rs" title={`${fmtInt(doc.downloads)} lượt tải`}>
             <Download className="ic" />

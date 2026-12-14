@@ -21,12 +21,14 @@ export function Stars({ value, small, className }: { value: number; small?: bool
 }
 
 /** "★ 4.8" or a "Mới" badge when nobody has rated yet. */
-export function RatingInline({ value, count }: { value: number; count: number }) {
+/** `neutral`: a grey outline star like the other stats, and the vote count: "5.0 (1)". */
+export function RatingInline({ value, count, neutral }: { value: number; count: number; neutral?: boolean }) {
   if (!count) return <span className="badge badge-violet badge-new">Mới</span>;
   return (
-    <span className="rating" aria-label={`${value.toFixed(1)} trên 5 sao, ${count} đánh giá`}>
+    <span className={neutral ? 'rating is-neutral' : 'rating'} aria-label={`${value.toFixed(1)} trên 5 sao, ${count} đánh giá`}>
       <Star className="ic" aria-hidden />
       {value.toFixed(1)}
+      {neutral && <span className="n">({count.toLocaleString('vi-VN')})</span>}
     </span>
   );
 }
