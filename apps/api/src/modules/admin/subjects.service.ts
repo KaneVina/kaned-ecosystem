@@ -8,6 +8,8 @@ import type {
 } from '@kaned/shared';
 import { db } from '../../db/index.js';
 import { documents, faculties, majorSubjects, majors, subjects, type SubjectRow } from '../../db/schema.js';
+import { documentSubjects } from '../../db/schema.js';
+import { releaseSubject } from '../../lib/docLinks.js';
 import { ApiError } from '../../lib/errors.js';
 import { toSubjectSummary } from '../../lib/dto.js';
 import { logActivity } from '../../lib/activity.js';
@@ -23,11 +25,12 @@ async function decorate(rows: Array<SubjectRow & { university: { id: string; cod
   const ids = rows.map((r) => r.id);
   if (!ids.length) return [];
   const [docCounts, programmes, facultyRows] = await Promise.all([
+    // Every document filed under the subject, as main subject or not.
     db
-      .select({ subjectId: documents.subjectId, value: count() })
-      .from(documents)
-      .where(inArray(documents.subjectId, ids))
-      .groupBy(documents.subjectId),
+      .select({ subjectId: documentSubjects.subjectId, value: count() })
+      .from(documentSubjects)
+      .where(inArray(documentSubjects.subjectId, ids))
+      .groupBy(documentSubjects.subjectId),
     db
       .select({
         subjectId: majorSubjects.subjectId,
@@ -153,11 +156,16 @@ export async function updateSubject(actorId: string, id: string, input: Partial<
 
 export async function deleteSubject(actorId: string, id: string) {
   const dto = await getSubject(id);
-  if (dto.documentCount > 0) {
-    throw ApiError.conflict(`${dto.code} còn ${dto.documentCount} tài liệu. Chuyển các tài liệu sang môn khác trước khi xoá.`);
-  }
-  await db.delete(subjects).where(eq(subjects.id, id));
-  await logActivity(actorId, 'delete', 'subject', id, `Xoá môn ${dto.code} — ${dto.nameVi}`);
+  // Never deletes a document: documents with other subjects drop this one (the next becomes main);
+  // a document whose only subject this is blocks the delete.
+  const moved = await db.transaction(async (tx) => {
+    const n = await releaseSubject(tx, id).catch((e: ApiError) => {
+      throw new ApiError(e.status ?? 409, e.code ?? 'CONFLICT', `${dto.code}: ${e.message}`);
+    });
+    await tx.delete(subjects).where(eq(subjects.id, id));
+    return n;
+  });
+  await logActivity(actorId, 'delete', 'subject', id, `Xoá môn ${dto.code} — ${dto.nameVi}${moved ? ` (gỡ khỏi ${moved} tài liệu có môn khác)` : ''}`);
 }
 
 /* ────────────────────────────── curriculum ─────────────────────────────── */

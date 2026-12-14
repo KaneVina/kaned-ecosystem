@@ -47,7 +47,7 @@ import { useToast } from "@/providers/ToastProvider";
 import { toApiError } from "@/lib/api";
 import { fmtBytes } from "@/lib/format";
 import { cn } from "@/lib/cn";
-import { PlacementFields, TagInput, TypePicker } from "@/components/documents/DocumentFields";
+import { PlacementFields, TagInput, TypePicker, placementLinks } from "@/components/documents/DocumentFields";
 import {
   GithubSource,
   githubStatusMessage,
@@ -143,6 +143,8 @@ export function UploadPage() {
         : githubStatusMessage(ghStatus);
 
   const createDocument = useCreateDocument();
+  // More subjects and lecturers than the form's single fields (main subject, first lecturer).
+  const [extras, setExtras] = useState<{ subjects: { subjectId: string; folderId: string }[]; lecturers: { name: string; lecturerId: string | null }[] }>({ subjects: [], lecturers: [] });
   const { data: universities = [] } = useUniversities();
 
   const form = useForm<Form>({
@@ -340,8 +342,11 @@ export function UploadPage() {
           if (!count.touched) setCount((c) => suggestCount(c, u.pages));
         }
         const counted = source === "file" && !count.touched ? suggestCount(count, uploaded.current?.pages) : count;
+        const links = placementLinks({ subjectId: rest.subjectId, folderId: rest.folderId ?? "", lecturer: rest.lecturer ?? "", lecturerId: rest.lecturerId ?? null, extraSubjects: extras.subjects, extraLecturers: extras.lecturers });
         const input: CreateDocumentInput = {
           ...rest,
+          ...(links.subjects.length > 1 ? { subjects: links.subjects } : {}),
+          ...(links.lecturers.length > 1 ? { lecturers: links.lecturers } : {}),
           ...sourceFields,
           ...countPayload(counted),
           internal: access.internal,
@@ -694,8 +699,11 @@ export function UploadPage() {
                 year: v.year ?? "",
                 lecturer: v.lecturer ?? "",
                 lecturerId: v.lecturerId ?? null,
+                extraSubjects: extras.subjects,
+                extraLecturers: extras.lecturers,
               }}
-              onChange={(patch) => {
+              onChange={({ extraSubjects, extraLecturers, ...patch }) => {
+                if (extraSubjects || extraLecturers) setExtras((x) => ({ subjects: extraSubjects ?? x.subjects, lecturers: extraLecturers ?? x.lecturers }));
                 for (const [key, val] of Object.entries(patch)) {
                   form.setValue(key as keyof Form, val as never, { shouldValidate: submitted });
                 }

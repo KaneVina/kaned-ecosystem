@@ -1,4 +1,6 @@
 import { and, count, desc, eq, gte, ilike, inArray, isNull, ne, or, sql, type SQL } from 'drizzle-orm';
+import * as links from '../../lib/docLinks.js';
+import { normalizeDocLinks } from '@kaned/shared';
 import type {
   CreateDocumentInput,
   DocumentDetailDto,
@@ -22,6 +24,7 @@ import {
   reviews,
   subjects,
   tags,
+  documentSubjects,
 } from '../../db/schema.js';
 import { ApiError } from '../../lib/errors.js';
 import { storage } from '../../lib/storage.js';
@@ -41,7 +44,7 @@ function buildFilters(query: DocumentQuery): SQL[] {
   const filters: SQL[] = [eq(documents.status, 'PUBLISHED'), eq(documents.visibility, 'public')];
 
   if (query.universityId?.length) filters.push(inArray(documents.universityId, query.universityId));
-  if (query.subjectId?.length) filters.push(inArray(documents.subjectId, query.subjectId));
+  if (query.subjectId?.length) filters.push(links.inSubjects(query.subjectId));
   if (query.type?.length) {
     filters.push(inArray(documents.type, query.type as DocumentSummaryDto['type'][]));
   }
@@ -56,17 +59,16 @@ function buildFilters(query: DocumentQuery): SQL[] {
   if (query.period?.length) filters.push(inArray(documents.period, query.period));
   if (query.minRating) filters.push(gte(documents.ratingAvg, query.minRating));
   if (query.uploaderId) filters.push(eq(documents.uploaderId, query.uploaderId));
-  if (query.folderId === 'none') filters.push(isNull(documents.folderId));
-  else if (query.folderId) filters.push(eq(documents.folderId, query.folderId));
+  if (query.folderId) filters.push(links.inFolder(query.folderId, query.subjectId));
 
   if (query.facultyId) {
     filters.push(
-      sql`exists (select 1 from ${subjects} s where s.id = ${documents.subjectId} and s.faculty_id = ${query.facultyId})`,
+      links.anySubject(sql`s.faculty_id = ${query.facultyId}`),
     );
   }
   if (query.majorId) {
     filters.push(
-      sql`exists (select 1 from ${majorSubjects} ms where ms.subject_id = ${documents.subjectId} and ms.major_id = ${query.majorId})`,
+      sql`exists (select 1 from ${documentSubjects} ds join ${majorSubjects} ms on ms.subject_id = ds.subject_id where ds.document_id = ${documents.id} and ms.major_id = ${query.majorId})`,
     );
   }
   if (query.bookmarkedBy) {
@@ -85,7 +87,8 @@ function buildFilters(query: DocumentQuery): SQL[] {
     const op = sql.raw(query.cs ? '~' : '~*');
     filters.push(
       sql`(${documents.title} ${op} ${re} or coalesce(${documents.description}, '') ${op} ${re}
-        or exists (select 1 from ${subjects} s where s.id = ${documents.subjectId} and (s.code ${op} ${re} or s.name ${op} ${re} or s.name_vi ${op} ${re}))
+        or ${links.anySubject(sql`s.code ${op} ${re} or s.name ${op} ${re} or s.name_vi ${op} ${re}`)}
+        or ${links.anyLecturer(sql`dl.name ${op} ${re}`)}
         or exists (select 1 from ${documentTags} dt join ${tags} t on t.id = dt.tag_id where dt.document_id = ${documents.id} and t.name ${op} ${re}))`,
     );
   } else if (query.q) {
@@ -95,7 +98,8 @@ function buildFilters(query: DocumentQuery): SQL[] {
       ilike(documents.title, q),
       ilike(documents.title, folded),
       ilike(documents.description, q),
-      sql`exists (select 1 from ${subjects} s where s.id = ${documents.subjectId} and (s.code ilike ${folded} or s.name ilike ${q} or s.name_vi ilike ${q}))`,
+      links.anySubject(sql`s.code ilike ${folded} or s.name ilike ${q} or s.name_vi ilike ${q}`),
+      links.anyLecturer(sql`dl.name ilike ${q}`),
       sql`exists (select 1 from ${documentTags} dt join ${tags} t on t.id = dt.tag_id where dt.document_id = ${documents.id} and t.name ilike ${q})`,
     );
     if (match) filters.push(match);
@@ -175,11 +179,13 @@ export async function documentFacets(query: DocumentQuery) {
       .from(documents)
       .where(where)
       .groupBy(documents.universityId),
+    // A document with two subjects counts once under each (it is found by either).
     db
-      .select({ key: documents.subjectId, value: count() })
-      .from(documents)
+      .select({ key: documentSubjects.subjectId, value: count() })
+      .from(documentSubjects)
+      .innerJoin(documents, eq(documents.id, documentSubjects.documentId))
       .where(where)
-      .groupBy(documents.subjectId),
+      .groupBy(documentSubjects.subjectId),
   ]);
 
   const toMap = (rows: Array<{ key: string; value: number }>) =>
@@ -224,7 +230,7 @@ export async function getDocument(id: string, viewer?: Viewer): Promise<Document
         eq(documents.status, 'PUBLISHED'),
         eq(documents.visibility, 'public'),
         ne(documents.id, id),
-        or(eq(documents.subjectId, row.subjectId), eq(documents.type, row.type)),
+        or(links.inSubjects((row.subjectLinks?.length ? row.subjectLinks.map((l) => l.subjectId) : [row.subjectId])), eq(documents.type, row.type)),
         viewer ? undefined : eq(documents.internal, false),
       ),
       with: documentWith,
@@ -361,15 +367,28 @@ export async function assertVideoFile(userId: string, input: { format: string; f
   }
 }
 
+/** Subjects and lecturers to store: directory lecturers take their profile name. */
+async function resolvedLinks(input: Parameters<typeof normalizeDocLinks>[0]) {
+  const n = normalizeDocLinks(input);
+  if (n.lecturers) n.lecturers = await Promise.all(n.lecturers.map(async (l) => {
+    const ref = await lecturerForDocument(l.lecturerId);
+    return ref ? { lecturerId: ref.id, name: ref.fullName.slice(0, 120) } : { lecturerId: null, name: l.name };
+  }));
+  return n;
+}
+
 export async function createDocument(
   uploaderId: string,
   input: CreateDocumentInput,
   options: { status?: DocumentSummaryDto['status'] } = {},
 ) {
+  // Several subjects: the first is the main one (mirrored in subject_id / folder_id).
+  if (input.subjects?.length) input = { ...input, subjectId: input.subjects[0]!.subjectId, folderId: input.subjects[0]!.folderId ?? null };
   const subject = await db.query.subjects.findFirst({ where: eq(subjects.id, input.subjectId) });
   if (!subject) {
     throw ApiError.badRequest('Môn học không tồn tại.', { subjectId: 'Unknown subject.' });
   }
+  const linkSet = await resolvedLinks(input);
   assertSource(input);
   await assertVideoFile(uploaderId, input);
   const term = await termFields(input.academicTermId, subject.universityId);
@@ -388,7 +407,8 @@ export async function createDocument(
     }
   }
 
-  const [created] = await db
+  const created = await db.transaction(async (tx) => {
+  const [made] = await tx
     .insert(documents)
     .values({
       title: input.title,
@@ -420,6 +440,9 @@ export async function createDocument(
       uploaderId,
     })
     .returning({ id: documents.id });
+  await links.writeLinks(tx, made!.id, subject.universityId, { subjects: linkSet.subjects, lecturers: linkSet.lecturers ?? [] });
+  return made!;
+  });
 
   const tagIds = await tagIdsFor(input.tags);
   if (tagIds.length) {
@@ -466,6 +489,8 @@ export async function updateDocument(
         : { academicTermId: null }
       : {};
 
+  if (input.subjects?.length) input = { ...input, subjectId: input.subjects[0]!.subjectId, folderId: input.subjects[0]!.folderId ?? null };
+  const linkSet = await resolvedLinks({ ...input, subjectId: input.subjects?.length ? input.subjectId : undefined });
   const subjectId = input.subjectId ?? doc.subjectId;
   // Moving to another subject leaves the old subject's folder behind.
   const folder =
@@ -475,7 +500,8 @@ export async function updateDocument(
         ? { folderId: null }
         : {};
 
-  await db
+  await db.transaction(async (tx) => {
+  await tx
     .update(documents)
     .set({
       title: input.title,
@@ -498,6 +524,13 @@ export async function updateDocument(
       ...folder,
     })
     .where(eq(documents.id, id));
+  // The link tables follow in the same transaction: a full list replaces them; a change of the single subject
+  // or lecturer fields (older clients) replaces only the main one.
+  if (linkSet.subjects) await links.writeLinks(tx, id, input.universityId ?? doc.universityId, { subjects: linkSet.subjects, lecturers: null });
+  else if (input.subjectId !== undefined || input.folderId !== undefined) await links.syncPrimarySubject(tx, id);
+  if (input.lecturers) await links.writeLinks(tx, id, input.universityId ?? doc.universityId, { subjects: null, lecturers: linkSet.lecturers ?? [] });
+  else if (input.lecturerId !== undefined || input.lecturer !== undefined) await links.syncPrimaryLecturer(tx, id);
+  });
 
   if (input.tags) {
     await db.delete(documentTags).where(eq(documentTags.documentId, id));

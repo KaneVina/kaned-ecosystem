@@ -3,7 +3,7 @@ import { useEntityTitle } from '@/lib/pageTitle';
 import { VisibilityBadge } from '@/components/library/VisibilityBadge';
 import { Suspense, lazy, useCallback, useMemo, useState } from 'react';
 import { RichText } from '@/components/ui/RichText';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import {
   Check,
   Bookmark,
@@ -74,6 +74,7 @@ export function DocumentDetailPage() {
   const { user } = useAuth();
   const toast = useToast();
   const { data, isLoading, isError, error, refetch } = useDocument(id);
+  const location = useLocation();
   useEntityTitle(data?.title);
   const toggleBookmark = useToggleBookmark();
   const download = useDownload();
@@ -156,7 +157,12 @@ export function DocumentDetailPage() {
     );
   }
 
-  const tone = subjectTone(data.subject.code);
+  // Several subjects: the breadcrumb and colour follow the subject the reader came from, else the main one.
+  const allSubjects = data.subjects?.length ? data.subjects : [{ ...data.subject, folder: data.folder ?? null }];
+  const fromSubject = (location.state as { fromSubject?: string } | null)?.fromSubject;
+  const crumbSubject = allSubjects.find((x) => x.id === fromSubject) ?? allSubjects[0]!;
+  const lecturerList = data.lecturers?.length ? data.lecturers : data.lecturer ? [{ id: data.lecturerId ?? null, name: data.lecturer }] : [];
+  const tone = subjectTone(crumbSubject.code);
   const profile = profileFor(data.subject.code);
   const maxDist = Math.max(1, ...dist);
   const myReview = data.reviews.find((r) => r.user.id === user?.id);
@@ -214,11 +220,11 @@ export function DocumentDetailPage() {
           <ChevronRight className="ic" />
           <Link to={`/app/library?universityId=${data.university.id}`}>{data.university.code}</Link>
           <ChevronRight className="ic" />
-          <Link to={`/app/subjects/${data.subject.code}`}>{data.subject.nameVi}</Link>
+          <Link to={`/app/subjects/${crumbSubject.code}`}>{crumbSubject.nameVi}</Link>
           <ChevronRight className="ic" />
-          {data.folder && (
+          {crumbSubject.folder && (
             <>
-              <Link to={`/app/subjects/${data.subject.code}`}>{data.folder.name}</Link>
+              <Link to={`/app/subjects/${crumbSubject.code}`}>{crumbSubject.folder.name}</Link>
               <ChevronRight className="ic" />
             </>
           )}
@@ -229,9 +235,14 @@ export function DocumentDetailPage() {
           <FileIcon format={data.format} size="lg" />
           <div className="dp-head-main">
             <div className="dp-tags">
-              <Link to={`/app/subjects/${data.subject.code}`} className="subj-chip" style={{ ['--tc' as string]: tone.c, ['--tt' as string]: tone.t }}>
-                {data.subject.code}
-              </Link>
+              {allSubjects.map((x) => {
+                const t = subjectTone(x.code);
+                return (
+                  <Link key={x.id} to={`/app/subjects/${x.code}`} className="subj-chip" title={x.nameVi} style={{ ['--tc' as string]: t.c, ['--tt' as string]: t.t }}>
+                    {x.code}
+                  </Link>
+                );
+              })}
               <Link className="badge badge-gray" to={`/app/library?type=${data.type}`}>
                 {DOCUMENT_TYPE_LABELS[data.type].vi}
               </Link>
@@ -330,15 +341,20 @@ export function DocumentDetailPage() {
                   </dd>
                 </div>
                 <div>
-                  <dt>Môn học</dt>
-                  <dd>
-                    <button type="button" className="lec-name-btn subj-name-btn" onClick={() => setSubjectOpen(data.subject.code)}>
-                      {data.subject.nameVi}
-                      <ChevronRight className="ic ic-xs" />
-                    </button>
-                    <span>
-                      {data.subject.code}, {data.subject.credits} tín chỉ
-                    </span>
+                  <dt>{allSubjects.length > 1 ? `Môn học (${allSubjects.length})` : 'Môn học'}</dt>
+                  <dd className="dp-subjects">
+                    {allSubjects.map((x, i) => (
+                      <span key={x.id} className="dp-subject">
+                        <button type="button" className="lec-name-btn subj-name-btn" onClick={() => setSubjectOpen(x.code)}>
+                          <i className="dp-sdot" style={{ background: subjectTone(x.code).c }} aria-hidden />
+                          {x.nameVi}
+                          <ChevronRight className="ic ic-xs" />
+                        </button>
+                        <span>
+                          {x.code}, {x.credits} tín chỉ{i === 0 && allSubjects.length > 1 ? ' · môn chính' : ''}
+                        </span>
+                      </span>
+                    ))}
                   </dd>
                 </div>
                 <div>
@@ -354,22 +370,27 @@ export function DocumentDetailPage() {
                     {data.period && <span>{data.period}</span>}
                   </dd>
                 </div>
-                {data.lecturer && (
+                {lecturerList.length > 0 && (
                   <div>
-                    <dt>Giảng viên</dt>
-                    <dd>
-                      {data.lecturerId ? (
-                        <button type="button" className="lec-name-btn" onClick={() => setLecturerOpen(data.lecturerId!)}>
-                          <span className="lec-mini" aria-hidden>
-                            {initials(data.lecturer)}
-                          </span>
-                          {data.lecturer}
-                          <ChevronRight className="ic ic-xs" />
-                        </button>
-                      ) : (
-                        <Link to={`/app/school-info?tab=lecturers&q=${encodeURIComponent(data.lecturer)}`} title="Tìm giảng viên này trong danh bạ">
-                          {data.lecturer}
-                        </Link>
+                    <dt>{lecturerList.length > 1 ? `Giảng viên (${lecturerList.length})` : 'Giảng viên'}</dt>
+                    <dd className="dp-lecturers">
+                      {lecturerList.map((l, i) =>
+                        l.id ? (
+                          <button key={`${l.id}-${i}`} type="button" className="lec-name-btn" onClick={() => setLecturerOpen(l.id!)}>
+                            <span className="lec-mini" aria-hidden>
+                              {initials(l.name)}
+                            </span>
+                            {l.name}
+                            <ChevronRight className="ic ic-xs" />
+                          </button>
+                        ) : (
+                          <Link key={`${l.name}-${i}`} className="lec-name-btn" to={`/app/school-info?tab=lecturers&q=${encodeURIComponent(l.name)}`} title="Tìm giảng viên này trong danh bạ">
+                            <span className="lec-mini" aria-hidden>
+                              {initials(l.name)}
+                            </span>
+                            {l.name}
+                          </Link>
+                        ),
                       )}
                     </dd>
                   </div>

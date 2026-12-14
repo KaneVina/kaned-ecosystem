@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FileHistoryButton } from './FileHistory';
+import { placementLinks } from '@/components/documents/DocumentFields';
 import { CloudUpload, ExternalLink, FileUp, Github, Link2, Trash2 } from 'lucide-react';
 import {
   createDocumentBase,
@@ -62,6 +63,8 @@ interface Draft {
   tags: string[];
   lecturer: string;
   lecturerId: string | null;
+  extraSubjects: { subjectId: string; folderId: string }[];
+  extraLecturers: { name: string; lecturerId: string | null }[];
   period: string;
   status: DocumentStatus;
   internal: boolean;
@@ -92,6 +95,8 @@ const blank = (): Draft => ({
   tags: [],
   lecturer: '',
   lecturerId: null,
+  extraSubjects: [],
+  extraLecturers: [],
   period: '',
   status: 'PUBLISHED',
   internal: false,
@@ -121,6 +126,8 @@ const fromDoc = (d: AdminDocumentDto): Draft => ({
   tags: d.tags,
   lecturer: d.lecturer ?? '',
   lecturerId: d.lecturerId ?? null,
+  extraSubjects: (d.subjects ?? []).slice(1).map((x) => ({ subjectId: x.id, folderId: x.folder?.id ?? '' })),
+  extraLecturers: (d.lecturers ?? []).slice(1).map((l) => ({ name: l.name, lecturerId: l.id })),
   period: d.period ?? '',
   status: d.status,
   internal: d.internal,
@@ -214,6 +221,7 @@ export function DocumentEditor({ doc, open, onClose, defaults }: { doc: AdminDoc
       tags: mergeTags(draft.tags, tagDraft),
       lecturer: draft.lecturer.trim() || undefined,
       lecturerId: draft.lecturerId,
+      ...placementLinks(draft),
       period: draft.period || undefined,
       languages: draft.languages,
       ...(draft.source === 'github' ? { guide: draft.guide.trim() || null } : {}),

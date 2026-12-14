@@ -599,7 +599,7 @@ export const documents = pgTable(
       .references(() => universities.id, { onDelete: 'cascade' }),
     subjectId: text('subject_id')
       .notNull()
-      .references(() => subjects.id, { onDelete: 'cascade' }),
+      .references(() => subjects.id, { onDelete: 'restrict' }),
     uploaderId: text('uploader_id')
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
@@ -1095,6 +1095,8 @@ export const documentRelations = relations(documents, ({ one, many }) => ({
     references: [universities.id],
   }),
   subject: one(subjects, { fields: [documents.subjectId], references: [subjects.id] }),
+  subjectLinks: many(documentSubjects),
+  lecturerLinks: many(documentLecturers),
   uploader: one(users, { fields: [documents.uploaderId], references: [users.id] }),
   term: one(academicTerms, { fields: [documents.academicTermId], references: [academicTerms.id] }),
   folder: one(subjectFolders, { fields: [documents.folderId], references: [subjectFolders.id] }),
@@ -2115,3 +2117,36 @@ export const documentFileVersions = pgTable(
   },
   (t) => ({ docIdx: index('document_file_versions_doc_idx').on(t.documentId, t.replacedAt) }),
 );
+
+/** Every subject of a document (0054); position 0 is mirrored in documents.subject_id / folder_id. */
+export const documentSubjects = pgTable(
+  'document_subjects',
+  {
+    documentId: text('document_id').notNull().references(() => documents.id, { onDelete: 'cascade' }),
+    subjectId: text('subject_id').notNull().references(() => subjects.id, { onDelete: 'cascade' }),
+    folderId: text('folder_id').references(() => subjectFolders.id, { onDelete: 'set null' }),
+    position: smallint('position').notNull().default(0),
+  },
+  (t) => ({ pk: primaryKey({ columns: [t.documentId, t.subjectId] }), subjectIdx: index('document_subjects_subject_idx').on(t.subjectId, t.documentId) }),
+);
+
+/** Every lecturer of a document (0054); position 0 is mirrored in documents.lecturer / lecturer_id. */
+export const documentLecturers = pgTable(
+  'document_lecturers',
+  {
+    documentId: text('document_id').notNull().references(() => documents.id, { onDelete: 'cascade' }),
+    position: smallint('position').notNull(),
+    lecturerId: text('lecturer_id').references(() => lecturers.id, { onDelete: 'set null' }),
+    name: varchar('name', { length: 120 }).notNull(),
+  },
+  (t) => ({ pk: primaryKey({ columns: [t.documentId, t.position] }) }),
+);
+
+export const documentSubjectRelations = relations(documentSubjects, ({ one }) => ({
+  document: one(documents, { fields: [documentSubjects.documentId], references: [documents.id] }),
+  subject: one(subjects, { fields: [documentSubjects.subjectId], references: [subjects.id] }),
+  folder: one(subjectFolders, { fields: [documentSubjects.folderId], references: [subjectFolders.id] }),
+}));
+export const documentLecturerRelations = relations(documentLecturers, ({ one }) => ({
+  document: one(documents, { fields: [documentLecturers.documentId], references: [documents.id] }),
+}));

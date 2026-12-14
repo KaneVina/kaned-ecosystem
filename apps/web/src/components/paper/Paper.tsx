@@ -1,4 +1,5 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { MoreSubjects, useCardSubjects } from '@/components/library/cardSubjects';
 import { ChevronDown, ChevronUp, Download, Lock, Maximize2, ZoomIn, ZoomOut } from 'lucide-react';
 import { detectLinkProvider, parseGithubUrl, type FileFormat, type DocumentSummaryDto } from '@kaned/shared';
 import { FileBadge } from '@/components/ui/FileBadge';
@@ -49,7 +50,7 @@ export const DocPage = memo(function DocPage({ doc, index }: { doc: PaperDoc; in
  * A real Cloudinary preview replaces the drawn page when there is one.
  */
 export function DocThumb({ doc }: { doc: DocumentSummaryDto }) {
-  const tone = subjectTone(doc.subject.code);
+  const { ordered, tone } = useCardSubjects(doc);
   const paper = useMemo(() => toPaperDoc(doc), [doc]);
   const [broken, setBroken] = useState(false);
   // A YouTube video or Canva design shows its own cover, letterboxed on the page.
@@ -66,7 +67,15 @@ export function DocThumb({ doc }: { doc: DocumentSummaryDto }) {
       className={cn('thumb', `thumb--${thumbKind(visualFormat(doc))}`)}
       style={{ ['--tc' as string]: tone.c, ['--tt' as string]: tone.t }}
     >
-      <span className="thumb-tab">{doc.subject.code}</span>
+      {/* One tab per subject in its own colour, the one in context first; past two, "+N" opens the rest. */}
+      <span className="thumb-tabs">
+        {ordered.slice(0, 2).map((x) => (
+          <span key={x.id} className="thumb-tab" style={{ ['--tc' as string]: subjectTone(x.code).c }}>
+            {x.code}
+          </span>
+        ))}
+        {ordered.length > 2 && <MoreSubjects subjects={ordered.slice(2)} className="thumb-tab thumb-more" />}
+      </span>
       <div className="thumb-page">
         {doc.format === 'GITHUB' ? (
           <GithubThumb url={doc.linkUrl} />

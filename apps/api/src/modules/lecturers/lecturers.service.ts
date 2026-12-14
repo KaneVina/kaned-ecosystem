@@ -12,6 +12,8 @@ import {
 } from '@kaned/shared';
 import { db } from '../../db/index.js';
 import { departments, documents, lecturers, subjects, universities } from '../../db/schema.js';
+import { documentLecturers, documentSubjects } from '../../db/schema.js';
+import { hasLecturer } from '../../lib/docLinks.js';
 import { ApiError } from '../../lib/errors.js';
 import { logActivity } from '../../lib/activity.js';
 import { documentWith, toDocumentSummary } from '../../lib/dto.js';
@@ -52,11 +54,13 @@ const withUniversity = { university: { columns: { id: true, code: true, nameVi: 
 
 async function documentCounts(ids: string[]) {
   if (!ids.length) return new Map<string, number>();
+  // Every document the lecturer is on, first-named or not.
   const rows = await db
-    .select({ id: documents.lecturerId, n: count() })
-    .from(documents)
-    .where(and(inArray(documents.lecturerId, ids), and(eq(documents.status, 'PUBLISHED'), eq(documents.visibility, 'public'))))
-    .groupBy(documents.lecturerId);
+    .select({ id: documentLecturers.lecturerId, n: sql<number>`count(distinct ${documentLecturers.documentId})::int` })
+    .from(documentLecturers)
+    .innerJoin(documents, eq(documents.id, documentLecturers.documentId))
+    .where(and(inArray(documentLecturers.lecturerId, ids), and(eq(documents.status, 'PUBLISHED'), eq(documents.visibility, 'public'))))
+    .groupBy(documentLecturers.lecturerId);
   return new Map(rows.map((r) => [r.id!, r.n]));
 }
 
@@ -107,7 +111,7 @@ async function findRow(id: string) {
 
 export async function getLecturer(id: string, viewerId?: string): Promise<LecturerDetailDto> {
   const row = await findRow(id);
-  const published = and(eq(documents.lecturerId, id), and(eq(documents.status, 'PUBLISHED'), eq(documents.visibility, 'public')));
+  const published = and(hasLecturer(id), and(eq(documents.status, 'PUBLISHED'), eq(documents.visibility, 'public')));
   const [docs, bySubject, [{ n }]] = await Promise.all([
     db.query.documents.findMany({
       where: viewerId ? published : and(published, eq(documents.internal, false)),
@@ -118,7 +122,8 @@ export async function getLecturer(id: string, viewerId?: string): Promise<Lectur
     db
       .select({ id: subjects.id, code: subjects.code, nameVi: subjects.nameVi, count: count() })
       .from(documents)
-      .innerJoin(subjects, eq(subjects.id, documents.subjectId))
+      .innerJoin(documentSubjects, eq(documentSubjects.documentId, documents.id))
+      .innerJoin(subjects, eq(subjects.id, documentSubjects.subjectId))
       .where(published)
       .groupBy(subjects.id, subjects.code, subjects.nameVi)
       .orderBy(desc(count()))
@@ -223,6 +228,7 @@ export async function updateLecturer(actorId: string, id: string, input: Lecture
   // Documents linked to the lecturer show the current name.
   if (next.fullName !== before.fullName) {
     await db.update(documents).set({ lecturer: next.fullName.slice(0, 120) }).where(eq(documents.lecturerId, id));
+    await db.update(documentLecturers).set({ name: next.fullName.slice(0, 120) }).where(eq(documentLecturers.lecturerId, id));
   }
   await logActivity(actorId, 'update', 'lecturer', id, `Sửa giảng viên ${next.fullName} (${next.code})`);
   return getLecturer(id, actorId);
@@ -272,6 +278,7 @@ export async function importLecturers(
         }
         await tx.update(lecturers).set({ ...values, search: searchText(values), updatedAt: new Date() }).where(eq(lecturers.id, id));
         await tx.update(documents).set({ lecturer: values.fullName.slice(0, 120) }).where(eq(documents.lecturerId, id));
+        await tx.update(documentLecturers).set({ name: values.fullName.slice(0, 120) }).where(eq(documentLecturers.lecturerId, id));
         result.updated++;
       } else {
         await tx.insert(lecturers).values({ ...values, universityId: input.universityId, search: searchText(values) });

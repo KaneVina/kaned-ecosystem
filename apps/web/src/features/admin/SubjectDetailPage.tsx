@@ -89,7 +89,7 @@ function FolderDialog({
 }
 
 /** Pick a destination folder for one or more documents. */
-function MoveDialog({ ids, folders, onClose }: { ids: string[] | null; folders: FolderNode[]; onClose: () => void }) {
+function MoveDialog({ ids, folders, subjectId, onClose }: { ids: string[] | null; folders: FolderNode[]; subjectId: string; onClose: () => void }) {
   const toast = useToast();
   const move = useMoveDocuments();
   const [target, setTarget] = useState('');
@@ -112,7 +112,7 @@ function MoveDialog({ ids, folders, onClose }: { ids: string[] | null; folders: 
             disabled={move.isPending}
             onClick={() =>
               move.mutate(
-                { ids: ids!, folderId: target || null },
+                { ids: ids!, folderId: target || null, subjectId },
                 {
                   onSuccess: (r) => {
                     toast.success(`Đã chuyển ${r.moved} tài liệu`);
@@ -190,7 +190,7 @@ export function SubjectDetailPage() {
 
   const moveTo = (ids: string[], folderId: string | null, name: string) =>
     move.mutate(
-      { ids, folderId },
+      { ids, folderId, subjectId: id },
       {
         onSuccess: (r) => {
           toast.success(`Đã chuyển ${r.moved} tài liệu`, folderId ? `vào “${name}”` : 'ra ngoài thư mục');
@@ -588,7 +588,7 @@ export function SubjectDetailPage() {
       )}
 
       <FolderDialog state={folderDialog} subjectId={id} onClose={() => setFolderDialog(null)} />
-      <MoveDialog ids={moveIds} folders={flat} onClose={() => setMoveIds(null)} />
+      <MoveDialog ids={moveIds} folders={flat} subjectId={id} onClose={() => setMoveIds(null)} />
       <DocumentEditor
         open={creating || Boolean(editing)}
         doc={editing}

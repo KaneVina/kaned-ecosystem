@@ -1,4 +1,5 @@
 import { and, desc, eq, inArray, or, sql, type SQL } from 'drizzle-orm';
+import { inSubjects } from '../../lib/docLinks.js';
 import {
   VI_FOLD_FROM_TO,
   foldText,
@@ -72,7 +73,7 @@ export async function assistantSearch(query: Query, viewerId?: string): Promise<
 async function searchDocs(query: Query, tokens: string[], termTok: string | null, subjectIds: string[], viewerId?: string) {
   const filters: SQL[] = [eq(documents.status, 'PUBLISHED'), eq(documents.visibility, 'public')];
   if (!viewerId) filters.push(eq(documents.internal, false));
-  if (subjectIds.length) filters.push(inArray(documents.subjectId, subjectIds));
+  if (subjectIds.length) filters.push(inSubjects(subjectIds));
   if (query.types.length) filters.push(inArray(documents.type, query.types as never[]));
   if (query.formats.length) filters.push(inArray(documents.format, query.formats as never[]));
   if (query.year) filters.push(eq(documents.year, query.year));

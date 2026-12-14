@@ -1,6 +1,7 @@
 import { and, asc, count, desc, eq, ilike, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
 import { prepareGuide } from '../kagit/kagit.service.js';
 import * as fileHistory from './fileHistory.service.js';
+import * as links from '../../lib/docLinks.js';
 import {
   DOCUMENT_STATUSES,
   isExternalFormat,
@@ -35,18 +36,18 @@ export function toAdminDocument(row: Row): AdminDocumentDto {
 function filtersFor(query: Omit<AdminDocumentQuery, 'status' | 'page' | 'pageSize' | 'sort'>): SQL[] {
   const filters: SQL[] = [];
   if (query.universityId) filters.push(eq(documents.universityId, query.universityId));
-  if (query.subjectId) filters.push(eq(documents.subjectId, query.subjectId));
+  if (query.subjectId) filters.push(links.inSubjects([query.subjectId]));
   if (query.type) filters.push(eq(documents.type, query.type));
   if (query.format) filters.push(eq(documents.format, query.format));
-  if (query.folderId === 'none') filters.push(isNull(documents.folderId));
-  else if (query.folderId) filters.push(eq(documents.folderId, query.folderId));
+  if (query.folderId) filters.push(links.inFolder(query.folderId, query.subjectId ? [query.subjectId] : undefined));
   if (query.q) {
     const q = `%${query.q.trim()}%`;
     const folded = `%${foldVietnamese(query.q)}%`;
     const match = or(
       ilike(documents.title, q),
       ilike(documents.title, folded),
-      sql`exists (select 1 from ${subjects} s where s.id = ${documents.subjectId} and (s.code ilike ${q} or s.name_vi ilike ${q}))`,
+      links.anySubject(sql`s.code ilike ${q} or s.name_vi ilike ${q}`),
+      links.anyLecturer(sql`dl.name ilike ${q}`),
       sql`exists (select 1 from ${users} u where u.id = ${documents.uploaderId} and (u.name ilike ${q} or u.email ilike ${q}))`,
     );
     if (match) filters.push(match);

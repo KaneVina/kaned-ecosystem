@@ -2,6 +2,7 @@ import { and, asc, count, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { MAX_FOLDER_DEPTH, type FolderDto, type FolderInput, type FolderUpdate, type MoveDocumentsInput } from '@kaned/shared';
 import { db } from '../../db/index.js';
 import { documents, subjectFolders, subjects, type SubjectFolderRow } from '../../db/schema.js';
+import { documentSubjects } from '../../db/schema.js';
 import { ApiError } from '../../lib/errors.js';
 import { logActivity } from '../../lib/activity.js';
 import { notFound } from './util.js';
@@ -17,16 +18,18 @@ export async function listFolders(subjectId: string, onlyPublished = false): Pro
     orderBy: [asc(subjectFolders.position), asc(subjectFolders.name)],
   });
   if (!rows.length) return [];
+  // Each subject link has its own folder, so a document filed under two subjects counts in each folder.
   const counts = await db
-    .select({ folderId: documents.folderId, value: count() })
-    .from(documents)
+    .select({ folderId: documentSubjects.folderId, value: count() })
+    .from(documentSubjects)
+    .innerJoin(documents, eq(documents.id, documentSubjects.documentId))
     .where(
       and(
-        inArray(documents.folderId, rows.map((r) => r.id)),
+        inArray(documentSubjects.folderId, rows.map((r) => r.id)),
         ...(onlyPublished ? [eq(documents.status, 'PUBLISHED')] : []),
       ),
     )
-    .groupBy(documents.folderId);
+    .groupBy(documentSubjects.folderId);
   const by = new Map(counts.map((c) => [c.folderId, c.value]));
   const collator = new Intl.Collator('vi', { numeric: true, sensitivity: 'base' });
   return rows
@@ -125,7 +128,8 @@ export async function updateFolder(actorId: string, id: string, input: FolderUpd
  */
 export async function deleteFolder(actorId: string, id: string) {
   const folder = await folderById(id);
-  const [docs] = await db.select({ value: count() }).from(documents).where(eq(documents.folderId, id));
+  const [docs] = await db.select({ value: count() }).from(documentSubjects).where(eq(documentSubjects.folderId, id));
+  await db.update(documentSubjects).set({ folderId: folder.parentId }).where(eq(documentSubjects.folderId, id));
   await db.update(documents).set({ folderId: folder.parentId }).where(eq(documents.folderId, id));
   await db.update(subjectFolders).set({ parentId: folder.parentId }).where(eq(subjectFolders.parentId, id));
   await db.delete(subjectFolders).where(eq(subjectFolders.id, id));
@@ -139,19 +143,30 @@ export async function deleteFolder(actorId: string, id: string) {
 }
 
 export async function moveDocuments(actorId: string, input: MoveDocumentsInput) {
-  const rows = await db
-    .select({ id: documents.id, subjectId: documents.subjectId })
-    .from(documents)
-    .where(inArray(documents.id, input.ids));
-  if (!rows.length) return { moved: 0 };
   let target: SubjectFolderRow | null = null;
-  if (input.folderId) {
-    target = await folderById(input.folderId);
-    if (rows.some((r) => r.subjectId !== target!.subjectId)) {
-      throw ApiError.badRequest('Chỉ chuyển được tài liệu cùng môn với thư mục đích.');
+  if (input.folderId) target = await folderById(input.folderId);
+  // Only the link to the folder's subject (or the subject page this runs on) changes; a document's other
+  // subjects keep their own folders. Without a subject, the main subject's link is used.
+  const subjectId = target?.subjectId ?? input.subjectId ?? null;
+  const linked = await db
+    .select({ id: documentSubjects.documentId, subjectId: documentSubjects.subjectId, position: documentSubjects.position })
+    .from(documentSubjects)
+    .where(inArray(documentSubjects.documentId, input.ids));
+  const rows = input.ids
+    .map((id) => {
+      const ls = linked.filter((l) => l.id === id);
+      const hit = subjectId ? ls.find((l) => l.subjectId === subjectId) : ls.find((l) => l.position === 0);
+      return hit ? { id, subjectId: hit.subjectId, position: hit.position } : ls.length ? undefined : null;
+    })
+    .filter((x) => x !== null);
+  if (!rows.length) return { moved: 0 };
+  if (rows.some((r) => r === undefined)) throw ApiError.badRequest('Chỉ chuyển được tài liệu cùng môn với thư mục đích.');
+  await db.transaction(async (tx) => {
+    for (const r of rows as { id: string; subjectId: string; position: number }[]) {
+      await tx.update(documentSubjects).set({ folderId: target?.id ?? null }).where(and(eq(documentSubjects.documentId, r.id), eq(documentSubjects.subjectId, r.subjectId)));
+      if (r.position === 0) await tx.update(documents).set({ folderId: target?.id ?? null }).where(eq(documents.id, r.id));
     }
-  }
-  await db.update(documents).set({ folderId: target?.id ?? null }).where(inArray(documents.id, rows.map((r) => r.id)));
+  });
   await logActivity(actorId, 'move', 'document', null, `Chuyển ${rows.length} tài liệu ${target ? `vào “${target.name}”` : 'ra khỏi thư mục'}`);
   return { moved: rows.length };
 }

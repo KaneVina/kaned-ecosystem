@@ -1,3 +1,5 @@
+import { asc } from 'drizzle-orm';
+import { documentLecturers, documentSubjects } from '../db/schema.js';
 import type {
   PassCriteriaValues,
   CurrentUserDto,
@@ -27,6 +29,8 @@ export const subjectWith = {
 export const documentWith = {
   university: true,
   subject: { with: subjectWith },
+  subjectLinks: { with: { subject: { with: subjectWith }, folder: true }, orderBy: asc(documentSubjects.position) },
+  lecturerLinks: { orderBy: asc(documentLecturers.position) },
   uploader: { with: userWith },
   tags: { with: { tag: true } },
   term: true,
@@ -103,6 +107,8 @@ interface DocumentLike {
   guide?: string | null;
   term?: { id: string; code: string; name: string } | null;
   folder?: { id: string; name: string } | null;
+  subjectLinks?: { subjectId: string; position: number; subject: SubjectLike; folder: { id: string; name: string } | null }[];
+  lecturerLinks?: { position: number; lecturerId: string | null; name: string }[];
   internal?: boolean;
   lecturerId?: string | null;
   allowDownload?: boolean;
@@ -254,6 +260,14 @@ export function toDocumentSummary(
     status: row.status,
     createdAt: row.createdAt.toISOString(),
     subject: toSubjectSummary(row.subject),
+    subjects: row.subjectLinks?.length
+      ? row.subjectLinks.map((l) => ({ ...toSubjectSummary(l.subject), folder: l.folder ? { id: l.folder.id, name: l.folder.name } : null }))
+      : [{ ...toSubjectSummary(row.subject), folder: row.folder ? { id: row.folder.id, name: row.folder.name } : null }],
+    lecturers: row.lecturerLinks
+      ? row.lecturerLinks.map((l) => ({ id: l.lecturerId ?? null, name: l.name }))
+      : row.lecturer
+        ? [{ id: row.lecturerId ?? null, name: row.lecturer }]
+        : [],
     university: brief(row.university),
     uploader: toUserSummary(row.uploader),
     tags: row.tags.map((t) => t.tag.name),

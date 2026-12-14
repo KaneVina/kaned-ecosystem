@@ -33,6 +33,7 @@ import {
   universities,
   users,
 } from './schema.js';
+import { documentSubjects } from './schema.js';
 
 type Semester = 'S1' | 'S2' | 'SUMMER';
 
@@ -493,6 +494,7 @@ changes made in the admin dashboard are kept. To reload it anyway:
         ratingCount: 20 + index * 7,
       })
       .returning({ id: documents.id });
+    await db.insert(documentSubjects).values({ documentId: created!.id, subjectId, position: 0 }).onConflictDoNothing();
 
     for (const name of doc.tags) {
       const slug = slugify(name);

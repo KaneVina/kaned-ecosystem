@@ -143,6 +143,43 @@ export const documentLanguagesField = z
   })
   .transform((list) => sortLanguages(list.map((v) => languageCode(v)!)));
 
+export const MAX_DOC_SUBJECTS = 5;
+export const MAX_DOC_LECTURERS = 5;
+export const documentSubjectLinkSchema = z.object({ subjectId: z.string().min(1), folderId: z.string().uuid().nullish() });
+export const documentLecturerLinkSchema = z.object({ lecturerId: z.string().uuid().nullish(), name: z.string().trim().min(1).max(120) });
+export type DocumentSubjectLink = z.infer<typeof documentSubjectLinkSchema>;
+export type DocumentLecturerLink = z.infer<typeof documentLecturerLinkSchema>;
+
+/**
+ * The subjects and lecturers to store for a document: the lists when given (duplicates dropped, order kept), else the
+ * single legacy fields. The first of each is the one mirrored into documents.subject_id / folder_id / lecturer.
+ */
+export function normalizeDocLinks(input: {
+  subjectId?: string | null;
+  folderId?: string | null;
+  lecturer?: string | null;
+  lecturerId?: string | null;
+  subjects?: DocumentSubjectLink[] | null;
+  lecturers?: DocumentLecturerLink[] | null;
+}): { subjects: DocumentSubjectLink[] | null; lecturers: DocumentLecturerLink[] | null } {
+  let subjects: DocumentSubjectLink[] | null = null;
+  if (input.subjects?.length) {
+    const seen = new Set<string>();
+    subjects = input.subjects.filter((s) => !seen.has(s.subjectId) && Boolean(seen.add(s.subjectId))).slice(0, MAX_DOC_SUBJECTS);
+  } else if (input.subjectId) subjects = [{ subjectId: input.subjectId, folderId: input.folderId ?? null }];
+  let lecturers: DocumentLecturerLink[] | null = null;
+  if (input.lecturers) {
+    const seen = new Set<string>();
+    lecturers = input.lecturers
+      .map((l) => ({ lecturerId: l.lecturerId ?? null, name: l.name.trim() }))
+      .filter((l) => l.name && !seen.has(l.lecturerId ?? `n:${l.name.toLowerCase()}`) && Boolean(seen.add(l.lecturerId ?? `n:${l.name.toLowerCase()}`)))
+      .slice(0, MAX_DOC_LECTURERS);
+  } else if (input.lecturer !== undefined || input.lecturerId !== undefined) {
+    lecturers = input.lecturer?.trim() ? [{ lecturerId: input.lecturerId ?? null, name: input.lecturer.trim() }] : [];
+  }
+  return { subjects, lecturers };
+}
+
 export const createDocumentBase = z.object({
   title: z.string().trim().min(10, 'Make the title a little longer.').max(180),
   description: z.string().trim().min(30, 'Add a short description.').max(2000),
@@ -166,6 +203,13 @@ export const createDocumentBase = z.object({
   lecturer: z.string().trim().max(120).nullish(),
   /** The lecturer's profile in the directory, when picked from the suggestions. */
   lecturerId: z.string().uuid().nullish(),
+  /**
+   * Every subject the document belongs to, main one first (max 5, all from one university), each with its own
+   * folder. Without it, subjectId + folderId is the only subject (older clients keep working).
+   */
+  subjects: z.array(documentSubjectLinkSchema).min(1).max(MAX_DOC_SUBJECTS, `Tối đa ${MAX_DOC_SUBJECTS} môn.`).optional(),
+  /** Every lecturer, first one shown first (max 5): from the directory (lecturerId) or typed (name only). */
+  lecturers: z.array(documentLecturerLinkSchema).max(MAX_DOC_LECTURERS, `Tối đa ${MAX_DOC_LECTURERS} giảng viên.`).optional(),
   /** The school's own teaching period, e.g. FPT "Block 10 - Half 1". */
   period: z.string().trim().max(40).nullish(),
   /** How to download and use it, written by the uploader (GitHub documents). */
@@ -254,3 +298,25 @@ export const uploadSignatureSchema = z.object({
   mimeType: z.string().trim().max(120).optional(),
 });
 export type UploadSignatureInput = z.infer<typeof uploadSignatureSchema>;
+
+/**
+ * Which of a document's subjects the card should show as its own: the one being filtered, browsed or searched
+ * (by code or name), else the main one (index 0).
+ */
+export function contextSubjectIndex(subjects: readonly { id: string; code: string; nameVi?: string; name?: string }[], ctx: { subjectIds?: readonly string[] | null; q?: string | null }): number {
+  if (subjects.length < 2) return 0;
+  if (ctx.subjectIds?.length) {
+    const i = subjects.findIndex((s) => ctx.subjectIds!.includes(s.id));
+    if (i >= 0) return i;
+  }
+  const q = (ctx.q ?? '').trim().toLowerCase();
+  if (q) {
+    const fold = (x: string) => x.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase();
+    const fq = fold(q);
+    const i = subjects.findIndex((s) => fold(s.code) === fq || fq.split(/\s+/).some((w) => w.length >= 3 && fold(s.code).startsWith(w)));
+    if (i >= 0) return i;
+    const j = subjects.findIndex((s) => fold(`${s.nameVi ?? ''} ${s.name ?? ''}`).includes(fq));
+    if (j >= 0) return j;
+  }
+  return 0;
+}

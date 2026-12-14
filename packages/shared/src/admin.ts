@@ -271,8 +271,10 @@ export type FolderUpdate = z.infer<typeof folderUpdateSchema>;
 
 export const moveDocumentsSchema = z.object({
   ids: z.array(z.string().uuid()).min(1, 'Chọn ít nhất một tài liệu.').max(200),
-  /** null takes them out of every folder. */
+  /** null takes them out of the folder (of `subjectId`'s link, or the main subject's). */
   folderId: z.string().uuid().nullable(),
+  /** The subject page this happens on: only that subject's link changes (a document can have several). */
+  subjectId: z.string().optional(),
 });
 export type MoveDocumentsInput = z.infer<typeof moveDocumentsSchema>;
 

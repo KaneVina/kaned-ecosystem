@@ -17,6 +17,8 @@ import {
   subjects,
   universities,
 } from '../../db/schema.js';
+import { documentSubjects } from '../../db/schema.js';
+import { inSubjects } from '../../lib/docLinks.js';
 import { ApiError } from '../../lib/errors.js';
 import {
   documentWith,
@@ -158,10 +160,11 @@ async function prerequisiteCountsFor(subjectIds: string[]) {
 async function documentCountsFor(subjectIds: string[]) {
   if (!subjectIds.length) return new Map<string, number>();
   const rows = await db
-    .select({ subjectId: documents.subjectId, value: count() })
-    .from(documents)
-    .where(and(inArray(documents.subjectId, subjectIds), and(eq(documents.status, 'PUBLISHED'), eq(documents.visibility, 'public'))))
-    .groupBy(documents.subjectId);
+    .select({ subjectId: documentSubjects.subjectId, value: count() })
+    .from(documentSubjects)
+    .innerJoin(documents, eq(documents.id, documentSubjects.documentId))
+    .where(and(inArray(documentSubjects.subjectId, subjectIds), and(eq(documents.status, 'PUBLISHED'), eq(documents.visibility, 'public'))))
+    .groupBy(documentSubjects.subjectId);
   return new Map(rows.map((r) => [r.subjectId, r.value]));
 }
 
@@ -183,7 +186,7 @@ export async function getSubject(idOrCode: string): Promise<SubjectDetailDto> {
   const [counts, recent] = await Promise.all([
     documentCountsFor([subject.id]),
     db.query.documents.findMany({
-      where: and(eq(documents.subjectId, subject.id), and(eq(documents.status, 'PUBLISHED'), eq(documents.visibility, 'public'))),
+      where: and(inSubjects([subject.id]), and(eq(documents.status, 'PUBLISHED'), eq(documents.visibility, 'public'))),
       with: documentWith,
       orderBy: desc(documents.downloads),
       limit: 4,

@@ -2893,3 +2893,11 @@ html.amb-page .tr-pop .tr-tail { background: #1B1C22; border-color: rgba(255, 25
 html.amb-page .tr-pop.is-below .tr-tail { background: #1F2029; }
 html.amb-page .tr-pop .tr-head { background: #23253A; border-bottom-color: rgba(255, 255, 255, .08); }
 html.amb-page .tr-pop .tr-foot { background: #16171C; border-top-color: rgba(255, 255, 255, .08); }
+
+/* More subjects / lecturers on a document (prompt 17). */
+.xs-list { display: grid; gap: 8px; margin-top: 8px; }
+.xs-row { display: flex; align-items: flex-start; gap: 8px; margin-top: 8px; }
+.xs-pick { flex: 1; min-width: 0; display: grid; gap: 6px; }
+.xs-acts { display: flex; align-items: center; gap: 4px; flex: none; padding-top: 2px; }
+.xs-add { margin-top: 6px; justify-self: start; }
+@media (max-width: 640px) { .xs-row { flex-wrap: wrap; } .xs-acts { width: 100%; justify-content: flex-end; } }

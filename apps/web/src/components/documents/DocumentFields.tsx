@@ -151,6 +151,53 @@ export interface Placement {
   lecturer: string;
   /** Set when the lecturer was picked from the directory. */
   lecturerId?: string | null;
+  /** More subjects after the main one (subjectId), each with its own folder; up to 4. */
+  extraSubjects?: { subjectId: string; folderId: string }[];
+  /** More lecturers after the first; up to 4. */
+  extraLecturers?: { name: string; lecturerId: string | null }[];
+}
+
+/** The subjects and lecturers a Placement holds, as the API's lists (main subject and first lecturer first). */
+export function placementLinks(p: Pick<Placement, 'subjectId' | 'folderId' | 'lecturer' | 'lecturerId' | 'extraSubjects' | 'extraLecturers'>) {
+  const subjects = [{ subjectId: p.subjectId, folderId: p.folderId || null }, ...(p.extraSubjects ?? []).map((s) => ({ subjectId: s.subjectId, folderId: s.folderId || null }))].filter((s) => s.subjectId);
+  const lecturers = [{ name: p.lecturer, lecturerId: p.lecturerId ?? null }, ...(p.extraLecturers ?? [])].map((l) => ({ ...l, name: l.name.trim() })).filter((l) => l.name);
+  return { subjects, lecturers };
+}
+
+/** One more subject: subject picker, its own folder, make main, remove. */
+function ExtraSubject({ idPrefix, index, value, options, onChange, onRemove, onMain }: { idPrefix: string; index: number; value: { subjectId: string; folderId: string }; options: { value: string; code: string; label: string; keywords?: string }[]; onChange: (v: { subjectId: string; folderId: string }) => void; onRemove: () => void; onMain: () => void }) {
+  const { data: folders = [] } = useFolders(value.subjectId || undefined);
+  const folderOptions = useMemo(() => flattenTree(buildFolderTree(folders)), [folders]);
+  const id = `${idPrefix}-xs${index}`;
+  return (
+    <div className="xs-row">
+      <div className="xs-pick">
+        <label className="sr-only" htmlFor={id}>
+          Môn thêm {index + 1}
+        </label>
+        <SearchSelect id={id} value={value.subjectId} placeholder="Chọn môn" searchPlaceholder="Tìm theo mã hoặc tên môn" options={options} onChange={(subjectId) => onChange({ subjectId, folderId: '' })} />
+        {folderOptions.length > 0 && (
+          <SearchSelect
+            id={`${id}-f`}
+            value={value.folderId}
+            clearable
+            placeholder="Thư mục (không bắt buộc)"
+            searchPlaceholder="Tìm thư mục…"
+            options={folderOptions.map((f) => ({ value: f.id, label: f.name, depth: f.depth }))}
+            onChange={(folderId) => onChange({ ...value, folderId })}
+          />
+        )}
+      </div>
+      <div className="xs-acts">
+        <button type="button" className="btn btn-ghost btn-sm" disabled={!value.subjectId} onClick={onMain} title="Đặt làm môn chính">
+          Đặt làm môn chính
+        </button>
+        <button type="button" className="icon-btn" aria-label={`Bỏ môn thêm ${index + 1}`} onClick={onRemove}>
+          <X className="ic ic-sm" />
+        </button>
+      </div>
+    </div>
+  );
 }
 
 export type PlacementErrors = Partial<Record<'universityId' | 'subjectId' | 'semester' | 'year', boolean>>;
@@ -201,6 +248,9 @@ export function PlacementFields({
   }, [autoPickTerm, terms, value.universityId, value.academicTermId]);
 
   const id = (k: string) => `${idPrefix}-${k}`;
+  const extraSubjects = value.extraSubjects ?? [];
+  const extraLecturers = value.extraLecturers ?? [];
+  const subjectOptions = subjects.map((s) => ({ value: s.id, code: s.code, label: s.nameVi, keywords: s.name }));
 
   return (
     <div className="form-grid">
@@ -215,13 +265,13 @@ export function PlacementFields({
           placeholder="Chọn trường"
           searchPlaceholder="Tìm theo tên hoặc mã trường…"
           options={universities.map((u) => ({ value: u.id, code: u.code, label: u.nameVi, keywords: u.name }))}
-          onChange={(uni) => onChange({ universityId: uni, subjectId: '', folderId: '', academicTermId: '', period: '' })}
+          onChange={(uni) => onChange({ universityId: uni, subjectId: '', folderId: '', academicTermId: '', period: '', extraSubjects: [] })}
         />
         <ErrorText>Chọn trường.</ErrorText>
       </div>
       <div className={cn('field', errors.subjectId && 'invalid')}>
         <label className="label" htmlFor={id('subject')}>
-          Môn học <span className="req">*</span>
+          {extraSubjects.length ? 'Môn chính' : 'Môn học'} <span className="req">*</span>
         </label>
         <SearchSelect
           id={id('subject')}
@@ -230,10 +280,37 @@ export function PlacementFields({
           invalid={Boolean(errors.subjectId)}
           placeholder={value.universityId ? 'Chọn môn học' : 'Chọn trường trước'}
           searchPlaceholder="Tìm theo mã hoặc tên môn, vd. CSD201"
-          options={subjects.map((s) => ({ value: s.id, code: s.code, label: s.nameVi, keywords: s.name }))}
+          options={subjectOptions.filter((o) => !extraSubjects.some((e) => e.subjectId === o.value))}
           onChange={(subject) => onChange({ subjectId: subject, folderId: '' })}
         />
         <ErrorText>Chọn môn mà tài liệu thuộc về.</ErrorText>
+        {extraSubjects.length > 0 && (
+          <div className="xs-list" role="group" aria-label="Môn khác">
+            {extraSubjects.map((x, i) => (
+              <ExtraSubject
+                key={i}
+                idPrefix={idPrefix}
+                index={i}
+                value={x}
+                options={subjectOptions.filter((o) => o.value === x.subjectId || (o.value !== value.subjectId && !extraSubjects.some((e) => e.subjectId === o.value)))}
+                onChange={(v) => onChange({ extraSubjects: extraSubjects.map((e, k) => (k === i ? v : e)) })}
+                onRemove={() => onChange({ extraSubjects: extraSubjects.filter((_, k) => k !== i) })}
+                onMain={() =>
+                  onChange({
+                    subjectId: x.subjectId,
+                    folderId: x.folderId,
+                    extraSubjects: extraSubjects.map((e, k) => (k === i ? { subjectId: value.subjectId, folderId: value.folderId } : e)),
+                  })
+                }
+              />
+            ))}
+          </div>
+        )}
+        {value.subjectId && extraSubjects.length < 4 && (
+          <button type="button" className="btn btn-ghost btn-sm xs-add" onClick={() => onChange({ extraSubjects: [...extraSubjects, { subjectId: '', folderId: '' }] })}>
+            <Plus className="ic ic-sm" /> Thêm môn (tài liệu dùng chung nhiều môn)
+          </button>
+        )}
       </div>
       {folderOptions.length > 0 && (
         <div className="field">
@@ -330,6 +407,32 @@ export function PlacementFields({
           lecturerId={value.lecturerId ?? null}
           onChange={(patch) => onChange(patch)}
         />
+        {extraLecturers.map((l, i) => (
+          <div key={i} className="xs-row">
+            <div className="xs-pick">
+              <label className="sr-only" htmlFor={id(`lec${i}`)}>
+                Giảng viên {i + 2}
+              </label>
+              <LecturerInput
+                id={id(`lec${i}`)}
+                universityId={value.universityId}
+                value={l.name}
+                lecturerId={l.lecturerId}
+                onChange={(patch) => onChange({ extraLecturers: extraLecturers.map((e, k) => (k === i ? { name: patch.lecturer, lecturerId: patch.lecturerId } : e)) })}
+              />
+            </div>
+            <div className="xs-acts">
+              <button type="button" className="icon-btn" aria-label={`Bỏ giảng viên ${i + 2}`} onClick={() => onChange({ extraLecturers: extraLecturers.filter((_, k) => k !== i) })}>
+                <X className="ic ic-sm" />
+              </button>
+            </div>
+          </div>
+        ))}
+        {value.lecturer.trim() && extraLecturers.length < 4 && (
+          <button type="button" className="btn btn-ghost btn-sm xs-add" onClick={() => onChange({ extraLecturers: [...extraLecturers, { name: '', lecturerId: null }] })}>
+            <Plus className="ic ic-sm" /> Thêm giảng viên
+          </button>
+        )}
       </div>
     </div>
   );

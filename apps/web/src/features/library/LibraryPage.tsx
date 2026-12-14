@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { CardSubjectProvider } from '@/components/library/cardSubjects';
 import { useScrollLock } from '@/lib/scrollLock';
 import { Link, useNavigate } from 'react-router-dom';
 import { BookOpen, Clock, Layers, LayoutGrid, List, Search, SlidersHorizontal, X } from 'lucide-react';
@@ -441,6 +442,7 @@ export function LibraryPage() {
           activeCount={activeCount}
         />
 
+        <CardSubjectProvider value={{ subjectIds: filters.subjectId ?? null, q: filters.q ?? null }}>
         <section className="results" aria-label="Kết quả">
           <div className="results-bar">
             <button type="button" className="btn btn-secondary btn-sm filters-toggle" onClick={() => setPanelOpen(true)}>
@@ -560,6 +562,7 @@ export function LibraryPage() {
             />
           )}
         </section>
+        </CardSubjectProvider>
       </div>
 
       <QuickPreview

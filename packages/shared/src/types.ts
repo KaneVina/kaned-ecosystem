@@ -180,6 +180,10 @@ export interface CurrentUserDto extends UserSummaryDto {
 }
 
 export interface DocumentSummaryDto {
+  /** Every subject, main one first (`subject` is the first). */
+  subjects?: (SubjectSummaryDto & { folder?: { id: string; name: string } | null })[];
+  /** Every lecturer, in order (`lecturer` / `lecturerId` are the first). */
+  lecturers?: { id: string | null; name: string }[];
   lecturer?: string | null;
   /** Set when the lecturer was picked from the directory: the name opens their profile. */
   lecturerId?: string | null;

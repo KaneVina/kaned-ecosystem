@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { MoreSubjects, useCardSubjects } from './cardSubjects';
 import { ArrowRight, Bookmark, BookmarkCheck, Building2, CalendarDays, Download, Eye, FileText, GitBranch, HardDrive, Languages, Share2, Star } from 'lucide-react';
 import { copyText } from '@/lib/share';
 import { useToast } from '@/providers/ToastProvider';
@@ -107,9 +108,10 @@ function DocRail({ doc, onToggleBookmark, onPreview }: CardProps) {
  * the whole card stays one link, so a click anywhere opens the document.
  */
 function DocHover({ doc }: { doc: DocumentSummaryDto }) {
+  const hoverCode = useCardSubjects(doc).main.code;
   return (
     <div className="doc-hover" aria-hidden>
-      <span className="doc-hover-code">{doc.subject.code}</span>
+      <span className="doc-hover-code">{hoverCode}</span>
       <p className="doc-hover-title clamp-2">{doc.title}</p>
       <dl className="doc-hover-facts">
         <div>
@@ -159,7 +161,7 @@ function DocHover({ doc }: { doc: DocumentSummaryDto }) {
 }
 
 export function DocCard({ doc, onToggleBookmark, onPreview, reason }: CardProps) {
-  const tone = subjectTone(doc.subject.code);
+  const { main, ordered, tone } = useCardSubjects(doc);
   return (
     <article className="doc-card has-rail" data-pfx="card" style={{ ['--rc' as string]: tone.c }}>
       <DocRail doc={doc} onToggleBookmark={onToggleBookmark} onPreview={onPreview} />
@@ -171,11 +173,14 @@ export function DocCard({ doc, onToggleBookmark, onPreview, reason }: CardProps)
         <div className="doc-body">
           {reason && <span className="doc-reason">{reason}</span>}
           <div className="doc-kicker">
-            <span className="kdot" style={{ ['--tc' as string]: tone.c }} />
-            <span className="clamp-1">{doc.subject.nameVi}</span>
+            {ordered.slice(0, 3).map((x) => (
+              <span key={x.id} className="kdot" style={{ ['--tc' as string]: subjectTone(x.code).c }} />
+            ))}
+            <span className="clamp-1">{main.nameVi}</span>
+            <MoreSubjects subjects={ordered.slice(1)} />
           </div>
           <h3 className="doc-title clamp-2">
-            <Link to={`/app/library/${doc.id}`} className="stretched">
+            <Link to={`/app/library/${doc.id}`} state={{ fromSubject: main.id }} className="stretched">
               {doc.title}
             </Link>
           </h3>
@@ -211,7 +216,7 @@ export function DocCard({ doc, onToggleBookmark, onPreview, reason }: CardProps)
 }
 
 export function DocRow({ doc, onToggleBookmark, onPreview, onDownload }: CardProps) {
-  const tone = subjectTone(doc.subject.code);
+  const { main, ordered, tone } = useCardSubjects(doc);
   return (
     <article className="doc-row">
       <div className="row-thumb">
@@ -220,12 +225,22 @@ export function DocRow({ doc, onToggleBookmark, onPreview, onDownload }: CardPro
       <div className="row-main">
         <div className="doc-kicker">
           <span className="kdot" style={{ ['--tc' as string]: tone.c }} />
-          <span className="clamp-1">{doc.subject.nameVi}</span>
+          <span className="clamp-1">{main.nameVi}</span>
+          {ordered.length > 1 && (
+            <span className="row-codes">
+              {ordered.slice(0, 3).map((x) => (
+                <span key={x.id} className="row-code" style={{ ['--tc' as string]: subjectTone(x.code).c }}>
+                  {x.code}
+                </span>
+              ))}
+              <MoreSubjects subjects={ordered.slice(3)} />
+            </span>
+          )}
           <span className="row-sep" />
           <span className="row-type">{DOCUMENT_TYPE_LABELS[doc.type].vi}</span>
         </div>
         <h3 className="row-title clamp-2">
-          <Link to={`/app/library/${doc.id}`} className="stretched">
+          <Link to={`/app/library/${doc.id}`} state={{ fromSubject: main.id }} className="stretched">
             {doc.title}
           </Link>
         </h3>
