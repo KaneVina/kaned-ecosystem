@@ -196,10 +196,11 @@ export const DOCUMENT_STATUS_LABELS: Record<DocumentStatus, { vi: string; hint: 
 export const ROLES = ['STUDENT', 'MODERATOR', 'ADMIN'] as const;
 export type Role = (typeof ROLES)[number];
 
-export const ROLE_LABELS: Record<Role, { vi: string; hint: string }> = {
-  STUDENT: { vi: 'Sinh viên', hint: 'Dùng thư viện và công cụ học tập.' },
-  MODERATOR: { vi: 'Kiểm duyệt viên', hint: 'Duyệt, sửa và gỡ tài liệu.' },
-  ADMIN: { vi: 'Quản trị viên', hint: 'Toàn quyền: trường, môn, chương trình, người dùng.' },
+/** `short` is the abbreviation shown in the role pill next to a name (Kaned [QTV]). */
+export const ROLE_LABELS: Record<Role, { vi: string; short: string; hint: string }> = {
+  STUDENT: { vi: 'Sinh viên', short: 'SV', hint: 'Dùng thư viện và công cụ học tập.' },
+  MODERATOR: { vi: 'Kiểm duyệt viên', short: 'KDV', hint: 'Duyệt, sửa và gỡ tài liệu.' },
+  ADMIN: { vi: 'Quản trị viên', short: 'QTV', hint: 'Toàn quyền: trường, môn, chương trình, người dùng.' },
 };
 
 /** Roles that may open the admin area. */

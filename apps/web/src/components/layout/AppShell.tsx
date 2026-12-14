@@ -33,7 +33,7 @@ import { useAuth } from '@/providers/AuthProvider';
 import { useStudySettingsSync } from '@/features/decks/settingsSync';
 import { SelectionTranslate } from '@/components/ui/SelectionTranslate';
 import { useActivityTracker } from '@/lib/activity';
-import { STAFF_ROLES } from '@kaned/shared';
+import { ROLE_LABELS, STAFF_ROLES, maskEmail } from '@kaned/shared';
 import { useToast } from '@/providers/ToastProvider';
 import { SiteFooter } from './SiteFooter';
 import { Wordmark } from '@/components/ui/Wordmark';
@@ -312,6 +312,7 @@ export function AppShell() {
             </Link>
             <Dropdown
               className="menu-user"
+              hover
               trigger={(props) => (
                 <button type="button" className="avatar-btn" aria-label="Tài khoản" {...props}>
                   <Avatar name={user.name} src={user.avatarUrl} size="sm" />
@@ -319,10 +320,20 @@ export function AppShell() {
               )}
             >
               <div className="menu-me">
-                <Avatar name={user.name} src={user.avatarUrl} size="md" />
-                <div>
-                  <b>{user.name}</b>
-                  <span>{user.university?.name ?? user.email}</span>
+                <Avatar name={user.name} src={user.avatarUrl} size="lg" />
+                <div className="menu-me-text">
+                  <span className="menu-me-name">
+                    <b title={user.name}>{user.name}</b>
+                    <span className={cn('role-pill', `role-${user.role.toLowerCase()}`)} title={ROLE_LABELS[user.role].vi}>
+                      {ROLE_LABELS[user.role].short}
+                    </span>
+                  </span>
+                  <span className="menu-me-email" title={maskEmail(user.email)}>
+                    {maskEmail(user.email)}
+                  </span>
+                  <span className="menu-me-school" title={user.university?.name ?? undefined}>
+                    {user.university?.name ?? 'Chưa chọn trường'}
+                  </span>
                 </div>
               </div>
               <MenuLink to="/app/profile" icon={<User className="ic ic-sm" />}>

@@ -23,3 +23,4 @@ export * from './pathway.js';
 export * from './notices.js';
 export * from './timetable.js';
 export * from './tasks.js';
+export * from './privacy.js';
