@@ -20,29 +20,38 @@ a.dk-meta-subj:focus-visible { outline: none; box-shadow: var(--ring); }
 .page-head:has(.dk-oos) .ph-row { align-items: flex-start; }
 .page-head:has(.dk-oos) .ph-row > div:first-child { min-width: 0; }
 .page-head:has(.dk-oos) .ph-actions { padding-top: 0; align-items: flex-start; gap: 12px; flex: none; }
-/* Out-of-source board (FE only): a big mean ring, then a 3-row x 4-column grid, one small ring per exam sitting. */
-.dk-oos { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
-.dk-oos-title { margin: 0; font-size: 12px; font-weight: 600; color: var(--ink-3); letter-spacing: .01em; cursor: help; white-space: nowrap; }
-.dk-oos-board { display: flex; align-items: center; gap: 18px; padding: 10px 14px; border-radius: 16px; background: var(--paper); border: 1px solid var(--line); box-shadow: var(--sh-1); }
-.dk-oos-mean { margin: 0; gap: 6px; }
-.dk-oos-mean .dk-donut-ring { width: 112px; height: 112px; }
-.dk-oos-mean .dk-donut-track, .dk-oos-mean .dk-donut-fill { stroke-width: 4.5; }
-.dk-oos-mean .dk-donut-in i { font-size: 13px; margin-bottom: 3px; }
-.dk-oos-mean .dk-donut-in b { font-size: 22px; }
-.dk-oos-mean .dk-donut-in small { margin-top: 3px; font-size: 9.5px; font-weight: 600; color: var(--ink-3); }
-.dk-oos-cap { font-size: 11px; font-weight: 600; color: var(--ink-3); white-space: nowrap; }
-.dk-oos-grid { display: grid; grid-template-columns: repeat(4, 46px); grid-auto-rows: 46px; gap: 6px 8px; }
-.dk-oos-cell { width: 46px; height: 46px; border-radius: 50%; outline: none; cursor: default; }
-.dk-oos-cell .dk-donut-ring { width: 100%; height: 100%; }
-.dk-oos-cell .dk-donut-track, .dk-oos-cell .dk-donut-fill { stroke-width: 3; }
-.dk-oos-cell:focus-visible { box-shadow: var(--ring); }
-.dk-oos-cell .dk-donut-in b { font-size: 8.5px; color: var(--ink-2); letter-spacing: -.03em; }
-.dk-oos-cell .dk-donut-in b.is-long { font-size: 6.4px; letter-spacing: -.04em; }
-.dk-oos-cell .dk-donut-in b.is-xlong { font-size: 5.6px; }
-.dk-oos-cell .dk-donut-in small { margin-top: 1px; font-size: 7.5px; font-weight: 600; color: var(--ink-3); font-variant-numeric: tabular-nums; }
-.dk-oos-cell.is-empty { display: grid; place-items: center; }
-.dk-oos-dash { width: 80%; height: 80%; border-radius: 50%; border: 1.5px dashed var(--line-2, var(--line)); opacity: .8; }
-.dk-oos-none { font-size: 11.5px; color: var(--ink-4); align-self: center; white-space: nowrap; }
+/* "Câu ngoài luồng" card (FE only): mean ring + a term x sitting table of rate chips. Stretches to the title block. */
+.dk-oos { --oos: var(--brand); display: flex; flex-direction: column; gap: 10px; width: 460px; max-width: 100%; height: 100%; padding: 14px 16px 14px; border-radius: 18px;
+  background: radial-gradient(140% 120% at 0% 0%, color-mix(in srgb, var(--oos) 7%, transparent), transparent 55%), var(--paper);
+  border: 1px solid color-mix(in srgb, var(--ink) 8%, transparent); box-shadow: 0 1px 2px rgba(16, 24, 40, .04), 0 14px 32px -22px rgba(16, 24, 40, .35); }
+.dk-oos-head { display: flex; align-items: center; gap: 6px; }
+.dk-oos-title { margin: 0; font-size: 12.5px; font-weight: 700; letter-spacing: .01em; color: var(--ink-2); white-space: nowrap; }
+.dk-oos-help { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; color: var(--ink-4); cursor: help; }
+.dk-oos-help:focus-visible { outline: none; box-shadow: var(--ring); }
+.dk-oos-kind { margin-left: auto; height: 20px; padding: 0 8px; display: inline-flex; align-items: center; border-radius: 999px; font-size: 10.5px; font-weight: 800; letter-spacing: .08em; color: var(--oos); background: color-mix(in srgb, var(--oos) 10%, transparent); }
+.dk-oos-body { flex: 1; display: flex; align-items: center; gap: 18px; min-height: 0; }
+.dk-oos-mean { margin: 0; flex: none; }
+.dk-oos-mean .dk-donut-ring { width: 92px; height: 92px; }
+.dk-oos-mean .dk-donut-track, .dk-oos-mean .dk-donut-fill { stroke-width: 4; }
+.dk-oos-mean .dk-donut-in b { font-size: 19px; font-weight: 800; letter-spacing: -.02em; color: var(--ink); }
+.dk-oos-mean .dk-donut-in small { margin-top: 2px; font-size: 10px; font-weight: 600; color: var(--ink-3); }
+.dk-oos-table { flex: 1; min-width: 0; border-collapse: separate; border-spacing: 5px 4px; margin: -4px -5px; table-layout: fixed; }
+.dk-oos-table thead th { padding: 0 0 1px; font-size: 10px; font-weight: 600; letter-spacing: .02em; color: var(--ink-4); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: help; }
+.dk-oos-table thead td { width: 40px; }
+.dk-oos-table tbody th { padding: 0 2px 0 0; font-size: 11px; font-weight: 700; color: var(--ink-2); text-align: left; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.dk-oos-table td { padding: 0; }
+.dk-oos-chip { position: relative; display: grid; place-items: center; height: 24px; border-radius: 8px; overflow: hidden; isolation: isolate; font-size: 11.5px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums;
+  background: color-mix(in srgb, var(--oos) 7%, var(--paper)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--oos) 16%, transparent); cursor: default; }
+.dk-oos-chip::before { content: ''; position: absolute; inset: 0 auto 0 0; z-index: -1; width: var(--v, 0%); background: linear-gradient(90deg, color-mix(in srgb, var(--oos) 22%, transparent), color-mix(in srgb, var(--oos) 34%, transparent)); transition: width .6s var(--ease-out); }
+.is-empty .dk-oos-chip { color: var(--ink-4); font-weight: 500; background: transparent; box-shadow: inset 0 0 0 1px var(--line); }
+.dk-oos-none { margin: 0; font-size: 12.5px; color: var(--ink-3); }
+html.amb-page .dk-oos, [data-theme='dark'] .dk-oos { border-color: rgba(255, 255, 255, .08); box-shadow: 0 14px 32px -22px rgba(0, 0, 0, .8); }
+html.amb-page .dk-oos-chip, [data-theme='dark'] .dk-oos-chip { background: color-mix(in srgb, var(--oos) 12%, var(--paper)); }
+@media (min-width: 1101px) {
+  .page-head:has(.dk-oos) .ph-row { align-items: stretch; }
+  .page-head:has(.dk-oos) .ph-actions { align-items: stretch; }
+}
+@media (prefers-reduced-motion: reduce) { .dk-oos-chip::before { transition: none; } }
 /* Staff gear right after the last word of the title, never alone on a new line. */
 .dk-title-tail { white-space: nowrap; }
 .dk-title-edit { display: inline-grid; place-items: center; width: 30px; height: 30px; margin-left: 6px; vertical-align: middle; border-radius: 8px; color: var(--ink-4); transition: color .15s, background .15s; }
@@ -55,20 +64,19 @@ a.dk-meta-subj:focus-visible { outline: none; box-shadow: var(--ring); }
 @media (max-width: 1100px) {
   .page-head:has(.dk-oos) .ph-row { flex-direction: column; align-items: stretch; }
   .page-head:has(.dk-oos) .ph-actions { justify-content: flex-start; }
-  .dk-oos { align-items: flex-start; }
+  .dk-oos { width: 100%; max-width: 560px; height: auto; }
 }
 @media (max-width: 560px) {
   .dk-meta { gap: 22px; }
-  .dk-oos-board { gap: 12px; padding: 10px; max-width: 100%; }
-  .dk-oos-mean .dk-donut-ring { width: 84px; height: 84px; }
-  .dk-oos-mean .dk-donut-in b { font-size: 17px; }
+  .dk-oos { padding: 12px; }
+  .dk-oos-body { gap: 12px; }
+  .dk-oos-mean .dk-donut-ring { width: 72px; height: 72px; }
+  .dk-oos-mean .dk-donut-in b { font-size: 16px; }
   .dk-oos-mean .dk-donut-in small { font-size: 8.5px; }
-  .dk-oos-cell .dk-donut-in b { font-size: 7.5px; }
-  .dk-oos-cell .dk-donut-in b.is-long { font-size: 5.8px; }
-  .dk-oos-cell .dk-donut-in b.is-xlong { font-size: 5px; }
-  .dk-oos-grid { grid-template-columns: repeat(4, 40px); grid-auto-rows: 40px; gap: 5px 6px; }
-  .dk-oos-cell { width: 40px; height: 40px; }
-  .dk-oos-cell .dk-donut-in small { display: none; }
+  .dk-oos-table { border-spacing: 3px 4px; margin: -4px -3px; }
+  .dk-oos-table thead td { width: 34px; }
+  .dk-oos-table thead th { font-size: 9px; }
+  .dk-oos-chip { height: 22px; font-size: 10.5px; border-radius: 7px; }
 }
 .dk-donut { --hue: var(--brand); display: inline-flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; }
 .dk-donut.is-pe { --hue: #7C3AED; }

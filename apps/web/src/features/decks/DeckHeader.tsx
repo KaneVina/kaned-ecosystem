@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import type React from 'react';
 import { Link } from 'react-router-dom';
-import { CalendarClock, GraduationCap, History, Layers, Lightbulb, ListTree, Settings } from 'lucide-react';
+import { CalendarClock, GraduationCap, History, Layers, Lightbulb, ListTree, Settings, CircleHelp } from 'lucide-react';
 import { OOS_COLUMNS, oosCellCode, oosQuestionsOf, outOfSourceByExam, type DeckDetailDto, type OosColumn } from '@kaned/shared';
 import { fmtInt, timeAgo } from '@/lib/format';
 import { cn } from '@/lib/cn';
@@ -89,63 +89,77 @@ function Ring({ value, children }: { value: number | null; children?: React.Reac
   );
 }
 
-const COL_LABEL: Record<OosColumn, string> = { STD: 'đề thường', RE: 'thi lại', B5: 'block 5', B5_RE: 'block 5 thi lại' };
+const COL_LABEL: Record<OosColumn, string> = { STD: 'Thường', RE: 'Thi lại', B5: 'Block 5', B5_RE: 'B5 thi lại' };
+const COL_LONG: Record<OosColumn, string> = { STD: 'đề thường', RE: 'đề thi lại', B5: 'đề block 5', B5_RE: 'đề block 5 thi lại' };
 
 /**
- * "Tỉ lệ câu trắc nghiệm ngoài luồng" (FE only): a big ring with the mean, then one small ring per exam sitting
- * of the three newest terms (rows, oldest first) in four fixed columns: standard, retake, block 5, block 5 retake.
+ * "Câu ngoài luồng" (FE only): the mean in a ring on the left, then a small table, one row per term (the three
+ * newest, oldest first) and one column per sitting (standard, retake, block 5, block 5 retake). Each cell is a chip
+ * filled to its rate. The card stretches to the height of the title block beside it.
  */
 export function OutOfSourceDonuts({ deck }: { deck: DeckDetailDto }) {
   const board = useMemo(() => outOfSourceByExam(oosQuestionsOf(deck.content), 'FE'), [deck.content]);
   const meanText = board.mean == null ? '—' : pct(board.mean);
   return (
-    <section className="dk-oos" aria-label="Tỉ lệ câu trắc nghiệm ngoài luồng">
-      <p className="dk-oos-title" title="Phần trăm câu của mỗi đề chưa từng xuất hiện trong đề FE các kỳ trước.">
-        Tỉ lệ câu trắc nghiệm ngoài luồng
-      </p>
-      <div className="dk-oos-board">
-        <figure
-          className="dk-donut is-big is-fe dk-oos-mean"
-          role="img"
-          aria-label={board.mean == null ? 'FE: chưa có đề nào được gắn nhãn' : `FE: trung bình ${meanText} câu ngoài luồng`}
-          title={board.mean == null ? 'Chưa có đề FE nào được gắn nhãn' : `Trung bình ${meanText} câu ngoài luồng của các đề bên phải`}
-        >
+    <section className="dk-oos" aria-labelledby="dk-oos-h">
+      <header className="dk-oos-head">
+        <h2 id="dk-oos-h" className="dk-oos-title">
+          Câu trắc nghiệm ngoài luồng
+        </h2>
+        <span className="dk-oos-help" tabIndex={0} role="note" aria-label="Phần trăm câu của mỗi đề FE chưa từng xuất hiện trong đề FE các kỳ trước." data-tip="Phần trăm câu của mỗi đề FE chưa từng xuất hiện trong đề các kỳ trước." data-tip-pos="below">
+          <CircleHelp className="ic ic-xs" aria-hidden />
+        </span>
+        <span className="dk-oos-kind">FE</span>
+      </header>
+      <div className="dk-oos-body">
+        <figure className="dk-donut is-fe dk-oos-mean" role="img" aria-label={board.mean == null ? 'Chưa có đề FE nào được gắn nhãn' : `Trung bình ${meanText} câu ngoài luồng`}>
           <Ring value={board.mean}>
-            <i>FE</i>
             <b>{meanText}</b>
-            <small>ngoài luồng</small>
+            <small>trung bình</small>
           </Ring>
-          <figcaption className="dk-oos-cap">
-            <span aria-hidden>↑</span> Phần trăm trung bình
-          </figcaption>
         </figure>
         {board.rows.length ? (
-          <div className="dk-oos-grid" role="list" aria-label="Tỉ lệ theo từng đề">
-            {board.rows.flatMap((row) =>
-              row.cells.map((c, i) => {
-                const col = OOS_COLUMNS[i];
-                if (!c) {
-                  const code = oosCellCode(row.term, col);
-                  return (
-                    <span key={code} role="listitem" className="dk-oos-cell is-empty" aria-label={`${code}: không có đề`} title={`${code}: không có đề ${COL_LABEL[col]}`}>
-                      <span className="dk-oos-dash" aria-hidden />
-                    </span>
-                  );
-                }
-                const tip = `${c.code}: ${c.out}/${c.total} câu mới (${pct(c.rate)})`;
-                return (
-                  <span key={c.code} role="listitem" tabIndex={0} className="dk-donut is-fe dk-oos-cell" aria-label={tip} title={tip}>
-                    <Ring value={c.rate}>
-                      <b className={cn(c.code.length > 5 && 'is-long', c.code.length > 7 && 'is-xlong')}>{c.code}</b>
-                      <small>{pct(c.rate)}</small>
-                    </Ring>
-                  </span>
-                );
-              }),
-            )}
-          </div>
+          <table className="dk-oos-table">
+            <thead>
+              <tr>
+                <td />
+                {OOS_COLUMNS.map((c) => (
+                  <th key={c} scope="col" title={COL_LONG[c]}>
+                    {COL_LABEL[c]}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {board.rows.map((row) => (
+                <tr key={row.term}>
+                  <th scope="row">{row.term}</th>
+                  {row.cells.map((c, i) => {
+                    const col = OOS_COLUMNS[i];
+                    if (!c) {
+                      return (
+                        <td key={col} className="is-empty" title={`${oosCellCode(row.term, col)}: không có ${COL_LONG[col]}`}>
+                          <span className="dk-oos-chip" aria-label="không có đề">
+                            –
+                          </span>
+                        </td>
+                      );
+                    }
+                    const tip = `${c.code}: ${c.out}/${c.total} câu mới (${pct(c.rate)})`;
+                    return (
+                      <td key={col} title={tip}>
+                        <span className="dk-oos-chip" style={{ ['--v' as string]: `${Math.round(c.rate * 100)}%` }} aria-label={tip}>
+                          {pct(c.rate)}
+                        </span>
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
         ) : (
-          <span className="dk-oos-none">Chưa có đề FE được gắn nhãn</span>
+          <p className="dk-oos-none">Chưa có đề FE được gắn nhãn kỳ thi.</p>
         )}
       </div>
     </section>

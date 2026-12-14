@@ -2966,7 +2966,6 @@ html.amb-page .tr-pop .tr-foot { background: #16171C; border-top-color: rgba(255
 .tm-text small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 12.5px; line-height: 1.5; color: var(--ink-3); }
 .tm-name .tool-pill { height: 18px; padding: 0 7px; font-size: 10px; font-weight: 700; letter-spacing: .02em; border-radius: 999px; }
 .tm-name .badge-green.tool-pill { color: var(--green); background: color-mix(in srgb, var(--green) 10%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--green) 22%, transparent); }
-.tm-name .badge-green.tool-pill::before { content: ''; width: 5px; height: 5px; margin-right: 5px; border-radius: 50%; background: currentColor; }
 .tm-go { position: absolute; top: 50%; right: 12px; margin-top: -8px; color: var(--brand); opacity: 0; transform: translate(-6px, 2px); transition: opacity .2s, transform .3s var(--ease-out); }
 .menu .tool-item.tm-item:hover .tm-go, .menu .tool-item.tm-item:focus-visible .tm-go { opacity: 1; transform: none; }
 
