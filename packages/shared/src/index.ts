@@ -29,3 +29,4 @@ export * from './vote.js';
 export * from './schoolInfo.js';
 export * from './onboarding.js';
 export * from './safeHtml.js';
+export * from './pagination.js';

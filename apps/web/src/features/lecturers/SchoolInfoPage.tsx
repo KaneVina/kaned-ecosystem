@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { Pagination } from '@/components/ui/Pagination';
+import { usePageParams } from '@/lib/usePageParams';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import {
@@ -403,12 +405,16 @@ function NoticesTab({ own }: { own: boolean }) {
 
 /* ───────────────────────────── lecturers & staff ───────────────────────────── */
 
+/** The lecturers API allows up to 60 a page. */
+const PEOPLE_SIZES = [12, 24, 48] as const;
+
 function PeopleTab({ kind, universityId, onDepartment }: { kind: LecturerKind; universityId: string; onDepartment: (id: string) => void }) {
   const [params, setParams] = useSearchParams();
   const [q, setQ] = useState(params.get('q') ?? '');
   const [debounced, setDebounced] = useState(q);
   const dept = params.get('department') ?? '';
-  const page = Number(params.get('page') ?? 1) || 1;
+  const pg = usePageParams(`school-info-${kind.toLowerCase()}`, PEOPLE_SIZES, 24);
+  const page = pg.page;
   const depts = useLecturerDepartments(universityId);
   useEffect(() => {
     const t = setTimeout(() => setDebounced(q.trim()), 250);
@@ -424,8 +430,12 @@ function PeopleTab({ kind, universityId, onDepartment }: { kind: LecturerKind; u
   useEffect(() => {
     if ((params.get('q') ?? '') !== debounced) set('q', debounced);
   }, [debounced]); // eslint-disable-line react-hooks/exhaustive-deps
-  const query = { q: debounced || undefined, universityId: universityId || undefined, department: dept || undefined, kind, page, pageSize: 24 };
+  const query = { q: debounced || undefined, universityId: universityId || undefined, department: dept || undefined, kind, page, pageSize: pg.size };
   const { data, isLoading, isError, refetch, isFetching } = useLecturers(query);
+  const { clamp } = pg;
+  useEffect(() => {
+    if (data) clamp(data.totalPages);
+  }, [data, clamp]);
   const who = kind === 'STAFF' ? 'cán bộ' : 'giảng viên';
   return (
     <div className="si-people">
@@ -463,19 +473,7 @@ function PeopleTab({ kind, universityId, onDepartment }: { kind: LecturerKind; u
               <LecturerCard key={l.id} l={l} onDepartment={kind === 'STAFF' ? onDepartment : undefined} />
             ))}
           </div>
-          {data.totalPages > 1 && (
-            <nav className="lec-pager" aria-label="Trang">
-              <button type="button" className="btn btn-secondary btn-sm" disabled={page <= 1} onClick={() => set('page', String(page - 1))}>
-                Trang trước
-              </button>
-              <span>
-                Trang {page} / {data.totalPages}
-              </span>
-              <button type="button" className="btn btn-secondary btn-sm" disabled={page >= data.totalPages} onClick={() => set('page', String(page + 1))}>
-                Trang sau
-              </button>
-            </nav>
-          )}
+          <Pagination page={page} total={data.total} size={pg.size} sizes={PEOPLE_SIZES} unit={who} onPage={pg.setPage} onSize={pg.setSize} scrollTarget=".lec-grid" />
         </>
       )}
     </div>

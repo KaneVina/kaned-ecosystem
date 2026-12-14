@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useOnChange, usePageParams } from '@/lib/usePageParams';
 import { ClipboardPaste, ExternalLink, Pencil, Plus, SearchX, Trash2, UsersRound, X } from 'lucide-react';
 import {
   LECTURER_GENDERS,
@@ -28,22 +29,24 @@ import { ActionMenu, AdminHead, ConfirmDialog, Dialog, EmptyBlock, EmptyRow, Pag
 import { useAdminCrumbs } from './AdminShell';
 import '@/features/lecturers/lecturers.css';
 
+const SIZES = [25, 50] as const;
+
 export function LecturersPage() {
   const toast = useToast();
   const { data: universities = [] } = useUniversitiesAdmin();
   const [q, setQ] = useState('');
   const [uni, setUni] = useState('');
   const [kind, setKind] = useState<LecturerKind | ''>('');
-  const [page, setPage] = useState(1);
+  const { page, size, setPage, setSize } = usePageParams('admin-lecturers', SIZES, 25);
   const dq = useDebounced(q);
-  const { data, isLoading } = useLecturersAdmin({ q: dq || undefined, universityId: uni || undefined, kind: kind || undefined, page, pageSize: 25 });
+  const { data, isLoading } = useLecturersAdmin({ q: dq || undefined, universityId: uni || undefined, kind: kind || undefined, page, pageSize: size });
   const remove = useDeleteLecturer();
   const [editing, setEditing] = useState<LecturerDto | null>(null);
   const [creating, setCreating] = useState(false);
   const [importing, setImporting] = useState(false);
   const [confirm, setConfirm] = useState<ConfirmState | null>(null);
   useAdminCrumbs([{ label: 'Giảng viên' }]);
-  useEffect(() => setPage(1), [dq, uni, kind]);
+  useOnChange(() => setPage(1), [dq, uni, kind]);
 
   const askDelete = (l: LecturerDto) =>
     setConfirm({
@@ -179,7 +182,7 @@ export function LecturersPage() {
             )}
           </table>
         </div>
-        {data && data.totalPages > 1 && <Pager page={page} totalPages={data.totalPages} total={data.total} onPage={setPage} unit="giảng viên" />}
+        {data && data.total > 0 && <Pager page={page} total={data.total} size={size} sizes={SIZES} onPage={setPage} onSize={setSize} unit="giảng viên" />}
       </section>
 
       <LecturerForm

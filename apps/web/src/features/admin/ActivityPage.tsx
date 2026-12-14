@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useOnChange, usePageParams } from '@/lib/usePageParams';
 import { History, Trash2 } from 'lucide-react';
 import { useActivity, useClearActivity } from './api';
 import { AdminHead, ConfirmDialog, EmptyBlock, Pager, type ConfirmState } from './ui';
@@ -20,12 +21,14 @@ const ENTITIES: Array<[string, string]> = [
   ['user', 'Người dùng'],
 ];
 
+const SIZES = [30, 60, 100] as const;
+
 export function ActivityPage() {
   const [entity, setEntity] = useState('');
-  const [page, setPage] = useState(1);
-  const { data, isLoading } = useActivity({ page, pageSize: 30, entity: entity || undefined });
+  const { page, size, setPage, setSize } = usePageParams('admin-activity', SIZES, 30);
+  const { data, isLoading } = useActivity({ page, pageSize: size, entity: entity || undefined });
   useAdminCrumbs([{ label: 'Nhật ký thay đổi' }]);
-  useEffect(() => setPage(1), [entity]);
+  useOnChange(() => setPage(1), [entity]);
   const clear = useClearActivity();
   const toast = useToast();
   const [confirm, setConfirm] = useState<ConfirmState | null>(null);
@@ -95,7 +98,7 @@ export function ActivityPage() {
             ))}
           </ul>
         )}
-        {data && data.total > 0 && <Pager page={page} totalPages={data.totalPages} total={data.total} unit="thay đổi" onPage={setPage} />}
+        {data && data.total > 0 && <Pager page={page} total={data.total} size={size} sizes={SIZES} unit="thay đổi" onPage={setPage} onSize={setSize} />}
       </section>
     </>
   );

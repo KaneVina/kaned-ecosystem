@@ -200,11 +200,6 @@ button.cell-title:hover, a.cell-title:hover { color: var(--a-accent-2); }
 .cell-code { font-weight: 650; font-size: 13px; color: var(--a-ink); white-space: nowrap; letter-spacing: .005em; }
 .cell-dot { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
 
-.adm-pager { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 8px 12px 8px 16px; border-top: 1px solid var(--a-border); font-size: 13px; color: var(--a-ink-3); }
-.adm-pager-btns { display: flex; align-items: center; gap: 4px; }
-.adm-pager-btns span { padding: 0 8px; }
-.adm-pager-btns b { color: var(--a-ink); font-weight: 600; }
-.adm-pager .icon-btn:disabled { opacity: .35; pointer-events: none; }
 
 /* labels */
 .st { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border-radius: 6px; border: 1px solid; font-size: 12px; font-weight: 500; white-space: nowrap; }

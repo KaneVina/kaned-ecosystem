@@ -37,26 +37,9 @@ export function matchDecks(decks: DeckSummaryDto[], filters: LibraryFilters) {
   });
 }
 
-/** Results page size: whole rows in the 3-column grid. */
+/** Results page size: whole rows in the 3-column grid. The documents API allows up to 48. */
 export const LIB_PAGE = 24;
+export const LIB_SIZES = [12, 24, 48] as const;
 
-/**
- * Decks and documents are one ordered list (decks first). For a page: which decks it shows, and which
- * documents (offset and count into the document list), so every page but the last holds exactly `size` items.
- */
-export function pageSlice(page: number, deckCount: number, size = LIB_PAGE) {
-  const start = (Math.max(1, page) - 1) * size;
-  const end = start + size;
-  const docFrom = Math.max(0, start - deckCount);
-  const docCount = Math.max(0, end - deckCount) - docFrom;
-  return {
-    decks: [Math.min(start, deckCount), Math.min(end, deckCount)] as [number, number],
-    docFrom,
-    docCount,
-    /** The server page (of `size`) the first wanted document sits on, and how many to skip on it. */
-    firstPage: Math.floor(docFrom / size) + 1,
-    skip: docFrom % size,
-  };
-}
-
-export const pageCount = (deckCount: number, docTotal: number, size = LIB_PAGE) => Math.max(1, Math.ceil((deckCount + docTotal) / size));
+/** Paging maths shared with the tests (packages/shared/src/pagination.ts). */
+export { pageCount, pageSlice } from '@kaned/shared';

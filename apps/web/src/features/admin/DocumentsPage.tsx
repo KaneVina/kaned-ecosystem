@@ -1,4 +1,5 @@
 import { VisibilityBadge } from '@/components/library/VisibilityBadge';
+import { useOnChange, usePageParams } from '@/lib/usePageParams';
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Check, ExternalLink, EyeOff, FilePlus2, Files, Pencil, RotateCcw, SearchX, Trash2, X } from 'lucide-react';
@@ -38,6 +39,7 @@ import { DocumentEditor } from './DocumentEditor';
 import { useAdminCrumbs } from './AdminShell';
 
 const PAGE_SIZE = 25;
+const SIZES = [25, 50, 100] as const;
 export const shortDate = (iso: string) => new Date(iso).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
 
 /** Status changes, viewing, editing and deleting a document — shared by every list of documents. */
@@ -98,7 +100,7 @@ export function DocumentsPage() {
   const toast = useToast();
   const [params, setParams] = useSearchParams();
   const status = (params.get('status') as DocumentStatus | null) ?? undefined;
-  const page = Number(params.get('page') ?? 1) || 1;
+  const { page, size, setPage, setSize } = usePageParams('admin-documents', SIZES, PAGE_SIZE);
   const [q, setQ] = useState(params.get('q') ?? '');
   const query = useDebounced(q);
   const universityId = params.get('universityId') ?? '';
@@ -126,7 +128,7 @@ export function DocumentsPage() {
     format: (format || undefined) as never,
     sort,
     page,
-    pageSize: PAGE_SIZE,
+    pageSize: size,
   });
   const { data: universities = [] } = useUniversities();
   const bulk = useBulkDocuments();
@@ -342,7 +344,7 @@ export function DocumentsPage() {
             )}
           </table>
         </div>
-        {data && data.total > 0 && <Pager page={page} totalPages={data.totalPages} total={data.total} unit="tài liệu" onPage={(p) => patch({ page: String(p) })} />}
+        {data && data.total > 0 && <Pager page={page} total={data.total} size={size} sizes={SIZES} unit="tài liệu" onPage={setPage} onSize={setSize} />}
       </section>
 
       {selected.size > 0 && (

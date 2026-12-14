@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { useScrollLock } from '@/lib/scrollLock';
 import { Link, useNavigate } from 'react-router-dom';
-import { BookOpen, ChevronLeft, ChevronRight, Clock, Layers, LayoutGrid, List, Search, SlidersHorizontal, X } from 'lucide-react';
+import { BookOpen, Clock, Layers, LayoutGrid, List, Search, SlidersHorizontal, X } from 'lucide-react';
 import { useSearchHistory } from '@/lib/searchHistory';
 import {
   DOCUMENT_SORTS,
@@ -19,7 +19,9 @@ import {
 import { DocCard, DocCardSkeleton, DocRow, DocRowSkeleton } from '@/components/library/DocCard';
 import { DeckDocCard, DeckDocRow } from '@/components/library/DeckDocCard';
 import { useDecks } from '@/features/decks/api';
-import { FLASHCARD, LIB_PAGE, matchDecks, pageCount, pageSlice, splitDeckFilter } from './deckDocs';
+import { FLASHCARD, LIB_PAGE, LIB_SIZES, matchDecks, pageCount, pageSlice, splitDeckFilter } from './deckDocs';
+import { Pagination } from '@/components/ui/Pagination';
+import { pageAfterResize } from '@kaned/shared';
 import { Filters } from '@/components/library/Filters';
 import { QuickPreview } from '@/components/library/QuickPreview';
 import { Chip } from '@/components/ui/Badge';
@@ -188,14 +190,15 @@ export function LibraryPage() {
   const deckN = split.wantDecks ? deckPool.length : 0;
   // Decks and documents are paged as one list (decks first), so every page but the last is full.
   const wanted = filters.page ?? 1;
-  const win = pageSlice(wanted, deckN);
-  const docFilters = { ...split.docFilters, sort, pageSize: LIB_PAGE };
+  const size = filters.pageSize ?? LIB_PAGE;
+  const win = pageSlice(wanted, deckN, size);
+  const docFilters = { ...split.docFilters, sort, pageSize: size };
   const docs = useDocuments({ ...docFilters, page: win.docCount > 0 ? win.firstPage : 1 }, { enabled: !split.onlyDecks && !schoolGate });
-  const spill = win.docCount > 0 && win.skip + win.docCount > LIB_PAGE;
+  const spill = win.docCount > 0 && win.skip + win.docCount > size;
   const docsB = useDocuments({ ...docFilters, page: win.firstPage + 1 }, { enabled: !split.onlyDecks && !schoolGate && spill });
   const { data: facets } = useDocumentFacets(split.docFilters);
   const docTotal = split.onlyDecks ? 0 : (docs.data?.total ?? 0);
-  const totalPages = pageCount(deckN, docTotal);
+  const totalPages = pageCount(deckN, docTotal, size);
   const page = Math.min(wanted, totalPages);
   const decks = deckPool.slice(...win.decks).filter(() => split.wantDecks);
   const docItems = useMemo(
@@ -208,12 +211,9 @@ export function LibraryPage() {
     if (!isLoading && wanted > totalPages) setFilters({ ...filters, page: totalPages });
   }, [isLoading, wanted, totalPages]); // eslint-disable-line react-hooks/exhaustive-deps
   // A new page starts at the top of the results, not wherever the pager left the scroll.
-  const goPage = (p: number) => {
-    setFilters({ ...filters, page: p });
-    const top = document.querySelector('section.results')?.getBoundingClientRect().top ?? 0;
-    const navH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')) || 64;
-    window.scrollTo({ top: Math.max(0, window.scrollY + top - navH - 12), behavior: 'smooth' });
-  };
+  // The pager scrolls back to the top of the results itself.
+  const goPage = (p: number) => setFilters({ ...filters, page: p });
+  const setSize = (s: number) => setFilters({ ...filters, pageSize: s, page: pageAfterResize(page, size, s) });
   const { isError, refetch, isFetching } = docs;
   const { data: subjectPage } = useSubjects({ pageSize: 200 });
   const toggleBookmark = useToggleBookmark();
@@ -297,9 +297,6 @@ export function LibraryPage() {
     clear();
   };
 
-  const pageNumbers = Array.from({ length: totalPages }, (_, i) => i + 1).filter(
-    (p) => p === 1 || p === totalPages || Math.abs(p - page) <= 1,
-  );
 
   return (
     <>
@@ -535,23 +532,17 @@ export function LibraryPage() {
             </div>
           )}
 
-          {totalPages > 1 && (
-            <nav className="pager" aria-label="Phân trang">
-              <button type="button" disabled={page <= 1} onClick={() => goPage(page - 1)} aria-label="Trang trước">
-                <ChevronLeft className="ic ic-sm" />
-              </button>
-              {pageNumbers.map((p, i) => (
-                <span key={p} style={{ display: 'contents' }}>
-                  {i > 0 && pageNumbers[i - 1] !== p - 1 && <span className="gap">…</span>}
-                  <button type="button" aria-current={p === page ? 'page' : undefined} onClick={() => goPage(p)}>
-                    {p}
-                  </button>
-                </span>
-              ))}
-              <button type="button" disabled={page >= totalPages} onClick={() => goPage(page + 1)} aria-label="Trang sau">
-                <ChevronRight className="ic ic-sm" />
-              </button>
-            </nav>
+          {!isLoading && (
+            <Pagination
+              page={page}
+              total={deckN + docTotal}
+              size={size}
+              sizes={LIB_SIZES}
+              unit="tài liệu"
+              onPage={goPage}
+              onSize={setSize}
+              scrollTarget="section.results"
+            />
           )}
         </section>
       </div>

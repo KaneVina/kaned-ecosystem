@@ -1,4 +1,5 @@
 import { SubjectEditor } from './SubjectEditor';
+import { useOnChange, usePageParams } from '@/lib/usePageParams';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { BookOpen, BookPlus, FolderOpen, Pencil, SearchX, Trash2 } from 'lucide-react';
@@ -26,6 +27,7 @@ export function SubjectForm({ open, onClose, subject, universityId }: { open: bo
 }
 
 const PAGE_SIZE = 30;
+const SIZES = [30, 60, 100] as const;
 
 export function SubjectsPage() {
   const toast = useToast();
@@ -35,15 +37,15 @@ export function SubjectsPage() {
   const universityId = params.get('universityId') ?? '';
   const [q, setQ] = useState('');
   const query = useDebounced(q);
-  const [page, setPage] = useState(1);
+  const { page, size, setPage, setSize } = usePageParams('admin-subjects', SIZES, PAGE_SIZE);
   const [editing, setEditing] = useState<AdminSubjectDto | null>(null);
   const [creating, setCreating] = useState(false);
   const [confirm, setConfirm] = useState<ConfirmState | null>(null);
   const remove = useDeleteSubject();
-  const { data, isLoading } = useSubjectsAdmin({ q: query || undefined, universityId: universityId || undefined, page, pageSize: PAGE_SIZE });
+  const { data, isLoading } = useSubjectsAdmin({ q: query || undefined, universityId: universityId || undefined, page, pageSize: size });
   useAdminCrumbs([{ label: 'Môn học' }]);
 
-  useEffect(() => setPage(1), [query, universityId]);
+  useOnChange(() => setPage(1), [query, universityId]);
   useEffect(() => {
     if (params.get('new') === '1') {
       setCreating(true);
@@ -200,7 +202,7 @@ export function SubjectsPage() {
             )}
           </table>
         </div>
-        {data && data.total > 0 && <Pager page={page} totalPages={data.totalPages} total={data.total} unit="môn" onPage={setPage} />}
+        {data && data.total > 0 && <Pager page={page} total={data.total} size={size} sizes={SIZES} unit="môn" onPage={setPage} onSize={setSize} />}
       </section>
       <SubjectForm open={creating || Boolean(editing)} subject={editing} universityId={universityId || undefined} onClose={() => (setCreating(false), setEditing(null))} />
       <ConfirmDialog state={confirm} onClose={() => setConfirm(null)} />
