@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useOnChange, usePageParams } from '@/lib/usePageParams';
 import { useNavigate } from 'react-router-dom';
 import { AlertTriangle, GraduationCap, SearchX, ShieldCheck, TrendingUp, Users } from 'lucide-react';
 import type { AdminGradesQuery } from '@kaned/shared';
@@ -23,6 +24,8 @@ export const gpaTone = (gpa: number, graded: number) => (!graded ? 'muted' : gpa
  * Every student's grades at a glance. Admins only — the API refuses
  * moderators too, this page is not just hidden from them.
  */
+const SIZES = [25, 50, 100] as const;
+
 export function GradesPage() {
   const navigate = useNavigate();
   const [q, setQ] = useState('');
@@ -30,11 +33,11 @@ export function GradesPage() {
   const [universityId, setUniversityId] = useState('');
   const [standing, setStanding] = useState<AdminGradesQuery['standing']>('all');
   const [sort, setSort] = useState<AdminGradesQuery['sort']>('updated');
-  const [page, setPage] = useState(1);
-  const { data, isLoading } = useGradesOverview({ q: query || undefined, universityId: universityId || undefined, standing, sort, page, pageSize: 25 });
+  const { page, size, setPage, setSize } = usePageParams('admin-grades', SIZES, 25);
+  const { data, isLoading } = useGradesOverview({ q: query || undefined, universityId: universityId || undefined, standing, sort, page, pageSize: size });
   const { data: universities = [] } = useUniversitiesAdmin();
   useAdminCrumbs([{ label: 'Điểm sinh viên' }]);
-  useEffect(() => setPage(1), [query, universityId, standing, sort]);
+  useOnChange(() => setPage(1), [query, universityId, standing, sort]);
   const items = data?.items ?? [];
   const s = data?.stats;
 
@@ -174,7 +177,7 @@ export function GradesPage() {
             )}
           </table>
         </div>
-        {data && data.total > 0 && <Pager page={page} totalPages={data.totalPages} total={data.total} unit="sinh viên" onPage={setPage} />}
+        {data && data.total > 0 && <Pager page={page} total={data.total} size={size} sizes={SIZES} unit="sinh viên" onPage={setPage} onSize={setSize} />}
       </section>
     </>
   );

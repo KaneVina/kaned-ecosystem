@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useOnChange, usePageParams } from '@/lib/usePageParams';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ACTIVITY_FILTERS, ACTIVITY_FILTER_LABELS, OAUTH_PROVIDER_LABELS, ROLES, ROLE_LABELS, type ActivityFilter, type AdminUserDto, type Role } from '@kaned/shared';
 import { Avatar } from '@/components/ui/Avatar';
@@ -13,6 +14,8 @@ import { AdminHead, ConfirmDialog, EmptyBlock, EmptyRow, Pager, RoleBadge, Searc
 import { SearchX } from 'lucide-react';
 import { useAdminCrumbs } from './AdminShell';
 
+const SIZES = [25, 50, 100] as const;
+
 export function UsersPage() {
   const { user: me } = useAuth();
   const toast = useToast();
@@ -20,7 +23,7 @@ export function UsersPage() {
   const query = useDebounced(q);
   const [role, setRole] = useState<Role | ''>('');
   const [universityId, setUniversityId] = useState('');
-  const [page, setPage] = useState(1);
+  const { page, size, setPage, setSize } = usePageParams('admin-users', SIZES, 25);
   const [confirm, setConfirm] = useState<ConfirmState | null>(null);
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
@@ -32,13 +35,13 @@ export function UsersPage() {
     universityId: universityId || undefined,
     activity,
     page,
-    pageSize: 25,
+    pageSize: size,
   });
   const { data: online } = useOnlineUsers();
   const { data: universities = [] } = useUniversitiesAdmin();
   const setUserRole = useSetRole();
   useAdminCrumbs([{ label: 'Người dùng' }]);
-  useEffect(() => setPage(1), [query, role, universityId, activity]);
+  useOnChange(() => setPage(1), [query, role, universityId, activity]);
 
   const change = (u: AdminUserDto, next: Role) => {
     if (next === u.role) return;
@@ -185,7 +188,7 @@ export function UsersPage() {
             )}
           </table>
         </div>
-        {data && data.total > 0 && <Pager page={page} totalPages={data.totalPages} total={data.total} unit="người dùng" onPage={setPage} />}
+        {data && data.total > 0 && <Pager page={page} total={data.total} size={size} sizes={SIZES} unit="người dùng" onPage={setPage} onSize={setSize} />}
       </section>
       <ConfirmDialog state={confirm} onClose={() => setConfirm(null)} />
     </>

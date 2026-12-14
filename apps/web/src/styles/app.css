@@ -75,12 +75,6 @@
 .preview-modal-inner > .viewer { flex: 1; min-height: 0; }
 
 /* Paging for long result lists. */
-.pager { display: flex; justify-content: center; align-items: center; gap: 6px; margin-top: 28px; }
-.pager button { min-width: 36px; height: 36px; padding: 0 10px; border-radius: var(--r); border: 1px solid var(--line-2); background: var(--paper); font-size: 14px; font-weight: 500; color: var(--ink-2); font-variant-numeric: tabular-nums; }
-.pager button:hover:not(:disabled) { border-color: var(--brand-200); color: var(--ink); }
-.pager button[aria-current="page"] { background: var(--brand); border-color: var(--brand); color: #fff; }
-.pager button:disabled { opacity: .45; cursor: not-allowed; }
-.pager .gap { color: var(--ink-4); padding: 0 2px; }
 
 /* A booting screen while the session is restored. */
 .booting { min-height: 100vh; display: grid; place-items: center; text-align: center; }

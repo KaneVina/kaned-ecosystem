@@ -90,7 +90,7 @@ export const adminKeys = {
   users: (p: object) => ['admin', 'users', p] as const,
   online: ['admin', 'online'] as const,
   userActivity: (id: string) => ['admin', 'user-activity', id] as const,
-  userSessions: (id: string, page: number) => ['admin', 'user-sessions', id, page] as const,
+  userSessions: (id: string, page: number, pageSize = 15) => ['admin', 'user-sessions', id, page, pageSize] as const,
   sessionViews: (id: string) => ['admin', 'session-views', id] as const,
   userViews: (id: string, p: object) => ['admin', 'user-views', id, p] as const,
   userTopDocuments: (id: string) => ['admin', 'user-top-docs', id] as const,
@@ -113,19 +113,19 @@ export const useOnlineUsers = (enabled = true) =>
   useQuery({ queryKey: adminKeys.online, queryFn: () => get<OnlineUserDto[]>('/online'), enabled, refetchInterval: LIVE });
 export const useUserActivity = (id?: string) =>
   useQuery({ queryKey: adminKeys.userActivity(id ?? ''), queryFn: () => get<AdminUserDetailDto>(`/users/${id}/activity`), enabled: Boolean(id), refetchInterval: LIVE });
-export const useUserSessions = (id: string, page: number) =>
+export const useUserSessions = (id: string, page: number, pageSize = 15) =>
   useQuery({
-    queryKey: adminKeys.userSessions(id, page),
-    queryFn: () => get<Paginated<ActivitySessionDto>>(`/users/${id}/sessions`, { page, pageSize: 15 }),
+    queryKey: adminKeys.userSessions(id, page, pageSize),
+    queryFn: () => get<Paginated<ActivitySessionDto>>(`/users/${id}/sessions`, { page, pageSize }),
     placeholderData: keepPreviousData,
     refetchInterval: LIVE,
   });
 export const useSessionViews = (id: string | null) =>
   useQuery({ queryKey: adminKeys.sessionViews(id ?? ''), queryFn: () => get<PageViewDto[]>(`/sessions/${id}/views`), enabled: Boolean(id) });
-export const useUserViews = (id: string, p: { kind?: TrackedKind; page: number }) =>
+export const useUserViews = (id: string, p: { kind?: TrackedKind; page: number; pageSize?: number }) =>
   useQuery({
     queryKey: adminKeys.userViews(id, p),
-    queryFn: () => get<Paginated<PageViewDto>>(`/users/${id}/views`, { ...p, pageSize: 25 }),
+    queryFn: () => get<Paginated<PageViewDto>>(`/users/${id}/views`, { pageSize: 25, ...p }),
     placeholderData: keepPreviousData,
     refetchInterval: LIVE,
   });
@@ -135,10 +135,10 @@ export const useUserLibrary = (id: string) =>
   useQuery({ queryKey: adminKeys.userLibrary(id), queryFn: () => get<AdminUserLibraryDto>(`/users/${id}/library`) });
 export const useUserDeck = (id: string, deckId: string | null) =>
   useQuery({ queryKey: adminKeys.userDeck(id, deckId ?? ''), queryFn: () => get<AdminUserDeckDto>(`/users/${id}/decks/${deckId}`), enabled: Boolean(deckId) });
-export const useUserEvents = (id: string, p: { type?: UserEventType; page: number }) =>
+export const useUserEvents = (id: string, p: { type?: UserEventType; page: number; pageSize?: number }) =>
   useQuery({
     queryKey: adminKeys.userEvents(id, p),
-    queryFn: () => get<Paginated<UserEventDto>>(`/users/${id}/events`, { ...p, pageSize: 25 }),
+    queryFn: () => get<Paginated<UserEventDto>>(`/users/${id}/events`, { pageSize: 25, ...p }),
     placeholderData: keepPreviousData,
   });
 

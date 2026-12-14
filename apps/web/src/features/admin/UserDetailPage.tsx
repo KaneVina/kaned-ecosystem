@@ -1,4 +1,5 @@
 import { Fragment, useMemo, useRef, useState } from 'react';
+import { useOnChange, usePageParams } from '@/lib/usePageParams';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Activity, CalendarClock, EyeOff, ChevronRight, Clock, Download, Eye, FileText, History, KeyRound, Link2, LogIn, LogOut, Ban, Eraser, Trash2, UnlockKeyhole, MonitorSmartphone, Search, ShieldOff, Star, Bookmark, Upload, UserPlus, type LucideIcon, ShieldCheck, ShieldX, GraduationCap, FolderOpen, MapPin } from 'lucide-react';
 import {
@@ -42,6 +43,8 @@ const TABS: Array<{ id: Tab; label: string; icon: LucideIcon }> = [
 ];
 
 /** Where a viewed item leads inside the console, when it has a page of its own. */
+const SIZES = [25, 50, 100] as const;
+
 function viewHref(v: { kind: TrackedKind; entityId: string | null }) {
   return v.kind === 'document' && v.entityId ? `/admin/documents?open=${v.entityId}` : null;
 }
@@ -177,10 +180,12 @@ function ViewLabel({ v: raw }: { v: Pick<PageViewDto, 'kind' | 'entityId' | 'lab
   );
 }
 
+const SESSION_SIZES = [15, 30, 60] as const;
+
 function SessionsTab({ userId }: { userId: string }) {
-  const [page, setPage] = useState(1);
+  const { page, size, setPage, setSize } = usePageParams('admin-user-sessions', SESSION_SIZES, 15, 's');
   const [open, setOpen] = useState<string | null>(null);
-  const { data, isLoading } = useUserSessions(userId, page);
+  const { data, isLoading } = useUserSessions(userId, page, size);
   const items = data?.items ?? [];
   // Sessions that ran at the same time: the same person had several tabs or devices open.
   const overlapOf = (s: ActivitySessionDto) =>
@@ -264,7 +269,7 @@ function SessionsTab({ userId }: { userId: string }) {
           )}
         </table>
       </div>
-      {data && <Pager page={page} totalPages={data.totalPages} total={data.total} onPage={setPage} unit="phiên" />}
+      {data && <Pager page={page} total={data.total} size={size} sizes={SESSION_SIZES} onPage={setPage} onSize={setSize} unit="phiên" />}
     </>
   );
 }
@@ -273,8 +278,8 @@ function SessionsTab({ userId }: { userId: string }) {
 
 function ViewsTab({ userId }: { userId: string }) {
   const [kind, setKind] = useState<TrackedKind | undefined>(undefined);
-  const [page, setPage] = useState(1);
-  const { data, isLoading } = useUserViews(userId, { kind, page });
+  const { page, size, setPage, setSize } = usePageParams('admin-user-views', SIZES, 25, 'v');
+  const { data, isLoading } = useUserViews(userId, { kind, page, pageSize: size });
   const items = data?.items ?? [];
 
   return (
@@ -335,7 +340,7 @@ function ViewsTab({ userId }: { userId: string }) {
           )}
         </table>
       </div>
-      {data && <Pager page={page} totalPages={data.totalPages} total={data.total} onPage={setPage} unit="lượt xem" />}
+      {data && <Pager page={page} total={data.total} size={size} sizes={SIZES} onPage={setPage} onSize={setSize} unit="lượt xem" />}
     </>
   );
 }
@@ -459,8 +464,8 @@ function eventText(e: UserEventDto) {
 
 function EventsTab({ userId }: { userId: string }) {
   const [type, setType] = useState<UserEventType | ''>('');
-  const [page, setPage] = useState(1);
-  const { data, isLoading } = useUserEvents(userId, { type: type || undefined, page });
+  const { page, size, setPage, setSize } = usePageParams('admin-user-events', SIZES, 25, 'e');
+  const { data, isLoading } = useUserEvents(userId, { type: type || undefined, page, pageSize: size });
   const items = data?.items ?? [];
 
   return (
@@ -506,7 +511,7 @@ function EventsTab({ userId }: { userId: string }) {
           })}
         </ul>
       )}
-      {data && <Pager page={page} totalPages={data.totalPages} total={data.total} onPage={setPage} unit="hoạt động" />}
+      {data && <Pager page={page} total={data.total} size={size} sizes={SIZES} onPage={setPage} onSize={setSize} unit="hoạt động" />}
     </>
   );
 }

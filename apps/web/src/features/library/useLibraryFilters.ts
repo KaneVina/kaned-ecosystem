@@ -1,6 +1,8 @@
 import { useCallback, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { DOCUMENT_SORTS, type DocumentSort } from '@kaned/shared';
+import { DOCUMENT_SORTS, pickSize, type DocumentSort } from '@kaned/shared';
+import { rememberedSize, rememberSize } from '@/lib/usePageParams';
+import { LIB_PAGE, LIB_SIZES } from './deckDocs';
 import type { LibraryFilters } from './queries';
 
 const ARRAY_KEYS = ['universityId', 'facultyId', 'majorId', 'subjectId', 'type', 'format', 'semester', 'termId', 'period', 'tag'] as const;
@@ -41,7 +43,7 @@ export function useLibraryFilters() {
 
     const page = Number(searchParams.get('page'));
     next.page = Number.isFinite(page) && page > 0 ? page : 1;
-    next.pageSize = 24;
+    next.pageSize = pickSize(searchParams.get('size'), LIB_SIZES, rememberedSize('library', LIB_SIZES, LIB_PAGE));
 
     return next;
   }, [searchParams]);
@@ -51,7 +53,11 @@ export function useLibraryFilters() {
       const params = new URLSearchParams();
       for (const [key, value] of Object.entries(next)) {
         if (value === undefined || value === null || value === '') continue;
-        if (key === 'pageSize') continue;
+        if (key === 'pageSize') {
+          if (value !== LIB_PAGE) params.set('size', String(value));
+          rememberSize('library', Number(value));
+          continue;
+        }
         if (key === 'page' && value === 1) continue;
         if (Array.isArray(value)) {
           if (value.length) params.set(key, value.join(','));

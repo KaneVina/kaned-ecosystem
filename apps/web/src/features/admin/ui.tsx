@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
+import { Pagination } from '@/components/ui/Pagination';
 import { useScrollLock } from '@/lib/scrollLock';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
-import { AlertTriangle, ChevronDown, ChevronLeft, ChevronRight, MoreHorizontal, Search, X, type LucideIcon } from 'lucide-react';
+import { AlertTriangle, ChevronDown, MoreHorizontal, Search, X, type LucideIcon } from 'lucide-react';
 import { DOCUMENT_STATUS_LABELS, ROLE_LABELS, type DocumentStatus, type Role } from '@kaned/shared';
 import { cn } from '@/lib/cn';
 import { fmtInt } from '@/lib/format';
@@ -197,27 +198,9 @@ export function TableCheck({ checked, onChange, label, indeterminate }: { checke
   );
 }
 
-export function Pager({ page, totalPages, total, onPage, unit }: { page: number; totalPages: number; total: number; onPage: (p: number) => void; unit: string }) {
-  return (
-    <div className="adm-pager">
-      <span>
-        {fmtInt(total)} {unit}
-      </span>
-      {totalPages > 1 && (
-        <div className="adm-pager-btns">
-          <button type="button" className="icon-btn" disabled={page <= 1} onClick={() => onPage(page - 1)} aria-label="Trang trước">
-            <ChevronLeft className="ic" />
-          </button>
-          <span>
-            <b>{page}</b> / {totalPages}
-          </span>
-          <button type="button" className="icon-btn" disabled={page >= totalPages} onClick={() => onPage(page + 1)} aria-label="Trang sau">
-            <ChevronRight className="ic" />
-          </button>
-        </div>
-      )}
-    </div>
-  );
+/** The admin tables' pager: the shared Pagination in its compact look. */
+export function Pager(props: { page: number; total: number; size: number; sizes: readonly number[]; unit: string; onPage: (p: number) => void; onSize: (s: number) => void }) {
+  return <Pagination compact {...props} />;
 }
 
 export function TableSkeleton({ rows = 6, cols, bare }: { rows?: number; cols: number; /** Rows only, for use inside an existing tbody. */ bare?: boolean }) {
