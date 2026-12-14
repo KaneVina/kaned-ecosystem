@@ -1259,3 +1259,13 @@ p.pce-sub { margin: 0; }
 
 .sheet-body::-webkit-scrollbar { width: 8px; }
 .sheet-body::-webkit-scrollbar-thumb { background: var(--line-2); border-radius: 8px; border: 2px solid transparent; background-clip: padding-box; }
+
+/* "Nghỉ mắt" and other sheet-made blocks inside a page panel (prompt 20): padded like the panel, hint full width.
+   DeckActivitySheet keeps its own padding (it sits in .sheet-body, not .adm-panel). */
+.adm-panel > .dka { padding: 16px; }
+.adm-panel > .dka > .ses-hint { margin: -16px -16px 0; }
+@media (max-width: 900px) { .adm-panel > .dka .dka-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) {
+  .adm-panel > .dka { padding: 12px; }
+  .adm-panel > .dka > .ses-hint { margin: -12px -12px 0; }
+}
