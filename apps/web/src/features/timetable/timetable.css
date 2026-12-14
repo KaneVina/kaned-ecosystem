@@ -857,7 +857,15 @@ body:has(.tt-drawer-wrap) .modal-wrap { z-index: 1010; }
 .hs2-item:first-child .hs2-rail::before { top: 18px; }
 .hs2-item:last-child .hs2-rail::before { bottom: calc(100% - 18px); }
 .hs2-rail::after { content: ''; position: absolute; left: 50%; top: 14px; width: 11px; height: 11px; translate: -50% 0; border-radius: 50%; background: var(--paper); box-shadow: 0 0 0 3px var(--c-dot); }
-.hs2-item.tone-live .hs2-rail::after { background: var(--c-dot); animation: tt-pulse 1.6s ease-in-out infinite; }
+.hs2-item.tone-live .hs2-rail::after { background: var(--c-dot); animation: hs2-halo 1.6s ease-out infinite; }
+/* The live dot stays opaque (the rail must not show through); a halo grows and fades around it. */
+@keyframes hs2-halo {
+  0% { box-shadow: 0 0 0 3px var(--c-dot), 0 0 0 3px color-mix(in srgb, var(--c-dot) 45%, transparent); }
+  100% { box-shadow: 0 0 0 3px var(--c-dot), 0 0 0 11px color-mix(in srgb, var(--c-dot) 0%, transparent); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hs2-item.tone-live .hs2-rail::after { animation: none; box-shadow: 0 0 0 3px var(--c-dot), 0 0 0 6px color-mix(in srgb, var(--c-dot) 22%, transparent); }
+}
 .hs2-card { display: flex; align-items: center; gap: 14px; margin: 4px 0; padding: 11px 14px; border-radius: 14px; background: var(--c-bg); box-shadow: inset 0 0 0 1px var(--c-line); min-width: 0; }
 .hs2-card-main { display: grid; gap: 4px; min-width: 0; flex: 1; }
 .hs2-card-title { display: flex; align-items: center; gap: 8px; min-width: 0; }
