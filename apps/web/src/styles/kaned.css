@@ -1753,9 +1753,6 @@ legend.label { padding: 0; margin-bottom: 8px; }
 .sf-bottom { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 20px; padding: 20px 0 28px; border-top: 1px solid var(--sf-line); font-size: 13px; color: var(--sf-ink-3); }
 .sf-bottom p { margin: 0; }
 .sf-note { flex: 1; }
-.sf-top { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--sf-line); background: rgba(255, 255, 255, .04); color: var(--sf-ink-2); font-size: 12.5px; font-weight: 500; transition: background .15s, color .15s; }
-.sf-top:hover { background: rgba(255, 255, 255, .1); color: #fff; }
-.sf-top:hover .ic { translate: 0 -2px; transition: translate .18s; }
 
 @media (max-width: 900px) {
   .sf-main { grid-template-columns: minmax(0, 1fr); gap: 36px; }

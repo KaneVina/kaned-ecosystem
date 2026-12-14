@@ -1,11 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Download, ExternalLink, X } from 'lucide-react';
 import { githubPageUrl, githubRawUrl, type GithubTarget } from '@kaned/shared';
 import { fmtBytes } from '@/lib/format';
 import { useScrollLock } from '@/lib/scrollLock';
 import { AmbientVideo } from '@/components/ui/Ambient';
-import { markdownToSafeHtml } from '@/lib/sanitize';
 import './githubPreview.css';
 
 type Kind = 'pdf' | 'office' | 'image' | 'md' | 'text' | 'video' | 'audio';
@@ -69,7 +68,16 @@ export function GithubPreview({
     };
   }, [kind, raw]);
 
-  const mdHtml = useMemo(() => (kind === 'md' && text ? markdownToSafeHtml(text) : ''), [kind, text]);
+  // The sanitizer loads only when a Markdown file is opened, so it stays out of the main bundle.
+  const [mdHtml, setMdHtml] = useState('');
+  useEffect(() => {
+    if (kind !== 'md' || !text) return;
+    let alive = true;
+    void import('@/lib/sanitize').then((m) => alive && setMdHtml(m.markdownToSafeHtml(text)));
+    return () => {
+      alive = false;
+    };
+  }, [kind, text]);
 
   // PDFs go through Google's viewer: phones (Android Chrome) can't show a PDF inside a page by themselves.
   const frame =

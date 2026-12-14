@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUp, ArrowUpRight, CloudUpload, Calculator } from 'lucide-react';
+import { ArrowUpRight, CloudUpload, Calculator } from 'lucide-react';
 import { Wordmark } from '@/components/ui/Wordmark';
 import { useUniversities } from '@/features/catalog/queries';
 import { cn } from '@/lib/cn';
@@ -143,10 +143,6 @@ export function SiteFooter({ columns, compact = false }: { columns?: Array<{ tit
         <div className="sf-bottom">
           <p>© {year} Kaned. Tài liệu thuộc về sinh viên đã viết ra chúng.</p>
           <p className="sf-note">Điểm và lộ trình chỉ mang tính tham khảo. Vui lòng đối chiếu với phòng đào tạo.</p>
-          <button type="button" className="sf-top" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
-            Lên đầu trang
-            <ArrowUp className="ic ic-xs" />
-          </button>
         </div>
       </div>
     </footer>
