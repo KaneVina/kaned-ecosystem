@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect, useState, type CSSProperties } from 'react';
 import { useScrollLock } from '@/lib/scrollLock';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
+  GitBranch,
   Bookmark,
   BookOpen,
   Calculator,
@@ -151,6 +152,14 @@ export const TOOLS: Tool[] = [
     icon: Vote,
     tone: 'blue',
     art: 'meet',
+  },
+  {
+    to: '/app/tools/kagit',
+    label: 'KaGit',
+    description: 'Hướng dẫn cài đặt dự án GitHub cho Windows, macOS, Linux',
+    icon: GitBranch,
+    tone: 'violet',
+    art: 'vec',
   },
   {
     to: '/app/timetable',

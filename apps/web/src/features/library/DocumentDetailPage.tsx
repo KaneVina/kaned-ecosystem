@@ -1,6 +1,6 @@
 import { VersionHint } from '@/components/library/VersionHint';
 import { VisibilityBadge } from '@/components/library/VisibilityBadge';
-import { useCallback, useMemo, useState } from 'react';
+import { Suspense, lazy, useCallback, useMemo, useState } from 'react';
 import { RichText } from '@/components/ui/RichText';
 import { Link, useParams } from 'react-router-dom';
 import {
@@ -49,6 +49,8 @@ import { useAuth } from '@/providers/AuthProvider';
 import { useToast } from '@/providers/ToastProvider';
 import { fmtDate, fmtInt, semesterVi, timeAgo } from '@/lib/format';
 import { toApiError } from '@/lib/api';
+
+const DocKagit = lazy(() => import('@/features/kagit/DocKagit'));
 import { cn } from '@/lib/cn';
 
 /** A single, landscape YouTube video (not a playlist or a Short). */
@@ -275,6 +277,12 @@ export function DocumentDetailPage() {
               <FileViewer doc={data} embedUrl={fileEmbedUrl(data)!} onDownload={startDownload} />
             ) : (
               <Viewer doc={data} onExpand={() => setFullscreen(true)} onDownload={startDownload} downloading={dlState === 'progress'} />
+            )}
+
+            {gh.target && (gh.target.kind === 'repo' || gh.target.kind === 'folder') && (
+              <Suspense fallback={null}>
+                <DocKagit url={`https://github.com/${gh.target.owner}/${gh.target.repo}${gh.target.ref ? `/tree/${gh.target.ref}${gh.target.path ? `/${gh.target.path}` : ''}` : ''}`} />
+              </Suspense>
             )}
 
             <section className="panel panel-pad dp-about">

@@ -1,4 +1,5 @@
 import { and, asc, count, desc, eq, ilike, inArray, isNull, or, sql, type SQL } from 'drizzle-orm';
+import { prepareGuide } from '../kagit/kagit.service.js';
 import {
   DOCUMENT_STATUSES,
   isExternalFormat,
@@ -114,6 +115,8 @@ export async function createDocument(
     created.id,
     `Đăng ${input.format === 'LINK' ? 'liên kết' : input.format === 'GITHUB' ? 'tài liệu GitHub' : 'tài liệu'} “${input.title}” (${created.subject.code})`,
   );
+  // KaGit: the setup guide is ready by the time someone opens the page.
+  if (input.format === 'GITHUB') prepareGuide(input.fileUrl);
   return getDocument(created.id);
 }
 
@@ -141,6 +144,7 @@ export async function updateDocument(actorId: string, role: string, id: string, 
       throw ApiError.badRequest('Đây không phải liên kết GitHub.', { linkUrl: 'Dán liên kết https://github.com/…' });
     }
     await db.update(documents).set({ fileUrl: linkUrl }).where(eq(documents.id, id));
+    if (before.format === 'GITHUB') prepareGuide(linkUrl);
   }
   if (replaceFile) {
     if (before.format === 'GITHUB') throw ApiError.badRequest('Tài liệu GitHub đổi địa chỉ thay vì tệp.');

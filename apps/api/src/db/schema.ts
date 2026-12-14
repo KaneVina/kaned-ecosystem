@@ -8,7 +8,7 @@
  * is a new table pointing at users and subjects; nothing here has to change.
  */
 import { relations, sql } from 'drizzle-orm';
-import type { VoteAnswers, VoteFinal, VoteQuestion, VoteSettings } from '@kaned/shared';
+import type { KagitGuideDto, VoteAnswers, VoteFinal, VoteQuestion, VoteSettings } from '@kaned/shared';
 import type { AssessmentItem, DeckContent, DeckProgress, MeetDay, MeetSlots, PassCriteriaValues, PassCriterion, PeStoredConfig, Requirement, TimetableSettings, VecSettings } from '@kaned/shared';
 import {
   type AnyPgColumn,
@@ -2081,4 +2081,18 @@ export const taskWork = pgTable(
     createdAt: createdAt(),
   },
   (t) => ({ taskIdx: index('task_work_task_idx').on(t.taskId) }),
+);
+
+/** KaGit setup guides, cached per repository, folder and commit (0052). */
+export const kagitGuides = pgTable(
+  'kagit_guides',
+  {
+    key: text('key').primaryKey(),
+    repo: varchar('repo', { length: 160 }).notNull(),
+    path: text('path').notNull().default(''),
+    commitSha: varchar('commit_sha', { length: 40 }).notNull(),
+    data: jsonb('data').$type<Omit<KagitGuideDto, 'cached'>>().notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => ({ repoIdx: index('kagit_guides_repo_idx').on(t.repo, t.path, t.createdAt) }),
 );

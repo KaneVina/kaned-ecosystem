@@ -41,6 +41,7 @@ const VecCreatePe = vecPage('CreatePePage');
 const VecPaper = vecPage('CandidatePaperWindow');
 const VecHostPaper = vecPage('HostPaperWindow');
 const OnboardingPage = lazy(() => import('@/features/onboarding/OnboardingPage').then((m) => ({ default: m.OnboardingPage })));
+const KagitPage = lazy(() => import('@/features/kagit/KagitPage'));
 const VotePage = lazy(() => import('@/features/votes/VotePage'));
 const ShrinePage = lazy(() => import('@/features/shrine/ShrinePage'));
 const VotesListPage = lazy(() => import('@/features/votes/VotesListPage'));
@@ -140,6 +141,7 @@ export default function App() {
           <Route path="tools/gpa" element={<GpaPage />} />
           <Route path="timetable" element={<Suspense fallback={null}><TimetablePage /></Suspense>} />
           <Route path="tools/pathway" element={<PathwayPage />} />
+          <Route path="tools/kagit" element={<Suspense fallback={null}><KagitPage /></Suspense>} />
           <Route path="tools/votes" element={<Suspense fallback={null}><VotesListPage /></Suspense>} />
           <Route path="tools/votes/new" element={<Suspense fallback={null}><VoteEditorPage /></Suspense>} />
           <Route path="tools/votes/:id/edit" element={<Suspense fallback={null}><VoteEditorPage /></Suspense>} />

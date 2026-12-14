@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { assistantRouter } from './modules/assistant/assistant.routes.js';
 import { votesRouter } from './modules/votes/votes.routes.js';
+import { kagitRouter } from './modules/kagit/kagit.routes.js';
 import { schoolInfoRouter } from './modules/schoolInfo/schoolInfo.routes.js';
 import { notificationsRouter } from './modules/notifications/notifications.routes.js';
 import { activityRouter } from './modules/activity/activity.routes.js';
@@ -32,6 +33,7 @@ api.use('/activity', activityRouter);
 api.use('/assistant', assistantRouter);
 // Biểu quyết cộng đồng replaced Hẹn họp nhóm; its meetings were copied into votes (migration 0049).
 api.use('/votes', votesRouter);
+api.use('/kagit', kagitRouter);
 api.use('/school-info', schoolInfoRouter);
 api.use('/notifications', notificationsRouter);
 api.use('/admin', adminRouter);

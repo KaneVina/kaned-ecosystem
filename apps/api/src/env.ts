@@ -35,6 +35,8 @@ const schema = z.object({
   MICROSOFT_TENANT: z.string().optional().default('common'),
   GITHUB_CLIENT_ID: z.string().optional().default(''),
   GITHUB_CLIENT_SECRET: z.string().optional().default(''),
+  /** KaGit: read-only GitHub token (public repos) for higher API limits. Server-side only; never sent to the browser or logged. */
+  GITHUB_TOKEN: z.string().optional().default(''),
   FACEBOOK_CLIENT_ID: z.string().optional().default(''),
   FACEBOOK_CLIENT_SECRET: z.string().optional().default(''),
   /** Days of page views, visits and history kept for the admin activity screens. */
