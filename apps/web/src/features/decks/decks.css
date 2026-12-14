@@ -2283,3 +2283,6 @@ html.amb-page .dk-stat.is-best b, [data-theme='dark'] .dk-stat.is-best b { color
 .dk-snd > span { min-width: 0; }
 .dk-snd-try { white-space: nowrap; }
 .dk-sound .is-off b, .dk-sound .is-off small { opacity: .6; }
+.dk-deck-top { min-width: 0; }
+/* Exam tags give way on narrow cards so the share and star buttons stay inside. */
+.dk-deck-top .dk-exams { flex: 0 1 auto; min-width: 0; overflow: hidden; }

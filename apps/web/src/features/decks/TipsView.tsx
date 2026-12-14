@@ -69,7 +69,7 @@ export function TipsView() {
   return (
     <div className="dk-tips">
       <p className="dk-lead">
-        {fmtInt(total)} mẹo gom các ý hay bị hỏi, các cặp câu dễ nhầm và cách nhận ra đáp án qua từ khoá, dùng cho {fmtInt(covered)} câu. Mẹo cũng hiện ngay sau khi bạn trả lời (tắt được trong Cài đặt học).
+        {fmtInt(total)} mẹo gom các ý hay bị hỏi, các cặp câu dễ nhầm và cách nhận ra đáp án qua từ khoá, dùng cho {fmtInt(covered)} câu. Mẹo cũng hiện ngay sau khi bạn trả lời (tắt được trong Tùy chỉnh trải nghiệm).
         {m.warnings.length > 0 && ` ${m.warnings.length} câu có đáp án khác giáo trình.`}
       </p>
       {m.chapters.length > 1 && (

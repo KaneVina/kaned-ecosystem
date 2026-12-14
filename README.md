@@ -125,6 +125,22 @@ Sau khi đăng nhập, `/app` là không gian học tập:
 - **Công cụ** (menu dropdown trên thanh trên):
   - *Tính GPA* — nhập điểm hệ 10, xem điểm chữ và hệ 4 ngay trên bảng, lưu lại để công cụ khác dùng,
     xuất CSV, và tính xem kỳ tới cần trung bình bao nhiêu để chạm GPA mục tiêu
+  - Menu chia 3 nhóm: **Học tập**, **Tiện ích**, **Khác** (cuộn được trên màn hình nhỏ)
+  - *Biểu quyết cộng đồng* (`/app/tools/votes`, trước đây là "Hẹn họp nhóm") — bình chọn, khảo sát, chọn giờ họp;
+    liên kết cũ `/app/tools/meet…` tự chuyển sang
+  - *Tra cứu thông tin học đường* (`/app/school-info`, trước đây là "Tra cứu giảng viên") — thông báo học vụ,
+    giảng viên, cán bộ, phòng ban, tài nguyên của trường
+  - *KaGit* (`/app/tools/kagit`) — dán một kho GitHub công khai, nhận hướng dẫn cài đặt cho Windows, macOS, Linux
+    (đọc tệp của kho, không chạy mã nào; lưu đệm theo commit). Tài liệu dạng GitHub có thêm mục "Hướng dẫn cài đặt".
+    Mã phân tích phỏng theo gitmanual (MIT), xem `THIRD_PARTY_NOTICES.md`
+  - *Công cụ PDF*, *Ảnh thành chữ* (OCR tiếng Việt / Anh), *Trích dẫn* (APA 7, IEEE), *Bảng trắng* (Excalidraw) —
+    chạy hoàn toàn trong trình duyệt, tệp không tải lên máy chủ; mỗi công cụ là một chunk tải khi mở.
+    Worker OCR, dữ liệu ngôn ngữ và font của bảng trắng được phục vụ từ `/vendor/…` (plugin trong `vite.config.ts`)
+- **Tìm kiếm** — nút tìm trên thanh trên, phím `/` hoặc Ctrl/⌘+K: trang, công cụ, thẻ, thao tác, môn học, bộ đề,
+  tài liệu, giảng viên; gõ không dấu, viết tắt (`tkb`, `gpa`) đều được
+- **Lần đầu đăng nhập** — tài khoản mới đi qua 3 bước ở `/onboarding` (lời chào, lưu ý và quyền riêng tư, chào mừng).
+  Chưa đồng ý thì API trả `403 CONSENT_REQUIRED` cho mọi lời gọi trừ `/api/auth/*`. Đổi `CONSENT_VERSION`
+  trong `packages/shared/src/domain.ts` để mọi người đọc lại bản mới
 - **Môn học & điều kiện** (`/app/subjects`) — chương trình 9 kỳ với ô nhập điểm trên từng môn và bảng chi tiết
   bên cạnh: nội dung, chuẩn đầu ra, điều kiện tiên quyết, môn mà nó mở ra, tài liệu. Gõ điểm là trạng thái
   học được / bị chặn đổi ngay, kèm gợi ý một kỳ trong giới hạn 18 tín chỉ
@@ -290,6 +306,11 @@ thiết bị khác bị đăng xuất. Người dùng cũ đã đăng nhập Goo
   không được lưu. Mọi đường quay về web đi tới `WEB_URL` trong cấu hình, `next` chỉ nhận đường dẫn nội bộ
   (không có open redirect)
 - Khi lên production, cookie chuyển sang `SameSite=None; Secure` để Vercel gọi được Render
+- `GITHUB_TOKEN` (tuỳ chọn, trong `apps/api/.env`) chỉ dùng cho KaGit: token GitHub chỉ đọc kho công khai (không cần
+  quyền nào). Nó nâng giới hạn GitHub từ 60 lên 5.000 lượt/giờ, chỉ nằm trên máy chủ, không gửi xuống trình duyệt,
+  không ghi log
+- Markdown từ GitHub và dữ liệu trích dẫn được làm sạch bằng DOMPurify trước khi hiển thị; liên kết mở tab mới với
+  `rel="noopener noreferrer"`
 
 ---
 
