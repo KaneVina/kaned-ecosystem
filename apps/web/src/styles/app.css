@@ -3168,3 +3168,12 @@ html.amb-page .sd .sd-scale-mark, [data-theme='dark'] .sd .sd-scale-mark { backg
 /* Score box and result card: same height, side by side. */
 .sd .sd-grade-body { align-items: stretch; }
 .sd .sd-score-box { height: auto; min-height: 0; align-self: stretch; }
+
+/* subject panel: pass rules under Cách đánh giá */
+.sd-rules { margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: var(--paper-2, #f4f6fb); border: 1px solid var(--line); }
+.sd-rules h4 { margin: 0 0 6px; font-size: 13px; font-weight: 650; color: var(--ink); }
+.sd-rules ul { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 4px; font-size: 13.5px; color: var(--ink-2); }
+.sd-rules li { display: flex; gap: 8px; align-items: baseline; }
+.sd-rules li .ic { color: var(--green, #16a34a); flex: none; transform: translateY(2px); }
+.sd-hint-below { margin: 4px 0 0; font-size: 13px; color: var(--ink-3); }
+.sd-trend .dk-oos { margin: 0; }

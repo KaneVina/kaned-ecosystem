@@ -113,8 +113,9 @@ function HeldScroll() {
 
 /** Hands joined in greeting, fingers up, after the fortune has been given. */
 function JoinedHands() {
+  // Drawn at life size, then brought down to match the face: palms together below the chin.
   return (
-    <g>
+    <g transform="translate(150 168) scale(.68) translate(-150 -168)">
       <path d="M138 153L145.5 157.5L145 166L138.5 165Z" fill="url(#mqf-skin)" />
       <path d="M162 153L154.5 157.5L155 166L161.5 165Z" fill="url(#mqf-skin)" />
       <path
@@ -323,35 +324,46 @@ export function Fairy({ holding = true }: { holding?: boolean }) {
 
       {/* neck and face */}
       <path d="M145 106h10v18q-5 4-10 0z" fill="url(#mqf-skin)" />
-      <path d="M150 62C161.5 62 169.5 71 169.5 85C169.5 98 163 108.5 150 114.2C137 108.5 130.5 98 130.5 85C130.5 71 138.5 62 150 62Z" fill="url(#mqf-skin)" />
-      <ellipse cx="138.6" cy="98.5" rx="6.4" ry="3.6" fill="url(#mqf-blush)" />
-      <ellipse cx="161.4" cy="98.5" rx="6.4" ry="3.6" fill="url(#mqf-blush)" />
+      <path d="M150 62C161 62 168.6 70.6 168.6 84.2C168.6 95.4 163.6 104.6 155.4 110.6C152 113 148 113 144.6 110.6C136.4 104.6 131.4 95.4 131.4 84.2C131.4 70.6 139 62 150 62Z" fill="url(#mqf-skin)" />
+      <ellipse cx="139.2" cy="97.4" rx="5.6" ry="3" fill="url(#mqf-blush)" opacity=".85" />
+      <ellipse cx="160.8" cy="97.4" rx="5.6" ry="3" fill="url(#mqf-blush)" opacity=".85" />
       {/* willow brows */}
-      <path d="M134.6 82.4Q139.6 78 146 80Q140.2 79.4 134.6 82.4Z" fill="#6A4A4E" />
-      <path d="M165.4 82.4Q160.4 78 154 80Q159.8 79.4 165.4 82.4Z" fill="#6A4A4E" />
+      <path d="M135 81.6Q140 77.4 146.2 79.4Q140.4 78.8 135 81.6Z" fill="#7A5A5C" opacity=".9" />
+      <path d="M165 81.6Q160 77.4 153.8 79.4Q159.6 78.8 165 81.6Z" fill="#7A5A5C" opacity=".9" />
       {/* eyes: almond, gently lowered, with a lit iris */}
       {EYES.map(([clip, cx, lid, wing, low, white, crease]) => (
-        <g key={clip} transform={`translate(${cx} 89.2) scale(1.16) translate(${-cx} -89.6)`}>
+        <g key={clip} transform={`translate(${cx} 89.2) scale(1.24) translate(${-cx} -89.6)`}>
           <path d={white} fill="#FFFBF6" />
           <g clipPath={`url(#${clip})`}>
-            <circle cx={cx} cy="89.7" r="2.3" fill="url(#mqf-iris)" />
+            <circle cx={cx} cy="89.9" r="2.55" fill="url(#mqf-iris)" />
             <circle cx={cx + 0.7} cy="88.9" r=".75" fill="#FFFFFF" />
             <circle cx={cx - 0.7} cy="90.5" r=".35" fill="#FFFFFF" opacity=".7" />
             <path d={lid} fill="none" stroke="#5A3A3A" strokeWidth="1.8" opacity=".18" />
           </g>
           <path d={lid} fill="none" stroke="#2E1E26" strokeWidth="1.25" strokeLinecap="round" />
           <path d={wing} fill="none" stroke="#2E1E26" strokeWidth=".8" strokeLinecap="round" />
+          {/* a few fine lashes towards the outer corner */}
+          <path
+            d={cx < 150 ? 'M137.4 88.6l-1 -1.3M138.9 87.8l-.7 -1.4M140.5 87.4l-.4 -1.4' : 'M162.6 88.6l1 -1.3M161.1 87.8l.7 -1.4M159.5 87.4l.4 -1.4'}
+            fill="none"
+            stroke="#2E1E26"
+            strokeWidth=".45"
+            strokeLinecap="round"
+            opacity=".8"
+          />
           <path d={crease} fill="none" stroke="#C9967F" strokeWidth=".5" opacity=".7" />
           <path d={low} fill="none" stroke="#D8AA98" strokeWidth=".5" opacity=".7" />
         </g>
       ))}
       {/* nose and lips */}
-      <path d="M151.3 94.2q.7 2.6 -.6 3.6" fill="none" stroke="#DDAE9A" strokeWidth=".6" strokeLinecap="round" opacity=".75" />
+      <path d="M150.6 90.5v4.6" stroke="#FFF3EA" strokeWidth=".9" strokeLinecap="round" opacity=".55" />
+      <path d="M151.3 94.4q.6 2.3 -.6 3.2" fill="none" stroke="#DDAE9A" strokeWidth=".55" strokeLinecap="round" opacity=".7" />
       <ellipse cx="148.9" cy="98.4" rx=".7" ry=".4" fill="#D9A592" opacity=".6" />
       <ellipse cx="151.1" cy="98.4" rx=".7" ry=".4" fill="#D9A592" opacity=".6" />
-      <path d="M146 104.4Q148.1 102.7 150 103.8Q151.9 102.7 154 104.4Q150 106 146 104.4Z" fill="url(#mqf-lip)" />
-      <path d="M146.4 104.6Q150 108.4 153.6 104.6Q150 105.8 146.4 104.6Z" fill="#E98591" />
-      <path d="M148.4 106.2q1.6 .6 3.2 0" fill="none" stroke="#FFFFFF" strokeOpacity=".55" strokeWidth=".6" strokeLinecap="round" />
+      <path d="M147 103.8Q148.6 102.6 150 103.4Q151.4 102.6 153 103.8Q150 104.9 147 103.8Z" fill="url(#mqf-lip)" />
+      <path d="M147.3 104Q150 106.8 152.7 104Q150 105 147.3 104Z" fill="#EC8E98" />
+      <path d="M146.6 103.6q.4 .5 .9 .5M153.4 103.6q-.4 .5 -.9 .5" fill="none" stroke="#C98478" strokeWidth=".4" strokeLinecap="round" opacity=".7" />
+      <path d="M148.8 105.3q1.2 .4 2.4 0" fill="none" stroke="#FFFFFF" strokeOpacity=".5" strokeWidth=".5" strokeLinecap="round" />
       {/* hoa điền: a small gold petal mark on the brow */}
       <path d="M150 72.4q-1.6 2.4 0 4.6q1.6-2.2 0-4.6z" fill="#E7B44A" />
       <circle cx="150" cy="78.4" r=".7" fill="#D9576C" />

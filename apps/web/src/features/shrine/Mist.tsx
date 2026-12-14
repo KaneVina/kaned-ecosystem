@@ -61,6 +61,10 @@ export function MistDefs({ id }: { id: string }) {
           </linearGradient>
         );
       })}
+      {/* soft edges: the veils are blurred a little so they read as mist, not ribbons */}
+      <filter id={`${id}-soft`} x="-5%" y="-60%" width="110%" height="220%">
+        <feGaussianBlur stdDeviation="5" />
+      </filter>
       <linearGradient id={`${id}-edge`} x1="0" y1="0" x2="1" y2="0">
         <stop offset="0" stopColor="#FFF0C2" stopOpacity="0" />
         <stop offset=".2" stopColor="#F2C862" />
@@ -93,11 +97,11 @@ export function MistVeils({ id, veils, still, className }: { id: string; veils: 
         const anim = (d: [string, string, string]) =>
           still ? null : <animate attributeName="d" values={waveValues(d)} dur={`${v.dur}s`} begin={`${-i * 2.3}s`} repeatCount="indefinite" calcMode="spline" keySplines={WAVE_SPLINE} />;
         return (
-          <g key={i} opacity={v.opacity ?? 1}>
-            <path d={s.body[0]} fill={`url(#${id}-${v.tone})`} stroke={`url(#${id}-edge)`} strokeWidth="1.4" strokeOpacity=".85">
+          <g key={i} opacity={(v.opacity ?? 1) * 0.9} filter={`url(#${id}-soft)`}>
+            <path d={s.body[0]} fill={`url(#${id}-${v.tone})`} stroke={`url(#${id}-edge)`} strokeWidth="1.2" strokeOpacity=".35">
               {anim(s.body)}
             </path>
-            <path d={s.streak[0]} fill="#FFFFFF" opacity=".45">
+            <path d={s.streak[0]} fill="#FFFFFF" opacity=".3">
               {anim(s.streak)}
             </path>
           </g>
