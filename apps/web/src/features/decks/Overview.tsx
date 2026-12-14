@@ -92,7 +92,6 @@ export function Overview() {
               </span>
             </p>
           )}
-          <CertProgress deckId={deck.id} m={m} state={state} />
           <div className="dk-hero-actions">
             <button type="button" className="btn btn-primary btn-lg dk-hero-cta" onClick={() => go('practice')}>
               <Play className="ic ic-sm" />
@@ -117,6 +116,8 @@ export function Overview() {
             )}
           </div>
         </div>
+        {/* One cert block: a third column on wide screens, under the buttons below about 1100px (grid areas). */}
+        <CertProgress deckId={deck.id} m={m} state={state} />
       </section>
 
       <div className="dk-stats">
