@@ -192,16 +192,18 @@ export function PathwayPage() {
                   ))}
                 </select>
               </label>
-              <div className="seg" role="radiogroup" aria-label="Nhịp học">
-                <button type="button" role="radio" aria-checked={pace === 'balanced'} onClick={() => setPace('balanced')}>
-                  <Gauge className="ic ic-sm" />
-                  Cân bằng
-                </button>
-                <button type="button" role="radio" aria-checked={pace === 'fast'} onClick={() => setPace('fast')}>
-                  <Flame className="ic ic-sm" />
-                  Nhanh nhất
-                </button>
-              </div>
+              {plan.mode !== 'main' && (
+                <div className="seg" role="radiogroup" aria-label="Nhịp học">
+                  <button type="button" role="radio" aria-checked={pace === 'balanced'} onClick={() => setPace('balanced')}>
+                    <Gauge className="ic ic-sm" />
+                    Cân bằng
+                  </button>
+                  <button type="button" role="radio" aria-checked={pace === 'fast'} onClick={() => setPace('fast')}>
+                    <Flame className="ic ic-sm" />
+                    Nhanh nhất
+                  </button>
+                </div>
+              )}
               <span className="spacer" />
               <div className="seg" role="radiogroup" aria-label="Kiểu xem">
                 <button type="button" role="radio" aria-checked={view === 'board'} onClick={() => setView('board')}>
@@ -236,7 +238,7 @@ export function PathwayPage() {
                 <li>Mỗi năm 3 kỳ SP → SU → FA; hạn chót là kỳ học tại trường của khoá (K18 → SU29, mỗi khoá sau +1 năm), được học trong kỳ đó. Nhịp cân bằng chừa 1 kỳ dự phòng.</li>
                 <li>
                   Đang nợ môn: mỗi kỳ chính học đủ và đúng các môn của kỳ đó trong chương trình, không tách sang kỳ khác, không học trước môn của kỳ sau. Chỉ thêm môn nợ: <b>học lại</b> là môn đã rớt, <b>chậm kỳ</b> là môn
-                  chưa học dù kỳ của nó đã qua (so với kỳ bạn đang học, tới kỳ 9). Môn nợ vào Block 3 trước, rồi chỗ trống của Block 10; hết kỳ chính thì học bù ở các kỳ sau.
+                  chưa học dù kỳ của nó đã qua (so với kỳ bạn đang học, tới kỳ 9). Môn nợ vào ngay kỳ sớm nhất đủ điều kiện: Block 3 (tối đa 3) hoặc chỗ trống của Block 10 (tối đa 7); hết kỳ chính thì học bù ở các kỳ sau. Nhịp học không áp dụng khi đang nợ môn.
                 </li>
                 <li>Môn của kỳ chính chưa đủ điều kiện (môn tiên quyết còn nợ) thì thành chậm kỳ. Chưa đủ điều kiện OJT thì kỳ đó học bù nợ, kỳ OJT và các kỳ sau dời theo.</li>
                 <li>NVQS: K18 bị gọi từ FA26, K19 từ FA27, K20 từ FA28 (mỗi khoá sau +1 năm).</li>
@@ -287,7 +289,7 @@ function Summary({ plan, cohort, issueCount }: { plan: PathwayResult; cohort: nu
           </div>
           <div>
             <dt>Nhịp</dt>
-            <dd>{plan.mode === 'main' ? (plan.pace === 'fast' ? 'Kỳ chính · trả nợ tối đa' : 'Theo kỳ chính') : plan.pace === 'fast' ? 'Tối đa mỗi kỳ' : `~${plan.load} môn/kỳ`}</dd>
+            <dd>{plan.mode === 'main' ? 'Theo kỳ chính' : plan.pace === 'fast' ? 'Tối đa mỗi kỳ' : `~${plan.load} môn/kỳ`}</dd>
           </div>
           <div>
             <dt>Lỗi xếp</dt>
@@ -297,18 +299,22 @@ function Summary({ plan, cohort, issueCount }: { plan: PathwayResult; cohort: nu
       </section>
       {plan.mode === 'main' && plan.debt && (
         <div className="pw-debt" role="note">
-          <span className="pw-b is-red">
-            <RotateCcw className="ic ic-xs" />
-            {plan.debt.retake.length} học lại
-          </span>
-          <span className="pw-b is-amber">
-            <Hourglass className="ic ic-xs" />
-            {plan.debt.late.length} chậm kỳ
-          </span>
+          {plan.debt.retake.length > 0 && (
+            <span className="pw-b is-red">
+              <RotateCcw className="ic ic-xs" />
+              {plan.debt.retake.length} học lại
+            </span>
+          )}
+          {plan.debt.late.length > 0 && (
+            <span className="pw-b is-amber">
+              <Hourglass className="ic ic-xs" />
+              {plan.debt.late.length} chậm kỳ
+            </span>
+          )}
           <p>
             {!plan.terms.some((t) => t.mainKy != null && !t.mainNow)
               ? 'Các kỳ chính đã qua hết: lộ trình chỉ còn học bù các môn nợ.'
-              : `Từ kỳ ${plan.debt.firstKy}, mỗi kỳ chính giữ nguyên môn của nó; môn học lại và chậm kỳ được xếp thêm vào Block 3 hoặc chỗ trống của Block 10.`}
+              : `Từ kỳ ${plan.debt.firstKy}, mỗi kỳ chính giữ nguyên môn của nó. Môn học lại và chậm kỳ vào ngay kỳ sớm nhất đủ điều kiện: Block 3 hoặc chỗ trống của Block 10 (tối đa 7 môn).`}
           </p>
         </div>
       )}
@@ -343,9 +349,11 @@ function NvqsNote({ cohort, term, plan }: { cohort: number; term: string; plan: 
         <b>Nhớ mốc NVQS:</b> K{cohort} bị gọi nghĩa vụ quân sự từ kỳ <b>{term}</b>.
         {fin === null || plan.owed === 0
           ? null
-          : fin >= at
+          : fin > at
             ? ` Lộ trình này còn học tới ${plan.finishTerm}, sau mốc đó.`
-            : ` Lộ trình này xong ở ${plan.finishTerm}, trước mốc đó.`}
+            : fin === at
+              ? ` Lộ trình này còn học trong chính kỳ ${plan.finishTerm}.`
+              : ` Lộ trình này xong ở ${plan.finishTerm}, trước mốc đó.`}
       </span>
     </p>
   );

@@ -93,3 +93,29 @@ test('past the last curriculum term: only catch-up terms', () => {
   assert.deepEqual(r.terms.map((t) => [t.term, t.mainKy]), [['SP27', null]]);
   assert.equal(where(r, 'C403')?.kind, 'retake');
 });
+
+test('chậm kỳ goes into the first term it is open: the 5 subjects of kỳ 8 and 2 late ones share Block 10, done in 2 terms', () => {
+  // Like SE: kỳ 7 partly done; SDN302 and MMA301 (no Block 3 classes) were not taken; WDP301 (kỳ 8)
+  // needs SDN302; the thesis (kỳ 9) needs SDN302 and MMA301.
+  const R = (code: string, termNo: number, req: string[] = [], rare = false): PathwaySubject => ({
+    ...S(code, termNo, req.map((c) => ({ kind: 'subject' as const, codes: [c], min: 4 }))),
+    block3Rare: rare,
+  });
+  const se: PathwaySubject[] = [
+    R('EXE101', 7), R('PMG201c', 7), R('SWD392', 7), R('SDN302', 7, [], true), R('MMA301', 7, [], true),
+    R('EXE201', 8), R('ITE302c', 8), R('MLN111', 8), R('MLN122', 8), R('PRM393', 8, [], true), R('WDP301', 8, ['SDN302'], true),
+    R('HCM202', 9), R('MLN131', 9), R('VNR202', 9), R('GRA490', 9, ['SDN302', 'MMA301']),
+  ];
+  const grades = ['EXE101', 'PMG201c', 'SWD392'].map((c) => G(c, 7, 7));
+  for (const pace of ['balanced', 'fast'] as const) {
+    const r = bestPathway({ subjects: se, grades, startTerm: 'SP27', currentTerm: 'FA26', deadlineTerm: 'SU30' }, pace);
+    const [sp27, su27] = r.terms;
+    assert.equal(r.terms.length, 2, r.terms.map((t) => t.term).join());
+    assert.equal(sp27!.mainKy, 8);
+    assert.deepEqual(sp27!.block10.map((x) => x.code).sort(), ['EXE201', 'ITE302c', 'MLN111', 'MLN122', 'MMA301', 'PRM393', 'SDN302']);
+    assert.equal(su27!.mainKy, 9);
+    assert.deepEqual(su27!.block10.map((x) => x.code).sort(), ['GRA490', 'HCM202', 'MLN131', 'VNR202', 'WDP301']);
+    assert.equal(where({ ...r, terms: [su27!] } as ReturnType<typeof plan>, 'WDP301')?.kind, 'late');
+    assert.equal(r.finishTerm, 'SU27');
+  }
+});

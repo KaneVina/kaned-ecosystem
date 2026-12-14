@@ -588,8 +588,8 @@ export function planPathway(input: PathwayInput): PathwayResult {
  * - A curriculum subject that is not open in its turn (a prerequisite still owed) becomes chậm kỳ.
  * - OJT needs kỳ 1–5 owing at most two subjects: until then the OJT term waits and the plan
  *   clears debt instead; every later term waits with it, since they all need OJT.
- * - Balanced: Block 10 takes debt while it holds fewer than five subjects and keeps a Block 3 seat
- *   to retake a hard subject; fast fills Block 10 to seven.
+ * - Debt is cleared as early as it can be: in the first term it is open, into Block 3 (up to three)
+ *   or the free seats of Block 10 (up to seven), whatever the pace. The pace does not apply here.
  *
  * Returns null when nothing is owed from before: the free plan applies then.
  */
@@ -815,21 +815,13 @@ function planMainTerms(input: PathwayInput, pace: Pace): PathwayResult | null {
     }
 
     const catchUp = term.mainKy == null && !runningNow;
-    // Block 10: debt that cannot go to Block 3 (or that Block 3 has no room for).
-    const hardMain = term.block10.some((x) => x.kind === 'new' && (x.difficulty ?? 0) >= 4 && !x.block3Rare && !x.coursera && !x.project);
-    const reserve = pace === 'balanced' && hardMain ? 1 : 0;
-    const room3 = () => B3 - term.block3.length - reserve;
-    const units = [...todo].reduce((a, c) => a + (isProject(byCode.get(c)!) ? 2 : 1), 0);
-    const left = Math.max(1, deadline - t + 1);
-    const even = Math.max(2, Math.ceil(units / Math.max(1, left - (left >= 3 ? 1 : 0))));
-    // Catch-up terms before OJT fill up; other catch-up terms spread the rest to the deadline.
-    const cap10 = runningNow || ojtHere ? 0 : catchUp ? (pace === 'fast' || ojtMain ? B10 : Math.min(B10, even)) : pace === 'fast' ? B10 : Math.max(5, n10());
-    // A catch-up term at a balanced pace spreads the rest; before OJT, or at a fast pace, it fills up.
-    const fill = pace === 'fast' || Boolean(ojtMain);
+    // Debt goes in as soon as it is open: Block 3 and the free seats of Block 10, up to seven.
+    // The term under way keeps its Block 10; the OJT term's Block 10 is the internship.
+    const room3 = () => B3 - term.block3.length;
+    const cap10 = runningNow || ojtHere ? 0 : B10;
     const forB3: PathwaySubject[] = [];
     const queued = new Set<string>();
     let courseraNew = term.block10.filter((x) => x.coursera && x.kind === 'new').length;
-    let hardCount = term.block10.filter((x) => (x.difficulty ?? 0) >= 4).length;
     let exams = 0;
     const cands = [...open]
       .map((c) => byCode.get(c)!)
@@ -861,15 +853,13 @@ function planMainTerms(input: PathwayInput, pace: Pace): PathwayResult | null {
         continue;
       }
       if (n10() + need > cap10) {
-        if (catchUp && fill && to3) queue();
+        if (to3) queue();
         continue;
       }
       if (isCourseraCourse(s) && courseraNew >= 2) continue;
-      if (hard(s) && hardCount >= 2 && pace === 'balanced') continue;
       for (const x of need === 2 ? [s, p!] : [s]) {
         term.block10.push(itemOf(x, kindOf(x), debtWhy(x, 'b10', need === 2 ? [`Học cùng kỳ với ${x === s ? p!.code : s.code}`] : [])));
         if (isCourseraCourse(x)) courseraNew++;
-        if (hard(x)) hardCount++;
         take(x);
       }
     }
@@ -877,12 +867,10 @@ function planMainTerms(input: PathwayInput, pace: Pace): PathwayResult | null {
     // Block 3, after Block 10: what was set aside, then debt that Block 10 just opened.
     for (const x of term.block10) if (x.kind !== 'ojt' && x.kind !== 'in_progress') markPassed(byCode.get(x.code)!);
     const open3 = eligible();
-    const later3 = !catchUp || fill
-      ? [...open3]
-          .map((c) => byCode.get(c)!)
-          .filter((s) => isDebt(s.code) && block3Ok(s) && !pins[s.code] && !queued.has(s.code) && (!hard(s) || pace === 'fast'))
-          .sort((a, b) => priority(b) - priority(a))
-      : [];
+    const later3 = [...open3]
+      .map((c) => byCode.get(c)!)
+      .filter((s) => isDebt(s.code) && block3Ok(s) && !pins[s.code] && !queued.has(s.code))
+      .sort((a, b) => priority(b) - priority(a));
     for (const s of [...forB3, ...later3]) {
       if (!todo.has(s.code) || !open3.has(s.code)) continue;
       if (room3() <= 0) break;
@@ -963,13 +951,9 @@ function planMainTerms(input: PathwayInput, pace: Pace): PathwayResult | null {
  */
 export function bestPathway(input: Omit<PathwayInput, 'pace' | 'load' | 'ahead'>, pace: Pace = 'balanced'): PathwayResult {
   // Owing subjects from before: every curriculum term stays whole, the debt goes around it.
+  // The pace does not apply: debt is cleared as early as it can be.
   const main = planMainTerms(input, pace);
-  if (main) {
-    if (pace === 'fast' || (main.onTime && (main.slack ?? 0) >= 1)) return main;
-    // Balanced is late or has no spare term: the fast plan, if it does better.
-    const quick = planMainTerms(input, 'fast');
-    return quick && quick.onTime && (!main.onTime || (quick.slack ?? 0) > (main.slack ?? 0)) ? quick : main;
-  }
+  if (main) return main;
   const fast = planPathway({ ...input, pace: 'fast' });
   if (pace === 'fast') return { ...fast, mode: 'free' };
   // Prefer keeping subjects in their own curriculum term's turn (ahead 0), then the lightest load
