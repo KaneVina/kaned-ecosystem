@@ -2079,6 +2079,9 @@ legend.label { padding: 0; margin-bottom: 8px; }
 .ct2-stats > div { display: flex; flex-direction: column; align-items: center; text-align: center; }
 .ct2-stats dt { justify-content: center; }
 .ct2-stats dd small { display: block; margin: 2px 0 0; }
+/* Average score reads as one value: "5.0/5 (2)"; the caption shrinks instead of wrapping. */
+.ct2-stats dd.ct2-score { display: flex; align-items: baseline; justify-content: center; max-width: 100%; white-space: nowrap; container-type: inline-size; width: 100%; }
+.ct2-stats dd.ct2-score small { display: inline; margin: 0 0 0 1px; font-size: clamp(10px, 8.5cqi, 11.5px); min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .ct2-name-row { display: inline-flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; }
 
 /* Library search pinned under the header while scrolling (useStuck) */

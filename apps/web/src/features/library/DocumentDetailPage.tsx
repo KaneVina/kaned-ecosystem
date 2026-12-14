@@ -773,9 +773,15 @@ export function DocumentDetailPage() {
                     <Star className="ic ic-xs" />
                     Điểm TB
                   </dt>
-                  <dd>
-                    {data.uploaderStats.ratingAvg !== null ? data.uploaderStats.ratingAvg.toFixed(1) : '—'}
-                    {data.uploaderStats.ratingCount > 0 && <small>/5 · {fmtInt(data.uploaderStats.ratingCount)} lượt</small>}
+                  <dd className="ct2-score">
+                    {data.uploaderStats.ratingAvg !== null && data.uploaderStats.ratingCount > 0 ? (
+                      <>
+                        {data.uploaderStats.ratingAvg.toFixed(1)}
+                        <small>/5 ({fmtInt(data.uploaderStats.ratingCount)})</small>
+                      </>
+                    ) : (
+                      '—'
+                    )}
                   </dd>
                 </div>
               </dl>
