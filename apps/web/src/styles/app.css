@@ -3177,3 +3177,8 @@ html.amb-page .sd .sd-scale-mark, [data-theme='dark'] .sd .sd-scale-mark { backg
 .sd-rules li .ic { color: var(--green, #16a34a); flex: none; transform: translateY(2px); }
 .sd-hint-below { margin: 4px 0 0; font-size: 13px; color: var(--ink-3); }
 .sd-trend .dk-oos { margin: 0; }
+
+/* phone: the close button stays on screen while the panel scrolls */
+@media (max-width: 1000px) {
+  .sd-close { position: fixed !important; top: calc(12px + env(safe-area-inset-top, 0px)); right: 12px; width: 42px; height: 42px; border-radius: 50%; background: var(--paper); border: 1px solid var(--line); box-shadow: 0 6px 18px rgba(19, 33, 63, .18); z-index: 60; }
+}

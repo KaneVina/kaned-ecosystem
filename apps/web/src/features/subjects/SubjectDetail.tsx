@@ -419,7 +419,17 @@ export function SubjectDetail({
         </section>
       )}
 
-      {decks[0] && <DeckTrend deckId={decks[0].id} />}
+      {decks[0] ? (
+        <DeckTrend deckId={decks[0].id} />
+      ) : (
+        <section className="sd-sec sd-trend">
+          <h3 className="sd-h">
+            <PieChart className="ic ic-sm" />
+            Xu hướng đề
+          </h3>
+          <p className="sd-empty">Môn này chưa có bộ đề nên chưa có số liệu câu ngoài luồng.</p>
+        </section>
+      )}
 
       <section className="sd-sec">
         <h3 className="sd-h">
