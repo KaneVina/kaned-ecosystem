@@ -2258,3 +2258,16 @@ html.amb-page .dk-stat.is-best b, [data-theme='dark'] .dk-stat.is-best b { color
   .dk-settings-btn .dk-settings-label { display: none; }
   .dk-settings-btn { padding: 0 8px; }
 }
+
+/* Focus light around the EOS panes: the whole two-pane block is copied, each pane lit like the FE card. */
+.dk-mirror-face > .dk-eos { height: 100% !important; background: transparent !important; }
+.dk-mirror-face > .dk-eos :is(.dk-paper, .dk-card) { background: color-mix(in srgb, var(--uni) 30%, transparent) !important; }
+.dk-mirror-face > .dk-eos .dk-paper { background: color-mix(in srgb, var(--uni) 24%, rgba(255, 255, 255, .22)) !important; }
+.dk-mirror-face textarea { background: color-mix(in srgb, var(--uni) 34%, rgba(255, 255, 255, .12)) !important; resize: none; }
+.dk-mirror-face .dk-caret-glow { display: none !important; }
+/* Focus mode, PE answer box: glow on the caret's line. */
+.pe-area { position: relative; min-width: 0; }
+.dk-caret-clip { position: absolute; inset: 1px; border-radius: 13px; overflow: hidden; pointer-events: none; z-index: 1; }
+.dk-caret-glow { position: absolute; left: 0; right: 0; background: radial-gradient(60% 50% at 50% 50%, rgba(255, 255, 255, .5), rgba(255, 255, 255, .14) 55%, transparent 100%); mix-blend-mode: screen; opacity: 0; transition: opacity .6s ease, top .14s var(--ease-out); }
+.dk-caret-glow.is-on { opacity: .2; transition: opacity .18s ease, top .14s var(--ease-out); }
+.dk-caret-glow.is-still, .dk-caret-glow.is-still.is-on { transition: none; }

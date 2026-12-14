@@ -4,6 +4,7 @@ import type { Grade } from '@kaned/shared';
 import { cn } from '@/lib/cn';
 import { fmtInt } from '@/lib/format';
 import { useDeckCtx } from './context';
+import { CaretGlow } from './CaretGlow';
 import { qLabel, type StudyPaper, type StudyQuestion } from './model';
 import { Frame, RichBody, Solution, tipCoveredBy } from './parts';
 
@@ -339,7 +340,7 @@ export function PeWorkspace({
   onGrade: (g: Grade) => void;
 }) {
   const frameOpen = frameAsked && !noFrame;
-  const { deck, m } = useDeckCtx();
+  const { deck, m, settings } = useDeckCtx();
   const [draft, setDraftState] = useState(() => loadDraft(deck.id, q.id));
   const [copied, setCopied] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -530,26 +531,29 @@ export function PeWorkspace({
             </button>
           )}
         </div>
-        <textarea
-          id={`pe-draft-${q.id}`}
-          ref={area}
-          className={cn(codey && 'is-code')}
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          spellCheck={!codey}
-          lang="en"
-          placeholder={codey ? 'Viết code hoặc các bước làm…' : 'Viết bài bằng tiếng Anh như khi thi. Bài được tự lưu trên máy này.'}
-          onKeyDown={(e) => {
-            if (e.key === 'Tab' && !e.shiftKey) {
-              e.preventDefault();
-              const t = e.currentTarget;
-              const a = t.selectionStart;
-              const v = `${t.value.slice(0, a)}  ${t.value.slice(t.selectionEnd)}`;
-              setDraft(v);
-              requestAnimationFrame(() => t.setSelectionRange(a + 2, a + 2));
-            }
-          }}
-        />
+        <div className="pe-area">
+          <textarea
+            id={`pe-draft-${q.id}`}
+            ref={area}
+            className={cn(codey && 'is-code')}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            spellCheck={!codey}
+            lang="en"
+            placeholder={codey ? 'Viết code hoặc các bước làm…' : 'Viết bài bằng tiếng Anh như khi thi. Bài được tự lưu trên máy này.'}
+            onKeyDown={(e) => {
+              if (e.key === 'Tab' && !e.shiftKey) {
+                e.preventDefault();
+                const t = e.currentTarget;
+                const a = t.selectionStart;
+                const v = `${t.value.slice(0, a)}  ${t.value.slice(t.selectionEnd)}`;
+                setDraft(v);
+                requestAnimationFrame(() => t.setSelectionRange(a + 2, a + 2));
+              }
+            }}
+          />
+          <CaretGlow area={area} on={settings.focus} />
+        </div>
         <div className="pe-submit">
           <button type="button" className="btn btn-primary" onClick={finish}>
             <Sparkles className="ic ic-sm" />
