@@ -2,7 +2,53 @@
 
 .container.dk-body { padding-top: 26px; padding-bottom: 72px; animation: pageIn .3s var(--ease-out); }
 .dk-loading { padding-top: 40px; }
+/* Tabs, then "Tùy chỉnh trải nghiệm" right after the last tab. The tabs scroll on their own so the hint popover is never clipped. */
+.dk-tabrow { display: flex; align-items: center; gap: 10px; margin-top: 22px; min-width: 0; }
+.dk-tabrow .dk-tabs { margin-top: 0; flex: 0 1 auto; min-width: 0; }
+.dk-tabrow .dk-settings-anchor { flex: none; align-self: center; }
 .dk-tabs { margin-top: 22px; }
+/* Meta row under the title: icon + value, one line. */
+.dk-meta { display: flex; flex-wrap: nowrap; align-items: center; gap: 4px 16px; white-space: nowrap; overflow-x: auto; scrollbar-width: none; max-width: 100%; font-size: 14px; color: var(--ink-3); }
+.dk-meta::-webkit-scrollbar { display: none; }
+.dk-meta-i { display: inline-flex; align-items: center; gap: 6px; flex: none; color: var(--ink-3); text-decoration: none; }
+.dk-meta-i b { font-weight: 600; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.dk-meta-i .ic { color: var(--ink-4); flex: none; }
+a.dk-meta-subj { border-radius: 6px; }
+a.dk-meta-subj:hover b { color: var(--brand-600); }
+a.dk-meta-subj:focus-visible { outline: none; box-shadow: var(--ring); }
+.dk-desc { margin-top: 6px; font-size: 13.5px; color: var(--ink-3); max-width: 70ch; }
+.page-head:has(.dk-oos) .ph-row { align-items: flex-start; }
+.page-head:has(.dk-oos) .ph-row > div:first-child { min-width: 0; }
+.page-head:has(.dk-oos) .ph-actions { padding-top: 0; align-items: flex-start; gap: 12px; flex: none; }
+.dk-edit-deck { margin-top: 2px; }
+/* Out-of-source donuts: FE and PE, each a big mean over its three newest terms. */
+.dk-oos { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.dk-oos-title { margin: 0; font-size: 12px; font-weight: 600; color: var(--ink-3); letter-spacing: .01em; cursor: help; white-space: nowrap; }
+.dk-oos-row { display: flex; gap: 18px; }
+.dk-oos-group { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 10px 6px; border-radius: 14px; background: var(--paper); border: 1px solid var(--line); box-shadow: var(--sh-1); }
+.dk-oos-small { display: flex; gap: 6px; min-height: 52px; align-items: flex-start; }
+.dk-oos-none { font-size: 11.5px; color: var(--ink-4); align-self: center; white-space: nowrap; }
+.dk-donut { --hue: var(--brand); display: inline-flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; }
+.dk-donut.is-pe { --hue: #7C3AED; }
+html.amb-page .dk-donut.is-pe, [data-theme='dark'] .dk-donut.is-pe { --hue: #a78bfa; }
+.dk-donut-ring { position: relative; display: block; flex: none; }
+.dk-donut svg { width: 100%; height: 100%; display: block; transform: rotate(-90deg); }
+.dk-donut-track { fill: none; stroke: var(--sunk); stroke-width: 5; }
+.dk-donut-fill { fill: none; stroke: var(--hue); stroke-width: 5; stroke-linecap: round; stroke-dasharray: var(--v) 100; animation: ringIn 1s var(--ease-out) both; }
+.dk-donut-in { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; line-height: 1; }
+.dk-donut-in b { font-size: 9.5px; font-weight: 700; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.dk-donut-in i { font-style: normal; font-size: 10.5px; font-weight: 700; color: var(--hue); letter-spacing: .04em; margin-bottom: 2px; }
+.dk-donut.is-big .dk-donut-in b { font-size: 16px; color: var(--ink); letter-spacing: -.02em; }
+.dk-donut-cap { display: block; max-width: 100%; font-size: 10.5px; font-weight: 600; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (prefers-reduced-motion: reduce) { .dk-donut-fill { animation: none; } }
+@media (max-width: 760px) {
+  .dk-oos { align-items: flex-start; }
+  .page-head:has(.dk-oos) .ph-actions { flex-wrap: wrap; }
+}
+@media (max-width: 400px) {
+  .dk-oos-row { gap: 8px; }
+  .dk-oos-group { padding: 6px 6px 4px; }
+}
 .dk-tabs [role="tab"] { gap: 7px; }
 .dk-count-bad { background: var(--red-50) !important; color: var(--red) !important; }
 .dk-count-live { background: var(--amber-50) !important; color: var(--amber-700) !important; }

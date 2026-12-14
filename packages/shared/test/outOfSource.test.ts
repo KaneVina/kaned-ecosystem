@@ -1,0 +1,61 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { outOfSource, outOfSourceByTerm, oosQuestionsOf, examTypeOf, type OosQuestion } from '../src/outOfSource.js';
+import type { DeckContent } from '../src/deck.js';
+
+const fe = (id: string, ...terms: string[]): OosQuestion => ({ id, type: 'FE', terms });
+
+test('SU26: 4 of 50 questions are new = 8%', () => {
+  const qs: OosQuestion[] = [];
+  for (let i = 0; i < 46; i++) qs.push(fe(`o${i}`, 'SU26', 'SP26'));
+  for (let i = 0; i < 4; i++) qs.push(fe(`n${i}`, 'SU26'));
+  const su = outOfSourceByTerm(qs, 'FE').find((t) => t.term === 'SU26')!;
+  assert.equal(su.total, 50);
+  assert.equal(su.out, 4);
+  assert.equal(su.rate, 0.08);
+});
+
+test('terms order SP < SU < FA, then year; only earlier terms count as a source', () => {
+  const qs = [fe('a', 'FA25'), fe('b', 'SP26', 'FA25'), fe('c', 'SP26'), fe('d', 'SU26', 'FA26')];
+  const rows = outOfSourceByTerm(qs, 'FE');
+  assert.deepEqual(rows.map((r) => r.term), ['FA26', 'SU26', 'SP26', 'FA25']);
+  // FA26's only question was also asked in SU26, which is earlier: 0 new.
+  assert.equal(rows[0].out, 0);
+  // SU26's question had not been asked before SU26: new.
+  assert.equal(rows[1].out, 1);
+  // SP26: b was asked in FA25 (earlier), c is new.
+  assert.deepEqual([rows[2].total, rows[2].out], [2, 1]);
+});
+
+test('big donut is the mean of the latest three terms; fewer terms use what exists; none is null', () => {
+  const qs = [fe('a', 'FA25'), fe('b', 'SP26', 'FA25'), fe('c', 'SP26'), fe('d', 'SU26'), fe('e', 'FA26', 'SU26')];
+  const s = outOfSource(qs, 'FE');
+  assert.deepEqual(s.terms.map((t) => t.term), ['FA26', 'SU26', 'SP26']);
+  assert.equal(s.mean, (0 + 1 + 0.5) / 3);
+  const one = outOfSource([fe('a', 'SU26')], 'FE');
+  assert.equal(one.terms.length, 1);
+  assert.equal(one.mean, 1);
+  assert.equal(outOfSource([fe('a', 'SU26')], 'PE').mean, null);
+  assert.equal(outOfSource([], 'FE').mean, null);
+});
+
+test('FE and PE are counted apart, exam suffixes collapse into the term, repeated ids count once', () => {
+  const content: DeckContent = {
+    chapters: [{ n: 1, name: 'A' }, { n: 2, name: 'PE', pe: true }],
+    tips: [],
+    papers: [{ n: 1, title: 'Đề 1', body: '[SU26_B10_RE] Viết…', chapter: 2 }],
+    questions: [
+      { id: '1', text: '[SU26_B5, SU26_B10_RE] q', options: ['a', 'b'], answers: [0], chapter: 1, tips: [], similar: [] },
+      { id: '2', text: '[SU26_B10][SP25_B10_C2] q', options: ['a', 'b'], answers: [0], chapter: 1, tips: [], similar: [] },
+      { id: '3', text: 'Write it', options: [], answers: [], chapter: 2, tips: [], similar: [], paper: 1 },
+    ],
+  };
+  const qs = oosQuestionsOf(content);
+  assert.deepEqual(qs.map((q) => q.type), ['FE', 'FE', 'PE']);
+  const feRows = outOfSourceByTerm(qs, 'FE');
+  assert.deepEqual(feRows.map((r) => [r.term, r.total, r.out]), [['SU26', 2, 1], ['SP25', 1, 1]]);
+  const peRows = outOfSourceByTerm(qs, 'PE');
+  assert.deepEqual(peRows.map((r) => [r.term, r.total, r.out]), [['SU26', 1, 1]]);
+  assert.equal(outOfSourceByTerm([fe('x', 'SU26'), fe('x', 'SP26')], 'FE').find((r) => r.term === 'SU26')!.out, 0);
+  assert.equal(examTypeOf({ paper: undefined, options: ['a'], chapter: 1 }, new Set()), 'PE');
+});

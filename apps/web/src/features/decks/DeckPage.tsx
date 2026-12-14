@@ -39,6 +39,7 @@ import { Exam } from './Exam';
 import { TipsView } from './TipsView';
 import { Browse } from './Browse';
 import { UnlockPanel, isLocked } from './UnlockDeck';
+import { DeckMetaRow, OutOfSourceDonuts } from './DeckHeader';
 import './decks.css';
 
 const TABS: Array<{ mode: Mode; label: string; icon: typeof Layers }> = [
@@ -389,61 +390,61 @@ function DeckStudy({ deck, mode }: { deck: DeckDetailDto; mode: Mode }) {
         title={deck.title}
         description={
           <>
-            <Link className="dk-subj" to={`/app/subjects/${subject.code}`}>
-              <i style={{ background: subjectTint }} />
-              {subject.code} · {subject.nameVi}
-            </Link>
-            {deck.description ? ` — ${deck.description}` : ''}
+            <DeckMetaRow deck={deck} tint={subjectTint} />
+            {deck.description && <span className="dk-desc clamp-2">{deck.description}</span>}
           </>
         }
         actions={
           <>
             {staff && (
-              <Link className="btn btn-ghost btn-sm" to={`/admin/decks?edit=${deck.id}`}>
+              <Link className="btn btn-ghost btn-sm dk-edit-deck" to={`/admin/decks?edit=${deck.id}`}>
                 Sửa bộ đề
               </Link>
             )}
-            <span ref={hintAnchor} className={cn('dk-settings-anchor', hint.show && 'is-hinting', hintLeft && 'is-left')}>
-              <button type="button" className="btn btn-sm dk-settings-btn" onClick={openSettings} aria-describedby={hint.show ? 'dk-set-hint' : undefined}>
-                <span className="dk-settings-ic" aria-hidden>
-                  <Settings2 className="ic ic-sm" />
-                </span>
-                Cài đặt học
-              </button>
-              {hint.show && (
-                <span id="dk-set-hint" className="dk-set-hint" role="status">
-                  <span className="dk-set-hint-ic" aria-hidden>
-                    <Sparkles className="ic ic-sm" />
-                  </span>
-                  <span className="dk-set-hint-txt">
-                    <b>Chỉnh cách học ở đây</b>
-                    <small>Kiểu màn hình, chế độ tập trung, mẹo nhớ, tự chuyển câu… Lưu theo tài khoản của bạn.</small>
-                  </span>
-                  <span className="dk-set-hint-acts">
-                    <button type="button" className="btn btn-ghost btn-sm" onClick={hint.dismiss}>
-                      Để sau
-                    </button>
-                    <button type="button" className="btn btn-primary btn-sm" onClick={openSettings}>
-                      Mở cài đặt
-                    </button>
-                  </span>
-                </span>
-              )}
-            </span>
+            <OutOfSourceDonuts deck={deck} />
           </>
         }
       >
-        <div className="tabs dk-tabs" role="tablist" aria-label="Chế độ học">
-          {TABS.map((t) => (
-            <button key={t.mode} type="button" role="tab" aria-selected={mode === t.mode} onClick={() => go(t.mode)}>
-              <t.icon className="ic ic-sm" />
-              {t.label}
-              {t.mode === 'practice' && counts.bad > 0 && <span className="count dk-count-bad">{fmtInt(counts.bad)}</span>}
-              {t.mode === 'exam' && exam.phase === 'run' && <span className="count dk-count-live">Đang thi</span>}
-              {t.mode === 'tips' && tipTotal > 0 && <span className="count">{fmtInt(tipTotal)}</span>}
-              {t.mode === 'browse' && <span className="count">{fmtInt(m.Q.length)}</span>}
+        <div className="dk-tabrow">
+          <div className="tabs dk-tabs" role="tablist" aria-label="Chế độ học">
+            {TABS.map((t) => (
+              <button key={t.mode} type="button" role="tab" aria-selected={mode === t.mode} onClick={() => go(t.mode)}>
+                <t.icon className="ic ic-sm" />
+                {t.label}
+                {t.mode === 'practice' && counts.bad > 0 && <span className="count dk-count-bad">{fmtInt(counts.bad)}</span>}
+                {t.mode === 'exam' && exam.phase === 'run' && <span className="count dk-count-live">Đang thi</span>}
+                {t.mode === 'tips' && tipTotal > 0 && <span className="count">{fmtInt(tipTotal)}</span>}
+                {t.mode === 'browse' && <span className="count">{fmtInt(m.Q.length)}</span>}
+              </button>
+            ))}
+          </div>
+          <span ref={hintAnchor} className={cn('dk-settings-anchor', hint.show && 'is-hinting', hintLeft && 'is-left')}>
+            <button type="button" className="btn btn-sm dk-settings-btn" onClick={openSettings} aria-describedby={hint.show ? 'dk-set-hint' : undefined}>
+              <span className="dk-settings-ic" aria-hidden>
+                <Settings2 className="ic ic-sm" />
+              </span>
+              Tùy chỉnh trải nghiệm
             </button>
-          ))}
+            {hint.show && (
+              <span id="dk-set-hint" className="dk-set-hint" role="status">
+                <span className="dk-set-hint-ic" aria-hidden>
+                  <Sparkles className="ic ic-sm" />
+                </span>
+                <span className="dk-set-hint-txt">
+                  <b>Chỉnh cách học ở đây</b>
+                  <small>Kiểu màn hình, chế độ tập trung, mẹo nhớ, âm thanh, tự chuyển câu… Lưu theo tài khoản của bạn.</small>
+                </span>
+                <span className="dk-set-hint-acts">
+                  <button type="button" className="btn btn-ghost btn-sm" onClick={hint.dismiss}>
+                    Để sau
+                  </button>
+                  <button type="button" className="btn btn-primary btn-sm" onClick={openSettings}>
+                    Mở tùy chỉnh
+                  </button>
+                </span>
+              </span>
+            )}
+          </span>
         </div>
       </PageHead>
 
@@ -461,7 +462,7 @@ function DeckStudy({ deck, mode }: { deck: DeckDetailDto; mode: Mode }) {
         onClose={() => setSettingsOpen(false)}
         size="xl"
         className="dk-set-modal"
-        title="Cài đặt học"
+        title="Tùy chỉnh trải nghiệm"
         description={
           user ? (
             <>
