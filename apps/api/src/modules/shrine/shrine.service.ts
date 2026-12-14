@@ -1,7 +1,8 @@
-import { count, desc, ilike, or, type SQL } from 'drizzle-orm';
+import { count, desc, ilike, inArray, or, type SQL } from 'drizzle-orm';
 import type { FortuneGradeName, Paginated, ShrineOfferingDto, ShrineOfferingQuery } from '@kaned/shared';
 import { db } from '../../db/index.js';
 import { shrineOfferings } from '../../db/schema.js';
+import { logActivity } from '../../lib/activity.js';
 
 /** Escape LIKE wildcards in a search term. */
 const like = (q: string) => `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
@@ -44,4 +45,15 @@ export async function list(query: ShrineOfferingQuery): Promise<Paginated<Shrine
     total: n,
     totalPages: Math.max(1, Math.ceil(n / query.pageSize)),
   };
+}
+
+/**
+ * Hard delete: the rows leave the database for good. The change log keeps only who deleted how many
+ * (and the name, for a single one), never the wish itself.
+ */
+export async function remove(actorId: string, ids: string[]) {
+  const gone = await db.delete(shrineOfferings).where(inArray(shrineOfferings.id, [...new Set(ids)])).returning({ id: shrineOfferings.id, name: shrineOfferings.name });
+  if (gone.length === 1) await logActivity(actorId, 'delete', 'shrine', gone[0]!.id, `Xoá vĩnh viễn lời nguyện của ${gone[0]!.name}`);
+  else if (gone.length > 1) await logActivity(actorId, 'delete', 'shrine', null, `Xoá vĩnh viễn ${gone.length} lời nguyện`);
+  return { removed: gone.length };
 }

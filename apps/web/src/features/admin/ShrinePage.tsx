@@ -1,10 +1,13 @@
-import { useState } from 'react';
-import { Flame, SearchX } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Flame, SearchX, Trash2, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Avatar } from '@/components/ui/Avatar';
+import { toApiError } from '@/lib/api';
 import { useOnChange, usePageParams } from '@/lib/usePageParams';
-import { useShrineOfferings } from './api';
-import { AdminHead, EmptyBlock, EmptyRow, Pager, SearchBox, TableSkeleton, useDebounced } from './ui';
+import { useToast } from '@/providers/ToastProvider';
+import type { ShrineOfferingDto } from '@kaned/shared';
+import { useDeleteShrineOfferings, useShrineOfferings } from './api';
+import { AdminHead, ConfirmDialog, EmptyBlock, EmptyRow, Pager, SearchBox, TableCheck, TableSkeleton, useDebounced, type ConfirmState } from './ui';
 import { useAdminCrumbs } from './AdminShell';
 
 const SIZES = [20, 50, 100] as const;
@@ -20,6 +23,7 @@ function exact(iso: string) {
 /**
  * Admin: everyone who lit incense at Miếu Qua Môn, newest first — the name they gave, their wish, the fortune
  * drawn and the exact time, with the account when they were signed in. Searchable by name or wish.
+ * Admins can hard-delete one wish or a selection: the rows leave the database, there is no undo.
  */
 export function ShrineOfferingsPage() {
   const [q, setQ] = useState('');
@@ -29,6 +33,64 @@ export function ShrineOfferingsPage() {
   const { data, isLoading, isError, refetch } = useShrineOfferings({ page, pageSize: size, q: query || undefined });
   useAdminCrumbs([{ label: 'Lời nguyện' }]);
   const items = data?.items ?? [];
+  const toast = useToast();
+  const remove = useDeleteShrineOfferings();
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [confirm, setConfirm] = useState<ConfirmState | null>(null);
+
+  // A selection belongs to the rows on screen: a new page or search starts clean.
+  useOnChange(() => setSelected(new Set()), [page, size, query]);
+  // Deleting the last rows of a page steps back to the one before.
+  useEffect(() => {
+    if (data && !data.items.length && data.total > 0 && page > 1) setPage(Math.min(page - 1, data.totalPages));
+  }, [data, page, setPage]);
+
+  const allChecked = items.length > 0 && items.every((o) => selected.has(o.id));
+  const someChecked = !allChecked && items.some((o) => selected.has(o.id));
+  const toggle = (id: string) =>
+    setSelected((s) => {
+      const n = new Set(s);
+      if (n.has(id)) n.delete(id);
+      else n.add(id);
+      return n;
+    });
+
+  const run = (ids: string[], done: string, detail?: string) =>
+    remove.mutateAsync(ids).then(
+      (r) => {
+        setSelected((s) => new Set([...s].filter((id) => !ids.includes(id))));
+        toast.success(done, detail ?? `${r.removed} lời nguyện`);
+      },
+      (e) => {
+        toast.error('Không xoá được', toApiError(e).message);
+        throw e;
+      },
+    );
+
+  const askOne = (o: ShrineOfferingDto) =>
+    setConfirm({
+      title: `Xoá vĩnh viễn lời nguyện của “${o.name}”?`,
+      body: (
+        <>
+          {o.prayer ? <q className="shr-quote">{o.prayer}</q> : null}
+          Lời nguyện bị xoá khỏi cơ sở dữ liệu ngay, không khôi phục được.
+        </>
+      ),
+      confirmLabel: 'Xoá vĩnh viễn',
+      run: () => run([o.id], 'Đã xoá lời nguyện', o.name),
+    });
+
+  const askMany = () => {
+    const ids = items.filter((o) => selected.has(o.id)).map((o) => o.id);
+    if (!ids.length) return;
+    setConfirm({
+      title: `Xoá vĩnh viễn ${ids.length} lời nguyện?`,
+      body: 'Các lời nguyện đã chọn bị xoá khỏi cơ sở dữ liệu ngay, không khôi phục được.',
+      confirmLabel: `Xoá ${ids.length} lời nguyện`,
+      typeToConfirm: ids.length > 1 ? 'XOA' : undefined,
+      run: () => run(ids, 'Đã xoá lời nguyện'),
+    });
+  };
 
   return (
     <>
@@ -45,16 +107,25 @@ export function ShrineOfferingsPage() {
           <table className="adm-table shr-table">
             <thead>
               <tr>
+                <th className="w-check">
+                  <TableCheck
+                    checked={allChecked}
+                    indeterminate={someChecked}
+                    label="Chọn tất cả lời nguyện trên trang"
+                    onChange={() => setSelected(allChecked ? new Set() : new Set(items.map((o) => o.id)))}
+                  />
+                </th>
                 <th>Tín chủ</th>
                 <th>Lời nguyện</th>
                 <th>Quẻ</th>
                 <th>Thời gian</th>
+                <th className="w-menu" aria-label="Thao tác" />
               </tr>
             </thead>
             {isLoading ? (
-              <TableSkeleton cols={4} />
+              <TableSkeleton cols={6} />
             ) : isError ? (
-              <EmptyRow cols={4}>
+              <EmptyRow cols={6}>
                 <EmptyBlock
                   icon={SearchX}
                   title="Không tải được danh sách"
@@ -67,7 +138,7 @@ export function ShrineOfferingsPage() {
                 />
               </EmptyRow>
             ) : !items.length ? (
-              <EmptyRow cols={4}>
+              <EmptyRow cols={6}>
                 {query ? (
                   <EmptyBlock icon={SearchX} title="Không có lời nguyện khớp" text="Thử tìm bằng từ khác." />
                 ) : (
@@ -79,7 +150,10 @@ export function ShrineOfferingsPage() {
                 {items.map((o) => {
                   const t = exact(o.createdAt);
                   return (
-                    <tr key={o.id}>
+                    <tr key={o.id} className={selected.has(o.id) ? 'is-selected' : undefined}>
+                      <td className="w-check">
+                        <TableCheck checked={selected.has(o.id)} label={`Chọn lời nguyện của ${o.name}`} onChange={() => toggle(o.id)} />
+                      </td>
                       <td>
                         <div className="cell">
                           {o.user ? <Avatar name={o.user.name} src={o.user.avatarUrl} size="sm" /> : <span className="shr-guest" aria-hidden>{o.name.charAt(0).toUpperCase()}</span>}
@@ -108,6 +182,11 @@ export function ShrineOfferingsPage() {
                         </time>
                         <span className="cell-sub">{t.day}</span>
                       </td>
+                      <td className="w-menu">
+                        <button type="button" className="icon-btn is-danger" onClick={() => askOne(o)} aria-label={`Xoá vĩnh viễn lời nguyện của ${o.name}`} title="Xoá vĩnh viễn">
+                          <Trash2 className="ic ic-sm" />
+                        </button>
+                      </td>
                     </tr>
                   );
                 })}
@@ -117,6 +196,21 @@ export function ShrineOfferingsPage() {
         </div>
         {data && data.total > 0 && <Pager page={page} total={data.total} size={size} sizes={SIZES} unit="lời nguyện" onPage={setPage} onSize={setSize} />}
       </section>
+
+      {selected.size > 0 && (
+        <div className="adm-bulk" role="toolbar" aria-label="Thao tác với lời nguyện đã chọn">
+          <b>Đã chọn {selected.size}</b>
+          <button type="button" className="btn btn-ghost is-danger" onClick={askMany} disabled={remove.isPending}>
+            <Trash2 className="ic" />
+            Xoá vĩnh viễn
+          </button>
+          <span className="sep" aria-hidden />
+          <button type="button" className="btn btn-ghost btn-icon" onClick={() => setSelected(new Set())} aria-label="Bỏ chọn">
+            <X className="ic" />
+          </button>
+        </div>
+      )}
+      <ConfirmDialog state={confirm} onClose={() => setConfirm(null)} />
     </>
   );
 }

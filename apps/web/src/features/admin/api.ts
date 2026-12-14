@@ -256,6 +256,7 @@ export const useSaveUniversity = () =>
   useWrite(({ id, input }: { id?: string; input: Partial<UniversityInput> }, key) =>
     id ? send<AdminUniversityDto>('patch', `/universities/${id}`, key, input) : send<AdminUniversityDto>('post', '/universities', key, input),
   );
+export const useDeleteShrineOfferings = () => useWrite((ids: string[], key) => send<{ removed: number }>('post', '/shrine/offerings/delete', key, { ids }));
 export const useDeleteUniversity = () => useWrite((id: string, key) => send<void>('delete', `/universities/${id}`, key));
 
 export const useSaveFaculty = () =>

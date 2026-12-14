@@ -15,6 +15,7 @@ export type ActivityEntity =
   | 'lecturer'
   | 'notice'
   | 'timetable'
+  | 'shrine'
   | 'user';
 
 /** Records what an admin did. Never fails the request it describes. */

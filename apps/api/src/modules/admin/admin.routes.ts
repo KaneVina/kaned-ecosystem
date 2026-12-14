@@ -29,6 +29,7 @@ import {
   adminUserQuerySchema,
   adminGradesQuerySchema,
   createDocumentBase,
+  shrineOfferingDeleteSchema,
   shrineOfferingQuerySchema,
   type ShrineOfferingQuery,
   documentVersionField,
@@ -122,6 +123,9 @@ const subjectListQuery = z.object({
 adminRouter.get('/shrine/offerings', adminOnly, validateQuery(shrineOfferingQuerySchema), async (_req, res) => {
   res.set('Cache-Control', 'no-store').json(await shrine.list(parsedQuery<ShrineOfferingQuery>(res)));
 });
+adminRouter.post('/shrine/offerings/delete', adminOnly, validateBody(shrineOfferingDeleteSchema), async (req, res) =>
+  res.json(await shrine.remove(actor(req), (req.body as { ids: string[] }).ids)),
+);
 
 /* overview & activity */
 adminRouter.get('/overview', async (_req, res) => res.json(await people.overview()));

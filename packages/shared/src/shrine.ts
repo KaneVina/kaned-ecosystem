@@ -25,6 +25,12 @@ export const shrineOfferingQuerySchema = z.object({
 });
 export type ShrineOfferingQuery = z.infer<typeof shrineOfferingQuerySchema>;
 
+/** Admin: hard-delete offerings by id. Gone from the database, no undo. */
+export const shrineOfferingDeleteSchema = z.object({
+  ids: z.array(z.string().uuid()).min(1, 'Chọn ít nhất một lời nguyện.').max(100),
+});
+export type ShrineOfferingDeleteInput = z.infer<typeof shrineOfferingDeleteSchema>;
+
 export interface ShrineOfferingDto {
   id: string;
   name: string;

@@ -19,6 +19,7 @@ const ENTITIES: Array<[string, string]> = [
   ['term', 'Kỳ học'],
   ['folder', 'Thư mục'],
   ['user', 'Người dùng'],
+  ['shrine', 'Lời nguyện'],
 ];
 
 const SIZES = [30, 60, 100] as const;
