@@ -2,7 +2,7 @@ import { splitAskedTags, termRank } from './askedTags.js';
 import type { DeckContent, DeckQuestion } from './deck.js';
 
 /**
- * "Câu ngoài nguồn": how many questions of a term's exams had never been asked in an earlier term.
+ * "Câu ngoài luồng": how many questions of a term's exams had never been asked in an earlier term.
  *
  * Terms run SP < SU < FA within a year, then by year. For exam type X (FE or PE) and term T:
  *   total = unique questions tagged with any of T's X exams (SU26_B5, SU26_B10, SU26_B10_RE all belong to SU26)
@@ -42,6 +42,92 @@ export interface OosQuestion {
   id: string;
   type: ExamType;
   terms: string[];
+  /** Each exam sitting the question was asked in (term, block, retake); optional for older callers. */
+  exams?: OosExam[];
+}
+
+/** One exam sitting as written in a tag: SP26_B5_RE → { term: SP26, block: 5, retake: true }. */
+export interface OosExam {
+  term: string;
+  block: number | null;
+  retake: boolean;
+}
+
+/**
+ * The four sittings of a term, as fixed columns of the board: the standard exam, its retake, the 5-week block
+ * exam and its retake. Other blocks or suffixes (B10, C2, TE2) fold into the standard column by their retake flag.
+ */
+export const OOS_COLUMNS = ['STD', 'RE', 'B5', 'B5_RE'] as const;
+export type OosColumn = (typeof OOS_COLUMNS)[number];
+
+export const oosColumnOf = (e: Pick<OosExam, 'block' | 'retake'>): OosColumn =>
+  e.block === 5 ? (e.retake ? 'B5_RE' : 'B5') : e.retake ? 'RE' : 'STD';
+
+/** The code shown in a circle: SP26, SP26_RE, SP26_B5, SP26B5_RE. */
+export function oosCellCode(term: string, col: OosColumn): string {
+  return col === 'STD' ? term : col === 'RE' ? `${term}_RE` : col === 'B5' ? `${term}_B5` : `${term}B5_RE`;
+}
+
+export interface ExamCell {
+  term: string;
+  column: OosColumn;
+  code: string;
+  total: number;
+  out: number;
+  rate: number;
+}
+
+export interface OutOfSourceBoard {
+  /** The newest terms with this exam type (up to n), OLDEST first; one cell per column, null when that sitting does not exist. */
+  rows: { term: string; cells: (ExamCell | null)[] }[];
+  /** Mean of the rates of the cells that exist; null when there are none. */
+  mean: number | null;
+}
+
+/**
+ * Out-of-source rate per exam sitting. For a sitting of term T: total = unique questions tagged with that sitting,
+ * out = those with no tag of an earlier term (other sittings of T do not count as earlier).
+ */
+export function outOfSourceByExam(questions: OosQuestion[], type: ExamType = 'FE', n = 3): OutOfSourceBoard {
+  // Question id → its terms and the sittings it appeared in, merged over repeated ids.
+  const byId = new Map<string, { terms: Set<string>; cells: Set<string> }>();
+  for (const q of questions) {
+    if (q.type !== type) continue;
+    const e = byId.get(q.id) ?? { terms: new Set<string>(), cells: new Set<string>() };
+    for (const t of q.terms) if (termRank(t) > 0) e.terms.add(t.toUpperCase());
+    for (const x of q.exams ?? []) {
+      const term = x.term.toUpperCase();
+      if (termRank(term) <= 0) continue;
+      e.terms.add(term);
+      e.cells.add(`${term}|${oosColumnOf(x)}`);
+    }
+    byId.set(q.id, e);
+  }
+  const termsWithCells = new Set<string>();
+  for (const e of byId.values()) for (const c of e.cells) termsWithCells.add(c.split('|')[0]);
+  const rowsTerms = [...termsWithCells].sort((a, b) => termRank(b) - termRank(a)).slice(0, n).reverse();
+  const rates: number[] = [];
+  const rows = rowsTerms.map((term) => {
+    const rank = termRank(term);
+    const cells = OOS_COLUMNS.map((column): ExamCell | null => {
+      const key = `${term}|${column}`;
+      let total = 0;
+      let out = 0;
+      for (const e of byId.values()) {
+        if (!e.cells.has(key)) continue;
+        total++;
+        let earlier = false;
+        for (const t of e.terms) if (termRank(t) < rank) earlier = true;
+        if (!earlier) out++;
+      }
+      if (!total) return null;
+      const rate = out / total;
+      rates.push(rate);
+      return { term, column, code: oosCellCode(term, column), total, out, rate };
+    });
+    return { term, cells };
+  });
+  return { rows, mean: rates.length ? rates.reduce((s, r) => s + r, 0) / rates.length : null };
 }
 
 /** Every term that has questions of `type`, newest first, with its out-of-source rate. */
@@ -81,10 +167,14 @@ export function outOfSource(questions: OosQuestion[], type: ExamType, n = 3): Ou
 /** A deck's questions as the count sees them: a PE paper's tags belong to every question asked about it. */
 export function oosQuestionsOf(content: Pick<DeckContent, 'questions' | 'chapters' | 'papers'>): OosQuestion[] {
   const peChapters = new Set(content.chapters.filter((c) => c.pe).map((c) => c.n));
-  const paperTerms = new Map((content.papers ?? []).map((p) => [p.n, splitAskedTags(p.body).tags.map((t) => t.term)]));
-  return content.questions.map((q) => ({
-    id: q.id,
-    type: examTypeOf(q, peChapters),
-    terms: [...splitAskedTags(q.text).tags.map((t) => t.term), ...(q.paper != null ? (paperTerms.get(q.paper) ?? []) : [])],
-  }));
+  const paperTags = new Map((content.papers ?? []).map((p) => [p.n, splitAskedTags(p.body).tags]));
+  return content.questions.map((q) => {
+    const tags = [...splitAskedTags(q.text).tags, ...(q.paper != null ? (paperTags.get(q.paper) ?? []) : [])];
+    return {
+      id: q.id,
+      type: examTypeOf(q, peChapters),
+      terms: tags.map((t) => t.term),
+      exams: tags.map((t) => ({ term: t.term, block: t.block, retake: t.retake })),
+    };
+  });
 }

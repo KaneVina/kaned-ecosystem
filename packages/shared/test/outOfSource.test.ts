@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { outOfSource, outOfSourceByTerm, oosQuestionsOf, examTypeOf, type OosQuestion } from '../src/outOfSource.js';
+import { outOfSource, outOfSourceByTerm, oosQuestionsOf, examTypeOf, type OosQuestion, outOfSourceByExam, oosColumnOf, oosCellCode } from '../src/outOfSource.js';
 import type { DeckContent } from '../src/deck.js';
 
 const fe = (id: string, ...terms: string[]): OosQuestion => ({ id, type: 'FE', terms });
@@ -58,4 +58,42 @@ test('FE and PE are counted apart, exam suffixes collapse into the term, repeate
   assert.deepEqual(peRows.map((r) => [r.term, r.total, r.out]), [['SU26', 1, 1]]);
   assert.equal(outOfSourceByTerm([fe('x', 'SU26'), fe('x', 'SP26')], 'FE').find((r) => r.term === 'SU26')!.out, 0);
   assert.equal(examTypeOf({ paper: undefined, options: ['a'], chapter: 1 }, new Set()), 'PE');
+});
+
+test('outOfSourceByExam: columns, empty cells, earlier-term rule and mean', () => {
+  const content: DeckContent = {
+    chapters: [{ n: 1, name: 'A' }],
+    tips: [],
+    questions: [
+      { id: '1', text: '[SP26_B10] q', options: ['a', 'b'], answers: [0], chapter: 1, tips: [], similar: [] },
+      { id: '2', text: '[SP26_B5_RE][FA25] q', options: ['a', 'b'], answers: [0], chapter: 1, tips: [], similar: [] },
+      { id: '3', text: '[SP26_RE, SP26_C2] q', options: ['a', 'b'], answers: [0], chapter: 1, tips: [], similar: [] },
+      { id: '4', text: '[SU26_B5][SP26_B5] q', options: ['a', 'b'], answers: [0], chapter: 1, tips: [], similar: [] },
+      { id: '5', text: '[SU24] q', options: ['a', 'b'], answers: [0], chapter: 1, tips: [], similar: [] },
+    ],
+  };
+  const board = outOfSourceByExam(oosQuestionsOf(content), 'FE');
+  // The three newest terms, oldest first.
+  assert.deepEqual(board.rows.map((r) => r.term), ['FA25', 'SP26', 'SU26']);
+  const sp = board.rows[1].cells;
+  // Columns: STD (SP26_B10 and SP26_C2 fold in), RE, B5, B5_RE.
+  assert.deepEqual(sp.map((c) => c && [c.code, c.total, c.out]), [
+    ['SP26', 2, 2],
+    ['SP26_RE', 1, 1],
+    ['SP26_B5', 1, 1],
+    ['SP26B5_RE', 1, 0],
+  ]);
+  // SU26_B5: question 4 was also asked in SP26, an earlier term.
+  const su = board.rows[2].cells;
+  assert.equal(su[0], null);
+  assert.deepEqual(su[2] && [su[2].total, su[2].out], [1, 0]);
+  // FA25 only has the standard exam.
+  assert.deepEqual(board.rows[0].cells.map((c) => (c ? c.code : null)), ['FA25', null, null, null]);
+  // FA25 1, SP26: 1, 1, 1, 0, SU26_B5 0.
+  const rates = [1, 1, 1, 1, 0, 0];
+  assert.equal(board.mean, rates.reduce((a, b) => a + b, 0) / rates.length);
+  assert.equal(outOfSourceByExam([], 'FE').mean, null);
+  assert.deepEqual(outOfSourceByExam([], 'FE').rows, []);
+  assert.equal(oosColumnOf({ block: 10, retake: true }), 'RE');
+  assert.equal(oosCellCode('SP26', 'B5_RE'), 'SP26B5_RE');
 });

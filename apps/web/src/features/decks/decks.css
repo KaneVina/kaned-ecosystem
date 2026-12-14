@@ -2,7 +2,7 @@
 
 .container.dk-body { padding-top: 26px; padding-bottom: 72px; animation: pageIn .3s var(--ease-out); }
 .dk-loading { padding-top: 40px; }
-/* Tabs, then "Tùy chỉnh trải nghiệm" right after the last tab. The tabs scroll on their own so the hint popover is never clipped. */
+/* Tabs on the left, "Tùy chỉnh trải nghiệm" at the far right. The tabs scroll on their own so the hint popover is never clipped. */
 .dk-tabrow { display: flex; align-items: center; gap: 10px; margin-top: 22px; min-width: 0; }
 .dk-tabrow .dk-tabs { margin-top: 0; flex: 0 1 auto; min-width: 0; }
 .dk-tabrow .dk-settings-anchor { flex: none; align-self: center; }
@@ -20,14 +20,56 @@ a.dk-meta-subj:focus-visible { outline: none; box-shadow: var(--ring); }
 .page-head:has(.dk-oos) .ph-row { align-items: flex-start; }
 .page-head:has(.dk-oos) .ph-row > div:first-child { min-width: 0; }
 .page-head:has(.dk-oos) .ph-actions { padding-top: 0; align-items: flex-start; gap: 12px; flex: none; }
-.dk-edit-deck { margin-top: 2px; }
-/* Out-of-source donuts: FE and PE, each a big mean over its three newest terms. */
-.dk-oos { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+/* Out-of-source board (FE only): a big mean ring, then a 3-row x 4-column grid, one small ring per exam sitting. */
+.dk-oos { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
 .dk-oos-title { margin: 0; font-size: 12px; font-weight: 600; color: var(--ink-3); letter-spacing: .01em; cursor: help; white-space: nowrap; }
-.dk-oos-row { display: flex; gap: 18px; }
-.dk-oos-group { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 10px 6px; border-radius: 14px; background: var(--paper); border: 1px solid var(--line); box-shadow: var(--sh-1); }
-.dk-oos-small { display: flex; gap: 6px; min-height: 52px; align-items: flex-start; }
+.dk-oos-board { display: flex; align-items: center; gap: 18px; padding: 10px 14px; border-radius: 16px; background: var(--paper); border: 1px solid var(--line); box-shadow: var(--sh-1); }
+.dk-oos-mean { margin: 0; gap: 6px; }
+.dk-oos-mean .dk-donut-ring { width: 112px; height: 112px; }
+.dk-oos-mean .dk-donut-track, .dk-oos-mean .dk-donut-fill { stroke-width: 4.5; }
+.dk-oos-mean .dk-donut-in i { font-size: 13px; margin-bottom: 3px; }
+.dk-oos-mean .dk-donut-in b { font-size: 22px; }
+.dk-oos-mean .dk-donut-in small { margin-top: 3px; font-size: 9.5px; font-weight: 600; color: var(--ink-3); }
+.dk-oos-cap { font-size: 11px; font-weight: 600; color: var(--ink-3); white-space: nowrap; }
+.dk-oos-grid { display: grid; grid-template-columns: repeat(4, 46px); grid-auto-rows: 46px; gap: 6px 8px; }
+.dk-oos-cell { width: 46px; height: 46px; border-radius: 50%; outline: none; cursor: default; }
+.dk-oos-cell .dk-donut-ring { width: 100%; height: 100%; }
+.dk-oos-cell .dk-donut-track, .dk-oos-cell .dk-donut-fill { stroke-width: 3; }
+.dk-oos-cell:focus-visible { box-shadow: var(--ring); }
+.dk-oos-cell .dk-donut-in b { font-size: 8.5px; color: var(--ink-2); letter-spacing: -.03em; }
+.dk-oos-cell .dk-donut-in b.is-long { font-size: 6.4px; letter-spacing: -.04em; }
+.dk-oos-cell .dk-donut-in b.is-xlong { font-size: 5.6px; }
+.dk-oos-cell .dk-donut-in small { margin-top: 1px; font-size: 7.5px; font-weight: 600; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.dk-oos-cell.is-empty { display: grid; place-items: center; }
+.dk-oos-dash { width: 80%; height: 80%; border-radius: 50%; border: 1.5px dashed var(--line-2, var(--line)); opacity: .8; }
 .dk-oos-none { font-size: 11.5px; color: var(--ink-4); align-self: center; white-space: nowrap; }
+/* Staff gear right after the last word of the title, never alone on a new line. */
+.dk-title-tail { white-space: nowrap; }
+.dk-title-edit { display: inline-grid; place-items: center; width: 30px; height: 30px; margin-left: 6px; vertical-align: middle; border-radius: 8px; color: var(--ink-4); transition: color .15s, background .15s; }
+.dk-title-edit:hover { color: var(--brand); background: var(--brand-50); }
+.dk-title-edit:focus-visible { outline: none; color: var(--brand); box-shadow: var(--ring); }
+/* Meta row: one line, equal gaps, scrolls sideways when short of room. */
+.dk-meta { gap: 30px; }
+/* Settings button pushed to the far right of the tab row. */
+.dk-tabrow .dk-settings-anchor { margin-left: auto; }
+@media (max-width: 1100px) {
+  .page-head:has(.dk-oos) .ph-row { flex-direction: column; align-items: stretch; }
+  .page-head:has(.dk-oos) .ph-actions { justify-content: flex-start; }
+  .dk-oos { align-items: flex-start; }
+}
+@media (max-width: 560px) {
+  .dk-meta { gap: 22px; }
+  .dk-oos-board { gap: 12px; padding: 10px; max-width: 100%; }
+  .dk-oos-mean .dk-donut-ring { width: 84px; height: 84px; }
+  .dk-oos-mean .dk-donut-in b { font-size: 17px; }
+  .dk-oos-mean .dk-donut-in small { font-size: 8.5px; }
+  .dk-oos-cell .dk-donut-in b { font-size: 7.5px; }
+  .dk-oos-cell .dk-donut-in b.is-long { font-size: 5.8px; }
+  .dk-oos-cell .dk-donut-in b.is-xlong { font-size: 5px; }
+  .dk-oos-grid { grid-template-columns: repeat(4, 40px); grid-auto-rows: 40px; gap: 5px 6px; }
+  .dk-oos-cell { width: 40px; height: 40px; }
+  .dk-oos-cell .dk-donut-in small { display: none; }
+}
 .dk-donut { --hue: var(--brand); display: inline-flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; }
 .dk-donut.is-pe { --hue: #7C3AED; }
 html.amb-page .dk-donut.is-pe, [data-theme='dark'] .dk-donut.is-pe { --hue: #a78bfa; }
@@ -41,14 +83,6 @@ html.amb-page .dk-donut.is-pe, [data-theme='dark'] .dk-donut.is-pe { --hue: #a78
 .dk-donut.is-big .dk-donut-in b { font-size: 16px; color: var(--ink); letter-spacing: -.02em; }
 .dk-donut-cap { display: block; max-width: 100%; font-size: 10.5px; font-weight: 600; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (prefers-reduced-motion: reduce) { .dk-donut-fill { animation: none; } }
-@media (max-width: 760px) {
-  .dk-oos { align-items: flex-start; }
-  .page-head:has(.dk-oos) .ph-actions { flex-wrap: wrap; }
-}
-@media (max-width: 400px) {
-  .dk-oos-row { gap: 8px; }
-  .dk-oos-group { padding: 6px 6px 4px; }
-}
 .dk-tabs [role="tab"] { gap: 7px; }
 .dk-count-bad { background: var(--red-50) !important; color: var(--red) !important; }
 .dk-count-live { background: var(--amber-50) !important; color: var(--amber-700) !important; }

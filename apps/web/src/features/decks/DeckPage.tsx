@@ -43,7 +43,7 @@ import { Exam } from './Exam';
 import { TipsView } from './TipsView';
 import { Browse } from './Browse';
 import { UnlockPanel, isLocked } from './UnlockDeck';
-import { DeckMetaRow, OutOfSourceDonuts } from './DeckHeader';
+import { DeckMetaRow, DeckTitle, OutOfSourceDonuts } from './DeckHeader';
 import './decks.css';
 
 const TABS: Array<{ mode: Mode; label: string; icon: typeof Layers }> = [
@@ -415,7 +415,7 @@ function DeckStudy({ deck, mode }: { deck: DeckDetailDto; mode: Mode }) {
       {won && <CompletionCelebration created={won.created} items={won.items} onClose={() => setWon(null)} />}
       <PageHead
         crumbs={[{ label: 'Tổng quan', to: '/app' }, { label: 'Luyện đề', to: '/app/flashcards' }, { label: subject.code }]}
-        title={deck.title}
+        title={<DeckTitle title={deck.title} editTo={staff ? `/admin/decks?edit=${deck.id}` : null} />}
         description={
           <>
             <DeckMetaRow deck={deck} tint={subjectTint} />
@@ -423,14 +423,7 @@ function DeckStudy({ deck, mode }: { deck: DeckDetailDto; mode: Mode }) {
           </>
         }
         actions={
-          <>
-            {staff && (
-              <Link className="btn btn-ghost btn-sm dk-edit-deck" to={`/admin/decks?edit=${deck.id}`}>
-                Sửa bộ đề
-              </Link>
-            )}
-            <OutOfSourceDonuts deck={deck} />
-          </>
+          <OutOfSourceDonuts deck={deck} />
         }
       >
         <div className="dk-tabrow">
