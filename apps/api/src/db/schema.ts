@@ -718,6 +718,8 @@ export const decks = pgTable(
     questionCount: integer('question_count').notNull().default(0),
     tipCount: integer('tip_count').notNull().default(0),
     chapterCount: integer('chapter_count').notNull().default(0),
+    /** Newest exam term tagged in the content ("FA26"), derived on every save; '' when nothing is tagged, null until worked out. */
+    latestTerm: varchar('latest_term', { length: 8 }),
     /** Locked until the learner holds a certificate in every one of these subjects (or enters a K-Key). */
     lockCertSubjectIds: text('lock_cert_subject_ids').array().notNull().default(sql`'{}'::text[]`),
     /** Locked until the learner enters the deck's current K-Key (or holds the certificates above). */

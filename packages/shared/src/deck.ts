@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { latestTerm } from './askedTags.js';
 
 /**
  * Bộ đề ôn tập (deck): one plain-text format for every subject.
@@ -95,6 +96,10 @@ export interface DeckQuestion {
    */
   frame?: string;
 }
+
+/** The newest exam term tagged on a deck's questions or PE papers ("FA26"), null when nothing is tagged. */
+export const deckLatestTerm = (content: Pick<DeckContent, 'questions' | 'papers'>): string | null =>
+  latestTerm([...content.questions.map((q) => q.text), ...(content.papers ?? []).map((p) => p.body)]);
 
 /** Written questions have no options to pick: they are checked against the model answer. */
 export const isWritten = (q: Pick<DeckQuestion, 'options'>) => q.options.length === 0;
@@ -807,6 +812,8 @@ export interface DeckSummaryDto {
   chapterCount: number;
   /** Practical-exam (PE) questions; the rest are FE multiple choice. */
   peCount?: number;
+  /** Newest exam term tagged in the deck ("FA26"), derived from its content; null when nothing is tagged. */
+  latestTerm?: string | null;
   subject: DeckSubjectRef;
   updatedAt: string;
   progress: DeckProgressSummary | null;

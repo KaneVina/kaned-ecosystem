@@ -6,6 +6,7 @@ import { env } from './env.js';
 import { configuredProviders } from './modules/auth/oauth/providers.js';
 import { sweepActivity } from './modules/activity/activity.service.js';
 import { sqlClient } from './db/index.js';
+import { backfillLatestTerms } from './modules/decks/decks.service.js';
 
 const app = createApp();
 
@@ -17,6 +18,13 @@ const server = app.listen(env.PORT, () => {
   console.log(`  Sign-in with: ${providers.length ? providers.join(', ') : 'password only (no provider configured)'}`);
   console.log(`  Cloudinary  : ${env.cloudinaryEnabled ? 'enabled' : 'not configured'}\n`);
 });
+
+// Decks saved before "Bộ đề mới nhất" existed get their newest exam term worked out once.
+setTimeout(() => {
+  backfillLatestTerms()
+    .then((n) => n && console.log(`  [decks] latest exam term filled in for ${n} deck(s)`))
+    .catch((e: Error) => console.warn(`  [decks] latest term backfill failed: ${e.message}`));
+}, 2_000).unref();
 
 // Old activity history is dropped a minute after start, then every six hours.
 const sweep = () =>

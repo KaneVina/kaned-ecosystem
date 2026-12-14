@@ -1222,3 +1222,4 @@ p.pce-sub { margin: 0; }
 .cb-col.is-outside .cb-col-head > span { margin-left: auto; white-space: nowrap; }
 .cb-col-note { margin: -2px 14px 8px; font-size: 12px; line-height: 1.45; color: #8A5A1A; }
 .cb-tag.is-out { background: #FFF1D6; color: #8A4B00; }
+.dke-meta .dk-latest { flex: none; font-size: 12px; white-space: nowrap; }

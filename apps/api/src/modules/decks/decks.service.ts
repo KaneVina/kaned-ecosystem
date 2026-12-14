@@ -1,5 +1,6 @@
-import { and, asc, count, desc, eq, ilike, inArray, or, sql, sum, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, ilike, inArray, isNull, or, sql, sum, type SQL } from 'drizzle-orm';
 import {
+  deckLatestTerm,
   memoryCounts,
   parseDeck,
   type AdminDeckDetailDto,
@@ -32,6 +33,7 @@ const listColumns = {
   questionCount: decks.questionCount,
   tipCount: decks.tipCount,
   chapterCount: decks.chapterCount,
+  latestTerm: decks.latestTerm,
   /** Practical-exam questions: in a PE chapter, about a paper, or answered in writing. */
   peCount: sql<number>`(with c as (select case when jsonb_typeof(${decks.content}) = 'string' then (${decks.content} #>> '{}')::jsonb else ${decks.content} end as j)
     select count(*)::int from c, jsonb_array_elements(coalesce(c.j->'questions', '[]'::jsonb)) q
@@ -61,6 +63,7 @@ type ListRow = {
   questionCount: number;
   tipCount: number;
   chapterCount: number;
+  latestTerm: string | null;
   peCount: number;
   lockCertSubjectIds: string[];
   lockKey: boolean;
@@ -85,6 +88,7 @@ const summaryOf = (r: ListRow): Omit<DeckSummaryDto, 'progress'> => ({
   tipCount: r.tipCount,
   chapterCount: r.chapterCount,
   peCount: Number(r.peCount) || 0,
+  latestTerm: r.latestTerm || null,
   updatedAt: r.updatedAt.toISOString(),
   subject: {
     id: r.subjectId,
@@ -261,7 +265,24 @@ const countsOf = (content: ReturnType<typeof readSource>) => ({
   questionCount: content.questions.length,
   tipCount: content.tips.length,
   chapterCount: content.chapters.length,
+  // '' (not null) marks "worked out, nothing tagged", so the backfill does not pick the deck up again.
+  latestTerm: deckLatestTerm(content) ?? '',
 });
+
+/**
+ * Works out the newest exam term of decks saved before the column existed (latest_term is null).
+ * Runs once on start; cheap afterwards because every save sets the column.
+ */
+export async function backfillLatestTerms(): Promise<number> {
+  const rows = await db.select({ id: decks.id, content: decks.content }).from(decks).where(isNull(decks.latestTerm));
+  for (const r of rows) {
+    // Some old rows hold the content as a JSON string.
+    const content = (typeof r.content === 'string' ? JSON.parse(r.content) : r.content) as DeckDetailDto['content'];
+    const term = content?.questions ? (deckLatestTerm(content) ?? '') : '';
+    await db.update(decks).set({ latestTerm: term }).where(and(eq(decks.id, r.id), isNull(decks.latestTerm)));
+  }
+  return rows.length;
+}
 
 async function adminRows(where?: SQL) {
   const rows = (await db
