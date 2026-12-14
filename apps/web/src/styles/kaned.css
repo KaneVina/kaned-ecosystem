@@ -1553,8 +1553,13 @@ legend.label { padding: 0; margin-bottom: 8px; }
 }
 @media (max-width: 1024px) {
   .nav-links { display: none; }
-  .nav-burger { display: inline-grid; }
-  .nav-search { width: 260px; }
+  .nav-burger { display: inline-grid; flex: none; width: 40px; height: 40px; }
+  .nav-actions .icon-btn { width: 40px; height: 40px; }
+  /* Mid widths: the burger never leaves the screen. The search shrinks first, then turns into an icon,
+     then "Tải lên" does; logo, "Công cụ" and the account stay whole. */
+  .nav-in > a:first-child, .nav-apps, .nav-actions { flex: none; }
+  .nav-apps { white-space: nowrap; }
+  .nav-search { flex: 1 1 0; min-width: 0; width: auto; max-width: 260px; }
   .explore-layout { grid-template-columns: minmax(0, 1fr); }
   .filters { position: fixed; top: 0; left: 0; bottom: 0; width: min(360px, 90vw); max-height: none; border-radius: 0; z-index: 95; transform: translateX(-102%); transition: transform .3s var(--ease-out); border: 0; box-shadow: var(--sh-pop); }
   .filters.open { transform: none; }
@@ -1614,6 +1619,17 @@ legend.label { padding: 0; margin-bottom: 8px; }
   .syl-list { grid-template-columns: minmax(0, 1fr); }
   .type-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .hero-stats dd { font-size: 22px; }
+}
+@media (max-width: 1024px) and (min-width: 641px) {
+  .nav-in { gap: 12px; }
+}
+@media (max-width: 780px) and (min-width: 641px) {
+  .nav-search { flex: none; width: 40px; height: 40px; max-width: none; padding: 0; justify-content: center; }
+  .nav-search span, .nav-search kbd { display: none; }
+}
+@media (max-width: 720px) and (min-width: 641px) {
+  .nav-upload { width: 40px; height: 40px; padding: 0; justify-content: center; margin-right: 2px; }
+  .nav-upload .nav-upload-label { display: none; }
 }
 @media (max-width: 640px) {
   body { font-size: 14.5px; }

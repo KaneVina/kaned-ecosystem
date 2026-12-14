@@ -317,13 +317,13 @@ export function AppShell() {
           <button type="button" className="nav-search" onClick={() => setPalette(true)} aria-label="Tìm trong Kaned">
             <Search className="ic ic-sm" />
             <span>Tìm tài liệu, môn học…</span>
-            <kbd>/</kbd>
+            <kbd aria-hidden>/</kbd>
           </button>
 
           <div className="nav-actions">
-            <Link className="btn btn-primary btn-sm nav-upload" to="/app/upload">
-              <CloudUpload className="ic ic-sm" />
-              Tải lên
+            <Link className="btn btn-primary btn-sm nav-upload" to="/app/upload" aria-label="Tải lên tài liệu">
+              <CloudUpload className="ic ic-sm" aria-hidden />
+              <span className="nav-upload-label">Tải lên</span>
             </Link>
             <NotificationBell />
             <Dropdown
