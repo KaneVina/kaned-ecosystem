@@ -2999,3 +2999,90 @@ html.amb-page .tm-side, [data-theme='dark'] .tm-side { background: radial-gradie
   .menu-tools.tm.open .tool-item, .menu-tools.tm.open .tm-feat { animation: none; }
   .menu a.tm-feat:hover { transform: none; }
 }
+
+/* ───────── Subject panel (v2): one calm card, softer tints, clear hierarchy, smooth state changes ───────── */
+.sd { border-radius: 22px; border-color: color-mix(in srgb, var(--ink) 8%, transparent); box-shadow: 0 1px 2px rgba(16, 24, 40, .04), 0 18px 44px -28px rgba(16, 24, 40, .3); overflow: clip; }
+.sd .sd-head { padding: 24px 26px 20px; border-radius: 22px 22px 0 0; border-bottom-color: color-mix(in srgb, var(--ink) 6%, transparent);
+  background: radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--tc) 12%, transparent), transparent 55%), radial-gradient(80% 120% at 100% 0%, color-mix(in srgb, var(--brand) 6%, transparent), transparent 60%), var(--paper); }
+.sd .sd-head::before { opacity: .35; }
+.sd .sd-head .subj-chip { height: 26px; padding: 0 10px; border-radius: 8px; font-weight: 700; letter-spacing: .02em; }
+.sd .sd-head-top .badge { height: 26px; padding: 0 10px; border-radius: 8px; font-weight: 600; }
+.sd .sd-title { margin-top: 14px; font-size: clamp(22px, 2.1vw, 27px); font-weight: 700; letter-spacing: -.025em; line-height: 1.2; color: var(--ink); text-wrap: balance; }
+.sd .sd-en { margin-top: 4px; font-size: 14px; color: var(--ink-3); }
+.sd .sd-head .st-row { margin-top: 14px; padding-top: 12px; border-top: 1px dashed color-mix(in srgb, var(--ink) 10%, transparent); }
+.sd .st-updated { margin-left: auto; font-size: 12.5px; color: var(--ink-4); }
+
+/* Tabs: a segmented control */
+.sd .sd-tabs { margin: 16px 22px 4px; padding: 4px; border-radius: 14px; background: color-mix(in srgb, var(--ink) 4%, var(--paper)); border-color: transparent; }
+.sd .sd-tabs button { height: 38px; border-radius: 10px; font-size: 13.5px; color: var(--ink-3); transition: background-color .25s ease, color .2s ease, box-shadow .25s ease; }
+.sd .sd-tabs button:hover:not(.is-on) { color: var(--ink); background: color-mix(in srgb, var(--paper) 55%, transparent); }
+.sd .sd-tabs button.is-on { background: var(--paper); color: var(--ink); box-shadow: 0 1px 2px rgba(16, 24, 40, .08), 0 4px 12px -6px rgba(16, 24, 40, .18); }
+.sd .sd-tabs button:focus-visible { outline: none; box-shadow: var(--ring); }
+
+/* Grade: the input and its result read as one block */
+.sd .sd-grade { padding: 18px 22px 22px; border-bottom: 0; }
+.sd .sd-grade-top { margin-bottom: 12px; }
+.sd .sd-grade-top .sd-label { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+.sd .sd-grade-body { gap: 12px; }
+.sd .sd-score-box { width: 136px; min-height: 92px; border-radius: 16px; border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent); background: var(--paper); box-shadow: 0 1px 2px rgba(16, 24, 40, .05), inset 0 -2px 0 color-mix(in srgb, var(--ink) 4%, transparent); transition: border-color .2s, box-shadow .25s; }
+.sd .sd-score-box:hover { border-color: color-mix(in srgb, var(--brand) 35%, var(--line)); }
+.sd .sd-score-box:focus-within { border-color: var(--brand); box-shadow: var(--ring); }
+.sd .sd-score-box input { font-size: 36px; font-weight: 700; letter-spacing: -.035em; text-align: center; }
+.sd .sd-of { font-size: 13px; font-weight: 600; color: var(--ink-4); }
+.sd .sd-grade-out { gap: 12px; padding: 14px 16px; border-radius: 16px; border: 1px solid var(--line); background: color-mix(in srgb, var(--ink) 2%, var(--paper)); transition: background-color .3s ease, border-color .3s ease; }
+.sd .sd-grade.is-pass .sd-grade-out { background: linear-gradient(135deg, color-mix(in srgb, var(--green) 9%, var(--paper)), color-mix(in srgb, var(--green) 3%, var(--paper))); border-color: color-mix(in srgb, var(--green) 22%, transparent); }
+.sd .sd-grade.is-fail .sd-grade-out { background: linear-gradient(135deg, color-mix(in srgb, var(--red) 8%, var(--paper)), color-mix(in srgb, var(--red) 3%, var(--paper))); border-color: color-mix(in srgb, var(--red) 20%, transparent); }
+.sd .sd-grade:is(.is-wait, .is-progress) .sd-grade-out { background: linear-gradient(135deg, color-mix(in srgb, var(--amber) 10%, var(--paper)), color-mix(in srgb, var(--amber) 3%, var(--paper))); border-color: color-mix(in srgb, var(--amber) 25%, transparent); }
+.sd .sd-band { gap: 14px; }
+.sd .sd-letter { min-width: 48px; height: 48px; border-radius: 14px; font-size: 21px; font-weight: 800; background: var(--paper); box-shadow: 0 1px 2px rgba(16, 24, 40, .06), inset 0 0 0 1px color-mix(in srgb, currentColor 18%, transparent); }
+.sd .sd-gpa4 { display: flex; flex-direction: column; line-height: 1.1; }
+.sd .sd-gpa4 b { font-size: 22px; font-weight: 700; letter-spacing: -.02em; }
+.sd .sd-gpa4 small { font-size: 11.5px; color: var(--ink-3); }
+.sd .sd-result { margin-left: auto; }
+.sd .sd-pill { height: 30px; padding: 0 12px; font-size: 12.5px; font-weight: 700; }
+.sd .sd-pill.is-ok { color: var(--green); background: color-mix(in srgb, var(--green) 12%, var(--paper)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--green) 30%, transparent); }
+.sd .sd-pill.is-bad { color: var(--red); background: color-mix(in srgb, var(--red) 10%, var(--paper)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--red) 28%, transparent); }
+.sd .sd-scale { height: 8px; margin: 2px 0 16px; background: color-mix(in srgb, var(--ink) 7%, transparent); }
+.sd .sd-scale-fill { background: linear-gradient(90deg, color-mix(in srgb, var(--brand) 70%, white), var(--brand)); transition: width .6s var(--ease-out); }
+.sd .sd-grade.is-pass .sd-scale-fill { background: linear-gradient(90deg, color-mix(in srgb, var(--green) 55%, white), var(--green)); }
+.sd .sd-grade.is-fail .sd-scale-fill { background: linear-gradient(90deg, color-mix(in srgb, var(--red) 55%, white), var(--red)); }
+.sd .sd-scale-mark { top: -5px; width: 3px; height: 18px; border-radius: 3px; background: var(--ink); box-shadow: 0 0 0 2px var(--paper); }
+.sd .sd-scale-mark small { top: 20px; font-size: 10.5px; color: var(--ink-3); }
+
+/* Sections: no double rules, an icon tile per heading, even spacing */
+.sd .sd-cond:empty + .sd-pair, .sd .sd-cond:empty + .sd-sec { margin-top: 0; }
+.sd .sd-cond + .sd-pair { border-top: 1px solid color-mix(in srgb, var(--ink) 6%, transparent); }
+.sd .sd-sec { padding: 20px 24px; border-bottom-color: color-mix(in srgb, var(--ink) 6%, transparent); }
+.sd .sd-pair { border-bottom-color: color-mix(in srgb, var(--ink) 6%, transparent); }
+.sd .sd-pair > .sd-sec + .sd-sec { border-left-color: color-mix(in srgb, var(--ink) 6%, transparent); }
+.sd .sd-h { gap: 10px; margin-bottom: 14px; font-size: 15px; font-weight: 700; letter-spacing: -.01em; color: var(--ink); }
+.sd .sd-h > .ic:first-child { box-sizing: content-box; width: 16px; height: 16px; padding: 6px; border-radius: 9px; color: var(--tc); background: color-mix(in srgb, var(--tc) 12%, var(--paper)); }
+.sd .sd-empty, .sd .sd-sec > p { color: var(--ink-3); }
+
+/* Facts: tiles instead of a ruled table */
+.sd .sd-spec { gap: 8px; border: 0; border-radius: 0; overflow: visible; background: none; }
+.sd .sd-spec > div { padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--ink) 7%, transparent) !important; border-radius: 12px; background: color-mix(in srgb, var(--ink) 2%, var(--paper)); transition: border-color .2s, background-color .2s; }
+.sd .sd-spec > div:hover { border-color: color-mix(in srgb, var(--tc) 30%, transparent) !important; background: color-mix(in srgb, var(--tc) 5%, var(--paper)); }
+.sd .sd-spec dt { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-4); }
+.sd .sd-spec dd { margin-top: 4px; font-size: 14.5px; font-weight: 700; }
+
+/* Syllabus: numbered chips */
+.sd .sd-syl li { padding: 9px 0; }
+.sd .sd-syl .syl-n { display: inline-grid; place-items: center; min-width: 26px; height: 26px; border-radius: 8px; font-size: 12px; font-weight: 700; color: var(--tc); background: color-mix(in srgb, var(--tc) 12%, var(--paper)); }
+
+/* Dark */
+html.amb-page .sd, [data-theme='dark'] .sd { border-color: rgba(255, 255, 255, .08); box-shadow: 0 18px 44px -28px rgba(0, 0, 0, .8); }
+html.amb-page .sd .sd-scale-mark, [data-theme='dark'] .sd .sd-scale-mark { background: var(--ink-2); }
+
+@media (max-width: 560px) {
+  .sd .sd-head { padding: 20px 18px 16px; }
+  .sd .sd-tabs { margin: 12px 14px 2px; }
+  .sd .sd-grade { padding: 16px 16px 18px; }
+  .sd .sd-grade-body { grid-template-columns: minmax(0, 1fr); }
+  .sd .sd-score-box { width: 100%; min-height: 72px; }
+  .sd .sd-sec { padding: 18px 16px; }
+  .sd .sd-spec { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sd .sd-tabs button, .sd .sd-score-box, .sd .sd-grade-out, .sd .sd-scale-fill, .sd .sd-spec > div { transition: none; }
+}
