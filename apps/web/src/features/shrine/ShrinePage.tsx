@@ -5,6 +5,7 @@ import '@fontsource/water-brush/index.css';
 import '@fontsource/noto-serif-display/600.css';
 import '@fontsource/noto-serif-display/700.css';
 import { useAuth } from '@/providers/AuthProvider';
+import { http } from '@/lib/api';
 import { Temple, SLOTS } from './Temple';
 import { MistDefs, MistVeils, SKY_VEILS } from './Mist';
 import { Peaks } from './Peaks';
@@ -277,7 +278,10 @@ export default function ShrinePage() {
     setError('');
     const id = ++run.current;
     const alive = () => run.current === id;
-    setOffering({ fortune: drawFortune(), name: who, prayer: prayer.trim(), at: new Date() });
+    const fortune = drawFortune();
+    setOffering({ fortune, name: who, prayer: prayer.trim(), at: new Date() });
+    // kept on the server so the temple keepers can read the wishes; the ceremony never waits for it
+    void http.post('/shrine/offerings', { name: who, prayer: prayer.trim(), fortune: fortune.n, grade: fortune.grade }).catch(() => undefined);
     const next = count + 1;
     setCount(next);
     try {
@@ -484,6 +488,7 @@ export default function ShrinePage() {
                 <Flame className="ic ic-sm" />
                 {busy ? 'Đang dâng hương…' : 'Thắp hương cầu nguyện'}
               </button>
+              <p className="mq-note">Tên tín chủ, lời nguyện và thời gian dâng hương được lưu lại cho ban quản trị miếu.</p>
               {count > 0 && <p className="mq-count">Bạn đã thắp hương {count} lần.</p>}
             </form>
           )}

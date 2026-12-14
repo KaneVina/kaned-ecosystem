@@ -804,6 +804,12 @@
   color: #b3261e;
   filter: drop-shadow(0 0 4px rgba(255, 120, 40, 0.6));
 }
+.mq-note {
+  margin: 12px 0 0;
+  color: rgba(246, 235, 217, 0.5);
+  font-size: 12px;
+  text-align: center;
+}
 .mq-count {
   margin: 12px 0 0;
   color: rgba(246, 235, 217, 0.6);

@@ -57,6 +57,7 @@ export const ROUTE_TITLES: [string, string][] = [
   ['/admin/users/:id', 'Người dùng · Quản trị'],
   ['/admin/grades', 'Điểm sinh viên · Quản trị'],
   ['/admin/activity', 'Nhật ký thay đổi · Quản trị'],
+  ['/admin/shrine', 'Lời nguyện · Quản trị'],
   ['/admin/*', 'Quản trị'],
 ];
 

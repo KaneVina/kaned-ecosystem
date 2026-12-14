@@ -1,5 +1,6 @@
 import { Router, type Request } from 'express';
 import * as schoolInfo from '../schoolInfo/schoolInfo.service.js';
+import * as shrine from '../shrine/shrine.service.js';
 import { z } from 'zod';
 import {
   noticeInputSchema,
@@ -28,6 +29,8 @@ import {
   adminUserQuerySchema,
   adminGradesQuerySchema,
   createDocumentBase,
+  shrineOfferingQuerySchema,
+  type ShrineOfferingQuery,
   documentVersionField,
   ONE_COUNT_MESSAGE,
   oneCountOnly,
@@ -113,6 +116,11 @@ const subjectListQuery = z.object({
   facultyId: z.string().uuid().optional(),
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(200).default(30),
+});
+
+/* Miếu Qua Môn: who lit incense, their wish, the fortune drawn and when (admins only) */
+adminRouter.get('/shrine/offerings', adminOnly, validateQuery(shrineOfferingQuerySchema), async (_req, res) => {
+  res.set('Cache-Control', 'no-store').json(await shrine.list(parsedQuery<ShrineOfferingQuery>(res)));
 });
 
 /* overview & activity */

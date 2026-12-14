@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Megaphone,
+  Flame,
   ArrowLeft,
   BookOpen,
   Building2,
@@ -83,6 +84,7 @@ const NAV: Array<{ title: string; items: Item[] }> = [
     items: [
       { to: '/admin/users', label: 'Người dùng', icon: Users, adminOnly: true },
       { to: '/admin/grades', label: 'Điểm sinh viên', icon: GraduationCap, adminOnly: true },
+      { to: '/admin/shrine', label: 'Lời nguyện', icon: Flame, adminOnly: true },
       { to: '/admin/activity', label: 'Nhật ký thay đổi', icon: History },
     ],
   },

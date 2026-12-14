@@ -1269,3 +1269,16 @@ p.pce-sub { margin: 0; }
   .adm-panel > .dka { padding: 12px; }
   .adm-panel > .dka > .ses-hint { margin: -12px -12px 0; }
 }
+
+/* Lời nguyện (Miếu Qua Môn offerings) */
+.shr-table td { vertical-align: top; }
+.shr-table .shr-prayer { min-width: 240px; max-width: 520px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
+.shr-none { color: var(--ink-4); font-style: italic; }
+.shr-guest { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; font-size: 13px; font-weight: 700; color: #8a5a12; background: #fbf1d6; box-shadow: inset 0 0 0 1px color-mix(in srgb, #d9a23f 35%, transparent); }
+.shr-acc { color: var(--ink-3); text-decoration: none; }
+.shr-acc:hover { color: var(--brand); text-decoration: underline; }
+.shr-q { display: block; font-weight: 600; white-space: nowrap; }
+.shr-time { display: block; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (max-width: 760px) {
+  .shr-table .shr-prayer { min-width: 200px; }
+}

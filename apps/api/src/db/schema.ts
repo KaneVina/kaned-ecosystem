@@ -2151,3 +2151,22 @@ export const documentSubjectRelations = relations(documentSubjects, ({ one }) =>
 export const documentLecturerRelations = relations(documentLecturers, ({ one }) => ({
   document: one(documents, { fields: [documentLecturers.documentId], references: [documents.id] }),
 }));
+
+/** Incense offered at Miếu Qua Môn: who, their wish, the fortune drawn and when. Admins can read them. */
+export const shrineOfferings = pgTable(
+  'shrine_offerings',
+  {
+    id: id(),
+    userId: text('user_id').references(() => users.id, { onDelete: 'set null' }),
+    name: varchar('name', { length: 60 }).notNull(),
+    prayer: varchar('prayer', { length: 160 }).notNull().default(''),
+    fortune: integer('fortune').notNull(),
+    grade: varchar('grade', { length: 24 }).notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => ({ createdAt: index('shrine_offerings_created_idx').on(t.createdAt) }),
+);
+
+export const shrineOfferingsRelations = relations(shrineOfferings, ({ one }) => ({
+  user: one(users, { fields: [shrineOfferings.userId], references: [users.id] }),
+}));

@@ -393,6 +393,13 @@
       "when": 1797960000000,
       "tag": "0055_document_type_template",
       "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1797970000000,
+      "tag": "0056_shrine_offerings",
+      "breakpoints": true
     }
   ]
 }

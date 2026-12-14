@@ -20,6 +20,7 @@ import { uploadsRouter } from './modules/uploads/uploads.routes.js';
 import { translateRouter } from './modules/translate/translate.routes.js';
 import { usersRouter } from './modules/users/users.routes.js';
 import { vecRouter } from './modules/vec/vec.routes.js';
+import { shrineRouter } from './modules/shrine/shrine.routes.js';
 import { timetableRouter } from './modules/timetable/timetable.routes.js';
 import { tasksRouter } from './modules/tasks/tasks.routes.js';
 
@@ -53,3 +54,4 @@ api.use('/uploads', uploadsRouter);
 api.use('/translate', translateRouter);
 api.use('/users', usersRouter);
 api.use('/vec', vecRouter);
+api.use('/shrine', shrineRouter);

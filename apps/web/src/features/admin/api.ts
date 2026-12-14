@@ -64,6 +64,7 @@ import type {
   AdminGradesQuery,
   AdminUserGradesDto,
   ContentViewerDto,
+  ShrineOfferingDto,
 } from '@kaned/shared';
 import { http, withKey } from '@/lib/api';
 import { useIdempotencyKey } from '@/lib/useIdempotencyKey';
@@ -215,6 +216,10 @@ export const useCandidates = (majorId: string | undefined, q: string, enabled: b
 export type DocumentList = Paginated<AdminDocumentDto> & { statusCounts: Record<DocumentStatus, number> };
 export const useDocumentsAdmin = (p: Partial<AdminDocumentQuery> & { page: number; pageSize: number }) =>
   useQuery({ queryKey: adminKeys.documents(p), queryFn: () => get<DocumentList>('/documents', p), placeholderData: keepPreviousData });
+
+/** Offerings at Miếu Qua Môn: who, their wish, the fortune and when (admins only). */
+export const useShrineOfferings = (p: { page: number; pageSize: number; q?: string }) =>
+  useQuery({ queryKey: ['admin', 'shrine', p] as const, queryFn: () => get<Paginated<ShrineOfferingDto>>('/shrine/offerings', p), placeholderData: keepPreviousData, refetchInterval: 30_000 });
 
 export const useUsersAdmin = (p: Partial<AdminUserQuery> & { page: number; pageSize: number }) =>
   useQuery({ queryKey: adminKeys.users(p), queryFn: () => get<Paginated<AdminUserDto>>('/users', p), placeholderData: keepPreviousData });

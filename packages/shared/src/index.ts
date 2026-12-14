@@ -35,3 +35,4 @@ export * from './browserTools.js';
 export * from './searchMatch.js';
 export * from './pageTitles.js';
 export * from './fileHistory.js';
+export * from './shrine.js';

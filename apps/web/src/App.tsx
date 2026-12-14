@@ -69,6 +69,7 @@ const ActivityPage = lazy(() => admin().then((m) => ({ default: m.ActivityPage }
 const AdminDecksPage = lazy(() => admin().then((m) => ({ default: m.DecksPage })));
 const AdminLecturersPage = lazy(() => admin().then((m) => ({ default: m.LecturersPage })));
 const AdminNoticesPage = lazy(() => admin().then((m) => ({ default: m.NoticesPage })));
+const AdminShrinePage = lazy(() => admin().then((m) => ({ default: m.ShrineOfferingsPage })));
 
 /** Shown while the refresh cookie is exchanged for a session. */
 function Booting() {
@@ -214,6 +215,7 @@ export default function App() {
         <Route path="users" element={<RequireStaff adminOnly><UsersPage /></RequireStaff>} />
         <Route path="users/:id" element={<RequireStaff adminOnly><UserDetailPage /></RequireStaff>} />
         <Route path="grades" element={<RequireStaff adminOnly><GradesPage /></RequireStaff>} />
+        <Route path="shrine" element={<RequireStaff adminOnly><AdminShrinePage /></RequireStaff>} />
         <Route path="activity" element={<ActivityPage />} />
         <Route path="decks" element={<AdminDecksPage />} />
         <Route path="lecturers" element={<AdminLecturersPage />} />
