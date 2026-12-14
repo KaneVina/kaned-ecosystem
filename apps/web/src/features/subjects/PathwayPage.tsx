@@ -117,41 +117,56 @@ export function PathwayPage() {
   const showDeadline = goals.deadline || !byNvqs;
   const deadline = byNvqs && termIndex(nvqsNext!)! < termIndex(campus)! ? nvqsNext! : campus;
 
+  const planInput = useMemo(
+    () =>
+      subjects.length
+        ? {
+            subjects: subjects.map((s) => ({
+              id: s.id,
+              code: s.code,
+              name: s.name,
+              nameVi: s.nameVi,
+              credits: s.credits,
+              termNo: s.termNo,
+              isRequired: s.isRequired,
+              outside: s.outside,
+              choiceGroup: s.choiceGroup,
+              requirements: s.requirements,
+              difficulty: s.difficulty,
+              coursera: s.coursera,
+              block3Rare: s.block3Rare,
+              alternatives: s.alternatives,
+            })),
+            grades: grades.plannerGrades.map((g) => ({ ...g, takenAs: grades.draft[g.subjectId]?.takenAs, termNo: grades.draft[g.subjectId]?.termNo ?? null })),
+            startTerm: start,
+            currentTerm: now,
+            hardDeadlineTerm: campus,
+            passMark,
+            pins,
+          }
+        : null,
+    [subjects, grades.plannerGrades, grades.draft, start, now, campus, passMark, pins],
+  );
   const plan = useMemo<PathwayResult | null>(() => {
-    if (!subjects.length) return null;
+    if (!planInput) return null;
     try {
-      return bestPathway(
-        {
-          subjects: subjects.map((s) => ({
-            id: s.id,
-            code: s.code,
-            name: s.name,
-            nameVi: s.nameVi,
-            credits: s.credits,
-            termNo: s.termNo,
-            isRequired: s.isRequired,
-            outside: s.outside,
-            choiceGroup: s.choiceGroup,
-            requirements: s.requirements,
-            difficulty: s.difficulty,
-            coursera: s.coursera,
-            block3Rare: s.block3Rare,
-            alternatives: s.alternatives,
-          })),
-          grades: grades.plannerGrades.map((g) => ({ ...g, takenAs: grades.draft[g.subjectId]?.takenAs, termNo: grades.draft[g.subjectId]?.termNo ?? null })),
-          startTerm: start,
-          currentTerm: now,
-          deadlineTerm: deadline,
-          hardDeadlineTerm: campus,
-          passMark,
-          pins,
-        },
-        pace,
-      );
+      return bestPathway({ ...planInput, deadlineTerm: deadline }, pace);
     } catch {
       return null;
     }
-  }, [subjects, grades.plannerGrades, grades.draft, start, now, deadline, campus, passMark, pace, pins]);
+  }, [planInput, deadline, pace]);
+  // When the plan misses the deadline or the next NVQS call: the earliest any plan can finish
+  // (fastest, học vượt as much as fits), to tell "late with this goal" from "late whatever you do".
+  const earliest = useMemo<PathwayResult | null>(() => {
+    if (!planInput || !plan?.finishTerm) return null;
+    const f = termIndex(plan.finishTerm)!;
+    if (f <= termIndex(campus)! && (!nvqsNext || f <= termIndex(nvqsNext)!)) return null;
+    try {
+      return bestPathway({ ...planInput, deadlineTerm: start }, 'fast');
+    } catch {
+      return null;
+    }
+  }, [planInput, plan, campus, nvqsNext, start]);
 
   const move = (code: string, term: string, block: BlockName) => setPins((p) => ({ ...p, [code]: { term, block } }));
   const unpin = (code: string) =>
@@ -268,7 +283,7 @@ export function PathwayPage() {
             </div>
             {id?.cohort && id.cohort !== cohort && <p className="pw-hint">Mã số sinh viên {id.code} thuộc K{id.cohort}; bạn đang xem thử K{cohort}.</p>}
 
-            <PlanHeader plan={plan} cohort={cohort} issueCount={issueCount} start={start} campus={campus} nvqs={nvqs} byNvqs={byNvqs} showDeadline={showDeadline} />
+            <PlanHeader plan={plan} earliest={earliest} cohort={cohort} issueCount={issueCount} start={start} campus={campus} nvqs={nvqs} byNvqs={byNvqs} showDeadline={showDeadline} />
 
             {view === 'board' ? (
               <Board columns={columns} deadline={deadline} campus={campus} nvqs={nvqsNext} main={plan.mode === 'main'} onMove={move} onUnpin={unpin} />
@@ -312,6 +327,7 @@ export function PathwayPage() {
  */
 function PlanHeader({
   plan,
+  earliest,
   cohort,
   issueCount,
   start,
@@ -321,6 +337,7 @@ function PlanHeader({
   showDeadline,
 }: {
   plan: PathwayResult;
+  earliest: PathwayResult | null;
   cohort: number;
   issueCount: number;
   start: string;
@@ -363,30 +380,37 @@ function PlanHeader({
     return { term, idx, marks, call, planned: fin !== null && idx <= fin, over: fin !== null && idx <= fin && idx > tgt };
   });
   const main = plan.mode === 'main' && plan.debt;
-  // "Lộ trình xong ở …, trễ …" is already the status line above.
-  const warnings = plan.warnings.filter((w) => !w.startsWith('Lộ trình xong ở'));
+  // "Lộ trình xong ở …, trễ …" is already the status line above; "Không kịp …" is said below for both goals.
+  const warnings = plan.warnings.filter((w) => !w.startsWith('Lộ trình xong ở') && !w.startsWith('Không kịp'));
+  // Late whatever the student does: say so for the deadline and for NVQS, with the reason.
+  const soonest = earliest?.finishTerm ? termIndex(earliest.finishTerm)! : null;
+  const impossible: string[] = [];
+  if (!done && soonest !== null) {
+    if (soonest > termIndex(campus)!) impossible.push(`Không thể xong trước hạn chót ${campus} bằng mọi cách, kể cả học vượt: sớm nhất là ${earliest!.finishTerm}.`);
+    if (nvqs?.next && soonest > termIndex(nvqs.next)!)
+      impossible.push(`Không thể xong trước kỳ gọi NVQS ${nvqs.next} bằng mọi cách, kể cả học vượt: sớm nhất là ${earliest!.finishTerm}.`);
+    const why = earliest!.warnings.find((w) => w.startsWith('Không kịp'));
+    if (impossible.length && why) impossible.push(why.replace(/^Không kịp \S+ kể cả học vượt: /, 'Lý do: '));
+  }
+  // NVQS is reachable but not asked for: a nudge.
+  const nvqsReachable = Boolean(nvqs?.next && !byNvqs && fin !== null && fin > termIndex(nvqs.next)! && soonest !== null && soonest <= termIndex(nvqs.next)!);
 
   return (
     <>
       <section className={cn('pwh', tone)} aria-label="Tóm tắt lộ trình">
         <div className="pwh-top">
           <div className="pwh-lead">
-            <span className="pwh-eyebrow">{done ? 'Chương trình' : 'Dự kiến hoàn thành'}</span>
-            <div className="pwh-when">
+            <div className="pwh-finish">
+              <span className="pwh-eyebrow">{done ? 'Chương trình' : 'Dự kiến hoàn thành'}</span>
               <strong>{done ? 'Hoàn tất' : (plan.finishTerm ?? '—')}</strong>
-              <span className="pwh-lines">
-                {lines.map((l) => (
-                  <span key={l.key} className={cn('pwh-status', l.tone)}>
-                    {l.text}
-                  </span>
-                ))}
-              </span>
             </div>
-            <p className="pwh-goal">
-              {byNvqs
-                ? `${target} là kỳ gọi NVQS gần nhất của K${cohort}, vẫn học được trong kỳ này (đậu thì đi từ ${nvqsLeaveTerm(target)}); hạn chót tại trường là ${campus}.`
-                : `${campus} là hạn chót học tại trường của K${cohort}, vẫn được học trong kỳ này.`}
-            </p>
+            <div className="pwh-lines">
+              {lines.map((l) => (
+                <span key={l.key} className={cn('pwh-status', l.tone)}>
+                  {l.text}
+                </span>
+              ))}
+            </div>
           </div>
           <dl className="pwh-stats">
             <div>
@@ -438,23 +462,33 @@ function PlanHeader({
           ))}
         </ol>
 
-        {nvqs && (
-          <ul className="pwh-notes">
+        <ul className="pwh-notes">
+          <li>
+            <b>{campus}</b> là hạn chót học tại trường của K{cohort}, vẫn được học trong kỳ này.
+          </li>
+          {nvqs && (
             <li className="is-nvqs">
-              K{cohort} vào diện gọi nghĩa vụ quân sự từ <b>{nvqs.first}</b>: gọi vào các kỳ FA mỗi năm, tới năm 27 tuổi (khoảng {nvqs.last} nếu nhập học năm 18 tuổi). Đậu ở kỳ FA nào thì đi từ kỳ SP liền sau, ví dụ đậu{' '}
-              {nvqs.next ?? nvqs.first} thì {nvqsLeaveTerm(nvqs.next ?? nvqs.first)} đi.
+              K{cohort} vào diện gọi nghĩa vụ quân sự từ <b>{nvqs.first}</b>, gọi vào các kỳ FA mỗi năm tới năm 27 tuổi (khoảng {nvqs.last} nếu nhập học năm 18 tuổi)
+              {nvqs.next ? (
+                <>
+                  ; kỳ gọi gần nhất là <b>{nvqs.next}</b>, vẫn học được trong kỳ này, đậu thì đi từ {nvqsLeaveTerm(nvqs.next)}.
+                </>
+              ) : (
+                '; các kỳ gọi đã qua.'
+              )}
               {fin === null || done || nv === null
                 ? ''
                 : fin > nv
-                  ? ` Lộ trình này còn học tới ${plan.finishTerm}, sau kỳ gọi gần nhất (${nvqs.next}).`
-                  : ` Lộ trình này xong ở ${plan.finishTerm}, kịp trước khi đi nếu đậu ở kỳ gọi ${nvqs.next}.`}
+                  ? ` Lộ trình này còn học tới ${plan.finishTerm}, sau kỳ gọi đó.`
+                  : ` Lộ trình này xong ở ${plan.finishTerm}, kịp trước kỳ gọi đó.`}
+              {nvqsReachable ? ` Bật mục tiêu “Trước NVQS” để xếp kịp ${nvqs.next}.` : ''}
             </li>
-          </ul>
-        )}
+          )}
+        </ul>
       </section>
-      {(warnings.length > 0 || plan.stuck.length > 0) && (
+      {(warnings.length > 0 || plan.stuck.length > 0 || impossible.length > 0) && (
         <ul className="pw-warn">
-          {warnings.map((w) => (
+          {[...impossible, ...warnings].map((w) => (
             <li key={w}>
               <AlertTriangle className="ic ic-xs" />
               {w}
