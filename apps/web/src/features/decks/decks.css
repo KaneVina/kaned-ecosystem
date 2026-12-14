@@ -2291,12 +2291,12 @@ html.amb-page .dk-stat.is-best b, [data-theme='dark'] .dk-stat.is-best b { color
 /* PE (prompt 28): the ambient light is one even wash, ~15% brighter, with no bright spots from text or chips. */
 .dk-mirror-face > .dk-eos, .dk-mirror-face > .dk-card:has(.pe-work) { background: color-mix(in srgb, var(--uni) 35%, rgba(255, 255, 255, .16)) !important; border-radius: 22px; }
 .dk-mirror-face > .dk-eos > *, .dk-mirror-face > .dk-card:has(.pe-work) > * { visibility: hidden !important; }
-/* Focus mode, PE answer box: an even light over the whole box while it has focus. */
+/* Focus mode, PE answer box: an even band of light on the caret's line. */
 .pe-area { position: relative; min-width: 0; }
 .dk-caret-clip { position: absolute; inset: 1px; border-radius: 13px; overflow: hidden; pointer-events: none; z-index: 1; }
-.dk-caret-glow { position: absolute; inset: 0; background: rgba(255, 255, 255, .5); mix-blend-mode: screen; opacity: 0; transition: opacity .25s ease; }
+.dk-caret-glow { position: absolute; left: 0; right: 0; background: linear-gradient(180deg, transparent, rgba(255, 255, 255, .55) 28%, rgba(255, 255, 255, .55) 72%, transparent); mix-blend-mode: screen; opacity: 0; transition: opacity .25s ease, top .14s var(--ease-out); }
 .dk-caret-glow.is-on { opacity: .3; }
-@media (prefers-reduced-motion: reduce) { .dk-caret-glow { transition: none; } }
+.dk-caret-glow.is-still, .dk-caret-glow.is-still.is-on { transition: none; }
 /* Study settings: pill dropdown and the sound section */
 .dk-pill-select { position: relative; flex: none; }
 .dk-pill-select select { appearance: none; height: 32px; padding: 0 30px 0 14px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--paper); color: var(--ink); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
