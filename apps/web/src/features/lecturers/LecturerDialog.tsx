@@ -19,7 +19,7 @@ export function LecturerDialog({ id, onClose }: { id: string | null; onClose: ()
       className="lec-dialog"
       footer={
         data ? (
-          <Link to={`/app/lecturers/${data.id}`} className="btn btn-secondary" onClick={onClose}>
+          <Link to={`/app/school-info/lecturers/${data.id}`} className="btn btn-secondary" onClick={onClose}>
             Xem hồ sơ và tài liệu
             <ArrowRight className="ic ic-sm" />
           </Link>

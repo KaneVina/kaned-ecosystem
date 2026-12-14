@@ -19,6 +19,7 @@ import {
 import {
   academicTerms,
   appMeta,
+  universityCampuses,
   documentTags,
   documents,
   faculties,
@@ -349,6 +350,24 @@ async function ensureBasics(universityIds: Record<string, string>) {
       and t.university_id = d.university_id
       and t.school_year = d.school_year
       and t.semester = d.semester`);
+
+  // Verified public facts for FPT University (daihoc.fpt.edu.vn, five campuses); other schools stay empty
+  // until an admin fills them in. Added once, never over what an admin changed.
+  if (universityIds.FPTU) {
+    await db.execute(sql`update ${universities} set website = 'https://daihoc.fpt.edu.vn' where id = ${universityIds.FPTU} and website is null`);
+    const [has] = await db.select({ id: universityCampuses.id }).from(universityCampuses).where(eq(universityCampuses.universityId, universityIds.FPTU)).limit(1);
+    if (!has) {
+      console.log('→ FPTU campuses');
+      const map = (q: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
+      await db.insert(universityCampuses).values([
+        { universityId: universityIds.FPTU, name: 'Hà Nội', address: 'Khu Công nghệ cao Hòa Lạc, Km29 Đại lộ Thăng Long, Thạch Thất, Hà Nội', mapUrl: map('Trường Đại học FPT Hà Nội'), isMain: true, sortOrder: 0 },
+        { universityId: universityIds.FPTU, name: 'TP. Hồ Chí Minh', address: 'Lô E2a-7, Đường D1, Khu Công nghệ cao, P. Long Thạnh Mỹ, TP. Thủ Đức, TP. Hồ Chí Minh', mapUrl: map('Trường Đại học FPT TP Hồ Chí Minh'), sortOrder: 1 },
+        { universityId: universityIds.FPTU, name: 'Đà Nẵng', address: 'Khu đô thị công nghệ FPT Đà Nẵng, P. Hòa Hải, Q. Ngũ Hành Sơn, Đà Nẵng', mapUrl: map('Trường Đại học FPT Đà Nẵng'), sortOrder: 2 },
+        { universityId: universityIds.FPTU, name: 'Cần Thơ', address: '600 Nguyễn Văn Cừ (nối dài), P. An Bình, Q. Ninh Kiều, Cần Thơ', mapUrl: map('Trường Đại học FPT Cần Thơ'), sortOrder: 3 },
+        { universityId: universityIds.FPTU, name: 'Quy Nhơn', address: 'Khu đô thị mới An Phú Thịnh, TP. Quy Nhơn, Bình Định', mapUrl: map('Trường Đại học FPT Quy Nhơn'), sortOrder: 4 },
+      ]);
+    }
+  }
 
   console.log('→ admin account');
   const passwordHash = await bcrypt.hash('kaned2026', 12);

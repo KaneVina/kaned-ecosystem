@@ -357,7 +357,7 @@ export function DocumentDetailPage() {
                           <ChevronRight className="ic ic-xs" />
                         </button>
                       ) : (
-                        <Link to={`/app/lecturers?q=${encodeURIComponent(data.lecturer)}`} title="Tìm giảng viên này trong danh bạ">
+                        <Link to={`/app/school-info?tab=lecturers&q=${encodeURIComponent(data.lecturer)}`} title="Tìm giảng viên này trong danh bạ">
                           {data.lecturer}
                         </Link>
                       )}

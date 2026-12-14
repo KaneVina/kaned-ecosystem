@@ -91,9 +91,65 @@ export const universities = pgTable('universities', {
   /** Term an admin marked as current; replaced by the dates once a later term starts. */
   currentTermId: text('current_term_id').references((): AnyPgColumn => academicTerms.id, { onDelete: 'set null' }),
   currentTermPinnedOn: date('current_term_pinned_on'),
+  logoUrl: text('logo_url'),
+  website: text('website'),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
+
+/** A school's campuses (cơ sở), one marked as the main one. */
+export const universityCampuses = pgTable(
+  'university_campuses',
+  {
+    id: id(),
+    universityId: text('university_id')
+      .notNull()
+      .references(() => universities.id, { onDelete: 'cascade' }),
+    name: varchar('name', { length: 120 }).notNull(),
+    address: varchar('address', { length: 300 }),
+    mapUrl: text('map_url'),
+    isMain: boolean('is_main').notNull().default(false),
+    sortOrder: integer('sort_order').notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (t) => ({ uniIdx: index('university_campuses_uni_idx').on(t.universityId, t.sortOrder) }),
+);
+
+/** Administrative offices (phòng ban): training, student affairs… Not faculties (khoa). */
+export const departments = pgTable('departments', {
+  id: id(),
+  universityId: text('university_id')
+    .notNull()
+    .references(() => universities.id, { onDelete: 'cascade' }),
+  name: varchar('name', { length: 160 }).notNull(),
+  code: varchar('code', { length: 32 }),
+  description: text('description'),
+  email: varchar('email', { length: 160 }),
+  phone: varchar('phone', { length: 40 }),
+  website: text('website'),
+  location: varchar('location', { length: 200 }),
+  sortOrder: integer('sort_order').notNull().default(0),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+/** Useful external links of a school (portal, regulations, forms…), shown under "Tài nguyên". */
+export const universityResources = pgTable(
+  'university_resources',
+  {
+    id: id(),
+    universityId: text('university_id')
+      .notNull()
+      .references(() => universities.id, { onDelete: 'cascade' }),
+    title: varchar('title', { length: 160 }).notNull(),
+    url: text('url').notNull(),
+    category: varchar('category', { length: 16 }).notNull().default('OTHER'),
+    description: varchar('description', { length: 500 }),
+    sortOrder: integer('sort_order').notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (t) => ({ uniIdx: index('university_resources_uni_idx').on(t.universityId, t.category, t.sortOrder) }),
+);
 
 export const faculties = pgTable(
   'faculties',
@@ -171,8 +227,10 @@ export const lecturers = pgTable(
     kind: varchar('kind', { length: 12 }).notNull().default('LECTURER'),
     code: varchar('code', { length: 32 }).notNull(),
     fullName: text('full_name').notNull(),
-    /** Bộ môn. */
+    /** Bộ môn (lecturers) or office name (staff), kept as text. */
     department: text('department'),
+    /** The office (phòng ban) record of a staff member, when linked. */
+    departmentId: text('department_id').references((): AnyPgColumn => departments.id, { onDelete: 'set null' }),
     /** MALE | FEMALE | OTHER */
     gender: varchar('gender', { length: 8 }),
     /** YYYY-MM-DD */

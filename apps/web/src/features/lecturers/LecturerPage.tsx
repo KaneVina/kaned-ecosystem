@@ -11,7 +11,8 @@ export function LecturerPage() {
   const { data, isLoading, isError, refetch } = useLecturer(id);
   const crumbs = [
     { label: 'Tổng quan', to: '/app' },
-    { label: 'Tra cứu giảng viên', to: '/app/lecturers' },
+    { label: 'Tra cứu thông tin học đường', to: '/app/school-info' },
+    { label: data?.kind === 'STAFF' ? 'Cán bộ' : 'Giảng viên', to: `/app/school-info?tab=${data?.kind === 'STAFF' ? 'staff' : 'lecturers'}` },
     { label: data?.fullName ?? 'Giảng viên' },
   ];
   if (isLoading)

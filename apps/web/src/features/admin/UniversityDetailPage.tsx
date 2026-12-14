@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { BookOpen, CalendarClock, CalendarPlus, CalendarRange, Landmark, Pencil, Plus, Route as RouteIcon, Trash2, Pin, Sparkles } from 'lucide-react';
+import { BookOpen, Building2, CalendarClock, CalendarPlus, CalendarRange, Landmark, Pencil, Plus, Route as RouteIcon, Trash2, Pin, Sparkles } from 'lucide-react';
 import { TimetableSettingsEditor } from './timetable/TimetableSettingsEditor';
+import { SchoolInfoAdmin } from './SchoolInfoAdmin';
 import { ActionMenu, EmptyBlock } from './ui';
 import { SEMESTER_LABELS, type AcademicTermDto, type AdminFacultyDto, type AdminMajorDto, type TermState } from '@kaned/shared';
 
@@ -49,7 +50,7 @@ export function UniversityDetailPage() {
   const { data: faculties = [], isLoading: loadingFac } = useFacultiesAdmin(id);
   const { data: terms = [], isLoading: loadingTerms } = useTermsAdmin(id);
   const [params] = useSearchParams();
-  const [tab, setTab] = useState<'programmes' | 'terms' | 'timetable'>(() => (params.get('tab') === 'timetable' ? 'timetable' : params.get('tab') === 'terms' ? 'terms' : 'programmes'));
+  const [tab, setTab] = useState<'programmes' | 'terms' | 'timetable' | 'info'>(() => (params.get('tab') === 'timetable' ? 'timetable' : params.get('tab') === 'terms' ? 'terms' : params.get('tab') === 'info' ? 'info' : 'programmes'));
   const [uniForm, setUniForm] = useState(false);
   const [facForm, setFacForm] = useState<{ faculty?: AdminFacultyDto } | null>(null);
   const [majForm, setMajForm] = useState<{ major?: AdminMajorDto; facultyId?: string } | null>(null);
@@ -123,6 +124,10 @@ export function UniversityDetailPage() {
             <CalendarClock className="ic" />
             Thời khoá biểu
           </button>
+          <button type="button" role="tab" className="adm-tab" aria-selected={tab === 'info'} onClick={() => setTab('info')}>
+            <Building2 className="ic" />
+            Thông tin học đường
+          </button>
           <div className="adm-tab-actions">
             {tab === 'programmes' ? (
               <>
@@ -135,7 +140,7 @@ export function UniversityDetailPage() {
                   Thêm khoa
                 </button>
               </>
-            ) : tab === 'timetable' ? null : (
+            ) : tab === 'timetable' || tab === 'info' ? null : (
               <button type="button" className="btn btn-soft btn-sm" onClick={() => setTermForm({})}>
                 <CalendarPlus className="ic" />
                 Thêm kỳ học
@@ -144,7 +149,9 @@ export function UniversityDetailPage() {
           </div>
         </div>
 
-        {tab === 'timetable' ? (
+        {tab === 'info' ? (
+          <SchoolInfoAdmin universityId={id} />
+        ) : tab === 'timetable' ? (
           <TimetableSettingsEditor universityId={id} />
         ) : tab === 'programmes' ? (
           loadingFac ? (

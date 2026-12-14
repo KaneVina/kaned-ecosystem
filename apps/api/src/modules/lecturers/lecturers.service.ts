@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, ilike, inArray, isNotNull, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, ilike, inArray, isNotNull, sql, type SQL } from 'drizzle-orm';
 import {
   foldVi,
   lecturerLinkKind,
@@ -11,7 +11,7 @@ import {
   type LecturerUpdate,
 } from '@kaned/shared';
 import { db } from '../../db/index.js';
-import { documents, lecturers, subjects, universities } from '../../db/schema.js';
+import { departments, documents, lecturers, subjects, universities } from '../../db/schema.js';
 import { ApiError } from '../../lib/errors.js';
 import { logActivity } from '../../lib/activity.js';
 import { documentWith, toDocumentSummary } from '../../lib/dto.js';
@@ -37,6 +37,7 @@ const toDto = (r: Row, documentCount: number): LecturerDto => ({
   code: r.code,
   fullName: r.fullName,
   department: r.department,
+  departmentId: r.departmentId ?? null,
   gender: (r.gender as LecturerGender | null) ?? null,
   birthDate: r.birthDate ?? null,
   phone: r.phone,
@@ -59,11 +60,12 @@ async function documentCounts(ids: string[]) {
   return new Map(rows.map((r) => [r.id!, r.n]));
 }
 
-export async function listLecturers(q: { q?: string; universityId?: string; department?: string; kind?: string; page: number; pageSize: number }) {
+export async function listLecturers(q: { q?: string; universityId?: string; department?: string; departmentId?: string; kind?: string; page: number; pageSize: number }) {
   const where: SQL[] = [];
   if (q.kind) where.push(eq(lecturers.kind, q.kind));
   if (q.universityId) where.push(eq(lecturers.universityId, q.universityId));
   if (q.department) where.push(eq(lecturers.department, q.department));
+  if (q.departmentId) where.push(eq(lecturers.departmentId, q.departmentId));
   // Every word must appear somewhere: "hoang nt" finds Nguyễn Thị Hoàng (HoangNT).
   for (const word of foldVi(q.q ?? '').split(/\s+/).filter(Boolean).slice(0, 6)) {
     where.push(ilike(lecturers.search, `%${word.replace(/[%_\\]/g, '\\$&')}%`));
@@ -137,6 +139,23 @@ async function assertUniversity(id: string) {
   if (!u) throw ApiError.badRequest('Trường không tồn tại.', { universityId: 'Chọn trường.' });
 }
 
+/**
+ * The office a staff member belongs to: the one picked (it must be of the same school), else the office whose
+ * name matches their office text. Its name becomes the text, which stays as the fallback.
+ */
+async function resolveDepartment(universityId: string, kind: string, departmentId: string | null | undefined, text: string | null | undefined) {
+  if (departmentId) {
+    const [d] = await db.select({ id: departments.id, name: departments.name }).from(departments).where(and(eq(departments.id, departmentId), eq(departments.universityId, universityId))).limit(1);
+    if (!d) throw ApiError.badRequest('Phòng ban không thuộc trường này.', { departmentId: 'Chọn lại phòng ban.' });
+    return { departmentId: d.id, department: d.name };
+  }
+  if (kind === 'STAFF' && text?.trim()) {
+    const [d] = await db.select({ id: departments.id }).from(departments).where(and(eq(departments.universityId, universityId), sql`lower(${departments.name}) = lower(${text.trim()})`)).limit(1);
+    if (d) return { departmentId: d.id, department: text };
+  }
+  return { departmentId: null, department: text ?? null };
+}
+
 const duplicate = (code: string) => ApiError.conflict(`Mã ${code} đã có ở trường này.`, { code: 'Mã này đã được dùng.' });
 
 export async function createLecturer(actorId: string, input: LecturerInput & { universityId: string }) {
@@ -146,13 +165,13 @@ export async function createLecturer(actorId: string, input: LecturerInput & { u
     kind: input.kind ?? 'LECTURER',
     code: input.code.trim(),
     fullName: input.fullName.trim(),
-    department: input.department ?? null,
     gender: input.gender ?? null,
     birthDate: input.birthDate ?? null,
     phone: input.phone ?? null,
     email: input.email ?? null,
     description: input.description ?? null,
     links: cleanLinks(input.links),
+    ...(await resolveDepartment(input.universityId, input.kind ?? 'LECTURER', input.departmentId, input.department)),
   };
   const [created] = await db
     .insert(lecturers)
@@ -168,6 +187,15 @@ export async function updateLecturer(actorId: string, id: string, input: Lecture
   const before = await findRow(id);
   if (input.universityId) await assertUniversity(input.universityId);
   const next = { ...before, ...Object.fromEntries(Object.entries(input).filter(([, v]) => v !== undefined)) } as typeof before;
+  // A new office text without a pick re-links by name; a pick (or clearing it) wins.
+  const dep = await resolveDepartment(
+    next.universityId,
+    next.kind,
+    input.departmentId !== undefined ? input.departmentId : input.department !== undefined || input.kind !== undefined || input.universityId !== undefined ? null : before.departmentId,
+    next.department,
+  );
+  next.departmentId = dep.departmentId;
+  next.department = dep.department;
   try {
     await db
       .update(lecturers)
@@ -177,6 +205,7 @@ export async function updateLecturer(actorId: string, id: string, input: Lecture
         code: next.code,
         fullName: next.fullName,
         department: next.department,
+        departmentId: next.departmentId,
         gender: next.gender,
         birthDate: next.birthDate,
         phone: next.phone,
@@ -221,7 +250,9 @@ export async function importLecturers(
   const result: LecturerImportResult = { created: 0, updated: 0, skipped: 0 };
   await db.transaction(async (tx) => {
     for (const [key, r] of byCode) {
+      const dep = await resolveDepartment(input.universityId, r.kind ?? 'LECTURER', null, r.department);
       const values = {
+        departmentId: dep.departmentId,
         kind: r.kind ?? 'LECTURER',
         code: r.code.trim(),
         fullName: r.fullName.trim(),

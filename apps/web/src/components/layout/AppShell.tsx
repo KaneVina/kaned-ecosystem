@@ -119,9 +119,9 @@ export const TOOLS: Tool[] = [
     art: 'flashcards',
   },
   {
-    to: '/app/lecturers',
-    label: 'Tra cứu giảng viên',
-    description: 'Liên hệ, bộ môn và tài liệu của giảng viên',
+    to: '/app/school-info',
+    label: 'Tra cứu thông tin học đường',
+    description: 'Thông báo học vụ, giảng viên, cán bộ, phòng ban và tài nguyên của trường',
     icon: Contact,
     tone: 'teal',
     art: 'lecturers',

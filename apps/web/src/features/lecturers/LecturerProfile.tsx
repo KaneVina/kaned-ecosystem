@@ -206,16 +206,31 @@ export function LecturerSubjects({ l }: { l: LecturerDetailDto }) {
   );
 }
 
-/** One lecturer in the directory grid. */
-export function LecturerCard({ l }: { l: LecturerDto }) {
+/** One lecturer in the directory grid. A staff member's office is a chip that opens it under "Phòng ban". */
+export function LecturerCard({ l, onDepartment }: { l: LecturerDto; onDepartment?: (departmentId: string) => void }) {
+  const dept = l.department ?? (l.kind === 'STAFF' ? 'Chưa rõ đơn vị' : 'Chưa rõ bộ môn');
   return (
-    <Link to={`/app/lecturers/${l.id}`} className="lec-card">
+    <div className="lec-card">
       <LecturerAvatar l={l} size={52} />
       <div className="lec-card-main">
-        <b className="clamp-1">{l.fullName}</b>
+        <Link to={`/app/school-info/lecturers/${l.id}`} className="stretched lec-card-name">
+          <b className="clamp-1" title={l.fullName}>
+            {l.fullName}
+          </b>
+        </Link>
         <span className="lec-card-sub">
-          <span className="lec-code">{l.code}</span>
-          <span className="lec-card-dept">{l.department ?? (l.kind === 'STAFF' ? 'Chưa rõ đơn vị' : 'Chưa rõ bộ môn')}</span>
+          <span className="lec-code" title={l.code}>
+            {l.code}
+          </span>
+          {onDepartment && l.departmentId ? (
+            <button type="button" className="lec-dept-chip" title={`Xem phòng ban ${dept}`} onClick={() => onDepartment(l.departmentId!)}>
+              {dept}
+            </button>
+          ) : (
+            <span className="lec-card-dept" title={dept}>
+              {dept}
+            </span>
+          )}
         </span>
         <span className="lec-card-foot">
           <span className={cn('lec-kind', `is-${l.kind.toLowerCase()}`)}>{LECTURER_KIND_LABELS[l.kind]}</span>
@@ -231,7 +246,7 @@ export function LecturerCard({ l }: { l: LecturerDto }) {
         {l.phone && <Phone className="ic ic-sm" />}
         {l.email && <Mail className="ic ic-sm" />}
       </span>
-    </Link>
+    </div>
   );
 }
 

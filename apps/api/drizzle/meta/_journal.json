@@ -351,6 +351,13 @@
       "when": 1797720000000,
       "tag": "0049_votes",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1797820000000,
+      "tag": "0050_school_info",
+      "breakpoints": true
     }
   ]
 }

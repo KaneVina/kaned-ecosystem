@@ -302,7 +302,7 @@ const SCENES: Record<ToolArtName, { title: string; draw: () => ReactNode }> = {
     ),
   },
   lecturers: {
-    title: 'Tra cứu giảng viên',
+    title: 'Tra cứu thông tin học đường',
     draw: () => (
       <>
         <Ribbon d="M-10 60C80 0 130 120 200 90S330 10 410 90" />

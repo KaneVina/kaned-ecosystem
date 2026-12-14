@@ -27,10 +27,9 @@ export const noticesQuery = {
 };
 
 /** Dashboard: academic notices with a countdown to each deadline; learners mark them read. */
-export function NoticeBoard({ term, terms }: { term?: AcademicTermDto; terms?: AcademicTermDto[] }) {
+/** Read / star a notice, optimistically, on the shared notices cache. Used by the board and the school-info page. */
+export function useNoticeActions() {
   const qc = useQueryClient();
-  const { data } = useQuery(noticesQuery);
-  const [filter, setFilter] = useState<Tab>('all');
   const mark = useMutation({
     mutationFn: ({ id, read }: { id: string; read: boolean }) => http.put(`/notices/${id}/read`, { read }),
     onMutate: ({ id, read }) => {
@@ -49,6 +48,14 @@ export function NoticeBoard({ term, terms }: { term?: AcademicTermDto; terms?: A
     },
     onError: (_e, _v, ctx) => ctx?.prev && qc.setQueryData(KEY, ctx.prev),
   });
+  return { mark, star };
+}
+
+/** Dashboard: academic notices with a countdown to each deadline; learners mark them read. */
+export function NoticeBoard({ term, terms }: { term?: AcademicTermDto; terms?: AcademicTermDto[] }) {
+  const { data } = useQuery(noticesQuery);
+  const [filter, setFilter] = useState<Tab>('all');
+  const { mark, star } = useNoticeActions();
   // Expired notices leave "Tất cả" for "Hết hạn"; favourites stay in "Yêu thích" whatever their deadline.
   const groups = useMemo(() => {
     const all = data ?? [];
@@ -319,7 +326,7 @@ const READ_AFTER = 2600;
  * blue bar on its left fills while that happens), a long one when "Xem thêm" or its link is
  * opened. The status chip on the right undoes it.
  */
-function NoticeCard({ n, i, linked, onRead, onStar }: { n: NoticeDto; i: number; linked?: boolean; onRead: (read: boolean) => void; onStar: (on: boolean) => void }) {
+export function NoticeCard({ n, i, linked, onRead, onStar }: { n: NoticeDto; i: number; linked?: boolean; onRead: (read: boolean) => void; onStar: (on: boolean) => void }) {
   const [open, setOpen] = useState(false);
   const [reading, setReading] = useState(false);
   const [justRead, setJustRead] = useState(false);

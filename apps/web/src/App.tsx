@@ -18,7 +18,7 @@ import { SubjectsWorkspace } from '@/features/subjects/SubjectsWorkspace';
 import { PathwayPage } from '@/features/subjects/PathwayPage';
 import { GpaPage } from '@/features/gpa/GpaPage';
 import { DecksPage } from '@/features/decks/DecksPage';
-import { LecturersPage } from '@/features/lecturers/LecturersPage';
+import { SchoolInfoPage } from '@/features/lecturers/SchoolInfoPage';
 import { LecturerPage } from '@/features/lecturers/LecturerPage';
 import { DeckPage } from '@/features/decks/DeckPage';
 import { ProfilePage } from '@/features/profile/ProfilePage';
@@ -131,8 +131,8 @@ export default function App() {
           <Route path="tools/votes/new" element={<Suspense fallback={null}><VoteEditorPage /></Suspense>} />
           <Route path="tools/votes/:id/edit" element={<Suspense fallback={null}><VoteEditorPage /></Suspense>} />
           <Route path="flashcards" element={<DecksPage />} />
-          <Route path="lecturers" element={<LecturersPage />} />
-          <Route path="lecturers/:id" element={<LecturerPage />} />
+          <Route path="school-info" element={<SchoolInfoPage />} />
+          <Route path="school-info/lecturers/:id" element={<LecturerPage />} />
           <Route path="flashcards/:id" element={<DeckPage />} />
           <Route path="flashcards/:id/:mode" element={<DeckPage />} />
           <Route path="vec" element={<Suspense fallback={null}><VecHub /></Suspense>} />
@@ -155,6 +155,9 @@ export default function App() {
         <Route path="planner" element={<Navigate to="/app/subjects" replace />} />
         <Route path="tools/subjects" element={<Navigate to="/app/subjects" replace />} />
         <Route path="tools/planner" element={<Navigate to="/app/subjects" replace />} />
+        {/* "Tra cứu giảng viên" became "Tra cứu thông tin học đường". */}
+        <Route path="lecturers" element={<LecturersRedirect />} />
+        <Route path="lecturers/:id" element={<ParamRedirect to={(p) => `/app/school-info/lecturers/${p.id}`} />} />
         {/* "Hẹn họp nhóm" became "Biểu quyết cộng đồng". */}
         <Route path="tools/meet" element={<Navigate to="/app/tools/votes" replace />} />
         <Route path="tools/meet/new" element={<Navigate to="/app/tools/votes/new" replace />} />
@@ -203,4 +206,13 @@ export default function App() {
 function ParamRedirect({ to }: { to: (p: Readonly<Record<string, string | undefined>>) => string }) {
   const params = useParams();
   return <Navigate to={to(params)} replace />;
+}
+
+/** /app/lecturers?q=… → the lecturers tab of the school-info page, keeping the search. */
+function LecturersRedirect() {
+  const { search } = useLocation();
+  const p = new URLSearchParams(search);
+  if (!p.get('tab')) p.set('tab', p.get('kind') === 'STAFF' ? 'staff' : 'lecturers');
+  p.delete('kind');
+  return <Navigate to={`/app/school-info?${p.toString()}`} replace />;
 }

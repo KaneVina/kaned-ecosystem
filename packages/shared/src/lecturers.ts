@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { DocumentSummaryDto } from './types.js';
 
-/** Lecturer directory ("Tra cứu giảng viên"): looked up by students, kept by admins, linked from documents. */
+/** Lecturer and staff directory (part of "Tra cứu thông tin học đường"): looked up by students, kept by admins, linked from documents. */
 
 /** Giảng viên teach; cán bộ are other school staff (phòng đào tạo, công tác sinh viên…). */
 export const LECTURER_KINDS = ['LECTURER', 'STAFF'] as const;
@@ -73,8 +73,10 @@ export const lecturerInputSchema = z.object({
     .max(32, 'Mã tối đa 32 ký tự.')
     .regex(/^[\p{L}\p{N}._-]+$/u, 'Mã chỉ gồm chữ, số, dấu chấm, gạch.'),
   fullName: z.string().trim().min(2, 'Nhập họ và tên.').max(120),
-  /** Bộ môn. */
+  /** Bộ môn (lecturers) or office name (staff), kept as text. */
   department: optionalText(160),
+  /** The administrative office (phòng ban) a staff member belongs to; the text above stays as a fallback. */
+  departmentId: z.string().uuid().nullish().transform((v) => v ?? null),
   gender: z.enum(LECTURER_GENDERS).nullish().transform((v) => v ?? null),
   /** Ngày sinh, YYYY-MM-DD. */
   birthDate: z
@@ -97,6 +99,8 @@ export const lecturerQuerySchema = z.object({
   q: z.string().trim().max(120).optional(),
   universityId: z.string().uuid().optional(),
   department: z.string().trim().max(160).optional(),
+  /** Staff of one office (phòng ban). */
+  departmentId: z.string().uuid().optional(),
   kind: z.enum(LECTURER_KINDS).optional(),
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(60).default(24),
@@ -118,6 +122,8 @@ export interface LecturerDto {
   code: string;
   fullName: string;
   department: string | null;
+  /** The office (phòng ban) record, when linked. */
+  departmentId?: string | null;
   gender: LecturerGender | null;
   birthDate: string | null;
   phone: string | null;

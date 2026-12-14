@@ -138,7 +138,7 @@ export function Blocks({ blocks, fresh, onGo, onStop, onCopyCode }: { blocks: Bl
                   <div key={l.id} className="kai-lect">
                     <span className="kai-avatar">{l.fullName.split(' ').slice(-1)[0]!.slice(0, 2).toUpperCase()}</span>
                     <span className="kai-doc-main">
-                      <Link to={`/app/lecturers/${l.id}`} onClick={onGo} className="stretched"><b className="clamp-1">{l.fullName}</b></Link>
+                      <Link to={`/app/school-info/lecturers/${l.id}`} onClick={onGo} className="stretched"><b className="clamp-1">{l.fullName}</b></Link>
                       <span className="kai-meta">
                         {l.code && <span>{l.code}</span>}
                         {l.department && <span className="clamp-1">{l.department}</span>}
