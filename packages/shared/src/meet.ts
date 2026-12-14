@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 /**
- * Hẹn họp nhóm: a leader proposes days and hours, everyone paints when they are free,
+ * Meeting-time logic (Biểu quyết cộng đồng, "Chọn thời gian họp"): a leader proposes days and hours, everyone paints when they are free,
  * the group's heat map shows the overlap and Kaned picks the best meeting times.
  *
  * Times are wall-clock minutes from midnight in Vietnam (no time zone maths: a study

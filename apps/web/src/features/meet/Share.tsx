@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Check, Copy, ExternalLink, QrCode, Share2 } from 'lucide-react';
 import { cn } from '@/lib/cn';
-import { meetLink } from './api';
+import { voteLink as meetLink } from '@/features/votes/api';
 
 /** The event's public link: copy, share, open, and a QR code to put on a projector. */
 export function ShareLink({ slug, title, compact = false, qr = true }: { slug: string; title: string; compact?: boolean; qr?: boolean }) {

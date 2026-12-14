@@ -6,7 +6,7 @@ import {
   BookOpen,
   Calculator,
   Route,
-  CalendarClock,
+  Vote,
   CalendarDays,
   ChevronDown,
   ChevronRight,
@@ -41,6 +41,7 @@ import { Avatar } from '@/components/ui/Avatar';
 import { Dropdown, MenuButton, MenuLink, MenuSeparator } from '@/components/ui/Dropdown';
 import { StarDefs } from '@/components/ui/Stars';
 import { SearchPalette } from './SearchPalette';
+import { NotificationBell } from './NotificationBell';
 import { useSavedDocuments } from '@/features/library/queries';
 import { cn } from '@/lib/cn';
 import { useTabBadge } from '@/features/notices/useTabBadge';
@@ -134,10 +135,10 @@ export const TOOLS: Tool[] = [
     art: 'vec',
   },
   {
-    to: '/app/tools/meet',
-    label: 'Hẹn họp nhóm',
-    description: 'Cả nhóm đánh dấu giờ rảnh, Kaned tìm giờ họp chung',
-    icon: CalendarClock,
+    to: '/app/tools/votes',
+    label: 'Biểu quyết cộng đồng',
+    description: 'Bình chọn, khảo sát nhanh và chọn giờ họp chung cho nhóm',
+    icon: Vote,
     tone: 'blue',
     art: 'meet',
   },
@@ -310,6 +311,7 @@ export function AppShell() {
               <CloudUpload className="ic ic-sm" />
               Tải lên
             </Link>
+            <NotificationBell />
             <Dropdown
               className="menu-user"
               hover

@@ -158,7 +158,7 @@ function SessionTimeline({ sessionId }: { sessionId: string }) {
 /** A raw path as a readable place: "/app/flashcards/<id>/practice" → "Bộ đề · Luyện tập". */
 function prettyPath(label: string) {
   if (!label.startsWith('/')) return label;
-  const MAP: Record<string, string> = { flashcards: 'Bộ đề', practice: 'Luyện tập', flip: 'Lật thẻ', exam: 'Thi thử', browse: 'Tra cứu', tips: 'Mẹo nhớ', meet: 'Hẹn họp', library: 'Thư viện', subjects: 'Môn học', saved: 'Đã lưu', settings: 'Cài đặt', lecturers: 'Giảng viên', docs: 'Tài liệu', app: '' };
+  const MAP: Record<string, string> = { flashcards: 'Bộ đề', practice: 'Luyện tập', flip: 'Lật thẻ', exam: 'Thi thử', browse: 'Tra cứu', tips: 'Mẹo nhớ', meet: 'Biểu quyết', votes: 'Biểu quyết', library: 'Thư viện', subjects: 'Môn học', saved: 'Đã lưu', settings: 'Cài đặt', lecturers: 'Giảng viên', docs: 'Tài liệu', app: '' };
   const parts = label.split(/[?#]/)[0].split('/').filter(Boolean).filter((x) => !/^[0-9a-f-]{16,}$/i.test(x)).map((x) => MAP[x] ?? x).filter(Boolean);
   return parts.join(' · ') || 'Trang chủ';
 }

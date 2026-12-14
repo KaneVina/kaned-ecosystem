@@ -400,7 +400,7 @@ const SCENES: Record<ToolArtName, { title: string; draw: () => ReactNode }> = {
     ),
   },
   meet: {
-    title: 'Hẹn họp nhóm',
+    title: 'Biểu quyết cộng đồng',
     draw: () => (
       <>
         <Ribbon d="M-10 214C70 272 130 150 204 178S326 254 410 182" />

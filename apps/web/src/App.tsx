@@ -1,6 +1,6 @@
 import { RequireVerified } from '@/components/auth/RequireVerified';
 import { lazy, Suspense, type ReactNode } from 'react';
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { AppShell } from '@/components/layout/AppShell';
 import { Wordmark } from '@/components/ui/Wordmark';
 import { LandingPage } from '@/features/landing/LandingPage';
@@ -39,12 +39,12 @@ const VecRoom = vecPage('RoomPage');
 const VecCreatePe = vecPage('CreatePePage');
 const VecPaper = vecPage('CandidatePaperWindow');
 const VecHostPaper = vecPage('HostPaperWindow');
-const MeetPage = lazy(() => import('@/features/meet/MeetPage'));
+const VotePage = lazy(() => import('@/features/votes/VotePage'));
 const ShrinePage = lazy(() => import('@/features/shrine/ShrinePage'));
-const MeetListPage = lazy(() => import('@/features/meet/MeetListPage'));
+const VotesListPage = lazy(() => import('@/features/votes/VotesListPage'));
 const TimetablePage = lazy(() => import('@/features/timetable/TimetablePage'));
 const AdminTimetablePage = lazy(() => import('@/features/admin/timetable/TimetablePage'));
-const MeetCreatePage = lazy(() => import('@/features/meet/MeetCreatePage'));
+const VoteEditorPage = lazy(() => import('@/features/votes/VoteEditorPage'));
 const admin = () => import('@/features/admin');
 const AdminShell = lazy(() => admin().then((m) => ({ default: m.AdminShell })));
 const OverviewPage = lazy(() => admin().then((m) => ({ default: m.OverviewPage })));
@@ -106,8 +106,8 @@ export default function App() {
       <Route path="/register" element={<GuestOnly><RegisterPage /></GuestOnly>} />
       {/* Back from Google / Microsoft / GitHub / Facebook; works signed in or out. */}
       <Route path="/auth/callback" element={<OAuthCallbackPage />} />
-      {/* Hẹn họp nhóm: the shared link works without an account. */}
-      <Route path="/m/:slug" element={<Suspense fallback={<Booting />}><MeetPage /></Suspense>} />
+      {/* Biểu quyết cộng đồng: the shared link works without an account (old meeting links included). */}
+      <Route path="/m/:slug" element={<Suspense fallback={<Booting />}><VotePage /></Suspense>} />
       {/* Miếu Qua Môn: open to everyone, signed in or not. */}
       <Route path="/mieu" element={<Suspense fallback={<Booting />}><ShrinePage /></Suspense>} />
       <Route path="/welcome" element={<RequireAuth><WelcomePage /></RequireAuth>} />
@@ -127,9 +127,9 @@ export default function App() {
           <Route path="tools/gpa" element={<GpaPage />} />
           <Route path="timetable" element={<Suspense fallback={null}><TimetablePage /></Suspense>} />
           <Route path="tools/pathway" element={<PathwayPage />} />
-          <Route path="tools/meet" element={<Suspense fallback={null}><MeetListPage /></Suspense>} />
-          <Route path="tools/meet/new" element={<Suspense fallback={null}><MeetCreatePage /></Suspense>} />
-          <Route path="tools/meet/:id/edit" element={<Suspense fallback={null}><MeetCreatePage /></Suspense>} />
+          <Route path="tools/votes" element={<Suspense fallback={null}><VotesListPage /></Suspense>} />
+          <Route path="tools/votes/new" element={<Suspense fallback={null}><VoteEditorPage /></Suspense>} />
+          <Route path="tools/votes/:id/edit" element={<Suspense fallback={null}><VoteEditorPage /></Suspense>} />
           <Route path="flashcards" element={<DecksPage />} />
           <Route path="lecturers" element={<LecturersPage />} />
           <Route path="lecturers/:id" element={<LecturerPage />} />
@@ -155,6 +155,10 @@ export default function App() {
         <Route path="planner" element={<Navigate to="/app/subjects" replace />} />
         <Route path="tools/subjects" element={<Navigate to="/app/subjects" replace />} />
         <Route path="tools/planner" element={<Navigate to="/app/subjects" replace />} />
+        {/* "Hẹn họp nhóm" became "Biểu quyết cộng đồng". */}
+        <Route path="tools/meet" element={<Navigate to="/app/tools/votes" replace />} />
+        <Route path="tools/meet/new" element={<Navigate to="/app/tools/votes/new" replace />} />
+        <Route path="tools/meet/:id/edit" element={<ParamRedirect to={(p) => `/app/tools/votes/${p.id}/edit`} />} />
 
         <Route path="*" element={<NotFoundPage inShell />} />
       </Route>
@@ -193,4 +197,10 @@ export default function App() {
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );
+}
+
+/** A redirect that carries route params over (old addresses with an id). */
+function ParamRedirect({ to }: { to: (p: Readonly<Record<string, string | undefined>>) => string }) {
+  const params = useParams();
+  return <Navigate to={to(params)} replace />;
 }

@@ -25,3 +25,4 @@ export * from './timetable.js';
 export * from './tasks.js';
 export * from './privacy.js';
 export * from './outOfSource.js';
+export * from './vote.js';
