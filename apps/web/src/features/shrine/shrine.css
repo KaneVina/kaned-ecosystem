@@ -77,8 +77,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  min-height: calc(100svh - 36px);
-  padding: 60px 24px 56px;
+  min-height: 100svh;
+  padding: 54px 24px 56px;
 }
 /* No sun, no moon, no night or day: one even celestial light, deep indigo above, azure and jade mist
    towards the clouds, cream where the terrace floats. */
@@ -153,10 +153,11 @@
 }
 .mq-peaks {
   position: absolute;
-  top: calc(var(--horizon) - 520px);
-  left: 0;
-  width: 100%;
-  height: 520px;
+  top: calc(var(--horizon) - 520px * var(--unit, 0.9));
+  left: calc(var(--scene-cx, 50%) - 1300px * var(--unit, 0.9));
+  width: calc(2600px * var(--unit, 0.9));
+  max-width: none;
+  height: calc(520px * var(--unit, 0.9));
 }
 .mq-ground {
   position: absolute;
@@ -169,7 +170,7 @@
 /* ---------- the temple ---------- */
 .mq-scene {
   position: relative;
-  width: min(100%, 1560px, calc((100svh - 190px) * 1.88));
+  width: min(100%, 1900px, calc((100svh - 110px) * 1.95));
 }
 .mq-temple {
   position: relative;
@@ -206,14 +207,14 @@
   );
   -webkit-mask: radial-gradient(circle, #000 0, rgba(0, 0, 0, 0.5) 14%, transparent 44%);
   mask: radial-gradient(circle, #000 0, rgba(0, 0, 0, 0.5) 14%, transparent 44%);
-  opacity: 0.45;
+  opacity: 0;
   transition: opacity 2.6s ease;
   animation: mq-spin 160s linear infinite;
 }
 .mq-halo {
   width: 62%;
   background: radial-gradient(closest-side, rgba(255, 228, 150, 0.55), rgba(240, 186, 80, 0.2) 45%, transparent);
-  opacity: 0.6;
+  opacity: 0;
   transition: opacity 2s ease;
 }
 .is-lit .mq-rays {
@@ -1383,10 +1384,6 @@
   }
   .mq-vow {
     font-size: 18px;
-  }
-  .mq-peaks {
-    top: calc(var(--horizon) - 300px);
-    height: 300px;
   }
   .mq-sky-bloom {
     width: 820px;

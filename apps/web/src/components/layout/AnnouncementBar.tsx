@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useLocation } from 'react-router-dom';
 import { X } from 'lucide-react';
 import { http } from '@/lib/api';
 import { QUOTES, nextQuote } from './quotes';
@@ -24,12 +25,16 @@ const readQuotesClosed = () => {
   }
 };
 
+/** Immersive pages that show no bar: the shrine fills the whole screen. */
+const BARE = ['/mieu'];
+
 /**
- * A line scrolling right to left across the top of every page. Each pass shows a
+ * A line scrolling right to left across the top of every page (but the immersive ones). Each pass shows a
  * random quote about learning; when the API has an announcement, it takes every
  * other pass. Closing hides the announcement for good and the quotes for this visit.
  */
 export function AnnouncementBar() {
+  const { pathname } = useLocation();
   const [closed, setClosed] = useState(readClosed);
   const [quotesClosed, setQuotesClosed] = useState(readQuotesClosed);
   const [quote, setQuote] = useState(() => nextQuote(null));
@@ -56,7 +61,7 @@ export function AnnouncementBar() {
     if (el) el.style.animationDuration = `${Math.max(12, el.offsetWidth / SPEED)}s`;
   });
 
-  if (!visible) return null;
+  if (!visible || BARE.includes(pathname)) return null;
 
   const advance = () => {
     if (!showNotice) setQuote((q) => nextQuote(q));

@@ -29,7 +29,7 @@ const COUNT = 'kd.shrine.count';
 const STICK_BASE = 676;
 const STICK_LEN = 88;
 /** The whole compound on wider screens; on phones the main hall, with the side halls at the edges. */
-const DESKTOP_VB = { x: -200, y: -50, w: 1600, h: 850 };
+const DESKTOP_VB = { x: -200, y: -40, w: 1600, h: 820 };
 const PHONE_VB = { x: 10, y: -50, w: 1180, h: 1000 };
 
 const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
@@ -128,6 +128,9 @@ export default function ShrinePage() {
       const b = sc.getBoundingClientRect();
       const floor = b.top - a.top + (b.height * (668 - vb.y)) / vb.h;
       st.style.setProperty('--horizon', `${Math.round(floor)}px`);
+      // the mountains are drawn in the temple's own units: their size and centre follow the temple's
+      st.style.setProperty('--unit', String(b.width / vb.w));
+      st.style.setProperty('--scene-cx', `${Math.round(b.left - a.left + (b.width * (600 - vb.x)) / vb.w)}px`);
     };
     measure();
     const ro = new ResizeObserver(measure);
@@ -283,15 +286,10 @@ export default function ShrinePage() {
       /* not kept */
     }
 
-    // the door and the tray must both be in view for the flight: bring the tray up, but never past the door
-    const doorRect = svg.current!.querySelector('.mq-bay rect')!.getBoundingClientRect();
-    const trayRect = tray.current!.getBoundingClientRect();
-    const head = 64;
-    const need = trayRect.bottom - (window.innerHeight - 16);
-    const delta = need > 0 ? Math.min(need, doorRect.top - head) : doorRect.top < head ? doorRect.top - head : 0;
-    if (Math.abs(delta) > 8) {
-      window.scrollBy({ top: delta, behavior: reduced() ? 'auto' : 'smooth' });
-      await wait(reduced() ? 50 : 520);
+    // the ceremony happens at the temple: bring the page back up to it first
+    if (window.scrollY > 0) {
+      window.scrollTo({ top: 0, behavior: reduced() ? 'auto' : 'smooth' });
+      await wait(reduced() ? 50 : 700);
     }
     if (!alive()) return;
 
