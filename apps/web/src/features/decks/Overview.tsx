@@ -3,6 +3,8 @@ import { cn } from '@/lib/cn';
 import { matchesTermFilter } from '@kaned/shared';
 import { Bookmark, CalendarClock, CircleCheckBig, Flame, Layers, Lightbulb, Play, RotateCcw, Timer } from 'lucide-react';
 import { CountUp } from '@/components/ui/CountUp';
+import { HoverCountUp, useHoverCount } from '@/components/ui/HoverCountUp';
+import { CertProgress } from './CertProgress';
 import { fmtInt } from '@/lib/format';
 import { useDeckCtx } from './context';
 import { countsOf, forecastOf, makeStatus, type Order, type Slice } from './model';
@@ -29,16 +31,33 @@ export function Overview() {
       return { key, icon, title, note: `${fmtInt(qs.length)} câu`, slice, order, bad, okp: qs.length ? (ok / qs.length) * 100 : 0, badp: qs.length ? (bad / qs.length) * 100 : 0, n: qs.length };
     };
     const out = [];
-    if (m.maxFreq > 1) out.push(row('hot', <Flame className="ic dk-flame" />, 'Câu hay ra (từ 2 lần), nhiều nhất trước', { term: null, min: 2 }, 'freq'));
     for (const t of m.terms) out.push(row(t.code, <CalendarClock className="ic" />, `Chỉ ${t.code}`, { term: { mode: 'only', code: t.code }, min: 0 }, 'seq'));
     return out.filter((r) => r.n > 0);
   }, [m, state, settings.srs]);
 
+  // "Câu hỏi xuất hiện nhiều lần": asked in 2+ exams, most frequent first. Listed under "Theo chương".
+  const repeated = useMemo(() => {
+    if (m.maxFreq < 2) return null;
+    const { status } = makeStatus(state, settings.srs);
+    const qs = m.Q.filter((q) => q.freq >= 2);
+    if (!qs.length) return null;
+    const ok = qs.filter((q) => status(q.id) === 'ok').length;
+    const bad = qs.filter((q) => status(q.id) === 'bad').length;
+    return { n: qs.length, bad, okp: (ok / qs.length) * 100, badp: (bad / qs.length) * 100, slice: { term: null, min: 2 } as Slice, order: 'freq' as Order };
+  }, [m, state, settings.srs]);
+  const seenHover = useHoverCount();
+  const okHover = useHoverCount();
+  const badHover = useHoverCount();
+  const mkHover = useHoverCount();
+  const bestHover = useHoverCount();
+  const resumeNo = practice.idx + 1;
+
   return (
     <div className="dk-overview">
       <CompletionBanner deckId={deck.id} />
-      <section className="dk-hero">
-        <Ring value={pct} size={210}>
+      <section className="dk-hero is-v2">
+        <span className="dk-hero-glow" aria-hidden />
+        <Ring value={pct} size={210} gradient>
           <b className="dk-ring-big">
             <CountUp value={Math.round(pct)} />
             <small>%</small>
@@ -73,10 +92,11 @@ export function Overview() {
               </span>
             </p>
           )}
+          <CertProgress deckId={deck.id} m={m} state={state} />
           <div className="dk-hero-actions">
-            <button type="button" className="btn btn-primary btn-lg" onClick={() => go('practice')}>
+            <button type="button" className="btn btn-primary btn-lg dk-hero-cta" onClick={() => go('practice')}>
               <Play className="ic ic-sm" />
-              {resuming ? `Học tiếp từ câu ${resumeId}` : 'Bắt đầu luyện tập'}
+              {resuming ? `Học tiếp từ câu ${fmtInt(resumeNo)}` : 'Bắt đầu luyện tập'}
             </button>
             <button
               type="button"
@@ -100,9 +120,9 @@ export function Overview() {
       </section>
 
       <div className="dk-stats">
-        <div className="dk-stat">
+        <div className="dk-stat is-seen" onMouseEnter={seenHover.replay} onFocus={seenHover.replay} tabIndex={0}>
           <b>
-            <CountUp value={c.seen} />
+            <HoverCountUp value={c.seen} tick={seenHover.tick} />
           </b>
           <span>
             <i className="dk-dot is-seen" />
@@ -111,14 +131,16 @@ export function Overview() {
         </div>
         <button
           type="button"
-          className="dk-stat is-link"
+          className="dk-stat is-link is-ok"
+          onMouseEnter={okHover.replay}
+          onFocus={okHover.replay}
           onClick={() => {
             setBrowse((b) => ({ ...b, ch: 0, scope: 'ok', q: '', limit: 40 }));
             go('browse');
           }}
         >
           <b>
-            <CountUp value={c.ok} />
+            <HoverCountUp value={c.ok} tick={okHover.tick} />
           </b>
           <span>
             <i className="dk-dot is-ok" />
@@ -127,15 +149,17 @@ export function Overview() {
         </button>
         <button
           type="button"
-          className="dk-stat is-link"
+          className="dk-stat is-link is-bad"
           disabled={!c.bad}
+          onMouseEnter={badHover.replay}
+          onFocus={badHover.replay}
           onClick={() => {
             startPractice({ scope: 'bad' });
             go('practice');
           }}
         >
           <b>
-            <CountUp value={c.bad} />
+            <HoverCountUp value={c.bad} tick={badHover.tick} />
           </b>
           <span>
             <i className="dk-dot is-bad" />
@@ -144,24 +168,26 @@ export function Overview() {
         </button>
         <button
           type="button"
-          className="dk-stat is-link"
+          className="dk-stat is-link is-mk"
           disabled={!c.mk}
+          onMouseEnter={mkHover.replay}
+          onFocus={mkHover.replay}
           onClick={() => {
             startPractice({ scope: 'mk' });
             go('practice');
           }}
         >
           <b>
-            <CountUp value={c.mk} />
+            <HoverCountUp value={c.mk} tick={mkHover.tick} />
           </b>
           <span>
             <Bookmark className="ic ic-xs" />
             Đánh dấu
           </span>
         </button>
-        <div className="dk-stat">
+        <div className="dk-stat is-best" onMouseEnter={bestHover.replay} onFocus={bestHover.replay} tabIndex={0}>
           <b>
-            <CountUp value={state.best} />
+            <HoverCountUp value={state.best} tick={bestHover.tick} />
           </b>
           <span>
             <Flame className="ic ic-xs dk-flame" />
@@ -170,49 +196,7 @@ export function Overview() {
         </div>
       </div>
 
-      {m.terms.length > 0 && (
-        <section className="dk-section">
-          <div className="dk-sec-head">
-            <div>
-              <h2 className="t-h3">Theo kỳ thi</h2>
-              <p>Nhãn như [SU26_B5] cho biết câu đã ra ở đợt thi nào. Ôn theo đợt hoặc ôn câu hay ra nhất.</p>
-            </div>
-          </div>
-          <div className="panel dk-ledger">
-            {termRows.map((r) => (
-              <div key={r.key} className="dk-lrow">
-                <span className="dk-lnum">{r.icon}</span>
-                <div className="dk-lname">
-                  <b>{r.title}</b>
-                  <small>{r.note}</small>
-                </div>
-                <div className="dk-lbar">
-                  <div className="dk-bar">
-                    <i className="is-ok" style={{ width: `${r.okp}%` }} />
-                    <i className="is-bad" style={{ width: `${r.badp}%` }} />
-                  </div>
-                  <div className="dk-lbar-cap">
-                    <span>{Math.round(r.okp)}% đã thuộc</span>
-                    {r.bad > 0 && <span className="is-bad">{fmtInt(r.bad)} cần ôn</span>}
-                  </div>
-                </div>
-                <div className="dk-lacts">
-                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => { startPractice({ slice: r.slice, order: r.order }); go('practice'); }}>
-                    <CircleCheckBig className="ic ic-sm" />
-                    Luyện tập
-                  </button>
-                  <button type="button" className="btn btn-ghost btn-sm" onClick={() => { startFlip({ slice: r.slice, order: r.order }); go('flip'); }}>
-                    <Layers className="ic ic-sm" />
-                    Lật thẻ
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {m.chapters.length > 0 && (
+      {(m.chapters.length > 0 || repeated) && (
         <section className="dk-section">
           <div className="dk-sec-head">
             <div>
@@ -221,6 +205,37 @@ export function Overview() {
             </div>
           </div>
           <div className="panel dk-ledger">
+            {repeated && (
+              <div className="dk-lrow is-hot">
+                <span className="dk-lnum">
+                  <Flame className="ic dk-flame" />
+                </span>
+                <div className="dk-lname">
+                  <b className="dk-one" title="Câu hỏi xuất hiện nhiều lần">Câu hỏi xuất hiện nhiều lần</b>
+                  <small>{fmtInt(repeated.n)} câu ra từ 2 kỳ thi trở lên, nhiều nhất trước</small>
+                </div>
+                <div className="dk-lbar">
+                  <div className="dk-bar">
+                    <i className="is-ok" style={{ width: `${repeated.okp}%` }} />
+                    <i className="is-bad" style={{ width: `${repeated.badp}%` }} />
+                  </div>
+                  <div className="dk-lbar-cap">
+                    <span>{Math.round(repeated.okp)}% đã thuộc</span>
+                    {repeated.bad > 0 && <span className="is-bad">{fmtInt(repeated.bad)} cần ôn</span>}
+                  </div>
+                </div>
+                <div className="dk-lacts">
+                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => { startPractice({ slice: repeated.slice, order: repeated.order }); go('practice'); }}>
+                    <CircleCheckBig className="ic ic-sm" />
+                    Luyện tập
+                  </button>
+                  <button type="button" className="btn btn-ghost btn-sm" onClick={() => { startFlip({ slice: repeated.slice, order: repeated.order }); go('flip'); }}>
+                    <Layers className="ic ic-sm" />
+                    Lật thẻ
+                  </button>
+                </div>
+              </div>
+            )}
             {m.chapters.map((ch) => {
               const k = countsOf(m, state, settings.srs, ch.n);
               const okp = k.all ? (k.ok / k.all) * 100 : 0;
@@ -229,7 +244,7 @@ export function Overview() {
                 <div key={ch.n} className="dk-lrow">
                   <span className={cn('dk-lnum', ch.pe && 'is-pe')}>{ch.pe ? 'PE' : ch.n || '–'}</span>
                   <div className="dk-lname">
-                    <b>{ch.pe && ch.name === 'PE' ? 'Thi thực hành (PE)' : ch.name}</b>
+                    <b className="dk-one" title={ch.pe && ch.name === 'PE' ? 'Thi thực hành (PE)' : ch.name}>{ch.pe && ch.name === 'PE' ? 'Thi thực hành (PE)' : ch.name}</b>
                     <small>
                       {fmtInt(k.all)} câu{ch.pe && m.papers.size ? ` trong ${fmtInt([...m.papers.values()].filter((p) => p.chapter === ch.n).length)} đề` : ''}{k.mk ? `, ${fmtInt(k.mk)} đánh dấu` : ''}
                     </small>
@@ -271,6 +286,48 @@ export function Overview() {
                 </div>
               );
             })}
+          </div>
+        </section>
+      )}
+
+      {m.terms.length > 0 && (
+        <section className="dk-section">
+          <div className="dk-sec-head">
+            <div>
+              <h2 className="t-h3">Theo kỳ thi</h2>
+              <p>Theo dõi lịch sử xuất hiện của câu hỏi qua các kỳ thi. Lựa chọn ôn tập theo kỳ thi hoặc tần suất xuất hiện.</p>
+            </div>
+          </div>
+          <div className="panel dk-ledger">
+            {termRows.map((r) => (
+              <div key={r.key} className="dk-lrow">
+                <span className="dk-lnum">{r.icon}</span>
+                <div className="dk-lname">
+                  <b className="dk-one" title={r.title}>{r.title}</b>
+                  <small>{r.note}</small>
+                </div>
+                <div className="dk-lbar">
+                  <div className="dk-bar">
+                    <i className="is-ok" style={{ width: `${r.okp}%` }} />
+                    <i className="is-bad" style={{ width: `${r.badp}%` }} />
+                  </div>
+                  <div className="dk-lbar-cap">
+                    <span>{Math.round(r.okp)}% đã thuộc</span>
+                    {r.bad > 0 && <span className="is-bad">{fmtInt(r.bad)} cần ôn</span>}
+                  </div>
+                </div>
+                <div className="dk-lacts">
+                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => { startPractice({ slice: r.slice, order: r.order }); go('practice'); }}>
+                    <CircleCheckBig className="ic ic-sm" />
+                    Luyện tập
+                  </button>
+                  <button type="button" className="btn btn-ghost btn-sm" onClick={() => { startFlip({ slice: r.slice, order: r.order }); go('flip'); }}>
+                    <Layers className="ic ic-sm" />
+                    Lật thẻ
+                  </button>
+                </div>
+              </div>
+            ))}
           </div>
         </section>
       )}

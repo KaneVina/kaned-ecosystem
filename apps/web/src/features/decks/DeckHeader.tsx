@@ -76,7 +76,7 @@ function DonutGroup({ type, data }: { type: ExamType; data: OutOfSource }) {
       <Donut value={data.mean} size={74} label={type} big type={type} />
       <span className="dk-oos-small">
         {data.terms.length ? (
-          data.terms.map((t) => <Donut key={t.term} value={t.rate} size={34} label={t.term} sub={`${t.out}/${t.total} câu mới`} type={type} />)
+          data.terms.map((t) => <Donut key={t.term} value={t.rate} size={42} label={t.term} sub={`${t.out}/${t.total} câu mới`} type={type} />)
         ) : (
           <span className="dk-oos-none">Chưa có kỳ</span>
         )}
