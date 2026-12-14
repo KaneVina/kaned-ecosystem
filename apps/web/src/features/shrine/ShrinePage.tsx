@@ -5,8 +5,11 @@ import '@fontsource/water-brush/index.css';
 import '@fontsource/noto-serif-display/600.css';
 import '@fontsource/noto-serif-display/700.css';
 import { useAuth } from '@/providers/AuthProvider';
-import { Temple, VB, SLOTS } from './Temple';
+import { Temple, SLOTS } from './Temple';
+import { MistDefs, MistVeils, SKY_VEILS } from './Mist';
+import { Peaks } from './Peaks';
 import { Fairy } from './Fairy';
+import { LotusFrame } from './LotusFrame';
 import { drawFortune, GRADE_TONE, type Fortune } from './fortunes';
 import { usePetals, useSmoke } from './fx';
 import { useShrineMusic } from './music';
@@ -24,8 +27,9 @@ interface Offering {
 const COUNT = 'kd.shrine.count';
 const STICK_BASE = 676;
 const STICK_LEN = 88;
-const DESKTOP_VB = { x: 0, y: 0, w: VB.w, h: VB.h };
-const PHONE_VB = { x: 200, y: -60, w: 800, h: 860 };
+/** The whole compound on wider screens; on phones the main hall, with the side halls at the edges. */
+const DESKTOP_VB = { x: -200, y: -50, w: 1600, h: 850 };
+const PHONE_VB = { x: 10, y: -50, w: 1180, h: 1000 };
 
 const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 const wait = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
@@ -55,12 +59,22 @@ function arc(a: { x: number; y: number }, b: { x: number; y: number }, lift: num
   });
 }
 
-/** Stars for the sky, placed the same way every time. */
-const STARS = (() => {
-  let seed = 20261211;
-  const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  return Array.from({ length: 70 }, () => ({ x: r() * 100, y: r() * 46, s: 0.6 + r() * 1.5, d: r() * 6, t: 2.5 + r() * 4 }));
+/** Tiny star glints and gold dust in the upper sky, placed the same way every time: [x %, y %, size, delay, seconds]. */
+const GLINTS = (() => {
+  let seed = 20261214;
+  const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  return Array.from({ length: 64 }, () => [r() * 100, r() * 58, 0.5 + r() * 1.3, r() * 6, 3 + r() * 4] as const);
 })();
+
+/** Threads of light drifting down the sky: [left %, top %, length px, seconds, delay]. */
+const THREADS: Array<[number, number, number, number, number]> = [
+  [62, 4, 260, 11, 0],
+  [78, 12, 180, 14, -5],
+  [18, 8, 220, 16, -9],
+  [40, 2, 160, 12, -3],
+  [90, 22, 140, 13, -7],
+  [8, 26, 200, 18, -12],
+];
 
 export default function ShrinePage() {
   const { user } = useAuth();
@@ -268,11 +282,15 @@ export default function ShrinePage() {
       /* not kept */
     }
 
-    // the temple must be in view for the flight
-    const sc = scene.current!.getBoundingClientRect();
-    if (sc.top < -40 || sc.bottom > window.innerHeight + 40) {
-      window.scrollTo({ top: Math.max(0, window.scrollY + sc.top - 60), behavior: 'smooth' });
-      await wait(450);
+    // the door and the tray must both be in view for the flight: bring the tray up, but never past the door
+    const doorRect = svg.current!.querySelector('.mq-bay rect')!.getBoundingClientRect();
+    const trayRect = tray.current!.getBoundingClientRect();
+    const head = 64;
+    const need = trayRect.bottom - (window.innerHeight - 16);
+    const delta = need > 0 ? Math.min(need, doorRect.top - head) : doorRect.top < head ? doorRect.top - head : 0;
+    if (Math.abs(delta) > 8) {
+      window.scrollBy({ top: delta, behavior: reduced() ? 'auto' : 'smooth' });
+      await wait(reduced() ? 50 : 520);
     }
     if (!alive()) return;
 
@@ -288,6 +306,8 @@ export default function ShrinePage() {
       flights.current?.replaceChildren();
       setPhase('lit');
     }
+    // the incense burns: bring the whole temple back into view for the fairy
+    if (window.scrollY > 0) window.scrollTo({ top: 0, behavior: reduced() ? 'auto' : 'smooth' });
     await wait(1300);
     if (!alive()) return;
     setPhase('fairy');
@@ -329,7 +349,7 @@ export default function ShrinePage() {
           <ArrowLeft className="ic ic-sm" />
           Kaned
         </Link>
-        <span className="mq-top-mark">Linh miếu · Mùa thi</span>
+        <span className="mq-top-mark">Văn Xương Miếu</span>
         {user ? (
           <span className="mq-top-user">{user.name}</span>
         ) : (
@@ -342,23 +362,26 @@ export default function ShrinePage() {
       <main ref={stage} className={`mq-stage is-${phase}`}>
         <div className="mq-sky" aria-hidden>
           <div className="mq-sky-bloom" />
-          <svg className="mq-stars" viewBox="0 0 100 50" preserveAspectRatio="none">
-            {STARS.map((s, i) => (
-              <circle key={i} cx={s.x} cy={s.y} r={s.s * 0.09} style={{ animationDelay: `${-s.d}s`, animationDuration: `${s.t}s` }} />
+          <svg className="mq-glints" viewBox="0 0 100 100" preserveAspectRatio="none">
+            {GLINTS.map(([x, y, k, d, t], i) => (
+              <g key={i} transform={`translate(${x} ${y})`}>
+                <path
+                  className={i % 3 ? 'mq-glint' : 'mq-glint is-gold'}
+                  d={`M0 ${-k * 0.42}L${k * 0.07} ${-k * 0.07}L${k * 0.24} 0L${k * 0.07} ${k * 0.07}L0 ${k * 0.42}L${-k * 0.07} ${k * 0.07}L${-k * 0.24} 0L${-k * 0.07} ${-k * 0.07}Z`}
+                  style={{ animationDelay: `${-d}s`, animationDuration: `${t}s` }}
+                />
+              </g>
             ))}
           </svg>
-          <div className="mq-moon" />
-          <svg className="mq-mountains" viewBox="0 0 1440 260" preserveAspectRatio="none">
+          {THREADS.map(([x, y, len, dur, delay], i) => (
+            <span key={i} className="mq-thread" style={{ left: `${x}%`, top: `${y}%`, width: len, animationDuration: `${dur}s`, animationDelay: `${delay}s` }} />
+          ))}
+          <Peaks />
+          <svg className="mq-strata" viewBox="0 0 1440 600" preserveAspectRatio="xMidYMax slice">
             <defs>
-              <linearGradient id="mq-mist" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stopColor="#B78FB0" stopOpacity="0" />
-                <stop offset="1" stopColor="#B78FB0" stopOpacity=".35" />
-              </linearGradient>
+              <MistDefs id="mqk" />
             </defs>
-            <path d="M0 150L120 92L210 128L330 54L450 120L560 80L690 136L820 60L940 118L1060 74L1190 130L1300 88L1440 120V260H0Z" fill="#2A2042" />
-            <path d="M0 190L150 136L280 176L420 120L560 170L700 130L860 180L1000 134L1150 176L1300 140L1440 170V260H0Z" fill="#372A52" />
-            <rect y="120" width="1440" height="140" fill="url(#mq-mist)" />
-            <path d="M0 226L180 196L360 224L560 198L760 226L960 200L1160 224L1440 204V260H0Z" fill="#433459" />
+            <MistVeils id="mqk" veils={SKY_VEILS} still={reduced()} />
           </svg>
           <div className="mq-ground" />
         </div>
@@ -398,53 +421,59 @@ export default function ShrinePage() {
             </div>
           ) : (
             <form className="mq-form" onSubmit={offer}>
-              <p className="mq-eyebrow">Linh miếu · Mùa thi</p>
-              <h1 className="mq-title">Miếu Qua Môn</h1>
-              <p className="mq-lede">Thắp một nén hương, ghi tên và gửi lời nguyện. Phần còn lại, nhờ vào ôn bài.</p>
-              <fieldset disabled={busy}>
-                <label className="mq-field">
-                  <span>Tên tín chủ</span>
-                  <input
-                    value={name}
-                    maxLength={60}
-                    autoComplete="name"
-                    placeholder="Ghi tên của bạn"
-                    onChange={(e) => {
-                      touched.current = true;
-                      setName(e.target.value);
-                      if (error) setError('');
-                    }}
-                    aria-invalid={!!error}
-                  />
-                  {error && <em className="mq-error">{error}</em>}
-                </label>
-                <label className="mq-field">
-                  <span>
-                    Lời nguyện <i>tuỳ chọn</i>
-                  </span>
-                  <textarea value={prayer} maxLength={160} rows={3} placeholder="Ví dụ: Cầu cho kỳ thi này qua môn, điểm cao" onChange={(e) => setPrayer(e.target.value)} />
-                </label>
-              </fieldset>
+              <div className="mq-form-head">
+                <h1 className="mq-han" lang="zh-Hant" title="Nhất niệm kiền thành">
+                  一念虔誠
+                </h1>
+                <p className="mq-vow">Một nén tâm hương, gửi trọn lòng thành.</p>
+                <p className="mq-lede">Nguyện học hành tấn tới, công danh rộng mở.</p>
+              </div>
+              <div className="mq-form-body">
+                <fieldset disabled={busy}>
+                  <label className="mq-field">
+                    <span>Tên tín chủ</span>
+                    <input
+                      value={name}
+                      maxLength={60}
+                      autoComplete="name"
+                      placeholder="Ghi tên của bạn"
+                      onChange={(e) => {
+                        touched.current = true;
+                        setName(e.target.value);
+                        if (error) setError('');
+                      }}
+                      aria-invalid={!!error}
+                    />
+                    {error && <em className="mq-error">{error}</em>}
+                  </label>
+                  <label className="mq-field">
+                    <span>
+                      Lời nguyện <i>tuỳ chọn</i>
+                    </span>
+                    <textarea value={prayer} maxLength={160} rows={3} placeholder="Ví dụ: Cầu cho kỳ thi này qua môn, điểm cao" onChange={(e) => setPrayer(e.target.value)} />
+                  </label>
+                </fieldset>
 
-              <div ref={tray} className={`mq-tray${phase === 'rolling' || phase === 'flying' ? ' is-rolled' : ''}${phase === 'flying' ? ' is-gone' : ''}${lit ? ' is-empty' : ''}`} aria-hidden>
-                <div className="mq-slips">
-                  {[0, 1, 2].map((i) => (
-                    <div key={i} className="mq-slip-cell">
-                      <div className="mq-slip" style={{ '--i': i } as CSSProperties}>
-                        <span className="mq-slip-head">Sớ</span>
-                        <b>{name.trim() || 'Tín chủ'}</b>
-                        <span className="mq-slip-text">{prayer.trim() || 'Cầu cho mùa thi được bình an, qua môn'}</span>
-                        <i className="mq-slip-tie" />
+                <div ref={tray} className={`mq-tray${phase === 'rolling' || phase === 'flying' ? ' is-rolled' : ''}${phase === 'flying' ? ' is-gone' : ''}${lit ? ' is-empty' : ''}`} aria-hidden>
+                  <div className="mq-slips">
+                    {[0, 1, 2].map((i) => (
+                      <div key={i} className="mq-slip-cell">
+                        <div className="mq-slip" style={{ '--i': i } as CSSProperties}>
+                          <span className="mq-slip-head">Sớ</span>
+                          <b>{name.trim() || 'Tín chủ'}</b>
+                          <span className="mq-slip-text">{prayer.trim() || 'Cầu cho mùa thi được bình an, qua môn'}</span>
+                          <i className="mq-slip-tie" />
+                        </div>
                       </div>
-                    </div>
-                  ))}
-                </div>
-                <div className="mq-holder">
-                  {[0, 1, 2].map((i) => (
-                    <span key={i} className="mq-tstick" style={{ '--i': i } as CSSProperties} />
-                  ))}
-                  <span className="mq-cup" />
-                </div>
+                    ))}
+                  </div>
+                  <div className="mq-holder">
+                    {[0, 1, 2].map((i) => (
+                      <span key={i} className="mq-tstick" style={{ '--i': i } as CSSProperties} />
+                    ))}
+                    <span className="mq-cup" />
+                  </div>
+              </div>
               </div>
 
               <button type="submit" className="mq-btn mq-btn-gold mq-submit" disabled={busy}>
@@ -475,6 +504,7 @@ export default function ShrinePage() {
             <button type="button" className="mq-card-x" aria-label="Đóng" onClick={() => setPhase('done')}>
               <X className="ic ic-sm" />
             </button>
+            <LotusFrame />
             <span className="mq-roller mq-roller-top" />
             <div className="mq-paper-clip">
               <span className="mq-curl" aria-hidden />

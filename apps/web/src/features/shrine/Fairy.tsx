@@ -1,114 +1,243 @@
 /**
- * The fairy who brings the fortune: a slender celestial maiden in layered, translucent silk,
- * hair in a double bun with gold pins and a dangling ornament, long silk ribbons streaming
- * round her, a glowing halo, and magic sparkles and dust about her. The ribbons, hem and
- * sparkles move by SMIL so each keeps its own rhythm; ShrinePage moves the whole figure.
+ * The fairy who brings the fortune, drawn in the palette of the heavenly scene (ivory, jade, gold, azure):
+ * a serene celestial maiden with a high double-loop bun, a gold crown and dangling hairpins, a crossed-collar
+ * robe with wide sleeves and a jade sash, and long silk scarves (pibo) that arc behind her shoulders and
+ * stream from her arms. The scarves are true tapered bands of silk, computed from smooth centre lines, and
+ * wave by morphing between three shapes. Her hands hold the rolled fortune; once it is given, they join in a
+ * greeting. ShrinePage moves the whole figure.
  */
 
-const STAR = 'M0 -7L1.6 -1.6L7 0L1.6 1.6L0 7L-1.6 1.6L-7 0L-1.6 -1.6Z';
-type Shapes = [string, string, string];
+import { wave, type Pt } from './silk';
 
-/** A ribbon that flutters between three shapes of the same path. */
-function Ribbon({ d, w, stroke, dur, begin = '0s', opacity = 1 }: { d: Shapes; w: number; stroke: string; dur: string; begin?: string; opacity?: number }) {
+const STAR = 'M0 -7L1.6 -1.6L7 0L1.6 1.6L0 7L-1.6 1.6L-7 0L-1.6 -1.6Z';
+
+const shrink = (ws: number[], k: number) => ws.map((w) => w * k);
+
+/* The scarves: centre lines and widths. */
+const ARC_P: Pt[] = [[110, 168], [84, 132], [80, 80], [112, 36], [168, 26], [214, 52], [226, 104], [196, 160]];
+const ARC_W = [2, 9, 13, 10, 13, 11, 9, 2];
+const LEFT_P: Pt[] = [[114, 166], [106, 188], [100, 214], [74, 244], [42, 262], [14, 296], [-14, 334], [-36, 372]];
+const LEFT_W = [3, 11, 15, 8, 14, 10, 6, 1];
+const RIGHT_P: Pt[] = [[186, 164], [196, 186], [204, 220], [234, 240], [268, 236], [298, 262], [320, 306], [336, 352]];
+const RIGHT_W = [3, 11, 14, 9, 15, 9, 5, 1];
+
+const ARC = wave(ARC_P, ARC_W, 6, 0.2);
+const ARC_SHEEN = wave(ARC_P, shrink(ARC_W, 0.32), 6, 0.2);
+const LEFT = wave(LEFT_P, LEFT_W, 16);
+const LEFT_SHEEN = wave(LEFT_P, shrink(LEFT_W, 0.3), 16);
+const RIGHT = wave(RIGHT_P, RIGHT_W, 16);
+const RIGHT_SHEEN = wave(RIGHT_P, shrink(RIGHT_W, 0.3), 16);
+
+const SPLINE = '.45 0 .55 1;.45 0 .55 1;.45 0 .55 1';
+
+/** One scarf: the silk band, a sheen down its middle and a fine gold edge, all waving together. */
+function Scarf({ d, sheen, fill, dur, begin, still }: { d: [string, string, string]; sheen: [string, string, string]; fill: string; dur: string; begin: string; still: boolean }) {
+  const anim = (v: [string, string, string]) =>
+    still ? null : <animate attributeName="d" values={`${v[0]};${v[1]};${v[2]};${v[0]}`} dur={dur} begin={begin} repeatCount="indefinite" calcMode="spline" keySplines={SPLINE} />;
   return (
-    <path d={d[0]} fill="none" stroke={stroke} strokeWidth={w} strokeLinecap="round" opacity={opacity}>
-      <animate attributeName="d" values={`${d[0]};${d[1]};${d[2]};${d[0]}`} dur={dur} begin={begin} repeatCount="indefinite" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1;.45 0 .55 1" />
-    </path>
+    <g>
+      <path d={d[0]} fill={fill} stroke="url(#mqf-gold)" strokeWidth=".7" strokeOpacity=".55">
+        {anim(d)}
+      </path>
+      <path d={sheen[0]} fill="#FFFFFF" opacity=".38">
+        {anim(sheen)}
+      </path>
+    </g>
   );
 }
 
-const RIBBON_A: Shapes = [
-  'M126 142C70 124 58 44 118 28C188 12 254 50 238 122C228 172 262 212 296 252',
-  'M126 142C64 114 64 34 122 22C196 12 248 58 242 128C234 182 272 208 300 236',
-  'M126 142C76 130 54 52 114 34C184 20 258 44 232 116C218 166 252 218 290 266',
-];
-const RIBBON_B: Shapes = [
-  'M176 152C236 172 232 242 182 272C142 296 100 302 58 332C38 346 20 352 2 350',
-  'M176 152C242 178 228 248 176 278C134 302 96 298 54 324C34 338 16 346 -2 338',
-  'M176 152C232 166 236 238 188 268C148 292 104 308 62 340C42 354 24 362 6 364',
-];
 const SPARKLES: Array<[number, number, number, string]> = [
-  [62, 70, 0.9, '0s'], [244, 64, 0.7, '.6s'], [40, 190, 0.6, '1.1s'], [262, 176, 0.85, '.3s'],
-  [92, 20, 0.5, '1.4s'], [214, 14, 0.6, '.9s'], [70, 280, 0.55, '.5s'], [236, 300, 0.7, '1.7s'],
+  [52, 70, 0.9, '0s'], [252, 60, 0.7, '.6s'], [30, 190, 0.6, '1.1s'], [276, 176, 0.85, '.3s'],
+  [92, 6, 0.5, '1.4s'], [214, 0, 0.6, '.9s'], [60, 290, 0.55, '.5s'], [246, 312, 0.7, '1.7s'],
 ];
 const DUST: Array<[number, number, string]> = [
-  [96, 330, '0s'], [128, 350, '.7s'], [168, 352, '1.3s'], [214, 336, '.4s'], [150, 360, '1.9s'], [80, 300, '1.1s'], [232, 310, '1.6s'],
+  [96, 340, '0s'], [128, 360, '.7s'], [168, 362, '1.3s'], [214, 346, '.4s'], [150, 370, '1.9s'], [80, 316, '1.1s'], [232, 320, '1.6s'],
 ];
 const SKIRT_OUT = [
-  'M128 174C116 222 100 272 76 334C70 350 62 364 56 376C88 362 110 376 132 364C152 378 178 362 200 372C224 378 242 364 254 354C230 322 202 272 182 222C176 202 174 188 172 174Z',
-  'M128 174C114 224 96 276 68 338C60 354 52 366 44 378C80 366 104 380 128 368C150 382 176 366 198 376C222 384 242 370 256 362C232 326 204 274 184 222C178 202 174 188 172 174Z',
+  'M126 176C114 224 98 274 74 336C68 352 60 366 54 378C88 364 110 378 132 366C152 380 178 364 200 374C224 380 244 366 256 356C232 324 204 274 184 224C178 204 176 190 174 176Z',
+  'M126 176C112 226 94 278 66 340C58 356 50 368 42 380C78 368 104 382 128 370C150 384 176 368 198 378C222 386 244 372 258 364C234 328 206 276 186 224C180 204 176 190 174 176Z',
 ];
 const SKIRT_IN = [
-  'M132 176C126 228 116 280 100 350C124 340 140 356 156 346C170 358 188 344 206 352C192 290 180 232 170 176Z',
-  'M132 176C124 228 110 282 92 352C118 344 136 360 152 350C168 362 186 348 202 358C190 294 180 234 170 176Z',
+  'M132 178C126 230 116 282 100 352C124 342 140 358 156 348C170 360 188 346 206 354C192 292 180 234 170 178Z',
+  'M132 178C124 230 110 284 92 354C118 346 136 362 152 352C168 364 186 350 202 360C190 296 180 236 170 178Z',
 ];
-const shift = (d: Shapes, from: string, to: string) => d.map((p) => p.replace(from, to)) as Shapes;
+
+/**
+ * A hand gripping the scroll, drawn along the scroll's own axis: fingers wrapped round its face with the
+ * knuckles below, the thumb lying along its top. `dir` points the thumb towards the scroll's middle.
+ */
+function Fist({ x, dir }: { x: number; dir: 1 | -1 }) {
+  return (
+    <g transform={`translate(${x} 0) scale(${dir} 1)`}>
+      <path
+        d="M-6 -8.5Q0 -10.6 6 -8.5L6.5 6.5Q6.5 10.5 3.3 10.6Q1.6 11.6 0 10.6Q-1.6 11.6 -3.3 10.6Q-6.5 10.5 -6.5 6.5Z"
+        fill="url(#mqf-skin)"
+        stroke="#C08E78"
+        strokeWidth=".8"
+      />
+      <path d="M-3.2 -5.8V10.2M0 -6.4V10.6M3.2 -5.8V10.2" stroke="#C08E78" strokeWidth=".6" strokeOpacity=".75" />
+      <path d="M-6 -8.5C-3 -12.6 4 -12.8 8.2 -9.8C9.3 -8.8 8.4 -7.2 7 -7.5C4 -8.5 0 -8.8 -4.2 -7Z" fill="url(#mqf-skin)" stroke="#C08E78" strokeWidth=".8" />
+      <ellipse cx="7.4" cy="-8.7" rx="1.1" ry=".75" fill="#FFF0EA" />
+      {[-4.8, -1.6, 1.6, 4.8].map((k) => (
+        <ellipse key={k} cx={k} cy="9.3" rx=".9" ry=".5" fill="#FFF0EA" opacity=".8" />
+      ))}
+    </g>
+  );
+}
+
+/** The rolled fortune held on a slant across her chest, a hand at each end. */
+function HeldScroll() {
+  return (
+    <g>
+      {/* the right wrist rising from its cuff to the upper end */}
+      <path d="M157.5 156L163.5 149L170.5 150L165 162Z" fill="url(#mqf-skin)" />
+      <g transform="translate(151 153) rotate(-25.7)" filter="url(#mqf-glow)">
+        <rect x="-34" y="-6.6" width="68" height="13.2" rx="6.6" fill="url(#mqf-scroll)" stroke="#B9852E" strokeWidth=".6" />
+        <path d="M-31 -2.4H31" stroke="#FFF8E4" strokeOpacity=".7" />
+        <path d="M-3.6 -6.6V6.6M3.6 -6.6V6.6" stroke="#B8452E" strokeWidth="2.4" />
+        <circle cx="0" cy="8.6" r="1.6" fill="#B8452E" />
+        {[-1, 1].map((d) => (
+          <g key={d}>
+            <rect x={d === -1 ? -41 : 34} y="-9.2" width="7" height="18.4" rx="3" fill="#6B3416" />
+            <path d={`M${d === -1 ? -41 : 34} -6.4h7M${d === -1 ? -41 : 34} 6.4h7`} stroke="#F2C862" strokeWidth="1.1" />
+          </g>
+        ))}
+      </g>
+      <g transform="translate(151 153) rotate(-25.7)">
+        <Fist x={-20} dir={1} />
+        <Fist x={20} dir={-1} />
+      </g>
+    </g>
+  );
+}
+
+/** Hands joined in greeting, fingers up, after the fortune has been given. */
+function JoinedHands() {
+  return (
+    <g>
+      <path d="M138 153L145.5 157.5L145 166L138.5 165Z" fill="url(#mqf-skin)" />
+      <path d="M162 153L154.5 157.5L155 166L161.5 165Z" fill="url(#mqf-skin)" />
+      <path
+        d="M150 129C147 130 145.4 134.5 145 140C144 148 142.6 156 142.2 162C141.8 167.4 144.4 170.5 150 170.5C155.6 170.5 158.2 167.4 157.8 162C157.4 156 156 148 155 140C154.6 134.5 153 130 150 129Z"
+        fill="url(#mqf-skin)"
+        stroke="#C08E78"
+        strokeWidth=".9"
+      />
+      <path d="M150 130.5V168.5" stroke="#C08E78" strokeWidth=".8" />
+      <path d="M147.6 134V146M152.4 134V146" stroke="#C08E78" strokeWidth=".5" strokeOpacity=".7" />
+      <path d="M146 150Q147.6 157 150 159.4M154 150Q152.4 157 150 159.4" fill="none" stroke="#C08E78" strokeWidth=".9" strokeLinecap="round" />
+      <ellipse cx="150" cy="131.4" rx="1.1" ry=".8" fill="#FFF0EA" />
+    </g>
+  );
+}
+
+/** A wide sleeve on the left arm: shoulder to elbow, the forearm towards the centre, the cuff hanging low. */
+const SLEEVE = 'M131 123C118 126 108 138 104 154C100 172 100 196 106 214C112 230 128 230 134 214C137 200 138 184 139 168L139 150C134 146 128 144 123 146C125 138 128 130 131 123Z';
+const SLEEVE_HEM = 'M106 214C112 230 128 230 134 214C137 200 138 184 139 168';
+
+/** The almond eyes: [clip id, iris x, upper lid, wing, lower lid, white, lid crease]. */
+const EYES: Array<[string, number, string, string, string, string, string]> = [
+  ['mqf-eyeL', 141.2, 'M135.8 89.8Q140.8 86.4 146.4 88.8', 'M135.8 89.8l-1.7 -1.2', 'M136.6 90.4Q141 92.6 145.8 89.6', 'M135.8 89.8Q140.8 86.4 146.4 88.8Q141 92.8 135.8 89.8Z', 'M136.6 87.4Q141 84.4 145.8 86.6'],
+  ['mqf-eyeR', 158.8, 'M164.2 89.8Q159.2 86.4 153.6 88.8', 'M164.2 89.8l1.7 -1.2', 'M163.4 90.4Q159 92.6 154.2 89.6', 'M164.2 89.8Q159.2 86.4 153.6 88.8Q159 92.8 164.2 89.8Z', 'M163.4 87.4Q159 84.4 154.2 86.6'],
+];
 
 export function Fairy({ holding = true }: { holding?: boolean }) {
+  const still = typeof window !== 'undefined' && (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
   return (
-    <svg className="mq-fairy-svg" viewBox="0 0 300 380" aria-hidden>
+    <svg className="mq-fairy-svg" viewBox="-50 -40 400 470" aria-hidden>
       <defs>
         <radialGradient id="mqf-aura" cx=".5" cy=".42" r=".55">
-          <stop offset="0" stopColor="#FFF6DA" stopOpacity=".95" />
-          <stop offset=".3" stopColor="#FFD9A0" stopOpacity=".5" />
-          <stop offset=".65" stopColor="#F6A6D0" stopOpacity=".16" />
-          <stop offset="1" stopColor="#B98CFF" stopOpacity="0" />
+          <stop offset="0" stopColor="#FFF8E2" stopOpacity=".95" />
+          <stop offset=".3" stopColor="#FFE6A8" stopOpacity=".5" />
+          <stop offset=".65" stopColor="#A9DCC3" stopOpacity=".18" />
+          <stop offset="1" stopColor="#6F97CF" stopOpacity="0" />
         </radialGradient>
         <radialGradient id="mqf-haloFill">
-          <stop offset="0" stopColor="#FFF4CC" stopOpacity=".7" />
-          <stop offset=".7" stopColor="#FFE3A0" stopOpacity=".18" />
-          <stop offset="1" stopColor="#FFE3A0" stopOpacity="0" />
+          <stop offset="0" stopColor="#FFF6D6" stopOpacity=".8" />
+          <stop offset=".7" stopColor="#FFE6A8" stopOpacity=".2" />
+          <stop offset="1" stopColor="#FFE6A8" stopOpacity="0" />
         </radialGradient>
         <linearGradient id="mqf-gold" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#FFF0B8" />
-          <stop offset=".5" stopColor="#F2C35A" />
+          <stop offset="0" stopColor="#FFF3C4" />
+          <stop offset=".5" stopColor="#F2C862" />
           <stop offset="1" stopColor="#B57A1E" />
         </linearGradient>
-        <linearGradient id="mqf-ribbon" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#FFE7A8" />
-          <stop offset=".35" stopColor="#FF9EC4" />
-          <stop offset=".7" stopColor="#E7A2FF" />
-          <stop offset="1" stopColor="#9FD4FF" stopOpacity=".2" />
+        <linearGradient id="mqf-silkA" gradientUnits="userSpaceOnUse" x1="80" y1="160" x2="226" y2="40">
+          <stop offset="0" stopColor="#7DCDB8" stopOpacity=".9" />
+          <stop offset=".45" stopColor="#FFF4D2" stopOpacity=".95" />
+          <stop offset="1" stopColor="#8FB3DE" stopOpacity=".9" />
         </linearGradient>
-        <linearGradient id="mqf-ribbon2" x1="1" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#FFD6E6" />
-          <stop offset=".5" stopColor="#FFB3CF" />
-          <stop offset="1" stopColor="#FFF0F6" stopOpacity=".1" />
+        <linearGradient id="mqf-silkL" gradientUnits="userSpaceOnUse" x1="132" y1="150" x2="-36" y2="372">
+          <stop offset="0" stopColor="#FFF8E6" />
+          <stop offset=".3" stopColor="#F6D88A" />
+          <stop offset=".65" stopColor="#6CC7B0" stopOpacity=".9" />
+          <stop offset="1" stopColor="#8FB3DE" stopOpacity=".15" />
+        </linearGradient>
+        <linearGradient id="mqf-silkR" gradientUnits="userSpaceOnUse" x1="168" y1="150" x2="336" y2="352">
+          <stop offset="0" stopColor="#FFF8E6" />
+          <stop offset=".3" stopColor="#A9DCC3" />
+          <stop offset=".65" stopColor="#F2C862" stopOpacity=".9" />
+          <stop offset="1" stopColor="#FFF0C2" stopOpacity=".12" />
         </linearGradient>
         <linearGradient id="mqf-skirt" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#FFFFFF" stopOpacity=".98" />
-          <stop offset=".4" stopColor="#FFE2EC" stopOpacity=".92" />
-          <stop offset=".8" stopColor="#F7B8D2" stopOpacity=".45" />
-          <stop offset="1" stopColor="#E7A2FF" stopOpacity="0" />
+          <stop offset=".4" stopColor="#FBF2DC" stopOpacity=".94" />
+          <stop offset=".8" stopColor="#F2DFAE" stopOpacity=".45" />
+          <stop offset="1" stopColor="#A9DCC3" stopOpacity="0" />
         </linearGradient>
         <linearGradient id="mqf-skirt2" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#F9C9DA" stopOpacity=".9" />
-          <stop offset=".6" stopColor="#D9B0F5" stopOpacity=".45" />
-          <stop offset="1" stopColor="#B9D7FF" stopOpacity="0" />
+          <stop offset="0" stopColor="#BFE6D4" stopOpacity=".92" />
+          <stop offset=".6" stopColor="#6CC7B0" stopOpacity=".45" />
+          <stop offset="1" stopColor="#8FB3DE" stopOpacity="0" />
         </linearGradient>
         <linearGradient id="mqf-sleeve" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#FFFFFF" />
-          <stop offset=".7" stopColor="#FFE0EA" stopOpacity=".96" />
-          <stop offset="1" stopColor="#F4B4D0" stopOpacity=".6" />
+          <stop offset=".7" stopColor="#FBF0D6" stopOpacity=".97" />
+          <stop offset="1" stopColor="#E9D6A6" stopOpacity=".7" />
         </linearGradient>
         <linearGradient id="mqf-bodice" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#FFFFFF" />
-          <stop offset="1" stopColor="#FFE6EF" />
+          <stop offset="1" stopColor="#F6EBCF" />
         </linearGradient>
-        <radialGradient id="mqf-skin" cx=".45" cy=".38" r=".75">
-          <stop offset="0" stopColor="#FFF4EA" />
-          <stop offset=".7" stopColor="#FBE0CF" />
-          <stop offset="1" stopColor="#EEC6AE" />
+        <radialGradient id="mqf-skin" cx=".45" cy=".38" r=".8">
+          <stop offset="0" stopColor="#FFF6EE" />
+          <stop offset=".7" stopColor="#FBE3D3" />
+          <stop offset="1" stopColor="#F0CDB8" />
         </radialGradient>
         <linearGradient id="mqf-hair" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#2B1A2E" />
-          <stop offset=".5" stopColor="#140B17" />
-          <stop offset="1" stopColor="#24162A" />
+          <stop offset="0" stopColor="#2E2238" />
+          <stop offset=".5" stopColor="#15101C" />
+          <stop offset="1" stopColor="#272033" />
+        </linearGradient>
+        <linearGradient id="mqf-hairSheen" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#6E7FB8" stopOpacity="0" />
+          <stop offset=".5" stopColor="#8FA0D6" stopOpacity=".55" />
+          <stop offset="1" stopColor="#6E7FB8" stopOpacity="0" />
         </linearGradient>
         <radialGradient id="mqf-blush">
-          <stop offset="0" stopColor="#FF8FA8" stopOpacity=".55" />
-          <stop offset="1" stopColor="#FF8FA8" stopOpacity="0" />
+          <stop offset="0" stopColor="#F59AA8" stopOpacity=".5" />
+          <stop offset="1" stopColor="#F59AA8" stopOpacity="0" />
         </radialGradient>
+        <radialGradient id="mqf-iris" cx=".4" cy=".35" r=".7">
+          <stop offset="0" stopColor="#6A4A3A" />
+          <stop offset=".6" stopColor="#2A1820" />
+          <stop offset="1" stopColor="#120A10" />
+        </radialGradient>
+        <linearGradient id="mqf-lip" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#D9576C" />
+          <stop offset="1" stopColor="#E98591" />
+        </linearGradient>
+        <linearGradient id="mqf-scroll" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#FFF1C8" />
+          <stop offset=".5" stopColor="#F4D488" />
+          <stop offset="1" stopColor="#D9A54A" />
+        </linearGradient>
+        <clipPath id="mqf-eyeL">
+          <path d={EYES[0]![5]} />
+        </clipPath>
+        <clipPath id="mqf-eyeR">
+          <path d={EYES[1]![5]} />
+        </clipPath>
         <filter id="mqf-glow" x="-50%" y="-50%" width="200%" height="200%">
           <feGaussianBlur stdDeviation="2.2" result="b" />
           <feMerge>
@@ -119,145 +248,181 @@ export function Fairy({ holding = true }: { holding?: boolean }) {
       </defs>
 
       {/* aura and slowly turning rays */}
-      <ellipse cx="150" cy="170" rx="150" ry="180" fill="url(#mqf-aura)" className="mq-fairy-halo" />
-      <g opacity=".5">
+      <ellipse cx="150" cy="176" rx="160" ry="196" fill="url(#mqf-aura)" className="mq-fairy-halo" />
+      <g opacity=".4">
         {Array.from({ length: 16 }, (_, i) => (
           <line
             key={i}
             x1="150"
-            y1="92"
-            x2={150 + Math.cos((i * Math.PI) / 8) * 120}
-            y2={92 + Math.sin((i * Math.PI) / 8) * 120}
+            y1="88"
+            x2={150 + Math.cos((i * Math.PI) / 8) * 118}
+            y2={88 + Math.sin((i * Math.PI) / 8) * 118}
             stroke="#FFE9B0"
-            strokeWidth={i % 2 ? 0.8 : 1.6}
+            strokeWidth={i % 2 ? 0.8 : 1.5}
             strokeOpacity=".5"
             strokeLinecap="round"
           />
         ))}
-        <animateTransform attributeName="transform" type="rotate" from="0 150 92" to="360 150 92" dur="40s" repeatCount="indefinite" />
+        {!still && <animateTransform attributeName="transform" type="rotate" from="0 150 88" to="360 150 88" dur="48s" repeatCount="indefinite" />}
       </g>
 
-      {/* long hair behind */}
-      <path d="M134 78C120 110 118 160 108 214C104 232 112 240 120 228C128 206 132 178 138 150Z" fill="url(#mqf-hair)" />
-      <path d="M166 78C180 110 182 160 192 214C196 232 188 240 180 228C172 206 168 178 162 150Z" fill="url(#mqf-hair)" />
-
-      {/* ribbon behind the body */}
-      <Ribbon d={RIBBON_A} w={7} stroke="url(#mqf-ribbon)" dur="3.2s" />
-      <Ribbon d={shift(RIBBON_A, 'M126 142', 'M128 146')} w={2.2} stroke="#FFF6E0" dur="3.2s" begin="-.2s" opacity={0.7} />
-
-      {/* skirts: an inner lilac layer and the long outer one, trailing into mist */}
-      <path d={SKIRT_IN[0]} fill="url(#mqf-skirt2)">
-        <animate attributeName="d" dur="3.6s" repeatCount="indefinite" values={`${SKIRT_IN[0]};${SKIRT_IN[1]};${SKIRT_IN[0]}`} />
-      </path>
-      <path d={SKIRT_OUT[0]} fill="url(#mqf-skirt)">
-        <animate attributeName="d" dur="4.2s" repeatCount="indefinite" values={`${SKIRT_OUT[0]};${SKIRT_OUT[1]};${SKIRT_OUT[0]}`} />
-      </path>
-      <g fill="none" stroke="#F3A9C6" strokeOpacity=".45" strokeWidth="1.2" strokeLinecap="round">
-        <path d="M140 190C134 240 122 290 104 340" />
-        <path d="M152 192C150 250 146 300 140 350" />
-        <path d="M162 190C170 240 186 290 210 340" />
-      </g>
-
-      {/* sleeves, wide and sheer, gold-hemmed */}
-      <path d="M136 126C116 132 102 152 98 178C94 198 88 214 80 232C98 228 112 236 126 226C130 204 134 182 140 160Z" fill="url(#mqf-sleeve)" />
-      <path d="M164 126C184 132 198 152 202 178C206 198 212 214 220 232C202 228 188 236 174 226C170 204 166 182 160 160Z" fill="url(#mqf-sleeve)" />
-      <path d="M98 178C94 198 88 214 80 232C98 228 112 236 126 226" fill="none" stroke="url(#mqf-gold)" strokeWidth="1.4" opacity=".8" />
-      <path d="M202 178C206 198 212 214 220 232C202 228 188 236 174 226" fill="none" stroke="url(#mqf-gold)" strokeWidth="1.4" opacity=".8" />
-
-      {/* bodice with a crossed collar */}
-      <path d="M134 124C140 118 160 118 166 124L174 176H126Z" fill="url(#mqf-bodice)" />
-      <path d="M140 121L152 152M160 121L148 147" stroke="#E8577F" strokeWidth="3" strokeLinecap="round" />
-      <path d="M139 120L151 150M161 120L149 145" stroke="url(#mqf-gold)" strokeWidth="1.2" strokeLinecap="round" />
-      {/* sash belt with a jade pendant and tassels */}
-      <path d="M125 168Q150 176 175 168L176 180Q150 188 124 180Z" fill="#E8577F" />
-      <path d="M125 172Q150 180 175 172" fill="none" stroke="url(#mqf-gold)" strokeWidth="1.4" />
-      <g>
-        <line x1="150" y1="182" x2="150" y2="196" stroke="#E8577F" strokeWidth="1.2" />
-        <circle cx="150" cy="200" r="5" fill="#9FE3C6" stroke="url(#mqf-gold)" strokeWidth="1.2" />
-        <path d="M147 205l-2 22M150 205v24M153 205l2 22" stroke="#E8577F" strokeWidth="1.1" />
-        <animateTransform attributeName="transform" type="rotate" values="-4 150 182;4 150 182;-4 150 182" dur="2.8s" repeatCount="indefinite" />
-      </g>
-
-      {/* inner cuffs, hands, and the rolled fortune */}
-      <path d="M128 148q-4 10 4 14l8-2q-2-10-4-14z" fill="#F9C2D6" />
-      <path d="M172 148q4 10-4 14l-8-2q2-10 4-14z" fill="#F9C2D6" />
-      {holding && (
-        <g filter="url(#mqf-glow)">
-          <rect x="124" y="146" width="52" height="14" rx="7" fill="#F6E7C6" />
-          <path d="M126 150h48" stroke="#C99A4B" strokeOpacity=".5" />
-          <rect x="119" y="144" width="7" height="18" rx="3" fill="#6A3416" />
-          <rect x="174" y="144" width="7" height="18" rx="3" fill="#6A3416" />
-          <path d="M146 146v14M154 146v14" stroke="#C0322A" strokeWidth="2.4" />
-        </g>
-      )}
-      <ellipse cx="136" cy="156" rx="5.5" ry="4.6" fill="url(#mqf-skin)" />
-      <ellipse cx="164" cy="156" rx="5.5" ry="4.6" fill="url(#mqf-skin)" />
-
-      {/* neck and face */}
-      <path d="M145 108h10v16q-5 4-10 0z" fill="url(#mqf-skin)" />
-      <path d="M131 86C131 68 141 62 150 62C160 62 169 68 169 86C169 102 161 114 150 116C139 114 131 102 131 86Z" fill="url(#mqf-skin)" />
-      <ellipse cx="139.5" cy="98" rx="6" ry="3.5" fill="url(#mqf-blush)" />
-      <ellipse cx="160.5" cy="98" rx="6" ry="3.5" fill="url(#mqf-blush)" />
-      <path d="M135 82q5-3.4 10-1M155 81q5-2.4 10 1" fill="none" stroke="#3A2430" strokeWidth="1.1" strokeLinecap="round" />
-      <path d="M135.5 90.5q5 3.6 10 0M154.5 90.5q5 3.6 10 0" fill="none" stroke="#2A1620" strokeWidth="1.7" strokeLinecap="round" />
-      <path d="M136 91l-1.6 1.4M138.4 92.4l-1 1.8M161.6 92.4l1 1.8M164 91l1.6 1.4" stroke="#2A1620" strokeWidth=".9" strokeLinecap="round" />
-      <path d="M150 95q-1 5 1.2 6.4" fill="none" stroke="#E0B49A" strokeWidth="1" strokeLinecap="round" />
-      <path d="M145.8 106.2q4.2-2.2 8.4 0q-4.2 3.6-8.4 0z" fill="#E05476" />
-      <path d="M146.6 106.4q3.4 1 6.8 0" stroke="#B83A5C" strokeWidth=".6" fill="none" />
-      <path d="M150 73.5q-2 3 0 5.4q2-2.4 0-5.4z" fill="#E8456A" />
-
-      {/* hair: side-swept fringe, face-framing locks, double bun with pin and ornament */}
-      <path d="M130 90C126 68 140 56 152 57C166 58 174 70 170 90C166 76 158 68 148 69C142 74 136 80 130 90Z" fill="url(#mqf-hair)" />
-      <path d="M132 84C128 98 129 112 134 124M168 84C172 98 171 112 166 124" fill="none" stroke="#1A0F1D" strokeWidth="3" strokeLinecap="round" />
-      <ellipse cx="139" cy="49" rx="11" ry="9" transform="rotate(-24 139 49)" fill="url(#mqf-hair)" />
-      <ellipse cx="161" cy="47" rx="11" ry="9" transform="rotate(20 161 47)" fill="url(#mqf-hair)" />
-      <path d="M134 60q16-12 32 0" fill="url(#mqf-hair)" />
-      <path d="M128 50L172 42" stroke="url(#mqf-gold)" strokeWidth="2.4" strokeLinecap="round" />
-      <circle cx="172" cy="42" r="3.4" fill="#FFE08A" filter="url(#mqf-glow)" />
-      <g>
-        <path d="M172 45v14M172 59l-4 8M172 59l4 8" stroke="url(#mqf-gold)" strokeWidth=".9" />
-        <circle cx="172" cy="52" r="1.6" fill="#FFE08A" />
-        <circle cx="168" cy="68" r="2" fill="#FF9EC4" />
-        <circle cx="176" cy="68" r="2" fill="#9FD4FF" />
-        <animateTransform attributeName="transform" type="rotate" values="-8 172 44;8 172 44;-8 172 44" dur="2.2s" repeatCount="indefinite" />
-      </g>
-      {[
-        [130, 56, 1],
-        [150, 40, 0.75],
-      ].map(([x, y, s]) => (
-        <g key={x} transform={`translate(${x} ${y}) scale(${s})`}>
-          {[0, 72, 144, 216, 288].map((a) => (
-            <ellipse key={a} cy="-4.4" rx="3.2" ry="4.6" transform={`rotate(${a})`} fill="#FFC2D6" />
-          ))}
-          <circle r="1.9" fill="#E0465E" />
-        </g>
-      ))}
-
-      {/* halo: a ring of light and a turning dotted ring */}
-      <circle cx="150" cy="84" r="44" fill="url(#mqf-haloFill)" />
-      <circle cx="150" cy="84" r="40" fill="none" stroke="url(#mqf-gold)" strokeWidth="1.6" opacity=".85" filter="url(#mqf-glow)" />
-      <circle cx="150" cy="84" r="47" fill="none" stroke="#FFE9B0" strokeWidth="1.2" strokeDasharray="1.5 7" strokeLinecap="round" opacity=".8">
-        <animateTransform attributeName="transform" type="rotate" from="0 150 84" to="-360 150 84" dur="14s" repeatCount="indefinite" />
+      {/* halo behind the head */}
+      <circle cx="150" cy="82" r="46" fill="url(#mqf-haloFill)" />
+      <circle cx="150" cy="82" r="41" fill="none" stroke="url(#mqf-gold)" strokeWidth="1.5" opacity=".8" filter="url(#mqf-glow)" />
+      <circle cx="150" cy="82" r="48" fill="none" stroke="#FFE9B0" strokeWidth="1.1" strokeDasharray="1.5 7" strokeLinecap="round" opacity=".75">
+        {!still && <animateTransform attributeName="transform" type="rotate" from="0 150 82" to="-360 150 82" dur="16s" repeatCount="indefinite" />}
       </circle>
 
-      {/* ribbon in front */}
-      <Ribbon d={RIBBON_B} w={6} stroke="url(#mqf-ribbon2)" dur="3.8s" begin="-1s" />
-      <Ribbon d={shift(RIBBON_B, 'M176 152', 'M178 156')} w={1.8} stroke="#FFFFFF" dur="3.8s" begin="-1.2s" opacity={0.65} />
+      {/* the scarf arcing behind her shoulders */}
+      <Scarf d={ARC} sheen={ARC_SHEEN} fill="url(#mqf-silkA)" dur="5.6s" begin="-1s" still={still} />
+
+      {/* long hair falling behind the shoulders */}
+      <path d="M130 78C121 110 118 160 113 206C111 220 120 224 125 211C129 180 133 150 139 118Z" fill="url(#mqf-hair)" />
+      <path d="M170 78C179 110 182 160 187 206C189 220 180 224 175 211C171 180 167 150 161 118Z" fill="url(#mqf-hair)" />
+      <ellipse cx="150" cy="84" rx="23" ry="25" fill="url(#mqf-hair)" />
+
+      {/* skirts: an inner jade layer and the long ivory one, trailing into mist */}
+      <path d={SKIRT_IN[0]} fill="url(#mqf-skirt2)">
+        {!still && <animate attributeName="d" dur="3.6s" repeatCount="indefinite" values={`${SKIRT_IN[0]};${SKIRT_IN[1]};${SKIRT_IN[0]}`} />}
+      </path>
+      <path d={SKIRT_OUT[0]} fill="url(#mqf-skirt)">
+        {!still && <animate attributeName="d" dur="4.2s" repeatCount="indefinite" values={`${SKIRT_OUT[0]};${SKIRT_OUT[1]};${SKIRT_OUT[0]}`} />}
+      </path>
+      <g fill="none" stroke="#D9B46A" strokeOpacity=".4" strokeWidth="1.1" strokeLinecap="round">
+        <path d="M140 192C134 242 122 292 104 342" />
+        <path d="M152 194C150 252 146 302 140 352" />
+        <path d="M162 192C170 242 186 292 210 342" />
+      </g>
+
+      {/* bodice with a crossed jade collar over a white inner collar */}
+      <path d="M127 124C134 118 166 118 173 124L176 178H124Z" fill="url(#mqf-bodice)" />
+      <path d="M141 120L150 140L159 120" fill="none" stroke="#FFFFFF" strokeWidth="3" />
+      <path d="M139 120.5L152 150M161 120.5L148 145" stroke="#2E8C87" strokeWidth="3.2" strokeLinecap="round" />
+      <path d="M138 119.5L151 149M162 119.5L149 144" stroke="url(#mqf-gold)" strokeWidth="1" strokeLinecap="round" />
+
+      {/* sash with a bow and a jade pendant */}
+      <path d="M124 166Q150 174 176 166L177 180Q150 188 123 180Z" fill="#2E8C87" />
+      <path d="M124 170Q150 178 176 170" fill="none" stroke="url(#mqf-gold)" strokeWidth="1.3" />
+      <g>
+        <path d="M148 182C144 196 140 208 136 220M152 182C156 196 160 208 164 220" fill="none" stroke="#3FA592" strokeWidth="3" strokeLinecap="round" opacity=".85" />
+        <line x1="150" y1="182" x2="150" y2="200" stroke="url(#mqf-gold)" strokeWidth="1" />
+        <circle cx="150" cy="204" r="5" fill="#E9F7EF" stroke="url(#mqf-gold)" strokeWidth="1.2" />
+        <path d="M147 209l-2 22M150 209v24M153 209l2 22" stroke="#2E8C87" strokeWidth="1" />
+        {!still && <animateTransform attributeName="transform" type="rotate" values="-4 150 182;4 150 182;-4 150 182" dur="2.8s" repeatCount="indefinite" />}
+      </g>
+
+      {/* wide sleeves, gold-hemmed, the cuffs open towards the hands */}
+      <path d={SLEEVE} fill="url(#mqf-sleeve)" />
+      <path d={SLEEVE_HEM} fill="none" stroke="url(#mqf-gold)" strokeWidth="1.4" opacity=".85" />
+      <g transform="translate(300 0) scale(-1 1)">
+        <path d={SLEEVE} fill="url(#mqf-sleeve)" />
+        <path d={SLEEVE_HEM} fill="none" stroke="url(#mqf-gold)" strokeWidth="1.4" opacity=".85" />
+      </g>
+      <ellipse cx="139" cy="158" rx="3.2" ry="8.6" fill="#E9DDBE" />
+      <ellipse cx="161" cy="158" rx="3.2" ry="8.6" fill="#E9DDBE" />
+
+      {/* neck and face */}
+      <path d="M145 106h10v18q-5 4-10 0z" fill="url(#mqf-skin)" />
+      <path d="M150 62C161.5 62 169.5 71 169.5 85C169.5 98 163 108.5 150 114.2C137 108.5 130.5 98 130.5 85C130.5 71 138.5 62 150 62Z" fill="url(#mqf-skin)" />
+      <ellipse cx="138.6" cy="98.5" rx="6.4" ry="3.6" fill="url(#mqf-blush)" />
+      <ellipse cx="161.4" cy="98.5" rx="6.4" ry="3.6" fill="url(#mqf-blush)" />
+      {/* willow brows */}
+      <path d="M134.6 82.4Q139.6 78 146 80Q140.2 79.4 134.6 82.4Z" fill="#6A4A4E" />
+      <path d="M165.4 82.4Q160.4 78 154 80Q159.8 79.4 165.4 82.4Z" fill="#6A4A4E" />
+      {/* eyes: almond, gently lowered, with a lit iris */}
+      {EYES.map(([clip, cx, lid, wing, low, white, crease]) => (
+        <g key={clip} transform={`translate(${cx} 89.2) scale(1.16) translate(${-cx} -89.6)`}>
+          <path d={white} fill="#FFFBF6" />
+          <g clipPath={`url(#${clip})`}>
+            <circle cx={cx} cy="89.7" r="2.3" fill="url(#mqf-iris)" />
+            <circle cx={cx + 0.7} cy="88.9" r=".75" fill="#FFFFFF" />
+            <circle cx={cx - 0.7} cy="90.5" r=".35" fill="#FFFFFF" opacity=".7" />
+            <path d={lid} fill="none" stroke="#5A3A3A" strokeWidth="1.8" opacity=".18" />
+          </g>
+          <path d={lid} fill="none" stroke="#2E1E26" strokeWidth="1.25" strokeLinecap="round" />
+          <path d={wing} fill="none" stroke="#2E1E26" strokeWidth=".8" strokeLinecap="round" />
+          <path d={crease} fill="none" stroke="#C9967F" strokeWidth=".5" opacity=".7" />
+          <path d={low} fill="none" stroke="#D8AA98" strokeWidth=".5" opacity=".7" />
+        </g>
+      ))}
+      {/* nose and lips */}
+      <path d="M151.3 94.2q.7 2.6 -.6 3.6" fill="none" stroke="#DDAE9A" strokeWidth=".6" strokeLinecap="round" opacity=".75" />
+      <ellipse cx="148.9" cy="98.4" rx=".7" ry=".4" fill="#D9A592" opacity=".6" />
+      <ellipse cx="151.1" cy="98.4" rx=".7" ry=".4" fill="#D9A592" opacity=".6" />
+      <path d="M146 104.4Q148.1 102.7 150 103.8Q151.9 102.7 154 104.4Q150 106 146 104.4Z" fill="url(#mqf-lip)" />
+      <path d="M146.4 104.6Q150 108.4 153.6 104.6Q150 105.8 146.4 104.6Z" fill="#E98591" />
+      <path d="M148.4 106.2q1.6 .6 3.2 0" fill="none" stroke="#FFFFFF" strokeOpacity=".55" strokeWidth=".6" strokeLinecap="round" />
+      {/* hoa điền: a small gold petal mark on the brow */}
+      <path d="M150 72.4q-1.6 2.4 0 4.6q1.6-2.2 0-4.6z" fill="#E7B44A" />
+      <circle cx="150" cy="78.4" r=".7" fill="#D9576C" />
+
+      {/* hair: a centre parting sweeping to the sides, smooth locks framing the face */}
+      <path d="M150 60.5C139 60 131 67 129.5 80C128.6 90 130.4 101 133.4 109C132 97 132.8 85 138.4 76C142 70.4 146.4 65.6 150 63Z" fill="url(#mqf-hair)" />
+      <path d="M150 60.5C161 60 169 67 170.5 80C171.4 90 169.6 101 166.6 109C168 97 167.2 85 161.6 76C158 70.4 153.6 65.6 150 63Z" fill="url(#mqf-hair)" />
+      <path d="M137 70Q143 64 150 63.4" fill="none" stroke="url(#mqf-hairSheen)" strokeWidth="1.6" />
+      <path d="M163 70Q157 64 150 63.4" fill="none" stroke="url(#mqf-hairSheen)" strokeWidth="1.6" />
+      {/* a high double-loop bun */}
+      <path d="M148 58C138 46 132 28 141 21C149 15 154 32 151 56Z" fill="url(#mqf-hair)" />
+      <path d="M152 58C162 46 168 28 159 21C151 15 146 32 149 56Z" fill="url(#mqf-hair)" />
+      <path d="M143 26Q147 32 148.6 50M157 26Q153 32 151.4 50" fill="none" stroke="url(#mqf-hairSheen)" strokeWidth="1.4" />
+      <ellipse cx="150" cy="58" rx="15" ry="6.5" fill="url(#mqf-hair)" />
+      {/* gold crown with a jade bead, and hairpins with swaying bead strings */}
+      <path d="M135 62.4Q150 52 165 62.4" fill="none" stroke="url(#mqf-gold)" strokeWidth="2.2" strokeLinecap="round" />
+      <g filter="url(#mqf-glow)">
+        <path d="M150 44.5q-5 5-4 10.5h8q1-5.5-4-10.5z" fill="url(#mqf-gold)" />
+        <path d="M144 52q-4-1-5 3q4 1 6-1zM156 52q4-1 5 3q-4 1-6-1z" fill="url(#mqf-gold)" />
+        <circle cx="150" cy="51.6" r="2.3" fill="#7DD3BC" stroke="#FFF3C4" strokeWidth=".6" />
+      </g>
+      {[
+        [-1, 130, 56],
+        [1, 170, 56],
+      ].map(([d, x, y]) => {
+        const px = x! + d! * 4;
+        const py = y! - 6;
+        return (
+          <g key={d}>
+            <path d={`M${x! - d! * 10} ${y! + 4}L${px} ${py}`} stroke="url(#mqf-gold)" strokeWidth="1.8" strokeLinecap="round" />
+            <circle cx={px} cy={py} r="2.4" fill="#FFE7A0" />
+            <g>
+              <path d={`M${px} ${py + 2}v16`} stroke="url(#mqf-gold)" strokeWidth=".7" />
+              <circle cx={px} cy={py + 9} r="1.2" fill="#FFF3C4" />
+              <circle cx={px} cy={py + 19} r="1.8" fill={d === -1 ? '#7DD3BC' : '#8FB3DE'} />
+              {!still && <animateTransform attributeName="transform" type="rotate" values={`-8 ${px} ${py};8 ${px} ${py};-8 ${px} ${py}`} dur={d === -1 ? '2.4s' : '2.1s'} repeatCount="indefinite" />}
+            </g>
+          </g>
+        );
+      })}
+
+      {/* hands: holding the rolled fortune, or joined after giving it */}
+      {holding ? (
+        <g>
+          <HeldScroll />
+        </g>
+      ) : (
+        <g>
+          <circle cx="150" cy="150" r="20" fill="url(#mqf-haloFill)" />
+          <JoinedHands />
+        </g>
+      )}
+
+      {/* scarves streaming from her arms, in front */}
+      <Scarf d={LEFT} sheen={LEFT_SHEEN} fill="url(#mqf-silkL)" dur="4.6s" begin="0s" still={still} />
+      <Scarf d={RIGHT} sheen={RIGHT_SHEEN} fill="url(#mqf-silkR)" dur="5.1s" begin="-2s" still={still} />
 
       {/* sparkles that twinkle and drift round her */}
       <g filter="url(#mqf-glow)">
         {SPARKLES.map(([x, y, s, b], i) => (
-          <path key={i} d={STAR} fill={['#FFFFFF', '#FFE08A', '#FFC2E0'][i % 3]} transform={`translate(${x} ${y}) scale(${s})`} opacity="0">
-            <animate attributeName="opacity" values="0;1;0" dur="1.8s" begin={b} repeatCount="indefinite" />
+          <path key={i} d={STAR} fill={['#FFFFFF', '#FFE08A', '#BFE6D4'][i % 3]} transform={`translate(${x} ${y}) scale(${s})`} opacity={still ? 0.8 : 0}>
+            {!still && <animate attributeName="opacity" values="0;1;0" dur="1.8s" begin={b} repeatCount="indefinite" />}
           </path>
         ))}
-        <animateTransform attributeName="transform" type="rotate" from="0 150 170" to="360 150 170" dur="30s" repeatCount="indefinite" />
+        {!still && <animateTransform attributeName="transform" type="rotate" from="0 150 176" to="360 150 176" dur="34s" repeatCount="indefinite" />}
       </g>
-      {/* magic dust falling from her hem */}
+      {/* light dust falling from her hem */}
       {DUST.map(([x, y, b], i) => (
-        <circle key={i} cx={x} cy={y} r={i % 2 ? 1.6 : 2.2} fill={i % 2 ? '#FFE08A' : '#FFFFFF'} opacity="0">
-          <animate attributeName="cy" values={`${y};${y + 50}`} dur="2.4s" begin={b} repeatCount="indefinite" />
-          <animate attributeName="opacity" values="0;1;0" dur="2.4s" begin={b} repeatCount="indefinite" />
+        <circle key={i} cx={x} cy={y} r={i % 2 ? 1.6 : 2.2} fill={i % 2 ? '#FFE08A' : '#FFFFFF'} opacity={still ? 0.6 : 0}>
+          {!still && <animate attributeName="cy" values={`${y};${y + 44}`} dur="2.4s" begin={b} repeatCount="indefinite" />}
+          {!still && <animate attributeName="opacity" values="0;1;0" dur="2.4s" begin={b} repeatCount="indefinite" />}
         </circle>
       ))}
     </svg>

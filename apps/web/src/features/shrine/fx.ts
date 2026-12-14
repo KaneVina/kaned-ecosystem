@@ -41,33 +41,69 @@ function loop(step: (dt: number) => void) {
   };
 }
 
-/** Pre-drawn petals in a few pinks, so each frame only stamps images. */
+/**
+ * Pre-drawn lotus petals in the palette of the heavenly scene: ivory with gold tips, ivory with jade at the
+ * base, and ivory with a warm ochre blush, so each frame only stamps images.
+ */
 function petalSprites() {
   const tones = [
-    ['#FFFFFF', '#FFC9D8', '#F27BA2'],
-    ['#FFF4F7', '#FFB3C9', '#E35F8D'],
-    ['#FFFFFF', '#FFD9E3', '#F59AB6'],
+    ['#FFFDF4', '#F9E8BC', '#E6B45E'],
+    ['#FFFFFF', '#E4F4EA', '#7CC5AF'],
+    ['#FFFBF0', '#F8E2C2', '#E2A060'],
   ];
   return tones.map(([a, b, c]) => {
     const s = document.createElement('canvas');
     s.width = 40;
-    s.height = 48;
+    s.height = 60;
     const g = s.getContext('2d')!;
-    const grad = g.createRadialGradient(20, 34, 2, 20, 26, 26);
+    const grad = g.createLinearGradient(20, 58, 20, 2);
     grad.addColorStop(0, a!);
-    grad.addColorStop(0.5, b!);
+    grad.addColorStop(0.55, b!);
     grad.addColorStop(1, c!);
     g.fillStyle = grad;
     g.beginPath();
-    // a petal: round at the top with the little notch, narrow at the base
-    g.moveTo(20, 46);
-    g.bezierCurveTo(2, 34, 2, 8, 14, 4);
-    g.quadraticCurveTo(18, 3, 20, 9);
-    g.quadraticCurveTo(22, 3, 26, 4);
-    g.bezierCurveTo(38, 8, 38, 34, 20, 46);
+    // a lotus petal: long, cupped, coming to a soft point
+    g.moveTo(20, 58);
+    g.bezierCurveTo(4, 48, 2, 22, 20, 2);
+    g.bezierCurveTo(38, 22, 36, 48, 20, 58);
     g.fill();
+    // a faint midrib and a light edge
+    g.strokeStyle = 'rgba(214, 160, 70, .35)';
+    g.lineWidth = 1;
+    g.beginPath();
+    g.moveTo(20, 54);
+    g.quadraticCurveTo(19, 30, 20, 8);
+    g.stroke();
+    g.strokeStyle = 'rgba(255, 255, 255, .7)';
+    g.beginPath();
+    g.moveTo(20, 58);
+    g.bezierCurveTo(4, 48, 2, 22, 20, 2);
+    g.stroke();
     return s;
   });
+}
+
+/** A soft golden mote of light, pre-drawn. */
+function moteSprite() {
+  const s = document.createElement('canvas');
+  s.width = s.height = 32;
+  const g = s.getContext('2d')!;
+  const grad = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+  grad.addColorStop(0, 'rgba(255, 250, 225, 1)');
+  grad.addColorStop(0.25, 'rgba(255, 226, 150, .75)');
+  grad.addColorStop(1, 'rgba(255, 210, 120, 0)');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 32, 32);
+  return s;
+}
+
+interface Mote {
+  x: number;
+  y: number;
+  vy: number;
+  r: number;
+  phase: number;
+  tw: number;
 }
 
 interface Petal {
@@ -86,8 +122,8 @@ interface Petal {
 }
 
 /**
- * Peach petals drifting across the whole page. `dense` raises how many fall, smoothly: the
- * extra petals come in over a few seconds rather than all at once.
+ * Lotus petals drifting across the whole page, and motes of light rising slowly through it. `dense` raises
+ * how many petals fall, smoothly: the extra petals come in over a few seconds rather than all at once.
  */
 export function usePetals(ref: RefObject<HTMLCanvasElement | null>, dense: boolean) {
   const target = useRef(0);
@@ -98,8 +134,10 @@ export function usePetals(ref: RefObject<HTMLCanvasElement | null>, dense: boole
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     const sprites = petalSprites();
+    const glow = moteSprite();
     const calm = reduced();
     const petals: Petal[] = [];
+    const motes: Mote[] = [];
     let level = 0;
     let size = fit(canvas);
     const onResize = () => (size = fit(canvas));
@@ -122,6 +160,16 @@ export function usePetals(ref: RefObject<HTMLCanvasElement | null>, dense: boole
     const base = () => (calm ? 8 : size.width < 600 ? 16 : 28);
     const extra = () => (calm ? 10 : size.width < 600 ? 44 : 90);
     for (let i = 0; i < base(); i++) petals.push(spawn(true));
+    const mote = (anywhere: boolean): Mote => ({
+      x: rnd(0, size.width),
+      y: anywhere ? rnd(0, size.height) : size.height + rnd(4, 40),
+      vy: -rnd(0.18, 0.5),
+      r: rnd(3, 8) * (size.width < 600 ? 0.8 : 1),
+      phase: rnd(0, Math.PI * 2),
+      tw: rnd(0.02, 0.05),
+    });
+    const moteCount = calm ? 8 : size.width < 600 ? 16 : 30;
+    for (let i = 0; i < moteCount; i++) motes.push(mote(true));
 
     let t = 0;
     const stop = loop((dt) => {
@@ -132,6 +180,17 @@ export function usePetals(ref: RefObject<HTMLCanvasElement | null>, dense: boole
       ctx.setTransform(size.dpr, 0, 0, size.dpr, 0, 0);
       ctx.clearRect(0, 0, size.width, size.height);
       const speed = calm ? 0.5 : 1;
+      // motes of light, rising and breathing
+      ctx.globalCompositeOperation = 'lighter';
+      for (const m of motes) {
+        m.y += m.vy * dt * speed * (1 + level * 0.6);
+        m.x += Math.sin(t * 0.015 + m.phase) * 0.25 * dt;
+        if (m.y < -20) Object.assign(m, mote(false));
+        const a = 0.35 + 0.45 * (0.5 + 0.5 * Math.sin(t * m.tw + m.phase));
+        ctx.globalAlpha = a * (0.7 + level * 0.3);
+        ctx.drawImage(glow, m.x - m.r, m.y - m.r, m.r * 2, m.r * 2);
+      }
+      ctx.globalCompositeOperation = 'source-over';
       for (let i = petals.length - 1; i >= 0; i--) {
         const p = petals[i]!;
         p.x += (p.vx + Math.sin(t * 0.02 + p.phase) * p.sway) * dt * speed;
@@ -148,8 +207,8 @@ export function usePetals(ref: RefObject<HTMLCanvasElement | null>, dense: boole
         ctx.translate(p.x, p.y);
         ctx.rotate(p.r);
         ctx.scale(p.size * (0.25 + Math.abs(Math.cos(p.flip)) * 0.75), p.size);
-        ctx.globalAlpha = 0.92;
-        ctx.drawImage(s, -20, -24);
+        ctx.globalAlpha = 0.94;
+        ctx.drawImage(s, -20, -30);
         ctx.restore();
       }
     });
