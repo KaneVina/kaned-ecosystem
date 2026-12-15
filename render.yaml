@@ -37,9 +37,10 @@ services:
       - key: NODE_VERSION
         value: "22"
       # Render injects PORT itself; the app reads it.
-      # Visitor → Vercel → Render: two proxies, so req.ip is the visitor (check with /api/meta/ip).
+      # Visitor → Vercel → Cloudflare → Render's balancer: x-forwarded-for reaches the app as
+      # "visitor, vercel, cloudflare, render" (seen on /api/meta/ip), so 4 hops make req.ip the visitor.
       - key: TRUST_PROXY
-        value: "2"
+        value: "4"
       # The Supabase connection string Vercel uses now.
       - key: DATABASE_URL
         sync: false
