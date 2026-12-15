@@ -224,7 +224,8 @@ export async function getOutOfSource(userId: string, id: string, isStaff: boolea
   const [row] = await db.select({ id: decks.id, status: decks.status, visibility: decks.visibility, content: decks.content }).from(decks).where(eq(decks.id, id)).limit(1);
   if (!row || (row.status !== 'PUBLISHED' && !isStaff)) throw ApiError.notFound('Không tìm thấy bộ đề này.');
   if (!(await canOpen('deck', row, { id: userId, role: isStaff ? 'ADMIN' : 'USER' }))) throw ApiError.forbidden('Bộ đề riêng tư.');
-  return outOfSourceByExam(oosQuestionsOf(row.content as DeckDetailDto['content']), 'FE');
+  // Every term the deck has (the panel shows three and scrolls to the rest).
+  return outOfSourceByExam(oosQuestionsOf(row.content as DeckDetailDto['content']), 'FE', 999);
 }
 
 export async function saveProgress(userId: string, id: string, state: DeckProgress, isStaff: boolean): Promise<DeckProgressSummary> {

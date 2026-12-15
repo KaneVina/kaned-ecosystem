@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Calculator, Check, Clock, BookOpen, ChevronRight, ClipboardList, ExternalLink, FileText, KeyRound, Layers, ListChecks, PieChart, Target, X } from 'lucide-react';
 import { describeCriterion, evaluatePassCriteria, gradeBandFor, type CurriculumSubjectDto, type PassCriteriaValues, type PlannerResult, type SubjectStatus } from '@kaned/shared';
@@ -494,6 +494,16 @@ const pctOf = (r: number) => `${Math.round(r * 100)}%`;
  */
 function DeckTrend({ deckId }: { deckId: string }) {
   const { data: board } = useDeckOutOfSource(deckId);
+  // Three terms tall; older terms scroll inside.
+  const listRef = useRef<HTMLOListElement>(null);
+  const [maxH, setMaxH] = useState<number | undefined>();
+  useLayoutEffect(() => {
+    const items = listRef.current ? [...listRef.current.children] : [];
+    if (items.length <= 3) return setMaxH(undefined);
+    const top = (items[0] as HTMLElement).offsetTop;
+    const third = items[2] as HTMLElement;
+    setMaxH(third.offsetTop + third.offsetHeight - top);
+  }, [board]);
   if (!board) return null;
   const rows = [...board.rows].reverse().map((r) => ({ term: r.term, cells: r.cells.filter((c): c is NonNullable<typeof c> => Boolean(c)) })).filter((r) => r.cells.length);
   const std = board.rows.map((r) => r.cells[0]).filter((c): c is NonNullable<typeof c> => Boolean(c));
@@ -523,7 +533,7 @@ function DeckTrend({ deckId }: { deckId: string }) {
               )}
             </div>
           </div>
-          <ol className="xt-rows">
+          <ol ref={listRef} className={cn('xt-rows', maxH !== undefined && 'is-scroll')} style={maxH !== undefined ? { maxHeight: maxH } : undefined} tabIndex={maxH !== undefined ? 0 : undefined} aria-label="Tỉ lệ câu ngoài luồng theo kỳ">
             {rows.map((r, i) => (
               <li key={r.term}>
                 <span className="xt-term">
@@ -547,6 +557,7 @@ function DeckTrend({ deckId }: { deckId: string }) {
               </li>
             ))}
           </ol>
+          {rows.length > 3 && <p className="xt-more">{rows.length} kỳ · cuộn trong khung để xem các kỳ cũ hơn</p>}
           <p className="xt-foot">Câu ngoài luồng: câu chưa từng xuất hiện trong đề FE các kỳ trước. Tỉ lệ càng cao, học thuộc đề cũ càng ít tác dụng.</p>
         </div>
       )}

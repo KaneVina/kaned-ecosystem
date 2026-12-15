@@ -3213,3 +3213,7 @@ html.amb-page .sd .sd-scale-mark, [data-theme='dark'] .sd .sd-scale-mark { backg
   .xt-cell { grid-template-columns: 86px 1fr 38px; }
   .xt-cell small { display: none; }
 }
+
+.xt-rows.is-scroll { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding-right: 4px; mask-image: linear-gradient(#000 calc(100% - 18px), transparent); }
+.xt-rows.is-scroll:focus-visible { outline: 2px solid var(--brand); outline-offset: 4px; border-radius: 6px; }
+.xt-more { margin: -6px 0 0; font-size: 12px; color: var(--ink-4); }
