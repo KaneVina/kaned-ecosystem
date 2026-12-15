@@ -4,6 +4,11 @@ import { z } from 'zod';
 const schema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().default(4000),
+  /**
+   * How many proxies sit in front of the API, so req.ip (rate limits) is the visitor's address:
+   * 1 on Vercel or Render alone, 2 on Render behind Vercel's /api rewrite. Check with /api/meta/ip.
+   */
+  TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(1),
   CORS_ORIGINS: z.string().default('http://localhost:5173'),
   DATABASE_URL: z.string().min(1, 'DATABASE_URL is required — copy .env.example to .env'),
   /** Leave unset to decide from the host: TLS for hosted Postgres, none locally. */

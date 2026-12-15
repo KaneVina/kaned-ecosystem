@@ -19,7 +19,7 @@ export function createApp() {
 
   // Render and Vercel both sit behind a proxy; without this the rate limiter
   // and secure cookies see the wrong client address.
-  app.set('trust proxy', 1);
+  app.set('trust proxy', env.TRUST_PROXY);
 
   app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
   app.use(

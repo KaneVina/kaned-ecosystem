@@ -1,5 +1,17 @@
-# Render blueprint for the Kaned API.
-# Create the service from this file: Render → New → Blueprint → pick this repo.
+# Render blueprint for the Kaned API (Render Free: no card, 0.1 CPU, 512 MB).
+#
+# The web app stays on Vercel; Vercel forwards /api/* here (see vercel.json), so the browser still sees one
+# domain and the sign-in cookie stays first-party. The database stays where it is (Supabase): no Render
+# Postgres here, its free databases expire after 30 days.
+#
+# Create it: Render → New → Blueprint → pick this repo. Then fill every variable marked "sync: false" with the
+# value the project has on Vercel now (Vercel → Settings → Environment Variables). JWT_ACCESS_SECRET and
+# JWT_REFRESH_SECRET must be the same as on Vercel, or everyone is signed out.
+#
+# A Free service sleeps after 15 minutes without requests. An outside scheduler (cron-job.org) calls
+# /health every 10 minutes to keep it awake; one service running all month fits the 750 free hours.
+# The same scheduler calls GET /api/vec/internal/tick once a day with "Authorization: Bearer <CRON_SECRET>",
+# which Vercel's cron used to do.
 services:
   - type: web
     name: kaned-api
@@ -7,7 +19,16 @@ services:
     plan: free
     region: singapore
     rootDir: .
-    buildCommand: npm install && npm run build --workspace @kaned/shared && npm run build --workspace @kaned/api
+    # Builds only when the API, the shared package or the dependencies change, not on web-only pushes.
+    buildFilter:
+      paths:
+        - apps/api/**
+        - packages/shared/**
+        - package.json
+        - package-lock.json
+        - render.yaml
+    # Dev dependencies are needed to build (TypeScript, tsx); migrations run before the new API starts.
+    buildCommand: npm ci --include=dev --no-audit --no-fund && npm run build --workspace @kaned/shared && npm run build --workspace @kaned/api && npm run db:migrate --workspace @kaned/api
     startCommand: node apps/api/dist/index.js
     healthCheckPath: /health
     autoDeploy: true
@@ -15,52 +36,28 @@ services:
       - key: NODE_ENV
         value: production
       - key: NODE_VERSION
-        value: "20"
+        value: "22"
       # Render injects PORT itself; the app reads it.
+      # Visitor → Vercel → Render: two proxies, so req.ip is the visitor (check with /api/meta/ip).
+      - key: TRUST_PROXY
+        value: "2"
+      # The Supabase connection string Vercel uses now.
       - key: DATABASE_URL
-        fromDatabase:
-          name: kaned-db
-          property: connectionString
+        sync: false
       - key: JWT_ACCESS_SECRET
-        generateValue: true
+        sync: false
       - key: JWT_REFRESH_SECRET
-        generateValue: true
-      # The Vercel origin(s) allowed to call this API, comma separated.
+        sync: false
+      # The Vercel domain, for all three: the API is reached through it.
       - key: CORS_ORIGINS
         sync: false
-      # The Vercel URL, and this service's own public URL; provider callbacks
-      # are <API_PUBLIC_URL>/api/auth/oauth/<provider>/callback.
       - key: WEB_URL
         sync: false
       - key: API_PUBLIC_URL
         sync: false
-      # Sign-in providers: each one turns on when its ID and secret are both set.
-      - key: GOOGLE_CLIENT_ID
+      # Bearer secret of the daily /api/vec/internal/tick call.
+      - key: CRON_SECRET
         sync: false
-      - key: GOOGLE_CLIENT_SECRET
-        sync: false
-      - key: MICROSOFT_CLIENT_ID
-        sync: false
-      - key: MICROSOFT_CLIENT_SECRET
-        sync: false
-      - key: GITHUB_CLIENT_ID
-        sync: false
-      - key: GITHUB_CLIENT_SECRET
-        sync: false
-      - key: FACEBOOK_CLIENT_ID
-        sync: false
-      - key: FACEBOOK_CLIENT_SECRET
-        sync: false
-      - key: CLOUDINARY_CLOUD_NAME
-        sync: false
-      - key: CLOUDINARY_API_KEY
-        sync: false
-      - key: CLOUDINARY_API_SECRET
-        sync: false
-
-databases:
-  - name: kaned-db
-    plan: free
-    region: singapore
-    databaseName: kaned
-    user: kaned
+      # Everything else the API has on Vercel (GITHUB_TOKEN, GOOGLE_API_KEY, RESEND_API_KEY, EMAIL_FROM,
+      # CLOUDINARY_*, VIDEO_S3_*, the sign-in providers' *_CLIENT_ID / *_CLIENT_SECRET, ...) goes in after the
+      # service is created: Environment → Add from .env, paste them in one go.

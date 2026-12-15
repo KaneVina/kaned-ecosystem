@@ -10,6 +10,12 @@ import { ApiError } from '../../lib/errors.js';
 import { createRefreshToken, hashRefreshToken, signAccessToken } from '../../lib/jwt.js';
 import { toCurrentUser, userWith } from '../../lib/dto.js';
 
+/**
+ * bcrypt cost for password hashes. 10 rounds is about a quarter of the CPU of 12: a sign-in stays quick on a
+ * small server (Render Free has 0.1 CPU), and 10 is still the usual minimum for bcrypt.
+ */
+const HASH_ROUNDS = 10;
+
 async function findUser(userId: string) {
   return db.query.users.findFirst({
     where: eq(users.id, userId),
@@ -105,7 +111,7 @@ export async function register(input: RegisterInput, userAgent?: string) {
       emailVerifiedAt: new Date(),
       email: input.email,
       name: input.name,
-      passwordHash: await bcrypt.hash(input.password, 12),
+      passwordHash: await bcrypt.hash(input.password, HASH_ROUNDS),
       universityId,
       majorId: input.majorId ?? null,
       year: input.year ?? null,
@@ -126,6 +132,10 @@ export async function login(email: string, password: string, userAgent?: string)
 
   if (!user?.passwordHash) throw invalid;
   if (!(await bcrypt.compare(password, user.passwordHash))) throw invalid;
+  // Hashes made with more rounds (12 before) are redone at the current cost, so later sign-ins are quicker.
+  if (bcrypt.getRounds(user.passwordHash) > HASH_ROUNDS) {
+    await db.update(users).set({ passwordHash: await bcrypt.hash(password, HASH_ROUNDS) }).where(eq(users.id, user.id));
+  }
 
   return issueSession(user.id, userAgent);
 }
@@ -145,7 +155,7 @@ export async function setPassword(userId: string, input: SetPasswordInput) {
   }
   await db
     .update(users)
-    .set({ passwordHash: await bcrypt.hash(input.newPassword, 12) })
+    .set({ passwordHash: await bcrypt.hash(input.newPassword, HASH_ROUNDS) })
     .where(eq(users.id, userId));
   return { hadPassword: Boolean(user.passwordHash) };
 }
