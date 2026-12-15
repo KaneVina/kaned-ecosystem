@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import type React from 'react';
 import { Link } from 'react-router-dom';
 import { CalendarClock, GraduationCap, History, Layers, Settings, CircleHelp } from 'lucide-react';
-import { OOS_COLUMNS, oosCellCode, oosQuestionsOf, outOfSourceByExam, type DeckDetailDto, type OosColumn } from '@kaned/shared';
+import { OOS_COLUMNS, oosCellCode, oosQuestionsOf, outOfSourceByExam, type DeckDetailDto, type OosColumn, type OutOfSourceBoard } from '@kaned/shared';
 import { fmtInt, timeAgo } from '@/lib/format';
 import { cn } from '@/lib/cn';
 
@@ -87,6 +87,11 @@ const COL_LONG: Record<OosColumn, string> = { STD: 'đề thường', RE: 'đề
  */
 export function OutOfSourceDonuts({ deck }: { deck: DeckDetailDto }) {
   const board = useMemo(() => outOfSourceByExam(oosQuestionsOf(deck.content), 'FE'), [deck.content]);
+  return <OutOfSourcePanel board={board} />;
+}
+
+/** The out-of-source panel from a computed board (the subject panel gets it from the server). */
+export function OutOfSourcePanel({ board }: { board: OutOfSourceBoard }) {
   const meanText = board.mean == null ? '—' : pct(board.mean);
   return (
     <section className="dk-oos" aria-labelledby="dk-oos-h">

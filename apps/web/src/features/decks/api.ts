@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { DeckDetailDto, DeckListQuery, DeckProgress, DeckProgressSummary, DeckSummaryDto } from '@kaned/shared';
+import type { DeckDetailDto, DeckListQuery, DeckProgress, DeckProgressSummary, DeckSummaryDto, OutOfSourceBoard } from '@kaned/shared';
 import { BASE_URL, getAccessToken, http } from '@/lib/api';
 
 export const deckKeys = {
@@ -18,6 +18,16 @@ export const useDecks = (q: DeckListQuery = {}, enabled = true) =>
   });
 
 /** The whole deck and my saved progress. Content is large and rarely changes, so it is kept a while. */
+/** The out-of-source summary of a deck; no unlock needed. */
+export const useDeckOutOfSource = (id: string | undefined) =>
+  useQuery({
+    queryKey: [...deckKeys.one(id ?? ''), 'oos'],
+    enabled: Boolean(id),
+    queryFn: async () => (await http.get<OutOfSourceBoard>(`/decks/${id}/out-of-source`)).data,
+    staleTime: 10 * 60_000,
+    refetchOnWindowFocus: false,
+  });
+
 export const useDeck = (id: string | undefined) =>
   useQuery({
     queryKey: deckKeys.one(id ?? ''),

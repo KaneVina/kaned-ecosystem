@@ -5,8 +5,8 @@ import { describeCriterion, evaluatePassCriteria, gradeBandFor, type CurriculumS
 import { Skeleton } from '@/components/ui/Feedback';
 import { subjectTone } from '@/components/paper/profiles';
 import { useSubject } from '@/features/catalog/queries';
-import { useDeck, useDecks } from '@/features/decks/api';
-import { OutOfSourceDonuts } from '@/features/decks/DeckHeader';
+import { useDeckOutOfSource, useDecks } from '@/features/decks/api';
+import { OutOfSourcePanel } from '@/features/decks/DeckHeader';
 import { srsOn, summaryCounts } from '@/features/decks/model';
 import { isInvalidScore, parseScore, type DraftEntry } from '@/features/grades/queries';
 import { cn } from '@/lib/cn';
@@ -488,15 +488,15 @@ export function SubjectDetail({
 
 /** Xu hướng đề: the out-of-source panel of the subject's question bank. */
 function DeckTrend({ deckId }: { deckId: string }) {
-  const { data: deck } = useDeck(deckId);
-  if (!deck) return null;
+  const { data: board } = useDeckOutOfSource(deckId);
+  if (!board) return null;
   return (
     <section className="sd-sec sd-trend">
       <h3 className="sd-h">
         <PieChart className="ic ic-sm" />
         Xu hướng đề
       </h3>
-      <OutOfSourceDonuts deck={deck} />
+      <OutOfSourcePanel board={board} />
     </section>
   );
 }

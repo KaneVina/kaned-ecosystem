@@ -14,6 +14,9 @@ import {
   type DeckStatus,
   type DeckSummaryDto,
   type DeckUpdate,
+  outOfSourceByExam,
+  oosQuestionsOf,
+  type OutOfSourceBoard,
 } from '@kaned/shared';
 import { canOpen, sharedWith } from '../../lib/visibility.js';
 import { db } from '../../db/index.js';
@@ -211,6 +214,17 @@ export async function getDeck(userId: string, id: string, isStaff: boolean): Pro
     .where(and(eq(deckProgress.userId, userId), eq(deckProgress.deckId, id)))
     .limit(1);
   return { ...summaryOf(row), content: row.content, progress: p ? progressSummary(p) : null, state: p?.state ?? null, lock };
+}
+
+/**
+ * The out-of-source summary of a deck (share of FE questions new in each term), for the subject
+ * panel. It shows no question, so it needs no unlock: only that the learner may see the deck.
+ */
+export async function getOutOfSource(userId: string, id: string, isStaff: boolean): Promise<OutOfSourceBoard> {
+  const [row] = await db.select({ id: decks.id, status: decks.status, visibility: decks.visibility, content: decks.content }).from(decks).where(eq(decks.id, id)).limit(1);
+  if (!row || (row.status !== 'PUBLISHED' && !isStaff)) throw ApiError.notFound('Không tìm thấy bộ đề này.');
+  if (!(await canOpen('deck', row, { id: userId, role: isStaff ? 'ADMIN' : 'USER' }))) throw ApiError.forbidden('Bộ đề riêng tư.');
+  return outOfSourceByExam(oosQuestionsOf(row.content as DeckDetailDto['content']), 'FE');
 }
 
 export async function saveProgress(userId: string, id: string, state: DeckProgress, isStaff: boolean): Promise<DeckProgressSummary> {

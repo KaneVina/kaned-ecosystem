@@ -51,6 +51,11 @@ decksRouter.post('/:id/unlock', validateBody(deckUnlockSchema), async (req, res)
   res.json(await locks.unlock(req.user!.id, req.params.id, req.body.key));
 });
 
+decksRouter.get('/:id/out-of-source', async (req, res) => {
+  res.set('Cache-Control', 'private, max-age=300');
+  res.json(await service.getOutOfSource(req.user!.id, req.params.id, isStaff(req)));
+});
+
 decksRouter.get('/:id', async (req, res) => {
   res.json(await service.getDeck(req.user!.id, req.params.id, isStaff(req)));
 });
