@@ -2417,7 +2417,7 @@ html.amb-page .dk-stat.is-best, [data-theme='dark'] .dk-stat.is-best { --tc: #fb
 .dc-cursor { position: absolute; left: 0; top: 0; will-change: transform; filter: drop-shadow(0 4px 10px rgba(11, 18, 32, .28)); }
 .dc-cursor svg { display: block; transform-origin: 4px 3px; transition: transform .16s ease-out; }
 .dc-cursor.is-click svg { transform: scale(.82); }
-.dc-cursor span { position: absolute; left: 18px; top: 20px; padding: 3px 8px; border-radius: 6px; background: var(--c); color: #0B1220; font: 700 11px/1.2 var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace); letter-spacing: .08em; white-space: nowrap; box-shadow: 0 0 0 1px rgba(11, 18, 32, .5), 0 0 16px color-mix(in srgb, var(--c) 55%, transparent); }
+.dc-cursor span { position: absolute; left: 18px; top: 20px; padding: 3px 8px; border-radius: 6px; background: var(--c); color: #0B1220; font: 700 11px/1.2 var(--mono); letter-spacing: .08em; white-space: nowrap; box-shadow: 0 0 0 1px rgba(11, 18, 32, .5), 0 0 16px color-mix(in srgb, var(--c) 55%, transparent); }
 .is-drawing [data-draw]:not(.is-drawn) { clip-path: inset(0 100% 0 0 round 10px); opacity: 0; }
 /* drawn: only the wipe and the glow; the part keeps its own opacity (a disabled button stays faded) */
 .is-drawing [data-draw].is-drawn { clip-path: inset(-8px -8px -8px -8px round 12px); transition: clip-path .55s cubic-bezier(.65, 0, .35, 1), opacity .18s ease-out; animation: dcGlow 1s ease-out; }

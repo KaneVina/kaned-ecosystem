@@ -133,7 +133,6 @@ export function UnlockPanel({ d, onOpened, onClose }: { d: DeckSummaryDto & { lo
 
   const certs = lock.subjects;
   const held = certs.filter((c) => c.held).length;
-  const root = useRef<HTMLDivElement>(null);
   const keyForm = (
     <form
       className="kk-form"
@@ -165,8 +164,8 @@ export function UnlockPanel({ d, onOpened, onClose }: { d: DeckSummaryDto & { lo
   );
 
   return (
-    <div ref={root} className="kk" style={{ ['--uni' as string]: color } as CSSProperties}>
-      <DrawIn root={root} />
+    <div className="kk" style={{ ['--uni' as string]: color } as CSSProperties}>
+      <DrawIn />
       {onClose && (
         <button type="button" className="icon-btn kk-x" onClick={onClose} aria-label="Đóng">
           <X className="ic" />
@@ -177,7 +176,9 @@ export function UnlockPanel({ d, onOpened, onClose }: { d: DeckSummaryDto & { lo
           {d.subject.code}
         </span>
         <h3 data-draw>{d.title}</h3>
-        <p className="kk-subj">{d.subject.nameVi}</p>
+        <p className="kk-subj" data-draw>
+          {d.subject.nameVi}
+        </p>
         <p className="kk-facts" data-draw>
           <Layers className="ic ic-xs" />
           {fmtInt(d.questionCount)} câu
