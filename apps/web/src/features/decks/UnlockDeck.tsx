@@ -8,6 +8,7 @@ import { http, type NormalisedApiError } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { fmtInt } from '@/lib/format';
 import { useSubjectColor } from './colors';
+import { DrawIn } from './DrawIn';
 
 /** The deck is locked for this learner: a lock is set and neither its certificates nor a K-Key opened it. */
 export const isLocked = (d: Pick<DeckSummaryDto, 'lock'>): d is { lock: DeckLockDto } => Boolean(d.lock && !d.lock.open);
@@ -132,6 +133,7 @@ export function UnlockPanel({ d, onOpened, onClose }: { d: DeckSummaryDto & { lo
 
   const certs = lock.subjects;
   const held = certs.filter((c) => c.held).length;
+  const root = useRef<HTMLDivElement>(null);
   const keyForm = (
     <form
       className="kk-form"
@@ -140,7 +142,7 @@ export function UnlockPanel({ d, onOpened, onClose }: { d: DeckSummaryDto & { lo
         submit(value);
       }}
     >
-      <div key={shake} className={cn(shake > 0 && 'kk-shake')}>
+      <div key={shake} className={cn(shake > 0 && 'kk-shake')} data-draw>
         <KKeyInput
           value={value}
           onChange={(v) => {
@@ -155,7 +157,7 @@ export function UnlockPanel({ d, onOpened, onClose }: { d: DeckSummaryDto & { lo
       <p className={cn('kk-msg', error && 'is-error', done && 'is-done')} role="status" aria-live="polite">
         {done ? 'Đã mở khoá. Đang vào bộ ôn tập…' : error ?? ''}
       </p>
-      <button type="submit" className="btn btn-primary kk-go" disabled={value.length !== K_KEY_LENGTH || unlock.isPending || done}>
+      <button type="submit" className="btn btn-primary kk-go" data-draw disabled={value.length !== K_KEY_LENGTH || unlock.isPending || done}>
         {unlock.isPending ? 'Đang kiểm tra…' : done ? 'Đã mở' : 'Mở khoá'}
         {!unlock.isPending && !done && <ArrowRight className="ic ic-sm" />}
       </button>
@@ -163,22 +165,25 @@ export function UnlockPanel({ d, onOpened, onClose }: { d: DeckSummaryDto & { lo
   );
 
   return (
-    <div className="kk" style={{ ['--uni' as string]: color } as CSSProperties}>
+    <div ref={root} className="kk" style={{ ['--uni' as string]: color } as CSSProperties}>
+      <DrawIn root={root} />
       {onClose && (
         <button type="button" className="icon-btn kk-x" onClick={onClose} aria-label="Đóng">
           <X className="ic" />
         </button>
       )}
       <aside className="kk-deck">
-        <span className="kk-code">{d.subject.code}</span>
-        <h3>{d.title}</h3>
+        <span className="kk-code" data-draw>
+          {d.subject.code}
+        </span>
+        <h3 data-draw>{d.title}</h3>
         <p className="kk-subj">{d.subject.nameVi}</p>
-        <p className="kk-facts">
+        <p className="kk-facts" data-draw>
           <Layers className="ic ic-xs" />
           {fmtInt(d.questionCount)} câu
           {d.chapterCount > 0 && <span>{fmtInt(d.chapterCount)} chương</span>}
         </p>
-        <span className={cn('kk-state', done && 'is-open')}>
+        <span className={cn('kk-state', done && 'is-open')} data-draw>
           {done ? <LockOpen className="ic ic-xs" /> : <Lock className="ic ic-xs" />}
           {done ? 'Đã mở khoá' : 'Đang khoá'}
         </span>
@@ -187,7 +192,7 @@ export function UnlockPanel({ d, onOpened, onClose }: { d: DeckSummaryDto & { lo
       <section className={cn('kk-main', certs.length > 0 && 'has-certs')}>
         {certs.length > 0 && (
           <div className="kk-auto">
-            <div className="kk-auto-head">
+            <div className="kk-auto-head" data-draw>
               <span className="kk-auto-ic" aria-hidden>
                 <Award className="ic" />
               </span>
@@ -206,7 +211,7 @@ export function UnlockPanel({ d, onOpened, onClose }: { d: DeckSummaryDto & { lo
               </div>
             </div>
             {certs.length > 1 && (
-              <p className="kk-progress">
+              <p className="kk-progress" data-draw>
                 <span className="kk-progress-bar" aria-hidden>
                   <i style={{ width: `${(held / certs.length) * 100}%` }} />
                 </span>
@@ -215,7 +220,7 @@ export function UnlockPanel({ d, onOpened, onClose }: { d: DeckSummaryDto & { lo
             )}
             <div className="kk-certs">
               {certs.map((s) => (
-                <Link key={s.id} to={`/app/subjects/${s.code}`} className={cn('kk-cert', s.held && 'is-ok')}>
+                <Link key={s.id} to={`/app/subjects/${s.code}`} className={cn('kk-cert', s.held && 'is-ok')} data-draw>
                   <span className="kk-cert-ic" aria-hidden>
                     {s.held ? <CircleCheck className="ic ic-sm" /> : <Award className="ic ic-sm" />}
                   </span>
@@ -236,7 +241,7 @@ export function UnlockPanel({ d, onOpened, onClose }: { d: DeckSummaryDto & { lo
         )}
 
         {certs.length > 0 && lock.key && (
-          <div className="kk-divider" role="separator">
+          <div className="kk-divider" role="separator" data-draw>
             <span>hoặc nhập K-Key</span>
           </div>
         )}
@@ -244,7 +249,7 @@ export function UnlockPanel({ d, onOpened, onClose }: { d: DeckSummaryDto & { lo
         {lock.key &&
           (certs.length > 0 ? (
             <div className="kk-keyblock">
-              <p className="kk-key-lead">
+              <p className="kk-key-lead" data-draw>
                 <KeyRound className="ic ic-xs" />
                 Đã có K-Key từ admin? Nhập 6 ký tự để mở ngay.
               </p>
@@ -252,11 +257,15 @@ export function UnlockPanel({ d, onOpened, onClose }: { d: DeckSummaryDto & { lo
             </div>
           ) : (
             <div className="kk-keyblock is-only">
-              <span className={cn('kk-badge', done && 'is-done')} aria-hidden>
+              <span className={cn('kk-badge', done && 'is-done')} aria-hidden data-draw>
                 {done ? <LockOpen className="ic" /> : <KeyRound className="ic" />}
               </span>
-              <h2 className="kk-title">K-Key</h2>
-              <p className="kk-lead">Liên hệ admin để lấy K-Key cho bộ ôn tập này.</p>
+              <h2 className="kk-title" data-draw>
+                K-Key
+              </h2>
+              <p className="kk-lead" data-draw>
+                Liên hệ admin để lấy K-Key cho bộ ôn tập này.
+              </p>
               {keyForm}
             </div>
           ))}
