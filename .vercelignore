@@ -1,0 +1,3 @@
+# The API runs on Render now (render.yaml); Vercel serves the web app and forwards /api there (vercel.json).
+# Leaving api/ out keeps Vercel from deploying the old serverless entry as a function.
+/api

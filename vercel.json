@@ -1,25 +1,17 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "regions": [
-    "icn1"
-  ],
   "installCommand": "npm install --include=dev --no-audit --no-fund",
-  "buildCommand": "npm run build --workspace @kaned/shared && npm run db:migrate --workspace @kaned/api && npm run build --workspace @kaned/api && npm run build --workspace @kaned/web",
+  "buildCommand": "npm run build --workspace @kaned/shared && npm run build --workspace @kaned/web",
   "outputDirectory": "apps/web/dist",
-  "functions": {
-    "api/index.js": {
-      "maxDuration": 30
-    }
-  },
   "rewrites": [
     {
-      "source": "/api/(.*)",
-      "destination": "/api"
+      "source": "/api/:path*",
+      "destination": "https://kaned-api.onrender.com/api/:path*"
     },
     {
       "source": "/health",
-      "destination": "/api"
+      "destination": "https://kaned-api.onrender.com/health"
     },
     {
       "source": "/((?!assets/).*)",
@@ -44,12 +36,6 @@
           "value": "public, max-age=31536000, immutable"
         }
       ]
-    }
-  ],
-  "crons": [
-    {
-      "path": "/api/vec/internal/tick",
-      "schedule": "17 3 * * *"
     }
   ]
 }
