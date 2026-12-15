@@ -104,8 +104,8 @@ function KKeyInput({ value, onChange, onComplete, invalid, disabled }: { value: 
 }
 
 /**
- * The unlock screen: the deck on the left (a quarter), the K-Key on the right. A deck that opens
- * only with certificates says which, and where to earn them.
+ * The unlock screen: the deck on the left (a quarter); on the right, first the certificates that
+ * open it by themselves (and where to earn them), then the K-Key, as before.
  */
 export function UnlockPanel({ d, onOpened, onClose }: { d: DeckSummaryDto & { lock: DeckLockDto }; onOpened: () => void; onClose?: () => void }) {
   const color = useSubjectColor(d.subject.code);
@@ -130,6 +130,38 @@ export function UnlockPanel({ d, onOpened, onClose }: { d: DeckSummaryDto & { lo
   };
   const error = unlock.error?.message;
 
+  const certs = lock.subjects;
+  const held = certs.filter((c) => c.held).length;
+  const keyForm = (
+    <form
+      className="kk-form"
+      onSubmit={(e) => {
+        e.preventDefault();
+        submit(value);
+      }}
+    >
+      <div key={shake} className={cn(shake > 0 && 'kk-shake')}>
+        <KKeyInput
+          value={value}
+          onChange={(v) => {
+            setValue(v);
+            if (unlock.isError) unlock.reset();
+          }}
+          onComplete={submit}
+          invalid={Boolean(error)}
+          disabled={unlock.isPending || done}
+        />
+      </div>
+      <p className={cn('kk-msg', error && 'is-error', done && 'is-done')} role="status" aria-live="polite">
+        {done ? 'Đã mở khoá. Đang vào bộ ôn tập…' : error ?? ''}
+      </p>
+      <button type="submit" className="btn btn-primary kk-go" disabled={value.length !== K_KEY_LENGTH || unlock.isPending || done}>
+        {unlock.isPending ? 'Đang kiểm tra…' : done ? 'Đã mở' : 'Mở khoá'}
+        {!unlock.isPending && !done && <ArrowRight className="ic ic-sm" />}
+      </button>
+    </form>
+  );
+
   return (
     <div className="kk" style={{ ['--uni' as string]: color } as CSSProperties}>
       {onClose && (
@@ -146,85 +178,88 @@ export function UnlockPanel({ d, onOpened, onClose }: { d: DeckSummaryDto & { lo
           {fmtInt(d.questionCount)} câu
           {d.chapterCount > 0 && <span>{fmtInt(d.chapterCount)} chương</span>}
         </p>
-        <div className="kk-ways">
-          <span className="kk-ways-h">Cách mở khoá</span>
-          {lock.subjects.map((s) => (
-            <Link key={s.id} to={`/app/subjects/${s.code}`} className={cn('kk-way', s.held && 'is-ok')} title={s.nameVi}>
-              {s.held ? <CircleCheck className="ic ic-xs" /> : <Award className="ic ic-xs" />}
-              <span>
-                Chứng chỉ <b>{s.code}</b>
-              </span>
-            </Link>
-          ))}
-          {lock.subjects.length > 0 && lock.key && <span className="kk-or">hoặc</span>}
-          {lock.key && (
-            <span className="kk-way is-key">
-              <KeyRound className="ic ic-xs" />
-              <span>K-Key từ admin</span>
-            </span>
-          )}
-        </div>
+        <span className={cn('kk-state', done && 'is-open')}>
+          {done ? <LockOpen className="ic ic-xs" /> : <Lock className="ic ic-xs" />}
+          {done ? 'Đã mở khoá' : 'Đang khoá'}
+        </span>
       </aside>
 
-      <section className="kk-main">
-        {lock.key ? (
-          <>
-            <span className={cn('kk-badge', done && 'is-done')} aria-hidden>
-              {done ? <LockOpen className="ic" /> : <KeyRound className="ic" />}
-            </span>
-            <h2 className="kk-title">K-Key</h2>
-            <p className="kk-lead">Liên hệ admin để lấy K-Key cho bộ ôn tập này.</p>
-            <form
-              className="kk-form"
-              onSubmit={(e) => {
-                e.preventDefault();
-                submit(value);
-              }}
-            >
-              <div key={shake} className={cn(shake > 0 && 'kk-shake')}>
-                <KKeyInput
-                  value={value}
-                  onChange={(v) => {
-                    setValue(v);
-                    if (unlock.isError) unlock.reset();
-                  }}
-                  onComplete={submit}
-                  invalid={Boolean(error)}
-                  disabled={unlock.isPending || done}
-                />
+      <section className={cn('kk-main', certs.length > 0 && 'has-certs')}>
+        {certs.length > 0 && (
+          <div className="kk-auto">
+            <div className="kk-auto-head">
+              <span className="kk-auto-ic" aria-hidden>
+                <Award className="ic" />
+              </span>
+              <div>
+                <h2>Tự mở khoá bằng chứng chỉ</h2>
+                <p>
+                  Có chứng chỉ {certs.length > 1 ? 'các môn ' : ''}
+                  {certs.map((c, i) => (
+                    <span key={c.id}>
+                      {i > 0 ? (i === certs.length - 1 ? ' và ' : ', ') : ''}
+                      <b>{c.code}</b>
+                    </span>
+                  ))}{' '}
+                  là bộ ôn tập này tự mở, không cần K-Key. Hoàn thành bộ ôn tập của {certs.length > 1 ? 'các môn đó' : 'môn đó'} để nhận chứng chỉ.
+                </p>
               </div>
-              <p className={cn('kk-msg', error && 'is-error', done && 'is-done')} role="status" aria-live="polite">
-                {done ? 'Đã mở khoá. Đang vào bộ ôn tập…' : error ?? ''}
+            </div>
+            {certs.length > 1 && (
+              <p className="kk-progress">
+                <span className="kk-progress-bar" aria-hidden>
+                  <i style={{ width: `${(held / certs.length) * 100}%` }} />
+                </span>
+                Đã có {held}/{certs.length} chứng chỉ
               </p>
-              <button type="submit" className="btn btn-primary kk-go" disabled={value.length !== K_KEY_LENGTH || unlock.isPending || done}>
-                {unlock.isPending ? 'Đang kiểm tra…' : done ? 'Đã mở' : 'Mở khoá'}
-                {!unlock.isPending && !done && <ArrowRight className="ic ic-sm" />}
-              </button>
-            </form>
-          </>
-        ) : (
-          <>
-            <span className="kk-badge" aria-hidden>
-              <Lock className="ic" />
-            </span>
-            <h2 className="kk-title">Cần chứng chỉ</h2>
-            <p className="kk-lead">
-              Hoàn thành bộ ôn tập của {lock.subjects.length > 1 ? 'các môn' : 'môn'} {lock.subjects.map((s) => s.code).join(', ')} để nhận chứng chỉ. Có đủ chứng chỉ, bộ này tự mở.
-            </p>
+            )}
             <div className="kk-certs">
-              {lock.subjects.map((s) => (
+              {certs.map((s) => (
                 <Link key={s.id} to={`/app/subjects/${s.code}`} className={cn('kk-cert', s.held && 'is-ok')}>
-                  {s.held ? <CircleCheck className="ic ic-sm" /> : <Award className="ic ic-sm" />}
-                  <span>
-                    <b>{s.code}</b>
-                    <small>{s.held ? 'Đã có chứng chỉ' : s.nameVi}</small>
+                  <span className="kk-cert-ic" aria-hidden>
+                    {s.held ? <CircleCheck className="ic ic-sm" /> : <Award className="ic ic-sm" />}
                   </span>
-                  {!s.held && <ArrowRight className="ic ic-sm" />}
+                  <span className="kk-cert-body">
+                    <b>Chứng chỉ {s.code}</b>
+                    <small>{s.held ? 'Bạn đã có chứng chỉ này' : s.nameVi}</small>
+                  </span>
+                  {!s.held && (
+                    <span className="kk-cert-go">
+                      Ôn để lấy
+                      <ArrowRight className="ic ic-xs" />
+                    </span>
+                  )}
                 </Link>
               ))}
             </div>
-          </>
+          </div>
         )}
+
+        {certs.length > 0 && lock.key && (
+          <div className="kk-divider" role="separator">
+            <span>hoặc nhập K-Key</span>
+          </div>
+        )}
+
+        {lock.key &&
+          (certs.length > 0 ? (
+            <div className="kk-keyblock">
+              <p className="kk-key-lead">
+                <KeyRound className="ic ic-xs" />
+                Đã có K-Key từ admin? Nhập 6 ký tự để mở ngay.
+              </p>
+              {keyForm}
+            </div>
+          ) : (
+            <div className="kk-keyblock is-only">
+              <span className={cn('kk-badge', done && 'is-done')} aria-hidden>
+                {done ? <LockOpen className="ic" /> : <KeyRound className="ic" />}
+              </span>
+              <h2 className="kk-title">K-Key</h2>
+              <p className="kk-lead">Liên hệ admin để lấy K-Key cho bộ ôn tập này.</p>
+              {keyForm}
+            </div>
+          ))}
       </section>
     </div>
   );

@@ -1611,16 +1611,8 @@ html.is-card-hold .pfx { visibility: hidden; }
 .kk-subj { margin: 0; font-size: 13px; line-height: 1.45; color: var(--ink-3); }
 .kk-facts { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; margin: 4px 0 0; font-size: 12.5px; color: var(--ink-3); }
 .kk-facts .ic { color: var(--ink-4); }
-.kk-ways { display: grid; gap: 6px; margin-top: auto; padding-top: 18px; }
-.kk-ways-h { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-4); }
-.kk-way { display: flex; align-items: center; gap: 7px; padding: 8px 10px; border-radius: 10px; background: var(--paper); border: 1px solid var(--line); font-size: 12.5px; color: var(--ink-2); text-decoration: none; }
-.kk-way b { font-weight: 700; color: var(--ink); }
-a.kk-way:hover { border-color: color-mix(in srgb, var(--uni) 45%, var(--line)); }
-.kk-way .ic { color: #DC6803; flex: none; }
-.kk-way.is-key .ic { color: var(--brand); }
-.kk-way.is-ok .ic { color: var(--green, #12B76A); }
-.kk-or { justify-self: center; font-size: 11.5px; color: var(--ink-4); }
-
+.kk-state { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; margin-top: auto; padding: 5px 10px; border-radius: 99px; background: var(--paper); border: 1px solid var(--line); font-size: 12px; font-weight: 600; color: var(--ink-3); }
+.kk-state.is-open { color: var(--green, #12B76A); border-color: color-mix(in srgb, var(--green, #12B76A) 40%, var(--line)); }
 .kk-main { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 44px 48px 40px; text-align: center; }
 .kk-x { position: absolute; top: 12px; right: 12px; }
 .kk-badge { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 16px; background: var(--brand-50); color: var(--brand); transition: background .25s, color .25s, transform .3s var(--ease-out); }
@@ -1642,12 +1634,36 @@ a.kk-way:hover { border-color: color-mix(in srgb, var(--uni) 45%, var(--line)); 
 .kk-msg.is-error { color: var(--red, #D92D20); font-weight: 500; }
 .kk-msg.is-done { color: var(--green, #12B76A); font-weight: 600; }
 .kk-go { min-width: 200px; justify-content: center; }
+.kk-main.has-certs { align-items: stretch; justify-content: flex-start; text-align: left; padding: 40px 44px 34px; gap: 0; }
+.kk-main.has-certs > * { width: min(100%, 480px); margin-inline: auto; }
+.kk-main.has-certs:not(:has(.kk-keyblock)) { justify-content: center; }
+.kk-auto { display: grid; gap: 14px; }
+.kk-auto-head { display: flex; gap: 14px; align-items: flex-start; }
+.kk-auto-ic { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 13px; background: color-mix(in srgb, #F79009 14%, var(--paper)); color: #DC6803; }
+.kk-auto-ic .ic { width: 22px; height: 22px; }
+.kk-auto-head h2 { margin: 2px 0 4px; font-size: 19px; font-weight: 750; letter-spacing: -.01em; color: var(--ink); }
+.kk-auto-head p { margin: 0; font-size: 13.5px; line-height: 1.6; color: var(--ink-3); }
+.kk-auto-head b { color: var(--ink); font-weight: 700; }
+.kk-progress { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 12.5px; color: var(--ink-3); }
+.kk-progress-bar { flex: 1; height: 6px; border-radius: 99px; background: var(--sunk); overflow: hidden; }
+.kk-progress-bar i { display: block; height: 100%; border-radius: inherit; background: var(--green, #12B76A); }
 .kk-certs { display: grid; gap: 8px; width: min(100%, 380px); margin-top: 22px; }
+.kk-main.has-certs .kk-certs { width: 100%; margin-top: 0; }
+.kk-cert-ic { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: color-mix(in srgb, #F79009 12%, var(--paper)); color: #DC6803; }
+.kk-cert.is-ok .kk-cert-ic { background: color-mix(in srgb, var(--green, #12B76A) 14%, var(--paper)); color: var(--green, #12B76A); }
+.kk-cert-body { flex: 1; display: grid; min-width: 0; }
+.kk-cert-go { display: inline-flex; align-items: center; gap: 4px; padding: 6px 10px; border-radius: 99px; background: var(--brand-50); color: var(--brand); font-size: 12.5px; font-weight: 650; white-space: nowrap; transition: background .15s; }
+.kk-cert:hover .kk-cert-go { background: color-mix(in srgb, var(--brand) 16%, var(--paper)); }
+.kk-cert.is-ok { border-color: color-mix(in srgb, var(--green, #12B76A) 35%, var(--line)); }
+.kk-divider { display: flex; align-items: center; gap: 12px; margin-block: 24px 18px; font-size: 12px; font-weight: 600; color: var(--ink-4); text-transform: uppercase; letter-spacing: .06em; }
+.kk-divider::before, .kk-divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.kk-keyblock { display: flex; flex-direction: column; align-items: center; }
+.kk-keyblock.is-only { text-align: center; }
+.kk-key-lead { display: inline-flex; align-items: center; gap: 7px; align-self: flex-start; margin: 0; font-size: 13.5px; color: var(--ink-2); }
+.kk-key-lead .ic { color: var(--brand); }
+.kk-main.has-certs .kk-form { margin-top: 16px; }
 .kk-cert { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; text-align: left; color: var(--ink-2); text-decoration: none; transition: border-color .15s, background .15s; }
 .kk-cert:hover { border-color: color-mix(in srgb, var(--brand) 40%, var(--line)); background: var(--paper-2); }
-.kk-cert > .ic:first-child { color: #DC6803; }
-.kk-cert.is-ok > .ic:first-child { color: var(--green, #12B76A); }
-.kk-cert > span { flex: 1; display: grid; }
 .kk-cert b { font-size: 14px; color: var(--ink); }
 .kk-cert small { font-size: 12.5px; color: var(--ink-3); }
 @media (prefers-reduced-motion: reduce) { .kk-shake { animation: none; } }
@@ -1660,8 +1676,10 @@ a.kk-way:hover { border-color: color-mix(in srgb, var(--uni) 45%, var(--line)); 
   .kk { grid-template-columns: minmax(0, 1fr); min-height: 0; }
   .kk-deck { border-right: 0; border-bottom: 1px solid var(--line); padding: 18px 18px 16px; }
   .kk-deck h3 { margin-top: 6px; font-size: 15px; }
-  .kk-ways { margin-top: 10px; padding-top: 0; grid-auto-flow: column; justify-content: start; align-items: center; }
-  .kk-ways-h { display: none; }
+  .kk-state { margin-top: 8px; }
+  .kk-main.has-certs { padding: 22px 18px 24px; }
+  .kk-auto-head h2 { font-size: 17px; }
+  .kk-cert-go { padding: 5px 8px; }
   .kk-main { padding: 28px 18px 26px; }
   .kk-title { font-size: 22px; }
   .kk-boxes { gap: 7px; }
