@@ -6,7 +6,6 @@ import { Skeleton } from '@/components/ui/Feedback';
 import { subjectTone } from '@/components/paper/profiles';
 import { useSubject } from '@/features/catalog/queries';
 import { useDeckOutOfSource, useDecks } from '@/features/decks/api';
-import { OutOfSourcePanel } from '@/features/decks/DeckHeader';
 import { srsOn, summaryCounts } from '@/features/decks/model';
 import { isInvalidScore, parseScore, type DraftEntry } from '@/features/grades/queries';
 import { cn } from '@/lib/cn';
@@ -486,17 +485,71 @@ export function SubjectDetail({
   );
 }
 
-/** Xu hướng đề: the out-of-source panel of the subject's question bank. */
+const SITTING: Record<string, string> = { STD: 'Thi thường', RE: 'Thi lại', B5: 'Block 5', B5_RE: 'Block 5 thi lại' };
+const pctOf = (r: number) => `${Math.round(r * 100)}%`;
+
+/**
+ * Xu hướng đề: how much of each FE sitting was new (never in an earlier term's FE), newest term
+ * first, only the sittings that exist; the mean and how the latest regular sitting moved.
+ */
 function DeckTrend({ deckId }: { deckId: string }) {
   const { data: board } = useDeckOutOfSource(deckId);
   if (!board) return null;
+  const rows = [...board.rows].reverse().map((r) => ({ term: r.term, cells: r.cells.filter((c): c is NonNullable<typeof c> => Boolean(c)) })).filter((r) => r.cells.length);
+  const std = board.rows.map((r) => r.cells[0]).filter((c): c is NonNullable<typeof c> => Boolean(c));
+  const move = std.length >= 2 ? std[std.length - 1]!.rate - std[std.length - 2]!.rate : null;
+  const level = board.mean == null ? null : board.mean >= 0.35 ? 'Nhiều câu mới' : board.mean >= 0.15 ? 'Có câu mới' : 'Ít câu mới';
   return (
     <section className="sd-sec sd-trend">
       <h3 className="sd-h">
         <PieChart className="ic ic-sm" />
         Xu hướng đề
       </h3>
-      <OutOfSourcePanel board={board} />
+      {board.mean == null || !rows.length ? (
+        <p className="sd-empty">Bộ đề chưa gắn kỳ thi cho câu FE nên chưa tính được.</p>
+      ) : (
+        <div className="xt-card">
+          <div className="xt-head">
+            <div className="xt-mean">
+              <strong>{pctOf(board.mean)}</strong>
+              <span>câu ngoài luồng, trung bình mỗi đề FE</span>
+            </div>
+            <div className="xt-tags">
+              {level && <span className={cn('xt-tag', board.mean >= 0.35 ? 'is-high' : board.mean >= 0.15 ? 'is-mid' : 'is-low')}>{level}</span>}
+              {move !== null && Math.abs(move) >= 0.01 && (
+                <span className={cn('xt-tag', move > 0 ? 'is-up' : 'is-down')}>
+                  {move > 0 ? '↑' : '↓'} {Math.round(Math.abs(move) * 100)} điểm so với kỳ trước
+                </span>
+              )}
+            </div>
+          </div>
+          <ol className="xt-rows">
+            {rows.map((r, i) => (
+              <li key={r.term}>
+                <span className="xt-term">
+                  {r.term}
+                  {i === 0 && <small>mới nhất</small>}
+                </span>
+                <div className="xt-cells">
+                  {r.cells.map((c) => (
+                    <div key={c.code} className="xt-cell" title={`${SITTING[c.column]} ${r.term}: ${c.out}/${c.total} câu chưa từng ra ở kỳ trước`}>
+                      <span className="xt-label">{SITTING[c.column]}</span>
+                      <span className="xt-bar" aria-hidden>
+                        <i style={{ width: `${Math.max(2, Math.round(c.rate * 100))}%` }} />
+                      </span>
+                      <b>{pctOf(c.rate)}</b>
+                      <small>
+                        {c.out}/{c.total}
+                      </small>
+                    </div>
+                  ))}
+                </div>
+              </li>
+            ))}
+          </ol>
+          <p className="xt-foot">Câu ngoài luồng: câu chưa từng xuất hiện trong đề FE các kỳ trước. Tỉ lệ càng cao, học thuộc đề cũ càng ít tác dụng.</p>
+        </div>
+      )}
     </section>
   );
 }
