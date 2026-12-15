@@ -1,3 +1,6 @@
+/* the signboards' heavy serif, loaded with this page only */
+@import url('https://fonts.googleapis.com/css2?family=Noto+Serif:wght@800;900&display=swap&subset=vietnamese');
+
 /* Miếu Qua Môn: a public page set in a timeless heavenly realm, in indigo, azure, jade, cream and gold. */
 
 .mq-page {
@@ -116,6 +119,126 @@
 .is-lit .mq-sky-bloom {
   opacity: 1;
   scale: 1.1;
+}
+/* the upper sky: a slow nebula, two silk ribbons of aurora, the six stars of Văn Xương */
+.mq-nebula {
+  position: absolute;
+  inset: -10% -10% auto;
+  height: calc(var(--horizon) * 0.95);
+  background:
+    radial-gradient(38% 32% at 18% 22%, rgba(112, 84, 196, 0.34), transparent 70%),
+    radial-gradient(34% 28% at 82% 16%, rgba(52, 150, 170, 0.3), transparent 70%),
+    radial-gradient(28% 24% at 60% 40%, rgba(214, 150, 190, 0.16), transparent 70%),
+    radial-gradient(60% 40% at 50% 0, rgba(4, 8, 28, 0.55), transparent 70%);
+  animation: mq-nebula 90s ease-in-out infinite alternate;
+}
+.mq-aurora {
+  position: absolute;
+  inset: 4% 0 auto;
+  width: 100%;
+  height: calc(var(--horizon) * 0.42);
+  mix-blend-mode: screen;
+  opacity: 0.75;
+}
+.mq-aurora-a,
+.mq-aurora-b {
+  transform-box: view-box;
+  animation: mq-aurora 26s ease-in-out infinite alternate;
+}
+.mq-aurora-b {
+  animation-duration: 34s;
+  animation-direction: alternate-reverse;
+}
+.mq-wenchang {
+  position: absolute;
+  left: 6%;
+  top: 7%;
+  width: clamp(130px, 15vw, 250px);
+  overflow: visible;
+}
+.mq-wc-star {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: mq-wc 6s ease-in-out infinite;
+}
+/* lotus lanterns rising slowly from the cloud sea into the sky */
+.mq-lanterns {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.mq-lotus-lantern {
+  position: absolute;
+  top: calc(var(--horizon) - 40px);
+  width: 26px;
+  filter: drop-shadow(0 0 8px rgba(255, 200, 150, 0.85));
+  opacity: 0;
+  animation: mq-lantern-rise 34s linear infinite;
+}
+.is-lit .mq-lotus-lantern {
+  filter: drop-shadow(0 0 14px rgba(255, 210, 150, 1));
+}
+/* the Bát quái seal behind the main hall and the pillar of light from heaven: faint, alive once lit */
+.mq-bagua {
+  position: absolute;
+  z-index: 0;
+  max-width: none;
+  translate: -50% -50%;
+  pointer-events: none;
+  overflow: visible;
+  opacity: 0.32;
+  transition: opacity 2.6s ease;
+}
+.mq-bagua-outer {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  animation: mq-spin 420s linear infinite;
+}
+.mq-bagua-inner {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  animation: mq-spin 300s linear infinite reverse;
+}
+.is-lit .mq-bagua {
+  opacity: 0.75;
+}
+.mq-pillar {
+  position: absolute;
+  z-index: 0;
+  top: 0;
+  translate: -50% 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 236, 190, 0), rgba(255, 236, 190, 0.16) 40%, rgba(255, 228, 160, 0.42));
+  -webkit-mask: linear-gradient(90deg, transparent, #000 35%, #000 65%, transparent);
+  mask: linear-gradient(90deg, transparent, #000 35%, #000 65%, transparent);
+  opacity: 0.45;
+  transition: opacity 2.4s ease;
+}
+.is-lit .mq-pillar {
+  opacity: 1;
+  animation: mq-breathe 7s ease-in-out infinite;
+}
+/* the mountains: drifting cloud sea, a flowing waterfall, floating isles, pagoda lamps */
+.mq-cloudsea {
+  transform-box: view-box;
+  animation: mq-drift 60s ease-in-out infinite alternate;
+}
+.mq-cloudsea.is-near {
+  animation-duration: 44s;
+  animation-direction: alternate-reverse;
+}
+.mq-fall-flow {
+  animation: mq-fall 1.6s linear infinite;
+}
+.mq-isle {
+  transform-box: fill-box;
+  animation: mq-bob 9s ease-in-out infinite;
+}
+.mq-pagoda-lamp {
+  filter: drop-shadow(0 0 2px rgba(255, 214, 120, 0.9));
+}
+.is-lit .mq-pagoda-pearl {
+  filter: drop-shadow(0 0 6px rgba(255, 228, 150, 1));
 }
 /* threads of light gliding down the sky, as in the picture */
 .mq-thread {
@@ -338,17 +461,22 @@
   animation: mq-glow-breathe 6s ease-in-out infinite;
 }
 .mq-plaque-sm {
-  font-size: 16px;
-  letter-spacing: 0.08em;
+  font-size: 17px;
+  letter-spacing: 0.06em;
 }
 
 .mq-brush {
   font-family: 'Water Brush', 'Patrick Hand', cursive;
 }
 .mq-plaque-text {
-  font-family: 'Noto Serif Display', 'Tinos', serif;
-  font-size: 22px;
-  font-weight: 700;
+  font-family: 'Noto Serif', 'Tinos', serif;
+  font-size: 23px;
+  font-weight: 900;
+  /* a fine dark edge under the gold so the strokes read heavier */
+  paint-order: stroke fill;
+  stroke: rgba(40, 22, 4, 0.55);
+  stroke-width: 0.9px;
+  stroke-linejoin: round;
 }
 .mq-couplet text {
   transition: filter 2s ease;
@@ -907,7 +1035,9 @@
   width: 100%;
   height: 100%;
   filter: drop-shadow(0 0 18px rgba(255, 220, 150, 0.55));
-  animation: mq-bob 3.4s ease-in-out infinite;
+  transform-origin: 50% 24%;
+  /* a slow, swaying glide rather than a bounce */
+  animation: mq-glide 8s ease-in-out infinite;
 }
 .mq-fairy-svg {
   display: block;
@@ -1519,6 +1649,37 @@
     opacity: 1;
   }
 }
+@keyframes mq-nebula {
+  to {
+    transform: translate(3%, 2%) scale(1.06);
+  }
+}
+@keyframes mq-aurora {
+  from {
+    transform: translateX(-40px);
+    opacity: 0.55;
+  }
+  to {
+    transform: translateX(40px);
+    opacity: 1;
+  }
+}
+@keyframes mq-wc {
+  50% {
+    opacity: 0.55;
+    transform: scale(0.85);
+  }
+}
+@keyframes mq-drift {
+  to {
+    transform: translateX(-60px);
+  }
+}
+@keyframes mq-fall {
+  to {
+    stroke-dashoffset: -36;
+  }
+}
 @keyframes mq-spin {
   to {
     rotate: 360deg;
@@ -1631,6 +1792,40 @@
     transform: translateY(-10px);
   }
 }
+@keyframes mq-glide {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(-1.6deg);
+  }
+  25% {
+    transform: translate(5px, -9px) rotate(0.4deg);
+  }
+  50% {
+    transform: translate(0, -14px) rotate(1.6deg);
+  }
+  75% {
+    transform: translate(-5px, -6px) rotate(-0.2deg);
+  }
+}
+@keyframes mq-lantern-rise {
+  0% {
+    transform: translate(0, 0) rotate(-4deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.95;
+  }
+  50% {
+    transform: translate(18px, -38vh) rotate(4deg);
+  }
+  85% {
+    opacity: 0.7;
+  }
+  100% {
+    transform: translate(-6px, -78vh) rotate(-3deg);
+    opacity: 0;
+  }
+}
 @keyframes mq-flutter {
   0%,
   100% {
@@ -1672,6 +1867,19 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .mq-lotus-lantern {
+    display: none;
+  }
+  .mq-nebula,
+  .mq-aurora-a,
+  .mq-aurora-b,
+  .mq-wc-star,
+  .mq-bagua-outer,
+  .mq-bagua-inner,
+  .mq-pillar,
+  .mq-cloudsea,
+  .mq-fall-flow,
+  .mq-isle,
   .mq-rays,
   .mq-lantern,
   .mq-candle,

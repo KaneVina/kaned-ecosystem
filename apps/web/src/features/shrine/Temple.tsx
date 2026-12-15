@@ -856,6 +856,32 @@ export const Temple = forwardRef(function Temple({ lit, viewBox }: TempleProps, 
 
       {/* veils of mist sweeping round the terrace, then lotus rising from them at the front corners */}
       <MistVeils id="mqm" veils={FRONT_VEILS} still={still} className="mq-front-mist" />
+      {/* smaller sprays along the front of the terrace, and single blooms floating on the mist */}
+      {(
+        [
+          [150, 812, 0.62, false],
+          [1050, 812, 0.62, true],
+          [330, 826, 0.46, true],
+          [870, 826, 0.46, false],
+        ] as const
+      ).map(([x, y, k, flip]) => (
+        <g key={x} transform={`translate(${x} ${y}) scale(${k}) translate(${-x} ${-y})`}>
+          <LotusCluster x={x} y={y} flip={flip} />
+        </g>
+      ))}
+      {(
+        [
+          [40, 760, 0.5, -1.2],
+          [1160, 760, 0.5, -3.1],
+          [250, 790, 0.38, -0.6],
+          [950, 790, 0.38, -2.2],
+        ] as const
+      ).map(([x, y, k, d]) => (
+        <g key={x}>
+          <Leaf x={x + 8} y={y + 6} rx={40 * k * 1.6} ry={12 * k * 1.6} rot={-3} />
+          <Lotus x={x} y={y} s={k} delay={d} />
+        </g>
+      ))}
       <LotusCluster x={-110} y={800} />
       <LotusCluster x={1310} y={800} flip />
     </svg>

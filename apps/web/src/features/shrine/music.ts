@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 /** The offering's music: this video, the whole song, over and over. */
 export const MUSIC_VIDEO = 'NlSOZdQqtys';
+/** The temple's music before anyone offers incense. */
+export const AMBIENT_VIDEO = '4l4WPHGT7cc';
 
 interface YTPlayer {
   playVideo(): void;
@@ -50,7 +52,7 @@ export type MusicState = 'off' | 'loading' | 'playing' | 'paused' | 'blocked' | 
  * opens (cued, silent) so that `start` can play it at once. It pauses while the tab is hidden
  * and stops for good when the page closes.
  */
-export function useShrineMusic(host: React.RefObject<HTMLDivElement | null>) {
+export function useShrineMusic(host: React.RefObject<HTMLDivElement | null>, video = MUSIC_VIDEO, title = 'Nhạc dâng hương') {
   const player = useRef<YTPlayer | null>(null);
   const ready = useRef(false);
   const wanted = useRef(false);
@@ -63,9 +65,9 @@ export function useShrineMusic(host: React.RefObject<HTMLDivElement | null>) {
     let gone = false;
     // our own iframe, so it carries allow="autoplay" from the first load; set later it is ignored
     const mount = document.createElement('iframe');
-    mount.title = 'Nhạc dâng hương';
+    mount.title = title;
     mount.allow = 'autoplay; encrypted-media';
-    mount.src = `https://www.youtube.com/embed/${MUSIC_VIDEO}?enablejsapi=1&playsinline=1&controls=0&rel=0&disablekb=1&fs=0&iv_load_policy=3&origin=${encodeURIComponent(location.origin)}`;
+    mount.src = `https://www.youtube.com/embed/${video}?enablejsapi=1&playsinline=1&controls=0&rel=0&disablekb=1&fs=0&iv_load_policy=3&origin=${encodeURIComponent(location.origin)}`;
     el.appendChild(mount);
     loadApi()
       .then((YT) => {
@@ -112,7 +114,7 @@ export function useShrineMusic(host: React.RefObject<HTMLDivElement | null>) {
       ready.current = false;
       mount.remove();
     };
-  }, [host]);
+  }, [host, video, title]);
 
   /** Begin the loop from the top. */
   const start = useCallback(() => {

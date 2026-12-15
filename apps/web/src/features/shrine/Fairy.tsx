@@ -23,10 +23,18 @@ const RIGHT_W = [3, 11, 14, 9, 15, 9, 5, 1];
 
 const ARC = wave(ARC_P, ARC_W, 6, 0.2);
 const ARC_SHEEN = wave(ARC_P, shrink(ARC_W, 0.32), 6, 0.2);
-const LEFT = wave(LEFT_P, LEFT_W, 16);
-const LEFT_SHEEN = wave(LEFT_P, shrink(LEFT_W, 0.3), 16);
-const RIGHT = wave(RIGHT_P, RIGHT_W, 16);
-const RIGHT_SHEEN = wave(RIGHT_P, shrink(RIGHT_W, 0.3), 16);
+const LEFT = wave(LEFT_P, LEFT_W, 22);
+const LEFT_SHEEN = wave(LEFT_P, shrink(LEFT_W, 0.3), 22);
+const RIGHT = wave(RIGHT_P, RIGHT_W, 22);
+const RIGHT_SHEEN = wave(RIGHT_P, shrink(RIGHT_W, 0.3), 22);
+/* two long ribbons from the sash knot, drifting behind the skirt like trails of mist */
+const TRAIL_L_P: Pt[] = [[146, 182], [138, 214], [120, 252], [96, 290], [84, 332], [62, 372], [30, 404], [-8, 424]];
+const TRAIL_R_P: Pt[] = [[154, 182], [164, 218], [184, 254], [210, 286], [220, 330], [244, 368], [276, 398], [316, 414]];
+const TRAIL_W = [2, 6, 8, 7, 8, 6, 4, 0.8];
+const TRAIL_L = wave(TRAIL_L_P, TRAIL_W, 26, 0.3);
+const TRAIL_L_SHEEN = wave(TRAIL_L_P, shrink(TRAIL_W, 0.3), 26, 0.3);
+const TRAIL_R = wave(TRAIL_R_P, TRAIL_W, 26, 0.3);
+const TRAIL_R_SHEEN = wave(TRAIL_R_P, shrink(TRAIL_W, 0.3), 26, 0.3);
 
 const SPLINE = '.45 0 .55 1;.45 0 .55 1;.45 0 .55 1';
 
@@ -275,19 +283,25 @@ export function Fairy({ holding = true }: { holding?: boolean }) {
       </circle>
 
       {/* the scarf arcing behind her shoulders */}
-      <Scarf d={ARC} sheen={ARC_SHEEN} fill="url(#mqf-silkA)" dur="5.6s" begin="-1s" still={still} />
+      <Scarf d={ARC} sheen={ARC_SHEEN} fill="url(#mqf-silkA)" dur="7s" begin="-1s" still={still} />
 
       {/* long hair falling behind the shoulders */}
       <path d="M130 78C121 110 118 160 113 206C111 220 120 224 125 211C129 180 133 150 139 118Z" fill="url(#mqf-hair)" />
       <path d="M170 78C179 110 182 160 187 206C189 220 180 224 175 211C171 180 167 150 161 118Z" fill="url(#mqf-hair)" />
       <ellipse cx="150" cy="84" rx="23" ry="25" fill="url(#mqf-hair)" />
 
+      {/* ribbons from the sash, trailing behind the skirt */}
+      <g opacity=".9">
+        <Scarf d={TRAIL_L} sheen={TRAIL_L_SHEEN} fill="url(#mqf-silkL)" dur="7.4s" begin="-3s" still={still} />
+        <Scarf d={TRAIL_R} sheen={TRAIL_R_SHEEN} fill="url(#mqf-silkR)" dur="8.2s" begin="-1s" still={still} />
+      </g>
+
       {/* skirts: an inner jade layer and the long ivory one, trailing into mist */}
       <path d={SKIRT_IN[0]} fill="url(#mqf-skirt2)">
-        {!still && <animate attributeName="d" dur="3.6s" repeatCount="indefinite" values={`${SKIRT_IN[0]};${SKIRT_IN[1]};${SKIRT_IN[0]}`} />}
+        {!still && <animate attributeName="d" dur="5.2s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".45 0 .55 1;.45 0 .55 1" values={`${SKIRT_IN[0]};${SKIRT_IN[1]};${SKIRT_IN[0]}`} />}
       </path>
       <path d={SKIRT_OUT[0]} fill="url(#mqf-skirt)">
-        {!still && <animate attributeName="d" dur="4.2s" repeatCount="indefinite" values={`${SKIRT_OUT[0]};${SKIRT_OUT[1]};${SKIRT_OUT[0]}`} />}
+        {!still && <animate attributeName="d" dur="6s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".45 0 .55 1;.45 0 .55 1" values={`${SKIRT_OUT[0]};${SKIRT_OUT[1]};${SKIRT_OUT[0]}`} />}
       </path>
       <g fill="none" stroke="#D9B46A" strokeOpacity=".4" strokeWidth="1.1" strokeLinecap="round">
         <path d="M140 192C134 242 122 292 104 342" />
@@ -418,8 +432,8 @@ export function Fairy({ holding = true }: { holding?: boolean }) {
       )}
 
       {/* scarves streaming from her arms, in front */}
-      <Scarf d={LEFT} sheen={LEFT_SHEEN} fill="url(#mqf-silkL)" dur="4.6s" begin="0s" still={still} />
-      <Scarf d={RIGHT} sheen={RIGHT_SHEEN} fill="url(#mqf-silkR)" dur="5.1s" begin="-2s" still={still} />
+      <Scarf d={LEFT} sheen={LEFT_SHEEN} fill="url(#mqf-silkL)" dur="6.2s" begin="0s" still={still} />
+      <Scarf d={RIGHT} sheen={RIGHT_SHEEN} fill="url(#mqf-silkR)" dur="6.8s" begin="-2s" still={still} />
 
       {/* sparkles that twinkle and drift round her */}
       <g filter="url(#mqf-glow)">

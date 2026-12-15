@@ -9,12 +9,13 @@ import { http } from '@/lib/api';
 import { Temple, SLOTS } from './Temple';
 import { MistDefs, MistVeils, SKY_VEILS } from './Mist';
 import { Peaks } from './Peaks';
+import { Heavens, Seal } from './Heavens';
 import { Fairy } from './Fairy';
 import { LotusFrame } from './LotusFrame';
 import { LotusLamps } from './LotusLamps';
 import { drawFortune, GRADE_TONE, type Fortune } from './fortunes';
 import { usePetals, useSmoke } from './fx';
-import { useShrineMusic } from './music';
+import { AMBIENT_VIDEO, useShrineMusic } from './music';
 import './shrine.css';
 
 type Phase = 'idle' | 'rolling' | 'flying' | 'lit' | 'fairy' | 'fortune' | 'done';
@@ -100,12 +101,36 @@ export default function ShrinePage() {
   const fairy = useRef<HTMLDivElement>(null);
   const paper = useRef<HTMLDivElement>(null);
   const musicHost = useRef<HTMLDivElement>(null);
+  const ambientHost = useRef<HTMLDivElement>(null);
   const run = useRef(0);
 
   const lit = phase === 'lit' || phase === 'fairy' || phase === 'fortune' || phase === 'done';
   const busy = phase !== 'idle' && phase !== 'done';
   const vb = phone ? PHONE_VB : DESKTOP_VB;
   const music = useShrineMusic(musicHost);
+  // Before the offering the temple has its own song; the offering keeps its music as it was.
+  const ambient = useShrineMusic(ambientHost, AMBIENT_VIDEO, 'Nhạc nền miếu');
+  const ambientMuted = useRef(false);
+  const startAmbient = ambient.start;
+  const stopAmbient = ambient.stop;
+  useEffect(() => {
+    // the offering has begun: its own music takes over
+    if (phase !== 'idle') stopAmbient();
+  }, [phase, stopAmbient]);
+  useEffect(() => {
+    if (phase !== 'idle' || ambientMuted.current) return;
+    startAmbient();
+    // browsers allow sound only after the visitor touches the page: start on the first tap or key
+    const first = () => {
+      if (!ambientMuted.current) startAmbient();
+    };
+    window.addEventListener('pointerdown', first, { once: true });
+    window.addEventListener('keydown', first, { once: true });
+    return () => {
+      window.removeEventListener('pointerdown', first);
+      window.removeEventListener('keydown', first);
+    };
+  }, [phase, startAmbient]);
 
   useEffect(() => {
     const mq = window.matchMedia('(max-width: 760px)');
@@ -326,6 +351,7 @@ export default function ShrinePage() {
 
   const again = () => {
     run.current += 1;
+    music.stop();
     flights.current?.replaceChildren();
     fairy.current?.getAnimations().forEach((a) => a.cancel());
     setPhase('idle');
@@ -345,7 +371,21 @@ export default function ShrinePage() {
   const raysAt = useMemo(() => ({ left: `${((600 - vb.x) / vb.w) * 100}%`, top: `${((74 - vb.y) / vb.h) * 100}%` }), [vb]);
   // the moon sits behind the centre of the main roof: 200 units wide, its lowest quarter hidden by the ridge (y 98)
   const moonAt = useMemo(() => ({ left: `${((600 - vb.x) / vb.w) * 100}%`, top: `${((48 - vb.y) / vb.h) * 100}%`, width: `${(200 / vb.w) * 100}%` }), [vb]);
-  const musicOn = music.state !== 'failed' && (phase === 'fairy' || phase === 'fortune' || music.state === 'playing' || music.state === 'paused' || music.state === 'blocked');
+  // the Bát quái seal round the moon, and the pillar of light falling onto the main roof
+  const sealAt = useMemo(
+    () => ({ left: `${((600 - vb.x) / vb.w) * 100}%`, top: `${((48 - vb.y) / vb.h) * 100}%`, width: `${(620 / vb.w) * 100}%`, height: `${(620 / vb.h) * 100}%` }),
+    [vb],
+  );
+  const pillarAt = useMemo(() => ({ left: `${((600 - vb.x) / vb.w) * 100}%`, height: `${((60 - vb.y) / vb.h) * 100}%`, width: `${(150 / vb.w) * 100}%` }), [vb]);
+  const offeringMusic = phase !== 'idle';
+  const active = offeringMusic ? music : ambient;
+  const musicOn = offeringMusic
+    ? music.state !== 'failed' && (phase === 'fairy' || phase === 'fortune' || music.state === 'playing' || music.state === 'paused' || music.state === 'blocked')
+    : ambient.state === 'playing' || ambient.state === 'paused' || ambient.state === 'blocked';
+  const toggleMusic = () => {
+    if (!offeringMusic) ambientMuted.current = ambient.state === 'playing';
+    active.toggle();
+  };
 
   return (
     <div className={`mq-page${lit ? ' is-lit' : ''}`}>
@@ -367,6 +407,7 @@ export default function ShrinePage() {
       <main ref={stage} className={`mq-stage is-${phase}`}>
         <div className="mq-sky" aria-hidden>
           <div className="mq-sky-bloom" />
+          <Heavens />
           <svg className="mq-glints" viewBox="0 0 100 100" preserveAspectRatio="none">
             {GLINTS.map(([x, y, k, d, t], i) => (
               <g key={i} transform={`translate(${x} ${y})`}>
@@ -392,6 +433,8 @@ export default function ShrinePage() {
         </div>
 
         <div className="mq-scene" ref={scene} style={{ aspectRatio: `${vb.w} / ${vb.h}` } as CSSProperties}>
+          <Seal style={sealAt} />
+          <div className="mq-pillar" style={pillarAt} aria-hidden />
           <div className="mq-moon" style={moonAt} aria-hidden />
           <div className="mq-rays" style={raysAt} aria-hidden />
           <div className="mq-halo" style={raysAt} aria-hidden />
@@ -574,15 +617,17 @@ export default function ShrinePage() {
 
       {/* the player itself stays out of sight; only a small button to pause or resume */}
       <div ref={musicHost} className="mq-music-host" aria-hidden />
+      <div ref={ambientHost} className="mq-music-host" aria-hidden />
       <button
         type="button"
-        className={`mq-music${musicOn ? ' is-on' : ''}${music.state === 'playing' ? ' is-playing' : ''}${music.state === 'blocked' ? ' is-blocked' : ''}`}
-        onClick={music.toggle}
-        aria-label={music.state === 'playing' ? 'Tạm dừng nhạc dâng hương' : 'Phát nhạc dâng hương'}
-        title={music.state === 'playing' ? 'Tạm dừng nhạc' : 'Phát nhạc'}
+        className={`mq-music${musicOn ? ' is-on' : ''}${active.state === 'playing' ? ' is-playing' : ''}${active.state === 'blocked' ? ' is-blocked' : ''}`}
+        onClick={toggleMusic}
+        onPointerDown={(e) => e.stopPropagation()}
+        aria-label={active.state === 'playing' ? 'Tạm dừng nhạc' : 'Phát nhạc'}
+        title={active.state === 'playing' ? 'Tạm dừng nhạc' : 'Phát nhạc'}
         tabIndex={musicOn ? 0 : -1}
       >
-        {music.state === 'playing' ? <Music2 className="ic ic-sm" /> : <Play className="ic ic-sm" />}
+        {active.state === 'playing' ? <Music2 className="ic ic-sm" /> : <Play className="ic ic-sm" />}
       </button>
     </div>
   );

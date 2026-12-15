@@ -1,0 +1,137 @@
+/**
+ * What makes the sky above the shrine feel sacred: a slow nebula and two silk ribbons of aurora in the upper
+ * sky, the six stars of Văn Xương (the scholar's constellation) traced faintly in gold, and, behind the main hall,
+ * a great golden Bát quái seal turning very slowly with a pillar of light falling from heaven onto the roof.
+ * The seal and the pillar wake when the incense is lit.
+ */
+
+/** Văn Xương: six stars in a gentle arc, as in the old star maps; [x, y, size] in a 100 × 60 box. */
+const WENCHANG: Array<[number, number, number]> = [
+  [8, 40, 1.5],
+  [20, 26, 1.9],
+  [36, 17, 1.6],
+  [54, 14, 2.3],
+  [72, 19, 1.6],
+  [88, 30, 1.8],
+];
+
+/** Lotus lanterns rising from the cloud sea: [left %, size px, seconds, delay]. */
+const LANTERNS: Array<[number, number, number, number]> = [
+  [7, 38, 38, 0], [16, 28, 44, -14], [27, 34, 36, -26], [72, 34, 40, -6], [83, 28, 46, -20], [92, 38, 37, -31], [40, 24, 50, -38], [61, 24, 48, -9],
+];
+
+function LotusLantern() {
+  return (
+    <svg viewBox="-20 -24 40 34" aria-hidden>
+      <ellipse cx="0" cy="-6" rx="7" ry="8" fill="#FFE7A8" opacity=".9" />
+      {[-48, -24, 24, 48].map((a) => (
+        <path key={a} d="M0 4C-6 -2 -6 -12 0 -20C6 -12 6 -2 0 4Z" fill="#F7B8C8" stroke="#FFF3E6" strokeWidth=".6" transform={`rotate(${a} 0 4)`} />
+      ))}
+      <path d="M0 4C-5 -2 -5 -12 0 -19C5 -12 5 -2 0 4Z" fill="#FBD3DC" stroke="#FFF3E6" strokeWidth=".6" />
+      <path d="M-12 4Q0 9 12 4" fill="none" stroke="#7DD3BC" strokeWidth="2.4" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function Heavens() {
+  return (
+    <>
+      <div className="mq-nebula" />
+      <div className="mq-lanterns">
+        {LANTERNS.map(([x, s, t, d], i) => (
+          <span key={i} className="mq-lotus-lantern" style={{ left: `${x}%`, width: s, animationDuration: `${t}s`, animationDelay: `${d}s` }}>
+            <LotusLantern />
+          </span>
+        ))}
+      </div>
+      <svg className="mq-aurora" viewBox="0 0 1440 400" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="mqa-a" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stopColor="#5FD3C4" stopOpacity="0" />
+            <stop offset=".3" stopColor="#5FD3C4" stopOpacity=".5" />
+            <stop offset=".6" stopColor="#8E7BE0" stopOpacity=".45" />
+            <stop offset="1" stopColor="#F2C862" stopOpacity="0" />
+          </linearGradient>
+          <linearGradient id="mqa-b" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stopColor="#F2C862" stopOpacity="0" />
+            <stop offset=".4" stopColor="#E7A9D8" stopOpacity=".35" />
+            <stop offset=".75" stopColor="#6FB8E8" stopOpacity=".4" />
+            <stop offset="1" stopColor="#6FB8E8" stopOpacity="0" />
+          </linearGradient>
+          <filter id="mqa-blur" x="-5%" y="-80%" width="110%" height="260%">
+            <feGaussianBlur stdDeviation="14" />
+          </filter>
+        </defs>
+        <path className="mq-aurora-a" d="M-60 150C200 60 420 210 700 120S1180 40 1500 140L1500 190C1180 100 980 250 700 175S200 120 -60 210Z" fill="url(#mqa-a)" filter="url(#mqa-blur)" />
+        <path className="mq-aurora-b" d="M-60 70C260 150 560 20 860 90S1260 170 1500 60L1500 95C1260 200 1060 120 860 130S280 200 -60 110Z" fill="url(#mqa-b)" filter="url(#mqa-blur)" />
+      </svg>
+      <svg className="mq-wenchang" viewBox="0 0 100 60" aria-hidden>
+        <path d={`M${WENCHANG.map(([x, y]) => `${x} ${y}`).join('L')}`} fill="none" stroke="#F2D58A" strokeOpacity=".3" strokeWidth=".35" strokeDasharray="1.2 1.4" />
+        {WENCHANG.map(([x, y, k], i) => (
+          <g key={i} className="mq-wc-star" style={{ animationDelay: `${-i * 0.9}s` }}>
+            <circle cx={x} cy={y} r={k * 2.2} fill="#FFE7A8" opacity=".14" />
+            <path d={`M${x} ${y - k * 1.8}L${x + k * 0.25} ${y - k * 0.25}L${x + k * 1.8} ${y}L${x + k * 0.25} ${y + k * 0.25}L${x} ${y + k * 1.8}L${x - k * 0.25} ${y + k * 0.25}L${x - k * 1.8} ${y}L${x - k * 0.25} ${y - k * 0.25}Z`} fill="#FFF3CC" />
+          </g>
+        ))}
+      </svg>
+    </>
+  );
+}
+
+/** Fu Xi's order round the circle from the top, clockwise; lines from the inside (bottom) out, 1 = unbroken. */
+const TRIGRAMS: Array<[number, number, number]> = [
+  [1, 1, 1], // Càn
+  [0, 1, 1], // Tốn
+  [0, 1, 0], // Khảm
+  [0, 0, 1], // Cấn
+  [0, 0, 0], // Khôn
+  [1, 0, 0], // Chấn
+  [1, 0, 1], // Ly
+  [1, 1, 0], // Đoài
+];
+
+/** The great Bát quái seal behind the main hall, in thin gold lines. */
+export function Seal({ style }: { style: React.CSSProperties }) {
+  const ticks = Array.from({ length: 72 }, (_, i) => i * 5);
+  const petals = Array.from({ length: 16 }, (_, i) => i * 22.5);
+  return (
+    <svg className="mq-bagua" style={style} viewBox="-100 -100 200 200" aria-hidden>
+      <defs>
+        <radialGradient id="mqs-glow">
+          <stop offset=".55" stopColor="#FFE3A0" stopOpacity="0" />
+          <stop offset=".8" stopColor="#FFE3A0" stopOpacity=".12" />
+          <stop offset="1" stopColor="#FFE3A0" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <circle r="99" fill="url(#mqs-glow)" />
+      <g className="mq-bagua-outer" fill="none" stroke="#F4D488">
+        <circle r="96" strokeWidth=".5" />
+        <circle r="93.5" strokeWidth=".25" />
+        {ticks.map((a) => (
+          <path key={a} d={`M0 ${a % 45 === 0 ? -93.5 : -92}V-89`} strokeWidth={a % 45 === 0 ? 0.7 : 0.3} transform={`rotate(${a})`} />
+        ))}
+        <circle r="88" strokeWidth=".4" />
+        {TRIGRAMS.map((lines, k) => (
+          <g key={k} transform={`rotate(${k * 45})`}>
+            {lines.map((yang, j) => {
+              const y = -(70 + j * 5.5);
+              return yang ? (
+                <path key={j} d={`M-8 ${y}H8`} strokeWidth="2.4" strokeLinecap="round" />
+              ) : (
+                <path key={j} d={`M-8 ${y}H-2M2 ${y}H8`} strokeWidth="2.4" strokeLinecap="round" />
+              );
+            })}
+          </g>
+        ))}
+        <circle r="62" strokeWidth=".4" />
+      </g>
+      <g className="mq-bagua-inner" fill="none" stroke="#F4D488">
+        {petals.map((a) => (
+          <path key={a} d="M0 -60C5 -54 5 -47 0 -42C-5 -47 -5 -54 0 -60Z" strokeWidth=".45" transform={`rotate(${a})`} />
+        ))}
+        <circle r="40" strokeWidth=".35" />
+        <circle r="38" strokeWidth=".2" strokeDasharray="1 2" />
+      </g>
+    </svg>
+  );
+}
