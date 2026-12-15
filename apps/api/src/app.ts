@@ -84,9 +84,10 @@ export function createApp() {
   };
   app.get('/health', health);
   app.get('/api/health', health);
-  // The address the server sees, for the browser's security notice (no auth, no storage).
+  // The address the server sees, for the browser's security notice (no auth, no storage). `forwardedFor` is the
+  // proxy chain the request came through, to set TRUST_PROXY: it should make `ip` the visitor's own address.
   app.get('/api/meta/ip', (req, res) => {
-    res.set('Cache-Control', 'no-store').json({ ip: clientIp(req) });
+    res.set('Cache-Control', 'no-store').json({ ip: clientIp(req), forwardedFor: String(req.get('x-forwarded-for') ?? '').slice(0, 300) });
   });
 
   app.use('/api', apiLimiter, api);
