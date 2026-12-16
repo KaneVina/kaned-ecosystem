@@ -1,17 +1,21 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Ban, CalendarDays, GraduationCap, IdCard, Link2, Mail, Pencil, Plus, SearchX, ShieldBan, ShieldCheck, Trash2, UserRound, UsersRound } from 'lucide-react';
+import { AlertTriangle, Ban, CalendarDays, CheckCircle2, ClipboardPaste, Copy, Download, GraduationCap, IdCard, Link2, Mail, Pencil, Plus, SearchX, ShieldBan, ShieldCheck, Trash2, UserRound, UsersRound } from 'lucide-react';
 import {
   STUDENT_GENDERS,
   STUDENT_GENDER_LABELS,
   STUDENT_MAX_TERM,
   STUDY_STATUSES,
   STUDY_STATUS_LABELS,
+  STUDENT_IMPORT_MAX,
   ageFrom,
+  parseStudentSheet,
+  studentTemplateText,
   studentBlacklistSchema,
   studentInputSchema,
   studyLine,
   type StudentDto,
+  type StudentImportResult,
   type StudentGender,
   type StudyStatus,
 } from '@kaned/shared';
@@ -19,9 +23,9 @@ import { Field } from '@/components/ui/Field';
 import { useToast } from '@/providers/ToastProvider';
 import { toApiError } from '@/lib/api';
 import { cn } from '@/lib/cn';
-import { fmtRelative } from '@/lib/format';
+import { fmtDateTime, fmtInt, fmtRelative } from '@/lib/format';
 import { useOnChange, usePageParams } from '@/lib/usePageParams';
-import { useBlacklistStudent, useDeleteStudent, useSaveStudent, useStudentStats, useStudents, useUniversitiesAdmin } from './api';
+import { useBlacklistStudent, useDeleteStudent, useImportStudents, useSaveStudent, useStudentCodeHits, useStudentStats, useStudents, useUniversitiesAdmin } from './api';
 import { ActionMenu, AdminHead, ConfirmDialog, Dialog, EmptyBlock, EmptyRow, Pager, SearchBox, Sheet, StatCard, TableSkeleton, useDebounced, type ConfirmState } from './ui';
 import { useAdminCrumbs } from './AdminShell';
 
@@ -53,6 +57,7 @@ export function StudentsPage() {
   const [editing, setEditing] = useState<StudentDto | null>(null);
   const [creating, setCreating] = useState(false);
   const [banning, setBanning] = useState<StudentDto | null>(null);
+  const [importing, setImporting] = useState(false);
   const [confirm, setConfirm] = useState<ConfirmState | null>(null);
   useAdminCrumbs([{ label: 'Sinh viên' }]);
   useOnChange(() => setPage(1), [dq, uni, status, list]);
@@ -96,10 +101,16 @@ export function StudentsPage() {
         count={data?.total}
         description="Hồ sơ sinh viên chỉ quản trị viên xem được: liên hệ, tình trạng học tập, ghi chú và blacklist."
         actions={
-          <button type="button" className="btn btn-primary" onClick={() => setCreating(true)}>
-            <Plus className="ic" />
-            Thêm sinh viên
-          </button>
+          <>
+            <button type="button" className="btn btn-secondary" onClick={() => setImporting(true)}>
+              <ClipboardPaste className="ic" />
+              Dán danh sách
+            </button>
+            <button type="button" className="btn btn-primary" onClick={() => setCreating(true)}>
+              <Plus className="ic" />
+              Thêm sinh viên
+            </button>
+          </>
         }
       />
       <div className="adm-stats stu-stats">
@@ -149,13 +160,14 @@ export function StudentsPage() {
                 <th>Liên hệ</th>
                 <th>Học tập gần nhất</th>
                 <th>Ghi chú</th>
+                <th>Cập nhật</th>
                 <th className="w-menu" aria-label="Thao tác" />
               </tr>
             </thead>
             {isLoading ? (
-              <TableSkeleton cols={5} rows={5} />
+              <TableSkeleton cols={6} rows={5} />
             ) : isError ? (
-              <EmptyRow cols={5}>
+              <EmptyRow cols={6}>
                 <EmptyBlock
                   icon={SearchX}
                   title="Không tải được danh sách"
@@ -168,18 +180,18 @@ export function StudentsPage() {
                 />
               </EmptyRow>
             ) : !data?.items.length ? (
-              <EmptyRow cols={5}>
+              <EmptyRow cols={6}>
                 {filtered ? (
                   <EmptyBlock icon={SearchX} title="Không có sinh viên khớp" text="Thử từ khoá khác hoặc bỏ bớt bộ lọc." />
                 ) : (
                   <EmptyBlock
                     icon={IdCard}
                     title="Chưa có hồ sơ sinh viên nào"
-                    text="Thêm hồ sơ đầu tiên: họ tên là đủ, các mục khác điền sau cũng được."
+                    text="Thêm từng người, hoặc dán cả danh sách (tải file mẫu, đưa AI tạo danh sách rồi dán vào)."
                     action={
-                      <button type="button" className="btn btn-primary btn-sm" onClick={() => setCreating(true)}>
-                        <Plus className="ic" />
-                        Thêm sinh viên
+                      <button type="button" className="btn btn-primary btn-sm" onClick={() => setImporting(true)}>
+                        <ClipboardPaste className="ic" />
+                        Dán danh sách
                       </button>
                     }
                   />
@@ -243,6 +255,9 @@ export function StudentsPage() {
                       <td>
                         <div className="stu-note">{st.blacklisted ? <span className="stu-reason">Lý do: {st.blacklistReason}</span> : (st.note ?? <span className="cell-sub">—</span>)}</div>
                       </td>
+                      <td className="w-date" title={`Cập nhật lúc ${fmtDateTime(st.updatedAt)}`}>
+                        {fmtRelative(st.updatedAt)}
+                      </td>
                       <td className="w-menu" onClick={(e) => e.stopPropagation()}>
                         <ActionMenu
                           label={`Thao tác cho ${st.fullName}`}
@@ -277,6 +292,7 @@ export function StudentsPage() {
         onUnlist={askUnlist}
       />
       <BlacklistDialog student={banning} onClose={() => setBanning(null)} />
+      <ImportDialog open={importing} onClose={() => setImporting(false)} universities={universities} />
       <ConfirmDialog state={confirm} onClose={() => setConfirm(null)} />
     </>
   );
@@ -336,6 +352,11 @@ function StudentForm({
   }, [open, student, defaultUniversity]);
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD((x) => ({ ...x, [k]: v }));
   const age = ageFrom(d.birthDate);
+  // A student code belongs to one record only: say so while typing, before saving.
+  const code = useDebounced(d.studentCode.replace(/\s+/g, '').toUpperCase(), 350);
+  const hits = useStudentCodeHits(open && code ? [code] : []);
+  const taken = (hits.data ?? []).find((h) => h.studentCode === code && h.id !== student?.id) ?? null;
+  const codeError = errors.studentCode ?? (taken ? `MSSV này đã có hồ sơ: ${taken.fullName}. Mỗi MSSV chỉ một hồ sơ.` : undefined);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -344,6 +365,11 @@ function StudentForm({
       const next: Record<string, string> = {};
       for (const i of parsed.error.issues) next[String(i.path[0])] ??= i.message;
       return setErrors(next);
+    }
+    if (taken) {
+      toast.error('MSSV bị trùng', `${parsed.data.studentCode} đã có hồ sơ: ${taken.fullName}.`);
+      document.getElementById('sf-code')?.focus();
+      return;
     }
     try {
       const saved = await save.mutateAsync({ id: student?.id, input: parsed.data });
@@ -361,13 +387,13 @@ function StudentForm({
       open={open}
       onClose={onClose}
       title={student ? `Hồ sơ ${student.fullName}` : 'Thêm sinh viên'}
-      description="Chỉ quản trị viên xem được. Họ và tên là bắt buộc, các mục khác điền khi có."
+      description={student ? `Cập nhật lần cuối ${fmtRelative(student.updatedAt)} (${fmtDateTime(student.updatedAt)}). Chỉ quản trị viên xem được.` : 'Chỉ quản trị viên xem được. Họ và tên là bắt buộc, các mục khác điền khi có.'}
       footer={
         <>
           <button type="button" className="btn btn-secondary" onClick={onClose} disabled={save.isPending}>
             Huỷ
           </button>
-          <button type="submit" form="stu-form" className={cn('btn btn-primary', save.isPending && 'is-loading')} disabled={save.isPending}>
+          <button type="submit" form="stu-form" className={cn('btn btn-primary', save.isPending && 'is-loading')} disabled={save.isPending || Boolean(taken)}>
             {student ? 'Lưu thay đổi' : 'Thêm sinh viên'}
           </button>
         </>
@@ -404,7 +430,7 @@ function StudentForm({
           <Field label="Họ và tên" htmlFor="sf-name" required error={errors.fullName} className="span-2">
             <input id="sf-name" className="input" maxLength={120} placeholder="Nguyễn Văn An" value={d.fullName} onChange={(e) => set('fullName', e.target.value)} />
           </Field>
-          <Field label="Mã số sinh viên" htmlFor="sf-code" error={errors.studentCode}>
+          <Field label="Mã số sinh viên" htmlFor="sf-code" error={codeError} hint={!codeError && code && hits.isSuccess ? 'MSSV chưa có hồ sơ nào.' : undefined}>
             <input id="sf-code" className="input stu-mono" maxLength={32} placeholder="CE181515" value={d.studentCode} onChange={(e) => set('studentCode', e.target.value.toUpperCase())} />
           </Field>
           <Field label="Trường" htmlFor="sf-uni" error={errors.universityId}>
@@ -559,6 +585,216 @@ function BlacklistDialog({ student, onClose }: { student: StudentDto | null; onC
           </p>
         )}
       </div>
+    </Dialog>
+  );
+}
+
+function ImportDialog({ open, onClose, universities }: { open: boolean; onClose: () => void; universities: Uni[] }) {
+  const toast = useToast();
+  const run = useImportStudents();
+  const [text, setText] = useState('');
+  const [result, setResult] = useState<StudentImportResult | null>(null);
+  useEffect(() => {
+    if (open) {
+      setText('');
+      setResult(null);
+    }
+  }, [open]);
+  const parsed = useMemo(() => parseStudentSheet(text, universities), [text, universities]);
+  const codes = useMemo(() => parsed.rows.map((r) => r.input.studentCode).filter((c): c is string => Boolean(c)), [parsed]);
+  const hits = useStudentCodeHits(open && codes.length ? codes : []);
+  const existing = useMemo(() => new Map((hits.data ?? []).map((h) => [h.studentCode, h.fullName])), [hits.data]);
+  const fresh = parsed.rows.filter((r) => !r.input.studentCode || !existing.has(r.input.studentCode));
+  const clash = parsed.rows.filter((r) => r.input.studentCode && existing.has(r.input.studentCode));
+  const warned = parsed.rows.filter((r) => r.warnings.length);
+  const removed = parsed.duplicates.length + clash.length;
+  const template = () => studentTemplateText(universities.map((u) => ({ code: u.code, nameVi: u.nameVi })));
+  const download = () => {
+    const url = URL.createObjectURL(new Blob(['\ufeff' + template()], { type: 'text/plain;charset=utf-8' }));
+    const a = Object.assign(document.createElement('a'), { href: url, download: 'mau-nhap-sinh-vien.txt' });
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  const copy = () =>
+    navigator.clipboard.writeText(template()).then(
+      () => toast.success('Đã chép lời dặn', 'Dán vào ChatGPT, Gemini hoặc Claude cùng dữ liệu sinh viên.'),
+      () => toast.error('Không chép được', 'Hãy tải file mẫu thay vì chép.'),
+    );
+
+  const submit = async () => {
+    if (!fresh.length) return;
+    try {
+      const r = await run.mutateAsync({ rows: fresh.map((x) => x.input) });
+      const total = { ...r, skipped: [...parsed.duplicates.map((d) => ({ studentCode: d.studentCode, fullName: d.fullName, existing: `trùng dòng ${d.firstLine} trong danh sách` })), ...clash.map((c) => ({ studentCode: c.input.studentCode!, fullName: c.input.fullName, existing: existing.get(c.input.studentCode!)! })), ...r.skipped] };
+      setResult(total);
+      toast.success(`Đã nhập ${fmtInt(r.created)} sinh viên`, total.skipped.length ? `Đã tự bỏ ${fmtInt(total.skipped.length)} dòng trùng MSSV, xem danh sách trong hộp thoại.` : 'Không có MSSV nào trùng.');
+      if (total.skipped.length) toast.info(`Đã bỏ ${fmtInt(total.skipped.length)} dòng trùng MSSV`, total.skipped.slice(0, 3).map((x) => x.studentCode).join(', ') + (total.skipped.length > 3 ? '…' : ''));
+    } catch (e) {
+      toast.error('Không nhập được', toApiError(e).message);
+    }
+  };
+
+  return (
+    <Dialog
+      open={open}
+      onClose={() => !run.isPending && onClose()}
+      size="md"
+      icon={ClipboardPaste}
+      title={result ? 'Đã nhập danh sách' : 'Dán danh sách sinh viên'}
+      description={result ? undefined : 'Tải file mẫu, gửi cho AI kèm dữ liệu sinh viên, rồi dán bảng AI trả về vào đây. Chép thẳng từ Excel cũng được.'}
+      footer={
+        result ? (
+          <button type="button" className="btn btn-primary" onClick={onClose}>
+            Xong
+          </button>
+        ) : (
+          <>
+            <button type="button" className="btn btn-secondary" onClick={onClose} disabled={run.isPending}>
+              Huỷ
+            </button>
+            <button type="button" className={cn('btn btn-primary', run.isPending && 'is-loading')} disabled={!fresh.length || run.isPending || hits.isFetching} onClick={() => void submit()}>
+              Nhập {fresh.length ? fmtInt(fresh.length) : ''} sinh viên
+            </button>
+          </>
+        )
+      }
+    >
+      {result ? (
+        <div className="stu-imp">
+          <p className="stu-imp-ok">
+            <CheckCircle2 className="ic" />
+            Đã thêm <b>{fmtInt(result.created)}</b> hồ sơ mới.
+          </p>
+          {result.skipped.length > 0 && (
+            <div className="stu-imp-warn" role="status">
+              <p>
+                <AlertTriangle className="ic" />
+                Đã tự bỏ <b>{fmtInt(result.skipped.length)}</b> dòng vì trùng MSSV (mỗi MSSV chỉ một hồ sơ):
+              </p>
+              <ul>
+                {result.skipped.slice(0, 50).map((x, i) => (
+                  <li key={`${x.studentCode}-${i}`}>
+                    <b>{x.studentCode}</b> {x.fullName} <span>· {x.existing.startsWith('trùng') || x.existing.startsWith('dòng') || x.existing.startsWith('vừa') ? x.existing : `đã có hồ sơ: ${x.existing}`}</span>
+                  </li>
+                ))}
+                {result.skipped.length > 50 && <li>… và {fmtInt(result.skipped.length - 50)} dòng khác</li>}
+              </ul>
+            </div>
+          )}
+        </div>
+      ) : (
+        <div className="stu-imp">
+          <ol className="stu-steps">
+            <li>
+              <span>1</span>
+              <div>
+                <b>Lấy file mẫu có sẵn lời dặn cho AI</b>
+                <div className="stu-steps-acts">
+                  <button type="button" className="btn btn-secondary btn-sm" onClick={download}>
+                    <Download className="ic" />
+                    Tải file mẫu
+                  </button>
+                  <button type="button" className="btn btn-ghost btn-sm" onClick={() => void copy()}>
+                    <Copy className="ic" />
+                    Chép lời dặn
+                  </button>
+                </div>
+              </div>
+            </li>
+            <li>
+              <span>2</span>
+              <div>
+                <b>Gửi file mẫu và dữ liệu sinh viên cho AI</b>
+                <small>Ảnh chụp danh sách, file Excel, PDF… AI trả về một bảng đúng mẫu.</small>
+              </div>
+            </li>
+            <li>
+              <span>3</span>
+              <div>
+                <b>Chép cả bảng AI trả về và dán vào ô dưới</b>
+                <small>MSSV trùng (trong danh sách hoặc với hồ sơ đã có) sẽ tự bị bỏ và được báo lại.</small>
+              </div>
+            </li>
+          </ol>
+          <textarea
+            className="textarea stu-paste"
+            rows={8}
+            spellCheck={false}
+            placeholder={'| MSSV | Họ và tên | Email | Số điện thoại | Ngày sinh | Giới tính | Trường | Tình trạng | Kỳ | Thông tin thêm |\n|---|---|---|---|---|---|---|---|---|---|\n| CE181515 | Nguyễn Văn An | annv@fpt.edu.vn | 0912345678 | 2004-03-12 | Nam | FPTU | Đang học | 5 | Lớp SE1801 |'}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            aria-label="Danh sách sinh viên"
+          />
+          {text.trim() && (
+            <div className="stu-imp-sum" aria-live="polite">
+              <span className="is-ok">
+                <CheckCircle2 className="ic" />
+                {fmtInt(fresh.length)} sẽ được nhập
+              </span>
+              {removed > 0 && (
+                <span className="is-warn">
+                  <AlertTriangle className="ic" />
+                  {fmtInt(removed)} trùng MSSV, tự bỏ
+                </span>
+              )}
+              {parsed.errors.length > 0 && <span className="is-bad">{fmtInt(parsed.errors.length)} dòng lỗi</span>}
+              {warned.length > 0 && <span className="is-note">{fmtInt(warned.length)} dòng có ô bị bỏ trống</span>}
+              {parsed.rows.length > STUDENT_IMPORT_MAX && <span className="is-bad">Tối đa {fmtInt(STUDENT_IMPORT_MAX)} dòng một lần</span>}
+            </div>
+          )}
+          {(parsed.duplicates.length > 0 || clash.length > 0 || parsed.errors.length > 0 || warned.length > 0) && (
+            <ul className="stu-imp-list">
+              {parsed.duplicates.slice(0, 8).map((x) => (
+                <li key={`d${x.line}`} className="is-warn">
+                  Dòng {x.line}: <b>{x.studentCode}</b> trùng dòng {x.firstLine}, sẽ bỏ.
+                </li>
+              ))}
+              {clash.slice(0, 8).map((x) => (
+                <li key={`c${x.line}`} className="is-warn">
+                  Dòng {x.line}: <b>{x.input.studentCode}</b> đã có hồ sơ ({existing.get(x.input.studentCode!)}), sẽ bỏ.
+                </li>
+              ))}
+              {parsed.errors.slice(0, 5).map((x) => (
+                <li key={x} className="is-bad">
+                  {x}
+                </li>
+              ))}
+              {warned.slice(0, 5).map((x) => (
+                <li key={`w${x.line}`} className="is-note">
+                  Dòng {x.line} ({x.input.fullName}): không đọc được {x.warnings.join(', ')}, để trống.
+                </li>
+              ))}
+            </ul>
+          )}
+          {fresh.length > 0 && (
+            <div className="stu-preview">
+              <table>
+                <thead>
+                  <tr>
+                    <th>MSSV</th>
+                    <th>Họ và tên</th>
+                    <th>Trường</th>
+                    <th>Học tập</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {fresh.slice(0, 6).map((r) => (
+                    <tr key={r.line}>
+                      <td>{r.input.studentCode ?? '—'}</td>
+                      <td>{r.input.fullName}</td>
+                      <td>{universities.find((u) => u.id === r.input.universityId)?.code ?? '—'}</td>
+                      <td>{studyLine(r.input) ?? '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {fresh.length > 6 && <p>… và {fmtInt(fresh.length - 6)} sinh viên khác</p>}
+            </div>
+          )}
+        </div>
+      )}
     </Dialog>
   );
 }

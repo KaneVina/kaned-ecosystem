@@ -1,5 +1,8 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
+  StudentCodeHitDto,
+  StudentImportInput,
+  StudentImportResult,
   StudentBlacklistInput,
   StudentDto,
   StudentInput,
@@ -421,3 +424,12 @@ export const useSaveStudent = () =>
   useWrite(({ id, input }: { id?: string; input: StudentInput }, key) => (id ? send<StudentDto>('put', `/students/${id}`, key, input) : send<StudentDto>('post', '/students', key, input)));
 export const useBlacklistStudent = () => useWrite(({ id, input }: { id: string; input: StudentBlacklistInput }, key) => send<StudentDto>('put', `/students/${id}/blacklist`, key, input));
 export const useDeleteStudent = () => useWrite((id: string, key) => send<void>('delete', `/students/${id}`, key));
+/** Records that already hold these student codes; a read sent as POST, with a fresh key each time. */
+export const useStudentCodeHits = (codes: string[]) =>
+  useQuery({
+    queryKey: [...adminKeys.all, 'students', 'codes', codes],
+    queryFn: () => send<StudentCodeHitDto[]>('post', '/students/codes', crypto.randomUUID(), { codes }),
+    enabled: codes.length > 0,
+    staleTime: 5_000,
+  });
+export const useImportStudents = () => useWrite((input: StudentImportInput, key) => send<StudentImportResult>('post', '/students/import', key, input));

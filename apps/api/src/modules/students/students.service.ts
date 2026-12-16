@@ -6,6 +6,8 @@ import {
   studentInputSchema,
   type Paginated,
   type StudentBlacklistInput,
+  type StudentCodeHitDto,
+  type StudentImportResult,
   type StudentDto,
   type StudentInput,
   type StudentQuery,
@@ -157,13 +159,28 @@ async function assertUniversity(id: string | null) {
   if (!u) throw ApiError.badRequest('Trường không tồn tại.', { universityId: 'Chọn lại trường.' });
 }
 
-const duplicate = (code: string) => ApiError.conflict(`Mã số sinh viên ${code} đã có ở trường này.`, { studentCode: 'Mã này đã có hồ sơ.' });
+/** Records holding these codes (upper case). */
+export async function findCodes(codes: string[]): Promise<StudentCodeHitDto[]> {
+  const list = [...new Set(codes.map((c) => c.replace(/\s+/g, '').toUpperCase()).filter(Boolean))];
+  if (!list.length) return [];
+  const rows = await db.select({ studentCode: students.studentCode, id: students.id, fullName: students.fullName }).from(students).where(inArray(students.studentCode, list));
+  return rows.map((r) => ({ studentCode: r.studentCode!, id: r.id, fullName: r.fullName }));
+}
+
+/** A student code belongs to one record only, at any school. */
+async function assertCodeFree(code: string | null, exceptId?: string) {
+  if (!code) return;
+  const [hit] = (await findCodes([code])).filter((h) => h.id !== exceptId);
+  if (hit) throw ApiError.conflict(`MSSV ${code} đã có hồ sơ: ${hit.fullName}.`, { studentCode: `MSSV này đã có hồ sơ: ${hit.fullName}.` });
+}
+const duplicate = (code: string) => ApiError.conflict(`MSSV ${code} đã có hồ sơ.`, { studentCode: 'MSSV này đã có hồ sơ.' });
 const isUniqueViolation = (e: unknown) => String((e as { code?: string })?.code) === '23505';
 const label = (v: { fullName: string; studentCode: string | null }) => (v.studentCode ? `${v.fullName} (${v.studentCode})` : v.fullName);
 
 export async function createStudent(actorId: string, input: StudentInput): Promise<StudentDto> {
   const v = studentInputSchema.parse(input);
   await assertUniversity(v.universityId);
+  await assertCodeFree(v.studentCode);
   try {
     const [row] = await db
       .insert(students)
@@ -181,6 +198,7 @@ export async function updateStudent(actorId: string, id: string, input: StudentI
   await findRow(id);
   const v = studentInputSchema.parse(input);
   await assertUniversity(v.universityId);
+  await assertCodeFree(v.studentCode, id);
   try {
     await db
       .update(students)
@@ -214,4 +232,44 @@ export async function deleteStudent(actorId: string, id: string) {
   const row = await findRow(id);
   await db.delete(students).where(eq(students.id, id));
   await logActivity(actorId, 'delete', 'student', id, `Xoá hồ sơ sinh viên ${label(row)}`);
+}
+
+/**
+ * Many students at once (pasted). A code that already has a record, or repeats in the list, is left out and
+ * reported; the rest are added. The unique index settles a race with another admin the same way.
+ */
+export async function importStudents(actorId: string, rows: StudentInput[]): Promise<StudentImportResult> {
+  const parsed = rows.map((r) => studentInputSchema.parse(r));
+  const schools = [...new Set(parsed.map((r) => r.universityId).filter((v): v is string => Boolean(v)))];
+  if (schools.length) {
+    const known = new Set((await db.select({ id: universities.id }).from(universities).where(inArray(universities.id, schools))).map((u) => u.id));
+    for (const r of parsed) if (r.universityId && !known.has(r.universityId)) r.universityId = null;
+  }
+  const existing = new Map((await findCodes(parsed.map((r) => r.studentCode ?? ''))).map((h) => [h.studentCode, h.fullName]));
+  const skipped: StudentImportResult['skipped'] = [];
+  const fresh: typeof parsed = [];
+  const seen = new Set<string>();
+  for (const r of parsed) {
+    const code = r.studentCode;
+    if (code && existing.has(code)) skipped.push({ studentCode: code, fullName: r.fullName, existing: existing.get(code)! });
+    else if (code && seen.has(code)) skipped.push({ studentCode: code, fullName: r.fullName, existing: 'dòng trước trong danh sách dán' });
+    else {
+      if (code) seen.add(code);
+      fresh.push(r);
+    }
+  }
+  let created = 0;
+  for (let i = 0; i < fresh.length; i += 200) {
+    const part = fresh.slice(i, i + 200);
+    const got = await db
+      .insert(students)
+      .values(part.map((v) => ({ ...v, search: searchText(v) })))
+      .onConflictDoNothing()
+      .returning({ studentCode: students.studentCode });
+    created += got.length;
+    const inserted = new Set(got.map((g) => g.studentCode));
+    for (const r of part) if (r.studentCode && !inserted.has(r.studentCode)) skipped.push({ studentCode: r.studentCode, fullName: r.fullName, existing: 'vừa được thêm ở nơi khác' });
+  }
+  await logActivity(actorId, 'create', 'student', null, `Nhập ${created} sinh viên từ danh sách dán${skipped.length ? `, bỏ ${skipped.length} MSSV trùng` : ''}`);
+  return { created, skipped };
 }
