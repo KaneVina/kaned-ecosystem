@@ -76,8 +76,15 @@ if (!env.isProd) globalForDb.sql = pool;
  * pool, a write fails fast instead (it may have reached the server).
  * Only the API server turns it on — migrations may run long on purpose. */
 
-const QUERY_TIMEOUT_MS = 6_000;
+/*
+ * 6 s on Vercel. A long-running server (Render) gets 15 s: there a fresh pool needs a while (TLS to the pooler is
+ * slow on a small CPU, and a just-woken instance opens all its sockets at once), and a short limit kept throwing
+ * away pools that were only connecting.
+ */
+const QUERY_TIMEOUT_MS = serverless ? 6_000 : 15_000;
 let watchdog = false;
+/** When the current pool was made: a pool younger than QUERY_TIMEOUT_MS is not thrown away again. */
+let poolBorn = Date.now();
 export function enableQueryWatchdog() {
   watchdog = true;
 }
@@ -116,7 +123,8 @@ async function guarded<T>(query: string, run: () => Promise<T>): Promise<T> {
     return await within(run(), QUERY_TIMEOUT_MS);
   } catch (e) {
     if (!(e instanceof QueryTimeout)) throw e;
-    resetDb(`a query waited ${QUERY_TIMEOUT_MS / 1000}s`);
+    // Several queries time out together on one dead pool: the first replaces it, the rest use the new one.
+    if (Date.now() - poolBorn > QUERY_TIMEOUT_MS) resetDb(`a query waited ${QUERY_TIMEOUT_MS / 1000}s`);
     if (READ.test(query) && !WRITE.test(query)) return within(run(), QUERY_TIMEOUT_MS);
     throw e;
   }
@@ -155,6 +163,7 @@ export type Db = typeof db;
 export function resetDb(reason: string) {
   const old = pool;
   pool = createClient();
+  poolBorn = Date.now();
   if (!env.isProd) globalForDb.sql = pool;
   console.warn(`[db] new connection pool (${reason})`);
   // Queries still running on the old pool get time to finish.
