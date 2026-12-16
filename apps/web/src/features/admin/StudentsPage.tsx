@@ -607,7 +607,7 @@ function ImportDialog({ open, onClose, universities }: { open: boolean; onClose:
   const fresh = parsed.rows.filter((r) => !r.input.studentCode || !existing.has(r.input.studentCode));
   const clash = parsed.rows.filter((r) => r.input.studentCode && existing.has(r.input.studentCode));
   const warned = parsed.rows.filter((r) => r.warnings.length);
-  const removed = parsed.duplicates.length + clash.length;
+  const removed = parsed.duplicates.length;
   const template = () => studentTemplateText(universities.map((u) => ({ code: u.code, nameVi: u.nameVi })));
   const download = () => {
     const url = URL.createObjectURL(new Blob(['\ufeff' + template()], { type: 'text/plain;charset=utf-8' }));
@@ -624,12 +624,12 @@ function ImportDialog({ open, onClose, universities }: { open: boolean; onClose:
     );
 
   const submit = async () => {
-    if (!fresh.length) return;
+    if (!parsed.rows.length) return;
     try {
-      const r = await run.mutateAsync({ rows: fresh.map((x) => x.input) });
-      const total = { ...r, skipped: [...parsed.duplicates.map((d) => ({ studentCode: d.studentCode, fullName: d.fullName, existing: `trùng dòng ${d.firstLine} trong danh sách` })), ...clash.map((c) => ({ studentCode: c.input.studentCode!, fullName: c.input.fullName, existing: existing.get(c.input.studentCode!)! })), ...r.skipped] };
+      const r = await run.mutateAsync({ rows: parsed.rows.map((x) => x.input) });
+      const total = { ...r, skipped: [...parsed.duplicates.map((d) => ({ studentCode: d.studentCode, fullName: d.fullName, existing: `trùng dòng ${d.firstLine} trong danh sách` })), ...r.skipped] };
       setResult(total);
-      toast.success(`Đã nhập ${fmtInt(r.created)} sinh viên`, total.skipped.length ? `Đã tự bỏ ${fmtInt(total.skipped.length)} dòng trùng MSSV, xem danh sách trong hộp thoại.` : 'Không có MSSV nào trùng.');
+      toast.success(`Đã nhập ${fmtInt(r.created)} sinh viên`, [r.filled.length ? `bổ sung ô trống cho ${fmtInt(r.filled.length)} hồ sơ có sẵn` : '', total.skipped.length ? `tự bỏ ${fmtInt(total.skipped.length)} dòng trùng MSSV` : ''].filter(Boolean).join(', ') || 'Không có MSSV nào trùng.');
       if (total.skipped.length) toast.info(`Đã bỏ ${fmtInt(total.skipped.length)} dòng trùng MSSV`, total.skipped.slice(0, 3).map((x) => x.studentCode).join(', ') + (total.skipped.length > 3 ? '…' : ''));
     } catch (e) {
       toast.error('Không nhập được', toApiError(e).message);
@@ -654,8 +654,8 @@ function ImportDialog({ open, onClose, universities }: { open: boolean; onClose:
             <button type="button" className="btn btn-secondary" onClick={onClose} disabled={run.isPending}>
               Huỷ
             </button>
-            <button type="button" className={cn('btn btn-primary', run.isPending && 'is-loading')} disabled={!fresh.length || run.isPending || hits.isFetching} onClick={() => void submit()}>
-              Nhập {fresh.length ? fmtInt(fresh.length) : ''} sinh viên
+            <button type="button" className={cn('btn btn-primary', run.isPending && 'is-loading')} disabled={!parsed.rows.length || run.isPending || hits.isFetching} onClick={() => void submit()}>
+              Nhập {parsed.rows.length ? fmtInt(parsed.rows.length) : ''} dòng
             </button>
           </>
         )
@@ -667,11 +667,27 @@ function ImportDialog({ open, onClose, universities }: { open: boolean; onClose:
             <CheckCircle2 className="ic" />
             Đã thêm <b>{fmtInt(result.created)}</b> hồ sơ mới.
           </p>
+          {result.filled.length > 0 && (
+            <div className="stu-imp-fill" role="status">
+              <p>
+                <CheckCircle2 className="ic" />
+                Đã bổ sung ô còn trống cho <b>{fmtInt(result.filled.length)}</b> hồ sơ có sẵn (không ghi đè thông tin cũ):
+              </p>
+              <ul>
+                {result.filled.slice(0, 50).map((x) => (
+                  <li key={x.studentCode}>
+                    <b>{x.studentCode}</b> {x.fullName} <span>· thêm {x.fields.join(', ')}</span>
+                  </li>
+                ))}
+                {result.filled.length > 50 && <li>… và {fmtInt(result.filled.length - 50)} hồ sơ khác</li>}
+              </ul>
+            </div>
+          )}
           {result.skipped.length > 0 && (
             <div className="stu-imp-warn" role="status">
               <p>
                 <AlertTriangle className="ic" />
-                Đã tự bỏ <b>{fmtInt(result.skipped.length)}</b> dòng vì trùng MSSV (mỗi MSSV chỉ một hồ sơ):
+                Đã tự bỏ <b>{fmtInt(result.skipped.length)}</b> dòng trùng MSSV (trùng trong danh sách, hoặc hồ sơ có sẵn đã đủ các ô đó):
               </p>
               <ul>
                 {result.skipped.slice(0, 50).map((x, i) => (
@@ -714,7 +730,7 @@ function ImportDialog({ open, onClose, universities }: { open: boolean; onClose:
               <span>3</span>
               <div>
                 <b>Chép cả bảng AI trả về và dán vào ô dưới</b>
-                <small>MSSV trùng (trong danh sách hoặc với hồ sơ đã có) sẽ tự bị bỏ và được báo lại.</small>
+                <small>MSSV đã có hồ sơ: chỉ điền thêm ô còn trống, không ghi đè. MSSV lặp trong danh sách: tự bỏ và báo lại.</small>
               </div>
             </li>
           </ol>
@@ -736,9 +752,10 @@ function ImportDialog({ open, onClose, universities }: { open: boolean; onClose:
               {removed > 0 && (
                 <span className="is-warn">
                   <AlertTriangle className="ic" />
-                  {fmtInt(removed)} trùng MSSV, tự bỏ
+                  {fmtInt(removed)} lặp MSSV, tự bỏ
                 </span>
               )}
+              {clash.length > 0 && <span className="is-note">{fmtInt(clash.length)} đã có hồ sơ, chỉ bổ sung ô trống</span>}
               {parsed.errors.length > 0 && <span className="is-bad">{fmtInt(parsed.errors.length)} dòng lỗi</span>}
               {warned.length > 0 && <span className="is-note">{fmtInt(warned.length)} dòng có ô bị bỏ trống</span>}
               {parsed.rows.length > STUDENT_IMPORT_MAX && <span className="is-bad">Tối đa {fmtInt(STUDENT_IMPORT_MAX)} dòng một lần</span>}
@@ -753,7 +770,7 @@ function ImportDialog({ open, onClose, universities }: { open: boolean; onClose:
               ))}
               {clash.slice(0, 8).map((x) => (
                 <li key={`c${x.line}`} className="is-warn">
-                  Dòng {x.line}: <b>{x.input.studentCode}</b> đã có hồ sơ ({existing.get(x.input.studentCode!)}), sẽ bỏ.
+                  Dòng {x.line}: <b>{x.input.studentCode}</b> đã có hồ sơ ({existing.get(x.input.studentCode!)}), chỉ điền thêm ô hồ sơ đó còn trống.
                 </li>
               ))}
               {parsed.errors.slice(0, 5).map((x) => (

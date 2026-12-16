@@ -1377,3 +1377,8 @@ p.pce-sub { margin: 0; }
 .stu-imp-warn .ic { width: 16px; height: 16px; flex: none; color: #DC6803; }
 .stu-imp-warn ul { margin: 0; padding-left: 20px; max-height: 220px; overflow: auto; line-height: 1.6; }
 .stu-imp-warn li span { color: #B54708; }
+.stu-imp-fill { padding: 12px 14px; border-radius: 10px; border: 1px solid #ABEFC6; background: #ECFDF3; color: #054F31; font-size: 13px; }
+.stu-imp-fill p { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; }
+.stu-imp-fill .ic { width: 16px; height: 16px; flex: none; color: #079455; }
+.stu-imp-fill ul { margin: 0; padding-left: 20px; max-height: 200px; overflow: auto; line-height: 1.6; }
+.stu-imp-fill li span { color: #067647; }

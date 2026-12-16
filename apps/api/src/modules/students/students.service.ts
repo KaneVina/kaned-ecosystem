@@ -245,18 +245,45 @@ export async function importStudents(actorId: string, rows: StudentInput[]): Pro
     const known = new Set((await db.select({ id: universities.id }).from(universities).where(inArray(universities.id, schools))).map((u) => u.id));
     for (const r of parsed) if (r.universityId && !known.has(r.universityId)) r.universityId = null;
   }
-  const existing = new Map((await findCodes(parsed.map((r) => r.studentCode ?? ''))).map((h) => [h.studentCode, h.fullName]));
+  const codes = parsed.map((r) => r.studentCode).filter((c): c is string => Boolean(c));
+  const existingRows = codes.length ? await db.select().from(students).where(inArray(students.studentCode, [...new Set(codes)])) : [];
+  const existing = new Map(existingRows.map((r) => [r.studentCode!, r]));
   const skipped: StudentImportResult['skipped'] = [];
+  const filled: StudentImportResult['filled'] = [];
   const fresh: typeof parsed = [];
   const seen = new Set<string>();
+  const FILL = { email: 'email', phone: 'số điện thoại', birthDate: 'ngày sinh', gender: 'giới tính', universityId: 'trường', studyStatus: 'tình trạng', term: 'kỳ', note: 'thông tin thêm' } as const;
   for (const r of parsed) {
     const code = r.studentCode;
-    if (code && existing.has(code)) skipped.push({ studentCode: code, fullName: r.fullName, existing: existing.get(code)! });
-    else if (code && seen.has(code)) skipped.push({ studentCode: code, fullName: r.fullName, existing: 'dòng trước trong danh sách dán' });
-    else {
-      if (code) seen.add(code);
-      fresh.push(r);
+    if (code && seen.has(code)) {
+      skipped.push({ studentCode: code, fullName: r.fullName, existing: 'dòng trước trong danh sách dán' });
+      continue;
     }
+    if (code) seen.add(code);
+    const old = code ? existing.get(code) : undefined;
+    if (!old) {
+      fresh.push(r);
+      continue;
+    }
+    // Already on file: only its empty fields take the pasted values; nothing it has is overwritten.
+    const patch: Record<string, unknown> = {};
+    const fields: string[] = [];
+    for (const k of Object.keys(FILL) as Array<keyof typeof FILL>) {
+      if ((old[k] === null || old[k] === '') && r[k] !== null && r[k] !== undefined) {
+        patch[k] = r[k];
+        fields.push(FILL[k]);
+      }
+    }
+    if (!fields.length) {
+      skipped.push({ studentCode: code!, fullName: r.fullName, existing: old.fullName });
+      continue;
+    }
+    const next = { ...old, ...patch } as typeof old;
+    await db
+      .update(students)
+      .set({ ...patch, search: searchText(next), updatedAt: new Date() })
+      .where(eq(students.id, old.id));
+    filled.push({ studentCode: code!, fullName: old.fullName, fields });
   }
   let created = 0;
   for (let i = 0; i < fresh.length; i += 200) {
@@ -270,6 +297,6 @@ export async function importStudents(actorId: string, rows: StudentInput[]): Pro
     const inserted = new Set(got.map((g) => g.studentCode));
     for (const r of part) if (r.studentCode && !inserted.has(r.studentCode)) skipped.push({ studentCode: r.studentCode, fullName: r.fullName, existing: 'vừa được thêm ở nơi khác' });
   }
-  await logActivity(actorId, 'create', 'student', null, `Nhập ${created} sinh viên từ danh sách dán${skipped.length ? `, bỏ ${skipped.length} MSSV trùng` : ''}`);
-  return { created, skipped };
+  await logActivity(actorId, 'create', 'student', null, `Nhập ${created} sinh viên từ danh sách dán${filled.length ? `, bổ sung ${filled.length} hồ sơ có sẵn` : ''}${skipped.length ? `, bỏ ${skipped.length} MSSV trùng` : ''}`);
+  return { created, skipped, filled };
 }

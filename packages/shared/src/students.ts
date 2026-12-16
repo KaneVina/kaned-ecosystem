@@ -135,6 +135,8 @@ export interface StudentImportResult {
   created: number;
   /** Rows left out because their student code already has a record. */
   skipped: Array<{ studentCode: string; fullName: string; existing: string }>;
+  /** Records that already had the code: their empty fields were filled from the paste (nothing overwritten). */
+  filled: Array<{ studentCode: string; fullName: string; fields: string[] }>;
 }
 
 /** Records that already hold these codes (to warn while typing, and before an import). */
