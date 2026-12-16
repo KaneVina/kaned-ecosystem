@@ -24,16 +24,22 @@ export const STUDY_STATUS_LABELS: Record<StudyStatus, string> = {
 /** Highest term number (kỳ) a student can be in. */
 export const STUDENT_MAX_TERM = 20;
 
+/** Invisible characters that ride along when text is copied from an AI chat, a web page or Excel. */
+const INVISIBLE = /[\u200B-\u200D\u2060\uFEFF\u00AD]/g;
+const clean = (v: unknown) => (typeof v === 'string' ? v.replace(INVISIBLE, '') : v);
 const optText = (max: number) =>
-  z
-    .string()
-    .trim()
-    .max(max)
-    .nullish()
-    .transform((v) => (v ? v : null));
+  z.preprocess(
+    clean,
+    z
+      .string()
+      .trim()
+      .max(max)
+      .nullish()
+      .transform((v) => (v ? v : null)),
+  );
 
 export const studentInputSchema = z.object({
-  fullName: z.string().trim().min(2, 'Nhập họ và tên.').max(120, 'Họ tên tối đa 120 ký tự.'),
+  fullName: z.preprocess(clean, z.string().trim().min(2, 'Nhập họ và tên.').max(120, 'Họ tên tối đa 120 ký tự.')),
   /** Mã số sinh viên, kept upper case without spaces. */
   studentCode: optText(32)
     .transform((v) => (v ? v.replace(/\s+/g, '').toUpperCase() : null))
