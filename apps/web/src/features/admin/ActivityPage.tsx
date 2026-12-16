@@ -19,6 +19,7 @@ const ENTITIES: Array<[string, string]> = [
   ['term', 'Kỳ học'],
   ['folder', 'Thư mục'],
   ['user', 'Người dùng'],
+  ['student', 'Sinh viên'],
   ['shrine', 'Lời nguyện'],
 ];
 

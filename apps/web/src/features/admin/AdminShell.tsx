@@ -21,6 +21,7 @@ import { Megaphone,
   type LucideIcon,
   GraduationCap,
   UsersRound,
+  IdCard,
 } from 'lucide-react';
 import { ROLE_LABELS } from '@kaned/shared';
 import { Wordmark } from '@/components/ui/Wordmark';
@@ -83,6 +84,7 @@ const NAV: Array<{ title: string; items: Item[] }> = [
     title: 'Hệ thống',
     items: [
       { to: '/admin/users', label: 'Người dùng', icon: Users, adminOnly: true },
+      { to: '/admin/students', label: 'Sinh viên', icon: IdCard, adminOnly: true },
       { to: '/admin/grades', label: 'Điểm sinh viên', icon: GraduationCap, adminOnly: true },
       { to: '/admin/shrine', label: 'Lời nguyện', icon: Flame, adminOnly: true },
       { to: '/admin/activity', label: 'Nhật ký thay đổi', icon: History },

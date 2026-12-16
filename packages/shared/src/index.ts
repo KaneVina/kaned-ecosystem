@@ -36,3 +36,4 @@ export * from './searchMatch.js';
 export * from './pageTitles.js';
 export * from './fileHistory.js';
 export * from './shrine.js';
+export * from './students.js';

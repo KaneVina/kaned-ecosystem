@@ -1,0 +1,217 @@
+import { and, asc, count, desc, eq, ilike, inArray, isNotNull, or, sql, type SQL } from 'drizzle-orm';
+import {
+  STUDY_STATUSES,
+  foldVi,
+  studentBlacklistSchema,
+  studentInputSchema,
+  type Paginated,
+  type StudentBlacklistInput,
+  type StudentDto,
+  type StudentInput,
+  type StudentQuery,
+  type StudentStatsDto,
+  type StudyStatus,
+} from '@kaned/shared';
+import { db } from '../../db/index.js';
+import { students, universities, users } from '../../db/schema.js';
+import { ApiError } from '../../lib/errors.js';
+import { logActivity } from '../../lib/activity.js';
+
+/** Hồ sơ sinh viên: admins only (the routes check the role). */
+
+type Row = typeof students.$inferSelect & {
+  university: { id: string; code: string; nameVi: string; color: string } | null;
+  blacklister: { id: string; name: string } | null;
+};
+type Account = NonNullable<StudentDto['account']>;
+
+const withRefs = {
+  university: { columns: { id: true, code: true, nameVi: true, color: true } },
+  blacklister: { columns: { id: true, name: true } },
+} as const;
+
+const searchText = (v: { fullName: string; studentCode: string | null; email: string | null; phone: string | null }) =>
+  foldVi([v.fullName, v.studentCode, v.email, v.phone?.replace(/\D/g, '')].filter(Boolean).join(' '));
+
+function toDto(r: Row, account: Account | null): StudentDto {
+  return {
+    id: r.id,
+    fullName: r.fullName,
+    studentCode: r.studentCode,
+    university: r.university,
+    email: r.email,
+    phone: r.phone,
+    gender: (r.gender as StudentDto['gender']) ?? null,
+    birthDate: r.birthDate,
+    studyStatus: (r.studyStatus as StudyStatus | null) ?? null,
+    term: r.term,
+    note: r.note,
+    blacklisted: r.blacklisted,
+    blacklistReason: r.blacklistReason,
+    blacklistedAt: r.blacklistedAt?.toISOString() ?? null,
+    blacklistedBy: r.blacklister,
+    account,
+    createdAt: r.createdAt.toISOString(),
+    updatedAt: r.updatedAt.toISOString(),
+  };
+}
+
+/** Kaned accounts for these records: same email, or same student code at the same school. */
+async function accountsFor(rows: Row[]): Promise<Map<string, Account>> {
+  const out = new Map<string, Account>();
+  const emails = [...new Set(rows.map((r) => r.email?.toLowerCase()).filter((v): v is string => Boolean(v)))];
+  const codes = [...new Set(rows.map((r) => r.studentCode).filter((v): v is string => Boolean(v)))];
+  if (!emails.length && !codes.length) return out;
+  const found = await db
+    .select({ id: users.id, name: users.name, email: users.email, avatarUrl: users.avatarUrl, studentCode: users.studentCode, universityId: users.universityId })
+    .from(users)
+    .where(
+      or(
+        emails.length ? inArray(sql`lower(${users.email})`, emails) : undefined,
+        codes.length ? and(isNotNull(users.studentCode), inArray(sql`upper(${users.studentCode})`, codes)) : undefined,
+      ),
+    )
+    .limit(500);
+  for (const r of rows) {
+    const byEmail = r.email ? found.find((u) => u.email.toLowerCase() === r.email!.toLowerCase()) : undefined;
+    const byCode = r.studentCode ? found.find((u) => u.studentCode?.toUpperCase() === r.studentCode && (!r.universityId || u.universityId === r.universityId)) : undefined;
+    const u = byEmail ?? byCode;
+    if (u) out.set(r.id, { id: u.id, name: u.name, email: u.email, avatarUrl: u.avatarUrl });
+  }
+  return out;
+}
+
+function filters(q: StudentQuery): SQL | undefined {
+  const where: SQL[] = [];
+  if (q.universityId) where.push(eq(students.universityId, q.universityId));
+  if (q.status) where.push(eq(students.studyStatus, q.status));
+  if (q.list === 'only') where.push(eq(students.blacklisted, true));
+  if (q.list === 'clean') where.push(eq(students.blacklisted, false));
+  // Every word must appear somewhere: "an ce18" finds Nguyễn Văn An (CE181515).
+  for (const word of foldVi(q.q ?? '').split(/\s+/).filter(Boolean).slice(0, 6)) {
+    where.push(ilike(students.search, `%${word.replace(/[%_\\]/g, '\\$&')}%`));
+  }
+  return where.length ? and(...where) : undefined;
+}
+
+export async function listStudents(q: StudentQuery & { page: number; pageSize: number }): Promise<Paginated<StudentDto>> {
+  const cond = filters(q);
+  const [{ total }] = await db.select({ total: count() }).from(students).where(cond);
+  const rows = (await db.query.students.findMany({
+    where: cond,
+    with: withRefs,
+    // The blacklist first when it is shown with everyone else, then by name.
+    orderBy: [desc(students.blacklisted), asc(students.fullName)],
+    limit: q.pageSize,
+    offset: (q.page - 1) * q.pageSize,
+  })) as Row[];
+  const accounts = await accountsFor(rows);
+  return {
+    items: rows.map((r) => toDto(r, accounts.get(r.id) ?? null)),
+    total,
+    page: q.page,
+    pageSize: q.pageSize,
+    totalPages: Math.max(1, Math.ceil(total / q.pageSize)),
+  };
+}
+
+export async function studentStats(universityId?: string): Promise<StudentStatsDto> {
+  const scope = universityId ? eq(students.universityId, universityId) : undefined;
+  const [all, byStatus, linked] = await Promise.all([
+    db
+      .select({ total: count(), blacklisted: sql<number>`count(*) filter (where ${students.blacklisted})` })
+      .from(students)
+      .where(scope),
+    db.select({ status: students.studyStatus, n: count() }).from(students).where(scope).groupBy(students.studyStatus),
+    db
+      .select({ n: sql<number>`count(distinct ${students.id})` })
+      .from(students)
+      .innerJoin(
+        users,
+        or(
+          and(isNotNull(students.email), sql`lower(${users.email}) = lower(${students.email})`),
+          and(isNotNull(students.studentCode), sql`upper(${users.studentCode}) = ${students.studentCode}`, or(sql`${students.universityId} is null`, eq(users.universityId, students.universityId))),
+        ),
+      )
+      .where(scope),
+  ]);
+  const counts = Object.fromEntries(STUDY_STATUSES.map((s) => [s, 0])) as Record<StudyStatus, number>;
+  for (const r of byStatus) if (r.status && r.status in counts) counts[r.status as StudyStatus] = Number(r.n);
+  return { total: Number(all[0]?.total ?? 0), byStatus: counts, blacklisted: Number(all[0]?.blacklisted ?? 0), withAccount: Number(linked[0]?.n ?? 0) };
+}
+
+async function findRow(id: string): Promise<Row> {
+  const row = await db.query.students.findFirst({ where: eq(students.id, id), with: withRefs });
+  if (!row) throw ApiError.notFound('Không tìm thấy sinh viên này.');
+  return row as Row;
+}
+
+export async function getStudent(id: string): Promise<StudentDto> {
+  const row = await findRow(id);
+  return toDto(row, (await accountsFor([row])).get(row.id) ?? null);
+}
+
+async function assertUniversity(id: string | null) {
+  if (!id) return;
+  const u = await db.query.universities.findFirst({ where: eq(universities.id, id), columns: { id: true } });
+  if (!u) throw ApiError.badRequest('Trường không tồn tại.', { universityId: 'Chọn lại trường.' });
+}
+
+const duplicate = (code: string) => ApiError.conflict(`Mã số sinh viên ${code} đã có ở trường này.`, { studentCode: 'Mã này đã có hồ sơ.' });
+const isUniqueViolation = (e: unknown) => String((e as { code?: string })?.code) === '23505';
+const label = (v: { fullName: string; studentCode: string | null }) => (v.studentCode ? `${v.fullName} (${v.studentCode})` : v.fullName);
+
+export async function createStudent(actorId: string, input: StudentInput): Promise<StudentDto> {
+  const v = studentInputSchema.parse(input);
+  await assertUniversity(v.universityId);
+  try {
+    const [row] = await db
+      .insert(students)
+      .values({ ...v, search: searchText(v) })
+      .returning({ id: students.id });
+    await logActivity(actorId, 'create', 'student', row!.id, `Thêm sinh viên ${label(v)}`);
+    return getStudent(row!.id);
+  } catch (e) {
+    if (isUniqueViolation(e)) throw duplicate(v.studentCode ?? '');
+    throw e;
+  }
+}
+
+export async function updateStudent(actorId: string, id: string, input: StudentInput): Promise<StudentDto> {
+  await findRow(id);
+  const v = studentInputSchema.parse(input);
+  await assertUniversity(v.universityId);
+  try {
+    await db
+      .update(students)
+      .set({ ...v, search: searchText(v), updatedAt: new Date() })
+      .where(eq(students.id, id));
+  } catch (e) {
+    if (isUniqueViolation(e)) throw duplicate(v.studentCode ?? '');
+    throw e;
+  }
+  await logActivity(actorId, 'update', 'student', id, `Sửa hồ sơ sinh viên ${label(v)}`);
+  return getStudent(id);
+}
+
+export async function setBlacklist(actorId: string, id: string, input: StudentBlacklistInput): Promise<StudentDto> {
+  const before = await findRow(id);
+  const v = studentBlacklistSchema.parse(input);
+  await db
+    .update(students)
+    .set(
+      v.blacklisted
+        ? { blacklisted: true, blacklistReason: v.reason, blacklistedAt: before.blacklisted ? before.blacklistedAt : new Date(), blacklistedBy: before.blacklisted ? before.blacklistedBy : actorId, updatedAt: new Date() }
+        : { blacklisted: false, blacklistReason: null, blacklistedAt: null, blacklistedBy: null, updatedAt: new Date() },
+    )
+    .where(eq(students.id, id));
+  // The reason stays on the record only: the change log is read by moderators too.
+  await logActivity(actorId, 'update', 'student', id, `${v.blacklisted ? (before.blacklisted ? 'Sửa lý do blacklist' : 'Đưa vào blacklist') : 'Gỡ khỏi blacklist'}: ${label(before)}`);
+  return getStudent(id);
+}
+
+export async function deleteStudent(actorId: string, id: string) {
+  const row = await findRow(id);
+  await db.delete(students).where(eq(students.id, id));
+  await logActivity(actorId, 'delete', 'student', id, `Xoá hồ sơ sinh viên ${label(row)}`);
+}

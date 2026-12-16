@@ -14,3 +14,4 @@ export { DecksPage } from './DecksPage';
 export { LecturersPage } from './LecturersPage';
 export { NoticesPage } from './NoticesPage';
 export { ShrineOfferingsPage } from './ShrinePage';
+export { StudentsPage } from './StudentsPage';

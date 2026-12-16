@@ -1,5 +1,10 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
+  StudentBlacklistInput,
+  StudentDto,
+  StudentInput,
+  StudentQuery,
+  StudentStatsDto,
   AdminUserLibraryDto,
   AdminUserDeckDto,
   UserHistoryKind,
@@ -249,7 +254,7 @@ function useWrite<TVars, TResult>(request: (vars: TVars, key: string) => Promise
   });
 }
 
-const send = async <T,>(method: 'post' | 'patch' | 'delete', url: string, key: string, body?: unknown) =>
+const send = async <T,>(method: 'post' | 'put' | 'patch' | 'delete', url: string, key: string, body?: unknown) =>
   (await http.request<T>({ method, url: `/admin${url}`, data: body, ...withKey(key) })).data;
 
 export const useSaveUniversity = () =>
@@ -406,3 +411,13 @@ export const useSaveNotice = () =>
     id ? send<{ id: string }>('patch', `/notices/${id}`, key, input) : send<{ id: string }>('post', '/notices', key, input),
   );
 export const useDeleteNotice = () => useWrite((id: string, key) => send<void>('delete', `/notices/${id}`, key));
+
+/* Hồ sơ sinh viên (admins only). */
+export const useStudents = (q: StudentQuery) =>
+  useQuery({ queryKey: [...adminKeys.all, 'students', q], queryFn: () => get<Paginated<StudentDto>>('/students', q), placeholderData: keepPreviousData });
+export const useStudentStats = (universityId?: string) =>
+  useQuery({ queryKey: [...adminKeys.all, 'students', 'stats', universityId ?? ''], queryFn: () => get<StudentStatsDto>('/students/stats', { universityId }) });
+export const useSaveStudent = () =>
+  useWrite(({ id, input }: { id?: string; input: StudentInput }, key) => (id ? send<StudentDto>('put', `/students/${id}`, key, input) : send<StudentDto>('post', '/students', key, input)));
+export const useBlacklistStudent = () => useWrite(({ id, input }: { id: string; input: StudentBlacklistInput }, key) => send<StudentDto>('put', `/students/${id}/blacklist`, key, input));
+export const useDeleteStudent = () => useWrite((id: string, key) => send<void>('delete', `/students/${id}`, key));

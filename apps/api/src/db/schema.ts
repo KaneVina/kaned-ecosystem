@@ -2171,3 +2171,46 @@ export const shrineOfferings = pgTable(
 export const shrineOfferingsRelations = relations(shrineOfferings, ({ one }) => ({
   user: one(users, { fields: [shrineOfferings.userId], references: [users.id] }),
 }));
+
+/**
+ * Hồ sơ sinh viên kept by admins (admins only). Stands on its own; a Kaned account with the same email, or the same
+ * code at the same school, is looked up when shown.
+ */
+export const students = pgTable(
+  'students',
+  {
+    id: id(),
+    fullName: text('full_name').notNull(),
+    /** Mã số sinh viên, upper case. */
+    studentCode: varchar('student_code', { length: 32 }),
+    universityId: text('university_id').references(() => universities.id, { onDelete: 'set null' }),
+    email: varchar('email', { length: 160 }),
+    phone: varchar('phone', { length: 32 }),
+    /** MALE | FEMALE | OTHER */
+    gender: varchar('gender', { length: 8 }),
+    /** YYYY-MM-DD */
+    birthDate: varchar('birth_date', { length: 10 }),
+    /** STUDYING | RESERVED | SUSPENDED | DROPPED | GRADUATED */
+    studyStatus: varchar('study_status', { length: 12 }),
+    /** Latest term (kỳ) the student was in. */
+    term: smallint('term'),
+    note: text('note'),
+    blacklisted: boolean('blacklisted').notNull().default(false),
+    blacklistReason: text('blacklist_reason'),
+    blacklistedAt: timestamp('blacklisted_at', { withTimezone: true }),
+    blacklistedBy: text('blacklisted_by').references(() => users.id, { onDelete: 'set null' }),
+    /** Name, code, email and phone without accents, lower case, for search. */
+    search: text('search').notNull().default(''),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => ({
+    name: index('students_name_idx').on(t.fullName),
+    blacklisted: index('students_blacklisted_idx').on(t.blacklisted),
+  }),
+);
+
+export const studentsRelations = relations(students, ({ one }) => ({
+  university: one(universities, { fields: [students.universityId], references: [universities.id] }),
+  blacklister: one(users, { fields: [students.blacklistedBy], references: [users.id] }),
+}));

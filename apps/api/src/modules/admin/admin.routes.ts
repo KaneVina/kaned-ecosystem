@@ -90,6 +90,7 @@ import * as deckEvents from '../decks/events.service.js';
 import * as deckLocks from '../decks/locks.service.js';
 import * as eyeActivity from '../activity/activity.service.js';
 import * as lecturerAdmin from '../lecturers/lecturers.service.js';
+import { studentsAdminRouter } from '../students/students.routes.js';
 import * as noticeAdmin from '../notices/notices.service.js';
 import * as timetable from '../timetable/timetable.service.js';
 import * as ttClasses from '../timetable/classes.service.js';
@@ -118,6 +119,9 @@ const subjectListQuery = z.object({
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(200).default(30),
 });
+
+/* Hồ sơ sinh viên: personal data and the blacklist, admins only */
+adminRouter.use('/students', adminOnly, studentsAdminRouter);
 
 /* Miếu Qua Môn: who lit incense, their wish, the fortune drawn and when (admins only) */
 adminRouter.get('/shrine/offerings', adminOnly, validateQuery(shrineOfferingQuerySchema), async (_req, res) => {
