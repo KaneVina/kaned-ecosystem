@@ -2190,6 +2190,8 @@ export const students = pgTable(
     gender: varchar('gender', { length: 8 }),
     /** YYYY-MM-DD */
     birthDate: varchar('birth_date', { length: 10 }),
+    /** Quê quán. */
+    hometown: varchar('hometown', { length: 160 }),
     /** STUDYING | RESERVED | SUSPENDED | DROPPED | GRADUATED */
     studyStatus: varchar('study_status', { length: 12 }),
     /** Latest term (kỳ) the student was in. */

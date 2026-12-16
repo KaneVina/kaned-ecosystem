@@ -55,6 +55,8 @@ export const studentInputSchema = z.object({
     .nullish()
     .transform((v) => v || null)
     .refine((v) => !v || (/^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) && v <= new Date().toISOString().slice(0, 10) && v >= '1900-01-01'), 'Ngày sinh không hợp lệ.'),
+  /** Quê quán. */
+  hometown: optText(160),
   studyStatus: z.enum(STUDY_STATUSES).nullish().transform((v) => v ?? null),
   /** Latest term the student was in (kỳ 1, kỳ 2…). */
   term: z.preprocess(
@@ -100,6 +102,7 @@ export interface StudentDto {
   phone: string | null;
   gender: StudentGender | null;
   birthDate: string | null;
+  hometown: string | null;
   studyStatus: StudyStatus | null;
   term: number | null;
   note: string | null;
@@ -154,9 +157,9 @@ export interface StudentCodeHitDto {
 }
 
 /** The column order of the template (and of a paste without a header row). */
-export const STUDENT_SHEET_COLUMNS = ['MSSV', 'Họ và tên', 'Email', 'Số điện thoại', 'Ngày sinh', 'Giới tính', 'Trường', 'Tình trạng', 'Kỳ', 'Thông tin thêm'] as const;
-type Col = 'studentCode' | 'fullName' | 'email' | 'phone' | 'birthDate' | 'gender' | 'university' | 'studyStatus' | 'term' | 'note';
-const DEFAULT_ORDER: Col[] = ['studentCode', 'fullName', 'email', 'phone', 'birthDate', 'gender', 'university', 'studyStatus', 'term', 'note'];
+export const STUDENT_SHEET_COLUMNS = ['MSSV', 'Họ và tên', 'Email', 'Số điện thoại', 'Ngày sinh', 'Giới tính', 'Quê quán', 'Trường', 'Tình trạng', 'Kỳ', 'Thông tin thêm'] as const;
+type Col = 'studentCode' | 'fullName' | 'email' | 'phone' | 'birthDate' | 'gender' | 'hometown' | 'university' | 'studyStatus' | 'term' | 'note';
+const DEFAULT_ORDER: Col[] = ['studentCode', 'fullName', 'email', 'phone', 'birthDate', 'gender', 'hometown', 'university', 'studyStatus', 'term', 'note'];
 
 const foldText = (s: string) =>
   s
@@ -176,6 +179,7 @@ const HEADER_WORDS: Array<[Col, string[]]> = [
   ['phone', ['so dien thoai', 'sdt', 'dien thoai', 'phone', 'so dt', 'dt']],
   ['birthDate', ['ngay sinh', 'ngay thang nam sinh', 'sinh ngay', 'birth date', 'birthday', 'dob', 'date of birth']],
   ['gender', ['gioi tinh', 'gender', 'phai', 'sex']],
+  ['hometown', ['que quan', 'que', 'nguyen quan', 'que huong', 'hometown', 'tinh thanh', 'noi sinh']],
   ['university', ['truong', 'ma truong', 'school', 'university']],
   ['studyStatus', ['tinh trang', 'trang thai', 'trang thai hoc tap', 'tinh trang hoc tap', 'status']],
   ['term', ['ky', 'ky gan nhat', 'hoc ky', 'ky hoc', 'term', 'semester']],
@@ -309,6 +313,7 @@ export function parseStudentSheet(text: string, schools: Array<{ id: string; cod
       phone: raw.phone ?? null,
       gender,
       birthDate,
+      hometown: raw.hometown ?? null,
       studyStatus,
       term: termDigits ? Number(termDigits) : null,
       note: raw.note ?? null,
@@ -347,6 +352,7 @@ const STUDENT_FIELD_LABELS = {
   phone: 'số điện thoại',
   birthDate: 'ngày sinh',
   term: 'kỳ',
+  hometown: 'quê quán',
   note: 'thông tin thêm',
   universityId: 'trường',
   gender: 'giới tính',
@@ -373,7 +379,7 @@ export function studentTemplateText(schools: Array<{ code: string; nameVi: strin
     '7. Email: một địa chỉ, chữ thường.',
     '8. Số điện thoại: chỉ chữ số, giữ số 0 ở đầu (0912345678).',
     '9. Ngày sinh: dạng YYYY-MM-DD (ví dụ 2004-03-12). Dữ liệu gốc ghi 12/03/2004 nghĩa là ngày 12 tháng 3.',
-    '10. Giới tính: chỉ ghi Nam, Nữ hoặc Khác.',
+    '10. Giới tính: chỉ ghi Nam, Nữ hoặc Khác. Quê quán: tên tỉnh/thành phố (ví dụ Cần Thơ, Nghệ An), không rõ thì để trống.',
     `11. Trường: ghi MÃ trường, một trong: ${schools.length ? schools.map((u) => `${u.code} (${u.nameVi})`).join(', ') : 'FPTU, HCMUT, UIT, UEH'}. Không rõ thì để trống.`,
     '12. Tình trạng: chỉ ghi một trong: Đang học, Bảo lưu, Đình chỉ, Thôi học, Đã tốt nghiệp.',
     `13. Kỳ: chỉ ghi số từ 1 đến ${STUDENT_MAX_TERM}, là kỳ gần nhất sinh viên học (ví dụ 5).`,
@@ -385,8 +391,8 @@ export function studentTemplateText(schools: Array<{ code: string; nameVi: strin
     '',
     header,
     rule,
-    `| CE181515 | Nguyễn Văn An | annv@fpt.edu.vn | 0912345678 | 2004-03-12 | Nam | ${s1} | Đang học | 5 | Lớp SE1801 |`,
-    `| SE170233 | Trần Thị Bình | binhtt@fpt.edu.vn |  | 2003-08-02 | Nữ | ${s1} | Bảo lưu | 6 |  |`,
+    `| CE181515 | Nguyễn Văn An | annv@fpt.edu.vn | 0912345678 | 2004-03-12 | Nam | Cần Thơ | ${s1} | Đang học | 5 | Lớp SE1801 |`,
+    `| SE170233 | Trần Thị Bình | binhtt@fpt.edu.vn |  | 2003-08-02 | Nữ |  | ${s1} | Bảo lưu | 6 |  |`,
     '',
     'Sau khi AI trả bảng: bôi đen cả bảng, sao chép, rồi dán vào ô "Dán danh sách" ở trang Quản trị → Sinh viên của Kaned.',
     '',

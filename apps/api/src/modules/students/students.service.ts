@@ -45,6 +45,7 @@ function toDto(r: Row, account: Account | null): StudentDto {
     phone: r.phone,
     gender: (r.gender as StudentDto['gender']) ?? null,
     birthDate: r.birthDate,
+    hometown: r.hometown,
     studyStatus: (r.studyStatus as StudyStatus | null) ?? null,
     term: r.term,
     note: r.note,
@@ -252,7 +253,7 @@ export async function importStudents(actorId: string, rows: StudentInput[]): Pro
   const filled: StudentImportResult['filled'] = [];
   const fresh: typeof parsed = [];
   const seen = new Set<string>();
-  const FILL = { email: 'email', phone: 'số điện thoại', birthDate: 'ngày sinh', gender: 'giới tính', universityId: 'trường', studyStatus: 'tình trạng', term: 'kỳ', note: 'thông tin thêm' } as const;
+  const FILL = { email: 'email', phone: 'số điện thoại', birthDate: 'ngày sinh', hometown: 'quê quán', gender: 'giới tính', universityId: 'trường', studyStatus: 'tình trạng', term: 'kỳ', note: 'thông tin thêm' } as const;
   for (const r of parsed) {
     const code = r.studentCode;
     if (code && seen.has(code)) {

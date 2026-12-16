@@ -224,6 +224,7 @@ export function StudentsPage() {
                               {st.university ? ` · ${st.university.code}` : ''}
                               {st.gender ? ` · ${STUDENT_GENDER_LABELS[st.gender]}` : ''}
                               {age != null ? ` · ${age} tuổi` : ''}
+                              {st.hometown ? ` · ${st.hometown}` : ''}
                             </span>
                           </div>
                         </div>
@@ -307,6 +308,7 @@ interface Draft {
   phone: string;
   gender: StudentGender | '';
   birthDate: string;
+  hometown: string;
   studyStatus: StudyStatus | '';
   term: string;
   note: string;
@@ -319,6 +321,7 @@ const toDraft = (s: StudentDto | null, uni: string): Draft => ({
   phone: s?.phone ?? '',
   gender: s?.gender ?? '',
   birthDate: s?.birthDate ?? '',
+  hometown: s?.hometown ?? '',
   studyStatus: s?.studyStatus ?? '',
   term: s?.term ? String(s.term) : '',
   note: s?.note ?? '',
@@ -445,6 +448,9 @@ function StudentForm({
           </Field>
           <Field label="Ngày sinh" htmlFor="sf-birth" error={errors.birthDate} hint={age != null ? `${age} tuổi.` : undefined}>
             <input id="sf-birth" className="input" type="date" min="1900-01-01" max={new Date().toISOString().slice(0, 10)} value={d.birthDate} onChange={(e) => set('birthDate', e.target.value)} />
+          </Field>
+          <Field label="Quê quán" htmlFor="sf-home" error={errors.hometown}>
+            <input id="sf-home" className="input" maxLength={160} placeholder="Cần Thơ" value={d.hometown} onChange={(e) => set('hometown', e.target.value)} />
           </Field>
           <div className="field">
             <span className="label">Giới tính</span>
