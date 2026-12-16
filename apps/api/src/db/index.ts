@@ -2,6 +2,7 @@ import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
 import { env } from '../env.js';
 import * as schema from './schema.js';
+import { logDbSnapshot } from './diagnose.js';
 
 /**
  * One pool for the process. `globalThis` keeps it alive across the reloads
@@ -70,6 +71,10 @@ function createClient() {
 }
 
 let pool = globalForDb.sql ?? createClient();
+/** Why the database is slow, in the log (only where the watchdog runs: the API server, not scripts or migrations). */
+const snapshot = () => {
+  if (watchdog) logDbSnapshot(env.DATABASE_URL, needsTls(env.DATABASE_URL) ? 'require' : false);
+};
 if (!env.isProd) globalForDb.sql = pool;
 
 /* ───────────────────────────── query watchdog ─────────────────────────────
@@ -150,6 +155,7 @@ async function guarded<T>(query: string, run: () => Promise<T>): Promise<T> {
     return await within(first, QUERY_TIMEOUT_MS);
   } catch (e) {
     if (!(e instanceof QueryTimeout)) throw e;
+    snapshot();
     /*
      * Other queries were answered while this one waited: the pool is alive and only busy (a small CPU, a burst of
      * requests). Throwing it away then made things worse — every new pool has to open its sockets again — so keep
@@ -208,6 +214,7 @@ export function resetDb(reason: string) {
  */
 let resetWanted: string | null = null;
 export function requestDbReset(reason: string) {
+  snapshot();
   // The database is answering: the request is slow, the pool is fine.
   if (watchdog && dbAnsweredWithin(QUERY_TIMEOUT_MS)) return;
   resetWanted = reason;
