@@ -4,7 +4,7 @@ import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { keepAwake } from '../src/lib/keepAwake.js';
 
-test('keepAwake calls /health on the given address at each interval, and stops when told', async () => {
+test('keepAwake calls /health?db=1 on the given address at each interval, and stops when told', async () => {
   const hits: string[] = [];
   const server = http.createServer((req, res) => {
     hits.push(req.url ?? '');
@@ -19,7 +19,7 @@ test('keepAwake calls /health on the given address at each interval, and stops w
   await new Promise((r) => setTimeout(r, 120));
   server.close();
   assert.ok(seen >= 3, `expected at least 3 pings, got ${seen}`);
-  assert.ok(hits.every((u) => u === '/health'));
+  assert.ok(hits.every((u) => u === '/health?db=1'));
   assert.equal(hits.length, seen, 'no ping after stop');
 });
 

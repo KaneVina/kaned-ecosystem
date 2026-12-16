@@ -1,6 +1,6 @@
 import { RequireVerified } from '@/components/auth/RequireVerified';
 import { usePageTitle } from '@/lib/pageTitle';
-import { lazy, Suspense, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { AppShell } from '@/components/layout/AppShell';
 import { Wordmark } from '@/components/ui/Wordmark';
@@ -73,11 +73,19 @@ const AdminShrinePage = lazy(() => admin().then((m) => ({ default: m.ShrineOffer
 
 /** Shown while the refresh cookie is exchanged for a session. */
 function Booting() {
+  // Past a few seconds the server is waking up or busy: say so, rather than look stuck.
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setSlow(true), 4000);
+    return () => clearTimeout(t);
+  }, []);
   return (
     <div className="booting">
       <div>
         <Wordmark />
-        <p>Đang mở không gian học tập…</p>
+        <p role="status" aria-live="polite">
+          {slow ? 'Máy chủ đang khởi động, chờ chút nhé. Kaned sẽ tự thử lại…' : 'Đang mở không gian học tập…'}
+        </p>
       </div>
     </div>
   );

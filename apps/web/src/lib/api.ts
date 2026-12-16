@@ -58,19 +58,45 @@ http.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   return config;
 });
 
-/** A single refresh is shared by every request that got a 401 at the same time. */
-let refreshing: Promise<string | null> | null = null;
+/**
+ * A failure that says nothing about the session: no answer at all, or the server busy, waking up or deploying
+ * (5xx, 429). Only a real "no" from /auth/refresh (401/403) signs the browser out.
+ */
+export function isTransient(error: unknown): boolean {
+  if (!axios.isAxiosError(error)) return false;
+  const status = error.response?.status;
+  return !status || status >= 500 || status === 429;
+}
+const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-async function refreshAccessToken(): Promise<string | null> {
-  refreshing ??= axios
-    .post<AuthResponse>(`${BASE_URL}/api/auth/refresh`, {}, { withCredentials: true })
-    .then((res) => {
-      accessToken = res.data.accessToken;
-      return accessToken;
+/** POST /auth/refresh, asked again after each pause while the server is only busy. */
+async function postRefresh(pauses: readonly number[]): Promise<AuthResponse> {
+  for (let i = 0; ; i += 1) {
+    try {
+      const res = await axios.post<AuthResponse>(`${BASE_URL}/api/auth/refresh`, {}, { withCredentials: true, timeout: 30_000 });
+      return res.data;
+    } catch (e) {
+      if (!isTransient(e) || i >= pauses.length) throw e;
+      await pause(pauses[i]!);
+    }
+  }
+}
+
+type Refreshed = { token: string } | { signedOut: true } | { busy: unknown };
+/** A single refresh is shared by every request that got a 401 at the same time. */
+let refreshing: Promise<Refreshed> | null = null;
+
+async function refreshAccessToken(): Promise<Refreshed> {
+  refreshing ??= postRefresh([1000, 3000])
+    .then((data): Refreshed => {
+      accessToken = data.accessToken;
+      return { token: data.accessToken };
     })
-    .catch(() => {
+    .catch((e: unknown): Refreshed => {
+      // The server could not answer: keep the session, this request just fails (and is retried like any other).
+      if (isTransient(e)) return { busy: e };
       accessToken = null;
-      return null;
+      return { signedOut: true };
     })
     .finally(() => {
       refreshing = null;
@@ -114,11 +140,12 @@ http.interceptors.response.use(
 
     if (status === 401 && original && !original._retried && !isAuthCall) {
       original._retried = true;
-      const token = await refreshAccessToken();
-      if (token) {
-        original.headers.Authorization = `Bearer ${token}`;
+      const got = await refreshAccessToken();
+      if ('token' in got) {
+        original.headers.Authorization = `Bearer ${got.token}`;
         return http(original);
       }
+      if ('busy' in got) return Promise.reject(toApiError(got.busy));
       onSessionLost?.();
     }
 
@@ -161,18 +188,21 @@ export function toApiError(error: unknown): NormalisedApiError {
 
 let bootstrapPromise: Promise<AuthResponse | null> | null = null;
 
+/** Pauses between tries while the server cannot answer on page load: about two minutes in all, enough for a wake-up or a deploy. */
+const BOOT_PAUSES = [1000, 2000, 3000, 5000, 8000, 10_000, 15_000, 15_000, 15_000, 15_000, 15_000, 15_000];
+
 /**
  * Exchanges the refresh cookie for a session on page load. Refresh tokens
  * rotate, so two parallel calls would invalidate each other — React's
  * StrictMode double-mount alone is enough to cause that. Every caller
- * therefore shares one in-flight request.
+ * therefore shares one in-flight request. While the server is only busy or
+ * waking up it is asked again, so a slow server never looks like a sign-out.
  */
 export function bootstrapSession(): Promise<AuthResponse | null> {
-  bootstrapPromise ??= axios
-    .post<AuthResponse>(`${BASE_URL}/api/auth/refresh`, {}, { withCredentials: true })
-    .then((res) => {
-      accessToken = res.data.accessToken;
-      return res.data;
+  bootstrapPromise ??= postRefresh(BOOT_PAUSES)
+    .then((data) => {
+      accessToken = data.accessToken;
+      return data;
     })
     .catch(() => {
       accessToken = null;

@@ -160,8 +160,11 @@ export async function setPassword(userId: string, input: SetPasswordInput) {
   return { hadPassword: Boolean(user.passwordHash) };
 }
 
-/** How long a just-rotated refresh token still works, for parallel requests. */
-const REFRESH_GRACE_MS = 20_000;
+/**
+ * How long a just-rotated refresh token still works: for parallel requests, and for a refresh whose answer never
+ * reached the browser (the server was busy and answered 503), so the browser still holds the old cookie and asks again.
+ */
+const REFRESH_GRACE_MS = 2 * 60_000;
 
 export async function refreshSession(token: string | undefined, userAgent?: string) {
   const expired = new ApiError(

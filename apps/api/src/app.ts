@@ -11,7 +11,8 @@ import { errorHandler, notFoundHandler } from './middleware/error.js';
 import { clientIp } from './lib/track.js';
 import { apiLimiter } from './middleware/rateLimit.js';
 
-const REQUEST_TIMEOUT_MS = 15_000;
+/** Under the 30 s the Vercel proxy waits; a long-running server gets more of it than a serverless function. */
+const REQUEST_TIMEOUT_MS = process.env.VERCEL ? 15_000 : 25_000;
 
 export function createApp() {
   enableQueryWatchdog();

@@ -53,8 +53,12 @@ function createClient() {
      * makes every request wait behind the slowest one. The transaction
      * pooler shares backends, so a few client slots cost Supabase nothing.
      */
-    max: serverless ? 4 : pooled ? 4 : env.isProd ? 10 : 5,
-    idle_timeout: serverless ? 5 : 20,
+    max: serverless ? 4 : pooled ? 5 : env.isProd ? 10 : 5,
+    /*
+     * A long-running server keeps its sockets: opening one (TLS and sign-in at the pooler, on a 0.1 CPU) is the
+     * slow part, and closing them after 20 s quiet meant every burst of requests had to open them all again.
+     */
+    idle_timeout: serverless ? 5 : 15 * 60,
     max_lifetime: serverless ? 60 : 60 * 30,
     connect_timeout: 10,
     keep_alive: 15,
@@ -85,6 +89,14 @@ const QUERY_TIMEOUT_MS = serverless ? 6_000 : 15_000;
 let watchdog = false;
 /** When the current pool was made: a pool younger than QUERY_TIMEOUT_MS is not thrown away again. */
 let poolBorn = Date.now();
+/** When the database last answered anything (a row or an SQL error). */
+let lastAnswer = 0;
+/** A server error carries a five-character SQLSTATE; a broken connection does not. */
+const fromServer = (e: unknown) => /^[0-9A-Z]{5}$/.test(String((e as { code?: unknown })?.code ?? ''));
+/** True while the database is answering: a slow query then is queued or heavy, not stuck on a dead socket. */
+export function dbAnsweredWithin(ms: number) {
+  return Date.now() - lastAnswer < ms;
+}
 export function enableQueryWatchdog() {
   watchdog = true;
 }
@@ -117,15 +129,36 @@ function within<T>(promise: Promise<T>, ms: number): Promise<T> {
 const READ = /^\s*(select|with)\b/i;
 const WRITE = /\b(insert|update|delete)\b/i;
 
+function tracked<T>(promise: Promise<T>): Promise<T> {
+  return promise.then(
+    (v) => {
+      lastAnswer = Date.now();
+      return v;
+    },
+    (e: unknown) => {
+      if (fromServer(e)) lastAnswer = Date.now();
+      throw e;
+    },
+  );
+}
+
 async function guarded<T>(query: string, run: () => Promise<T>): Promise<T> {
-  if (!watchdog) return run();
+  if (!watchdog) return tracked(run());
+  const started = Date.now();
+  const first = tracked(run());
   try {
-    return await within(run(), QUERY_TIMEOUT_MS);
+    return await within(first, QUERY_TIMEOUT_MS);
   } catch (e) {
     if (!(e instanceof QueryTimeout)) throw e;
-    // Several queries time out together on one dead pool: the first replaces it, the rest use the new one.
+    /*
+     * Other queries were answered while this one waited: the pool is alive and only busy (a small CPU, a burst of
+     * requests). Throwing it away then made things worse — every new pool has to open its sockets again — so keep
+     * waiting for this answer instead.
+     */
+    if (lastAnswer > started) return first;
+    // Nothing answered: the sockets are dead. The first query to notice replaces the pool, the rest use the new one.
     if (Date.now() - poolBorn > QUERY_TIMEOUT_MS) resetDb(`a query waited ${QUERY_TIMEOUT_MS / 1000}s`);
-    if (READ.test(query) && !WRITE.test(query)) return within(run(), QUERY_TIMEOUT_MS);
+    if (READ.test(query) && !WRITE.test(query)) return within(tracked(run()), QUERY_TIMEOUT_MS);
     throw e;
   }
 }
@@ -175,6 +208,8 @@ export function resetDb(reason: string) {
  */
 let resetWanted: string | null = null;
 export function requestDbReset(reason: string) {
+  // The database is answering: the request is slow, the pool is fine.
+  if (watchdog && dbAnsweredWithin(QUERY_TIMEOUT_MS)) return;
   resetWanted = reason;
   if (inFlight === 0) {
     resetWanted = null;
