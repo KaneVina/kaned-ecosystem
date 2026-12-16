@@ -30,13 +30,17 @@ function usePresence(open: boolean, ms: number) {
 /** Keeps Tab inside a dialog and restores focus to where it was when it closes. */
 function useFocusTrap(open: boolean, panel: React.RefObject<HTMLElement>, onEscape: () => void) {
   const returnTo = useRef<HTMLElement | null>(null);
+  // The latest handler, read when Escape is pressed: a new function each render must not re-run the trap (that
+  // handed focus back to the opener on every keystroke typed in the dialog).
+  const escape = useRef(onEscape);
+  escape.current = onEscape;
   useEffect(() => {
     if (!open) return;
     returnTo.current = document.activeElement as HTMLElement;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.stopPropagation();
-        onEscape();
+        escape.current();
         return;
       }
       if (e.key !== 'Tab' || !panel.current) return;
@@ -57,7 +61,7 @@ function useFocusTrap(open: boolean, panel: React.RefObject<HTMLElement>, onEsca
       document.removeEventListener('keydown', onKey, true);
       returnTo.current?.focus?.({ preventScroll: true });
     };
-  }, [open, panel, onEscape]);
+  }, [open, panel]);
 }
 
 /* ─────────────────────────────── page head ─────────────────────────────── */
