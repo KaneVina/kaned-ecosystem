@@ -10,6 +10,7 @@ import {
   CalendarDays,
   Check,
   ChevronDown,
+  ChevronRight,
   Copy,
   ExternalLink,
   FileText,
@@ -43,6 +44,7 @@ import {
   type UniversityKind,
 } from '@kaned/shared';
 import { PageHead } from '@/components/ui/Panel';
+import { Avatar } from '@/components/ui/Avatar';
 import { BigSearch } from '@/components/ui/BigSearch';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/Feedback';
 import { CountUp } from '@/components/ui/CountUp';
@@ -545,6 +547,26 @@ function DepartmentsTab({ universityId, open, onOpen }: { universityId: string; 
   );
 }
 
+/** A short mark for an office: its code, else the first letters of its name without the "Phòng"/"Ban"… prefix. */
+function officeMark(d: DepartmentDto): string {
+  if (d.code && d.code.trim().length <= 5) return d.code.trim().toUpperCase();
+  const words = d.name
+    .replace(/^(phòng|ban|trung tâm|văn phòng|khoa|bộ phận)\s+/i, '')
+    .split(/\s+/)
+    .filter((w) => w && !/^(và|của|&)$/i.test(w));
+  return words
+    .slice(0, 3)
+    .map((w) => w[0]!.toUpperCase())
+    .join('');
+}
+const OFFICE_TONES = ['#0F8A86', '#4F46E5', '#D97706', '#DB2777', '#7C3AED', '#0284C7', '#059669', '#EA580C'];
+function officeTone(d: DepartmentDto): string {
+  // FNV-1a over the code (or name), so neighbouring offices rarely share a colour
+  let h = 0x811c9dc5;
+  for (const ch of d.code || d.name) h = Math.imul(h ^ ch.charCodeAt(0), 0x01000193) >>> 0;
+  return OFFICE_TONES[(h ^ (h >>> 16)) % OFFICE_TONES.length]!;
+}
+
 function DepartmentCard({ d, universityId, expanded, onToggle }: { d: DepartmentDto; universityId: string; expanded: boolean; onToggle: () => void }) {
   const staff = useQuery({
     queryKey: ['lecturers', 'list', { universityId, departmentId: d.id, kind: 'STAFF', page: 1, pageSize: 60 }],
@@ -554,67 +576,93 @@ function DepartmentCard({ d, universityId, expanded, onToggle }: { d: Department
     staleTime: 60_000,
   });
   const nav = useNavigate();
+  const mark = officeMark(d);
+  // a short description reads as the office's other name (often its English one); a long one as a sentence
+  const desc = d.description?.trim() || '';
+  const alias = desc && desc.length <= 48 && !/[.!?]$/.test(desc);
+  const contacts = [
+    d.email && { key: 'mail', icon: Mail, label: 'Email', value: d.email, href: `mailto:${d.email}`, copy: 'email' },
+    d.phone && { key: 'tel', icon: Phone, label: 'Điện thoại', value: d.phone, href: `tel:${d.phone.replace(/\s+/g, '')}`, copy: 'số điện thoại' },
+    d.website && { key: 'web', icon: Globe, label: 'Website', value: d.website.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''), href: d.website, external: true },
+    d.location && { key: 'loc', icon: MapPin, label: 'Vị trí', value: d.location },
+  ].filter(Boolean) as Array<{ key: string; icon: typeof Mail; label: string; value: string; href?: string; copy?: string; external?: boolean }>;
+  const n = d.staffCount;
   return (
-    <article id={`dep-${d.id}`} className={cn('si-dep', expanded && 'is-open')}>
+    <article id={`dep-${d.id}`} className={cn('si-dep', expanded && 'is-open')} style={{ '--dep': officeTone(d) } as CSSProperties}>
       <header className="si-dep-head">
-        <span className="si-dep-ic">
-          <Building2 className="ic" />
+        <span className={cn('si-dep-mark', mark.length > 3 && 'is-long')} aria-hidden>
+          {mark || <Building2 className="ic" />}
         </span>
-        <div className="si-dep-names">
+        <div className="si-dep-titles">
           <h3 title={d.name}>{d.name}</h3>
-          {d.code && <span className="si-code">{d.code}</span>}
+          {alias && <p className="si-dep-alias">{desc}</p>}
         </div>
       </header>
-      {d.description && <p className="si-dep-desc clamp-2">{d.description}</p>}
-      <ul className="si-dep-facts">
-        {d.email && (
-          <li>
-            <Mail className="ic ic-xs" />
-            <a href={`mailto:${d.email}`} title={d.email}>
-              {d.email}
-            </a>
-            <CopyBtn text={d.email} label="email" />
-          </li>
+      {desc && !alias && <p className="si-dep-desc clamp-2">{desc}</p>}
+
+      {contacts.length ? (
+        <ul className="si-dep-contacts">
+          {contacts.map((c) => (
+            <li key={c.key}>
+              <span className="si-dep-cic">
+                <c.icon className="ic ic-xs" />
+              </span>
+              <span className="si-dep-cbody">
+                <small>{c.label}</small>
+                {c.href ? (
+                  <a href={c.href} title={c.value} {...(c.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
+                    {c.value}
+                    {c.external && <ExternalLink className="ic ic-xs si-dep-ext" />}
+                  </a>
+                ) : (
+                  <span title={c.value}>{c.value}</span>
+                )}
+              </span>
+              {c.copy && <CopyBtn text={c.key === 'mail' ? d.email! : d.phone!} label={c.copy} />}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="si-dep-nocontact">Phòng ban chưa cập nhật thông tin liên hệ.</p>
+      )}
+
+      <footer className="si-dep-foot">
+        {n > 0 ? (
+          <button type="button" className="si-dep-toggle" aria-expanded={expanded} onClick={onToggle}>
+            <Users className="ic ic-xs" />
+            <span>
+              <b>{fmtInt(n)}</b> cán bộ
+            </span>
+            <span className="si-dep-more">{expanded ? 'Thu gọn' : 'Xem danh sách'}</span>
+            <ChevronDown className={cn('ic ic-xs', expanded && 'is-up')} />
+          </button>
+        ) : (
+          <span className="si-dep-empty">
+            <Users className="ic ic-xs" />
+            Chưa có cán bộ được gắn với phòng ban này
+          </span>
         )}
-        {d.phone && (
-          <li>
-            <Phone className="ic ic-xs" />
-            <a href={`tel:${d.phone.replace(/\s+/g, '')}`}>{d.phone}</a>
-            <CopyBtn text={d.phone} label="số điện thoại" />
-          </li>
-        )}
-        {d.website && (
-          <li>
-            <Globe className="ic ic-xs" />
-            <a href={d.website} target="_blank" rel="noopener noreferrer" title={d.website}>
-              {d.website.replace(/^https?:\/\/(www\.)?/, '')}
-            </a>
-          </li>
-        )}
-        {d.location && (
-          <li>
-            <MapPin className="ic ic-xs" />
-            <span title={d.location}>{d.location}</span>
-          </li>
-        )}
-      </ul>
-      <button type="button" className="si-dep-toggle" aria-expanded={expanded} onClick={onToggle}>
-        <Users className="ic ic-xs" />
-        {fmtInt(d.staffCount)} cán bộ
-        <ChevronDown className={cn('ic ic-xs', expanded && 'is-up')} />
-      </button>
-      {expanded && (
+      </footer>
+      {expanded && n > 0 && (
         <ul className="si-dep-staff">
           {staff.isLoading ? (
-            <li className="si-muted">Đang tải…</li>
+            Array.from({ length: Math.min(n, 3) }, (_, i) => (
+              <li key={i}>
+                <Skeleton style={{ height: 44, borderRadius: 10 }} />
+              </li>
+            ))
           ) : !staff.data?.items.length ? (
             <li className="si-muted">Chưa có cán bộ nào được gắn với phòng ban này.</li>
           ) : (
             staff.data.items.map((l) => (
               <li key={l.id}>
                 <button type="button" className="si-staff" onClick={() => nav(`/app/school-info/lecturers/${l.id}`)}>
-                  <b title={l.fullName}>{l.fullName}</b>
-                  {l.email && <small title={l.email}>{l.email}</small>}
+                  <Avatar name={l.fullName} size="sm" />
+                  <span className="si-staff-body">
+                    <b title={l.fullName}>{l.fullName}</b>
+                    {l.email && <small title={l.email}>{l.email}</small>}
+                  </span>
+                  <ChevronRight className="ic ic-xs si-staff-go" />
                 </button>
               </li>
             ))

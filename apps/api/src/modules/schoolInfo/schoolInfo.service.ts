@@ -1,4 +1,4 @@
-import { and, asc, count, eq, gt, isNull, or, sql } from 'drizzle-orm';
+import { and, asc, count, eq, gt, inArray, isNull, or, sql } from 'drizzle-orm';
 import {
   pickHeroTerm,
   type CampusDto,
@@ -82,14 +82,21 @@ export async function overview(universityId: string): Promise<SchoolOverviewDto>
 
 export async function listDepartments(universityId: string): Promise<DepartmentDto[]> {
   const rows = await db
-    .select({
-      d: departments,
-      staffCount: sql<number>`(select count(*)::int from ${lecturers} l where l.department_id = ${departments.id} and l.kind = 'STAFF')`,
-    })
+    .select()
     .from(departments)
     .where(eq(departments.universityId, universityId))
     .orderBy(asc(departments.sortOrder), asc(departments.name));
-  return rows.map(({ d, staffCount }) => ({
+  // Staff per office, counted apart: a correlated subquery here rendered the office's id unqualified, so it
+  // matched the staff row's own id and every office showed 0.
+  const counts = rows.length
+    ? await db
+        .select({ id: lecturers.departmentId, n: count() })
+        .from(lecturers)
+        .where(and(eq(lecturers.kind, 'STAFF'), inArray(lecturers.departmentId, rows.map((d) => d.id))))
+        .groupBy(lecturers.departmentId)
+    : [];
+  const staffBy = new Map(counts.map((c) => [c.id, Number(c.n)]));
+  return rows.map((d) => ({
     id: d.id,
     name: d.name,
     code: d.code,
@@ -99,7 +106,7 @@ export async function listDepartments(universityId: string): Promise<DepartmentD
     website: d.website,
     location: d.location,
     sortOrder: d.sortOrder,
-    staffCount: Number(staffCount),
+    staffCount: staffBy.get(d.id) ?? 0,
   }));
 }
 

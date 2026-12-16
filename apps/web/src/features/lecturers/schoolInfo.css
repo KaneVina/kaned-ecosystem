@@ -81,29 +81,58 @@
 
 /* departments */
 .si-deps, .si-res { display: grid; gap: 14px; }
-.si-dep-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 12px; align-items: start; }
-.si-dep { display: grid; gap: 10px; padding: 16px; border-radius: 14px; background: var(--paper); border: 1px solid var(--line); box-shadow: var(--sh-1); min-width: 0; scroll-margin-top: calc(var(--nav-h) + 70px); }
-.si-dep.is-open { border-color: var(--brand-200); }
-.si-dep-head { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.si-dep-ic { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 11px; background: color-mix(in srgb, #0F8A86 13%, transparent); color: #0F8A86; flex: none; }
-.si-dep-names { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
-.si-dep-names h3 { margin: 0; font-size: 15.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.si-dep-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 14px; align-items: stretch; }
+/* an office: a tinted mark with its code, its name and other name, contact rows, and its staff at the foot */
+.si-dep { --dep: #0F8A86; position: relative; display: flex; flex-direction: column; gap: 14px; padding: 18px 18px 14px; border-radius: 16px; background: var(--paper); border: 1px solid var(--line); box-shadow: var(--sh-1); min-width: 0; overflow: hidden; scroll-margin-top: calc(var(--nav-h) + 70px); transition: border-color .2s, box-shadow .2s, transform .2s; }
+.si-dep::before { content: ''; position: absolute; inset: 0 0 auto; height: 3px; background: linear-gradient(90deg, var(--dep), color-mix(in srgb, var(--dep) 30%, transparent)); }
+.si-dep:hover { border-color: color-mix(in srgb, var(--dep) 35%, var(--line)); box-shadow: var(--sh-2, var(--sh-1)); }
+.si-dep.is-open { grid-column: 1 / -1; border-color: color-mix(in srgb, var(--dep) 45%, var(--line)); }
+/* an open office takes the whole row: contacts and staff spread into columns, the other rows stay even */
+.si-dep.is-open .si-dep-contacts { grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); column-gap: 10px; }
+.si-dep.is-open .si-dep-staff { grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); column-gap: 10px; max-height: none; }
+.si-dep-head { display: flex; align-items: center; gap: 13px; min-width: 0; }
+.si-dep-mark { display: grid; place-items: center; width: 48px; height: 48px; flex: none; border-radius: 13px; background: linear-gradient(145deg, color-mix(in srgb, var(--dep) 18%, var(--paper)), color-mix(in srgb, var(--dep) 8%, var(--paper))); border: 1px solid color-mix(in srgb, var(--dep) 28%, transparent); color: var(--dep); font-size: 15px; font-weight: 800; letter-spacing: .02em; }
+.si-dep-mark.is-long { font-size: 12px; letter-spacing: 0; }
+.si-dep-titles { display: grid; gap: 3px; min-width: 0; flex: 1; }
+.si-dep-titles h3 { margin: 0; font-size: 16px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.si-dep-alias { margin: 0; color: var(--ink-3); font-size: 11.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .si-dep-desc { margin: 0; font-size: 13.5px; color: var(--ink-2); }
-.si-dep-facts { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 13.5px; }
-.si-dep-facts li { display: flex; align-items: center; gap: 7px; min-width: 0; }
-.si-dep-facts .ic { color: var(--ink-3); flex: none; }
-.si-dep-facts a, .si-dep-facts span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink-2); }
-.si-dep-facts a { color: var(--brand-600); text-decoration: none; }
-.si-dep-facts a:hover { text-decoration: underline; }
-.si-copy { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 7px; border: 0; background: none; color: var(--ink-3); cursor: pointer; flex: none; }
-.si-copy:hover { background: var(--sunk); color: var(--ink); }
+.si-dep-contacts { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.si-dep-contacts li { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 6px 6px 6px 4px; border-radius: 10px; transition: background .15s; }
+.si-dep-contacts li:hover { background: var(--sunk); }
+.si-dep-cic { display: grid; place-items: center; width: 30px; height: 30px; flex: none; border-radius: 9px; background: color-mix(in srgb, var(--dep) 10%, transparent); color: var(--dep); }
+.si-dep-cbody { display: grid; min-width: 0; flex: 1; line-height: 1.25; }
+.si-dep-cbody small { color: var(--ink-3); font-size: 11px; font-weight: 600; letter-spacing: .02em; }
+.si-dep-cbody a, .si-dep-cbody > span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 14px; color: var(--ink); text-decoration: none; }
+.si-dep-cbody a { display: flex; align-items: center; gap: 4px; }
+.si-dep-cbody a:hover { color: var(--brand-600); text-decoration: underline; }
+.si-dep-cbody a:focus-visible { outline: none; box-shadow: var(--ring); border-radius: 4px; }
+.si-dep-ext { flex: none; color: var(--ink-3); }
+.si-copy { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; border: 0; background: none; color: var(--ink-3); cursor: pointer; flex: none; }
+.si-copy:hover { background: var(--paper); color: var(--ink); box-shadow: 0 0 0 1px var(--line); }
 .si-copy:focus-visible { outline: none; box-shadow: var(--ring); }
-.si-dep-toggle { justify-self: start; display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 99px; border: 1px solid var(--line-2); background: var(--paper); font: inherit; font-size: 13px; font-weight: 600; color: var(--ink-2); cursor: pointer; }
+.si-dep-contacts .si-copy { opacity: .55; transition: opacity .15s; }
+.si-dep-contacts li:hover .si-copy, .si-dep-contacts .si-copy:focus-visible { opacity: 1; }
+@media (hover: none) { .si-dep-contacts .si-copy { opacity: 1; } }
+.si-dep-nocontact { margin: 0; color: var(--ink-3); font-size: 13px; font-style: italic; }
+.si-dep-foot { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--line); }
+.si-dep-toggle { width: 100%; display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 12px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--dep) 25%, var(--line)); background: color-mix(in srgb, var(--dep) 6%, var(--paper)); font: inherit; font-size: 13.5px; color: var(--ink-2); cursor: pointer; transition: background .15s, border-color .15s; }
+.si-dep-toggle:hover { background: color-mix(in srgb, var(--dep) 11%, var(--paper)); border-color: color-mix(in srgb, var(--dep) 40%, var(--line)); }
+.si-dep-toggle .ic { color: var(--dep); }
+.si-dep-toggle b { color: var(--ink); font-weight: 800; }
+.si-dep-more { margin-left: auto; color: var(--dep); font-weight: 600; font-size: 13px; }
 .si-dep-toggle .is-up { transform: rotate(180deg); }
+.si-dep-toggle .ic:last-child { transition: transform .2s; }
 .si-dep-toggle:focus-visible { outline: none; box-shadow: var(--ring); }
-.si-dep-staff { list-style: none; margin: 0; padding: 8px 0 0; border-top: 1px dashed var(--line-2); display: grid; gap: 4px; max-height: 260px; overflow-y: auto; }
-.si-staff { width: 100%; display: grid; gap: 1px; padding: 6px 8px; border-radius: 8px; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; min-width: 0; }
+.si-dep-empty { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 2px; color: var(--ink-3); font-size: 13px; }
+.si-dep-staff { list-style: none; margin: -4px 0 0; padding: 0; display: grid; gap: 2px; max-height: 300px; overflow-y: auto; animation: si-dep-in .22s ease-out; }
+@keyframes si-dep-in { from { opacity: 0; transform: translateY(-4px); } }
+.si-staff { width: 100%; display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 10px; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; min-width: 0; color: inherit; }
 .si-staff:hover { background: var(--sunk); }
+.si-staff:focus-visible { outline: none; box-shadow: var(--ring); }
+.si-staff-body { display: grid; gap: 1px; min-width: 0; flex: 1; }
+.si-staff-go { color: var(--ink-3); flex: none; transition: transform .15s; }
+.si-staff:hover .si-staff-go { transform: translateX(2px); color: var(--dep); }
 .si-staff b, .si-staff small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .si-staff b { font-size: 14px; font-weight: 600; }
 .si-staff small { font-size: 12px; color: var(--ink-3); }
@@ -134,4 +163,4 @@
   .si-logo, .si-mono { width: 56px; height: 56px; border-radius: 14px; font-size: 16px; }
   .si-name { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 }
-@media (prefers-reduced-motion: reduce) { .si-stat, .si-stat:hover { transition: none; transform: none; } .si-res-chev { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .si-stat, .si-stat:hover { transition: none; transform: none; } .si-res-chev { transition: none; } .si-dep-staff { animation: none; } .si-dep-toggle .ic:last-child, .si-staff-go { transition: none; } }
