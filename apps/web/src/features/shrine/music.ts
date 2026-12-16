@@ -4,6 +4,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 export const MUSIC_VIDEO = 'NlSOZdQqtys';
 /** The temple's music before anyone offers incense. */
 export const AMBIENT_VIDEO = '4l4WPHGT7cc';
+/** Both songs open with about three seconds of silence: every play and every loop starts after it. */
+const START_AT = 3;
+const PLAYING = 1;
+const BUFFERING = 3;
 
 interface YTPlayer {
   playVideo(): void;
@@ -67,7 +71,7 @@ export function useShrineMusic(host: React.RefObject<HTMLDivElement | null>, vid
     const mount = document.createElement('iframe');
     mount.title = title;
     mount.allow = 'autoplay; encrypted-media';
-    mount.src = `https://www.youtube.com/embed/${video}?enablejsapi=1&playsinline=1&controls=0&rel=0&disablekb=1&fs=0&iv_load_policy=3&origin=${encodeURIComponent(location.origin)}`;
+    mount.src = `https://www.youtube.com/embed/${video}?enablejsapi=1&playsinline=1&controls=0&rel=0&disablekb=1&fs=0&iv_load_policy=3&start=${START_AT}&origin=${encodeURIComponent(location.origin)}`;
     el.appendChild(mount);
     loadApi()
       .then((YT) => {
@@ -77,7 +81,7 @@ export function useShrineMusic(host: React.RefObject<HTMLDivElement | null>, vid
             onReady: () => {
               ready.current = true;
               if (wanted.current && !muted.current) {
-                player.current?.seekTo(0, true);
+                player.current?.seekTo(START_AT, true);
                 player.current?.playVideo();
               }
             },
@@ -85,7 +89,7 @@ export function useShrineMusic(host: React.RefObject<HTMLDivElement | null>, vid
               if (e.data === 1) setState('playing');
               else if (e.data === 2 && wanted.current && !muted.current && !document.hidden) setState('blocked');
               else if (e.data === 0 && wanted.current) {
-                player.current?.seekTo(0, true);
+                player.current?.seekTo(START_AT, true);
                 player.current?.playVideo();
               }
             },
@@ -116,14 +120,26 @@ export function useShrineMusic(host: React.RefObject<HTMLDivElement | null>, vid
     };
   }, [host, video, title]);
 
-  /** Begin the loop from the top. */
-  const start = useCallback(() => {
+  /**
+   * Begin the loop from the top (after the silent opening). With `fromTop` false it only makes sure the song is
+   * playing: one already playing goes on undisturbed, one held back by the browser resumes where it is.
+   */
+  const start = useCallback((fromTop = true) => {
+    const p = player.current;
+    if (!fromTop && wanted.current && ready.current && p) {
+      const now = p.getPlayerState();
+      if (now === PLAYING || now === BUFFERING) return;
+      if (p.getCurrentTime() < START_AT) p.seekTo(START_AT, true);
+      muted.current = false;
+      p.playVideo();
+      return;
+    }
     wanted.current = true;
     muted.current = false;
     setState((s) => (s === 'failed' ? s : 'loading'));
-    if (ready.current && player.current) {
-      player.current.seekTo(0, true);
-      player.current.playVideo();
+    if (ready.current && p) {
+      p.seekTo(START_AT, true);
+      p.playVideo();
     }
     // a browser that refuses to play without a tap shows the play button instead
     window.setTimeout(() => {

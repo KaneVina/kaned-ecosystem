@@ -121,9 +121,10 @@ export default function ShrinePage() {
   useEffect(() => {
     if (phase !== 'idle' || ambientMuted.current) return;
     startAmbient();
-    // browsers allow sound only after the visitor touches the page: start on the first tap or key
+    // browsers allow sound only after the visitor touches the page: on the first tap or key make sure it plays,
+    // without starting the song over when it already is (a tap into the form, a scroll on a phone)
     const first = () => {
-      if (!ambientMuted.current) startAmbient();
+      if (!ambientMuted.current) startAmbient(false);
     };
     window.addEventListener('pointerdown', first, { once: true });
     window.addEventListener('keydown', first, { once: true });
