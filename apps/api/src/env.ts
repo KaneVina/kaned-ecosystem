@@ -9,6 +9,12 @@ const schema = z.object({
    * 1 on Vercel alone, 4 on Render behind Vercel's /api rewrite. Check with /api/meta/ip.
    */
   TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(1),
+  /**
+   * The API's own public address, called every 10 minutes so Render Free never puts it to sleep. Render sets
+   * RENDER_EXTERNAL_URL by itself; KEEP_AWAKE_URL overrides it. Neither is set locally, so nothing runs there.
+   */
+  KEEP_AWAKE_URL: z.string().url().optional(),
+  RENDER_EXTERNAL_URL: z.string().url().optional(),
   CORS_ORIGINS: z.string().default('http://localhost:5173'),
   DATABASE_URL: z.string().min(1, 'DATABASE_URL is required — copy .env.example to .env'),
   /** Leave unset to decide from the host: TLS for hosted Postgres, none locally. */
@@ -85,6 +91,7 @@ export const env = {
   corsOrigins,
   webUrl,
   apiPublicUrl: trimSlash(raw.API_PUBLIC_URL ?? webUrl),
+  keepAwakeUrl: raw.KEEP_AWAKE_URL ?? raw.RENDER_EXTERNAL_URL,
   videoStoreEnabled: Boolean(raw.VIDEO_S3_ENDPOINT && raw.VIDEO_S3_ACCESS_KEY_ID && raw.VIDEO_S3_SECRET_ACCESS_KEY && raw.VIDEO_S3_BUCKET),
   cloudinaryEnabled: Boolean(
     raw.CLOUDINARY_CLOUD_NAME && raw.CLOUDINARY_API_KEY && raw.CLOUDINARY_API_SECRET,

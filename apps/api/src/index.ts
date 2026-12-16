@@ -9,6 +9,7 @@ import { sqlClient } from './db/index.js';
 import { backfillLatestTerms } from './modules/decks/decks.service.js';
 import { tick as voteTick } from './modules/votes/votes.service.js';
 import { sweepNotifications } from './modules/notifications/notifications.service.js';
+import { keepAwake } from './lib/keepAwake.js';
 
 const app = createApp();
 
@@ -18,8 +19,12 @@ const server = app.listen(env.PORT, () => {
   console.log(`  CORS origins: ${env.corsOrigins.join(', ')}`);
   const providers = configuredProviders().map((p) => p.label);
   console.log(`  Sign-in with: ${providers.length ? providers.join(', ') : 'password only (no provider configured)'}`);
-  console.log(`  Cloudinary  : ${env.cloudinaryEnabled ? 'enabled' : 'not configured'}\n`);
+  console.log(`  Cloudinary  : ${env.cloudinaryEnabled ? 'enabled' : 'not configured'}`);
+  console.log(`  Keep awake  : ${env.keepAwakeUrl ? `${env.keepAwakeUrl}/health every 10 min` : 'off'}\n`);
 });
+
+// Render Free sleeps after 15 minutes without a visit: the API visits its own /health every 10 minutes.
+keepAwake(env.keepAwakeUrl);
 
 // Decks saved before "Bộ đề mới nhất" existed get their newest exam term worked out once.
 setTimeout(() => {
