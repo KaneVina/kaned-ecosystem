@@ -6,7 +6,7 @@ import '@fontsource/noto-serif-display/600.css';
 import '@fontsource/noto-serif-display/700.css';
 import { useAuth } from '@/providers/AuthProvider';
 import { http } from '@/lib/api';
-import { Temple, SLOTS } from './Temple';
+import { Temple, SLOTS, RAISE } from './Temple';
 import { MistDefs, MistVeils, SKY_VEILS } from './Mist';
 import { Peaks } from './Peaks';
 import { Heavens, Seal } from './Heavens';
@@ -84,6 +84,7 @@ export default function ShrinePage() {
   const [name, setName] = useState(user?.name ?? '');
   const touched = useRef(false);
   const [prayer, setPrayer] = useState('');
+  const [prayerError, setPrayerError] = useState('');
   const [phase, setPhase] = useState<Phase>('idle');
   const [offering, setOffering] = useState<Offering | null>(null);
   const [count, setCount] = useState(readCount);
@@ -258,7 +259,7 @@ export default function ShrinePage() {
     const s = svg.current;
     if (!el || !s) return;
     const box = el.getBoundingClientRect();
-    const roof = toScreen(600, phone ? 150 : 120);
+    const roof = toScreen(600, (phone ? 150 : 120) - RAISE);
     const to = { x: roof.x, y: Math.max(box.height * 0.55 + 70, Math.min(roof.y, window.innerHeight * 0.34)) };
     setFairyFrom(to);
     if (reduced()) {
@@ -296,17 +297,16 @@ export default function ShrinePage() {
   const offer = async (e: FormEvent) => {
     e.preventDefault();
     const who = name.trim();
-    if (!who) {
-      setError('Xin ghi tên tín chủ.');
-      return;
-    }
-    setError('');
+    const wish = prayer.trim();
+    setError(who ? '' : 'Xin ghi khấn danh của bạn.');
+    setPrayerError(wish ? '' : 'Xin ghi lời cầu nguyện.');
+    if (!who || !wish) return;
     const id = ++run.current;
     const alive = () => run.current === id;
     const fortune = drawFortune();
-    setOffering({ fortune, name: who, prayer: prayer.trim(), at: new Date() });
+    setOffering({ fortune, name: who, prayer: wish, at: new Date() });
     // kept on the server so the temple keepers can read the wishes; the ceremony never waits for it
-    void http.post('/shrine/offerings', { name: who, prayer: prayer.trim(), fortune: fortune.n, grade: fortune.grade }).catch(() => undefined);
+    void http.post('/shrine/offerings', { name: who, prayer: wish, fortune: fortune.n, grade: fortune.grade }).catch(() => undefined);
     const next = count + 1;
     setCount(next);
     try {
@@ -368,7 +368,7 @@ export default function ShrinePage() {
   };
 
   const showFairy = phase === 'fairy' || phase === 'fortune';
-  const raysAt = useMemo(() => ({ left: `${((600 - vb.x) / vb.w) * 100}%`, top: `${((74 - vb.y) / vb.h) * 100}%` }), [vb]);
+  const raysAt = useMemo(() => ({ left: `${((600 - vb.x) / vb.w) * 100}%`, top: `${((74 - RAISE - vb.y) / vb.h) * 100}%` }), [vb]);
   // the moon sits behind the centre of the main roof: 200 units wide, its lowest quarter hidden by the ridge (y 98)
   const moonAt = useMemo(() => ({ left: `${((600 - vb.x) / vb.w) * 100}%`, top: `${((48 - vb.y) / vb.h) * 100}%`, width: `${(200 / vb.w) * 100}%` }), [vb]);
   // the Bát quái seal round the moon, and the pillar of light falling onto the main roof
@@ -376,7 +376,7 @@ export default function ShrinePage() {
     () => ({ left: `${((600 - vb.x) / vb.w) * 100}%`, top: `${((48 - vb.y) / vb.h) * 100}%`, width: `${(620 / vb.w) * 100}%`, height: `${(620 / vb.h) * 100}%` }),
     [vb],
   );
-  const pillarAt = useMemo(() => ({ left: `${((600 - vb.x) / vb.w) * 100}%`, height: `${((60 - vb.y) / vb.h) * 100}%`, width: `${(150 / vb.w) * 100}%` }), [vb]);
+  const pillarAt = useMemo(() => ({ left: `${((600 - vb.x) / vb.w) * 100}%`, height: `${((60 - RAISE - vb.y) / vb.h) * 100}%`, width: `${(150 / vb.w) * 100}%` }), [vb]);
   const offeringMusic = phase !== 'idle';
   const active = offeringMusic ? music : ambient;
   const musicOn = offeringMusic
@@ -449,7 +449,7 @@ export default function ShrinePage() {
             <div className="mq-done">
               <p className="mq-eyebrow">Lá sớ đã được dâng</p>
               <p className="mq-done-line">
-                Tín chủ <b>{offering.name}</b> đã thắp ba nén hương{offering.prayer ? ' và gửi lời nguyện' : ''}.
+                Tín chủ <b>{offering.name}</b> đã thắp ba nén hương và dâng lời cầu nguyện.
               </p>
               <div className="mq-done-q">
                 <span className="mq-done-n">Quẻ số {offering.fortune.n}</span>
@@ -482,7 +482,12 @@ export default function ShrinePage() {
               <div className="mq-form-body">
                 <fieldset disabled={busy}>
                   <label className="mq-field">
-                    <span>Tên tín chủ</span>
+                    <span>
+                      Khấn danh{' '}
+                      <i className="mq-field-han" lang="zh-Hant" title="Bẩm danh">
+                        稟名
+                      </i>
+                    </span>
                     <input
                       value={name}
                       maxLength={60}
@@ -499,9 +504,24 @@ export default function ShrinePage() {
                   </label>
                   <label className="mq-field">
                     <span>
-                      Lời nguyện <i>tuỳ chọn</i>
+                      Cầu nguyện{' '}
+                      <i className="mq-field-han" lang="zh-Hant" title="Kỳ nguyện">
+                        祈願
+                      </i>
                     </span>
-                    <textarea value={prayer} maxLength={160} rows={3} placeholder="Ví dụ: Cầu cho kỳ thi này qua môn, điểm cao" onChange={(e) => setPrayer(e.target.value)} />
+                    <textarea
+                      value={prayer}
+                      maxLength={160}
+                      rows={3}
+                      aria-required="true"
+                      placeholder="Ví dụ: Cầu cho kỳ thi này qua môn, điểm cao"
+                      onChange={(e) => {
+                        setPrayer(e.target.value);
+                        if (prayerError) setPrayerError('');
+                      }}
+                      aria-invalid={!!prayerError}
+                    />
+                    {prayerError && <em className="mq-error">{prayerError}</em>}
                   </label>
                 </fieldset>
 
@@ -531,7 +551,12 @@ export default function ShrinePage() {
                 <Flame className="ic ic-sm" />
                 {busy ? 'Đang dâng hương…' : 'Thắp hương cầu nguyện'}
               </button>
-              <p className="mq-note">Tên tín chủ, lời nguyện và thời gian dâng hương được lưu lại cho ban quản trị miếu.</p>
+              <div className="mq-thanks">
+                <p className="mq-thanks-han" lang="zh-Hant" title="Kính tạ Văn Xương Đế Quân">
+                  敬謝文昌帝君
+                </p>
+                <p className="mq-thanks-vi">Văn Xương chứng giám, văn vận hưng long.</p>
+              </div>
               {count > 0 && <p className="mq-count">Bạn đã thắp hương {count} lần.</p>}
             </form>
           )}
@@ -569,9 +594,21 @@ export default function ShrinePage() {
                   </span>
                 </div>
                 <div className="mq-verse">
+                  {offering.fortune.han && (
+                    <p className="mq-verse-han" lang="zh-Hant">
+                      <span>{offering.fortune.han[0]}</span>
+                      <span>{offering.fortune.han[1]}</span>
+                    </p>
+                  )}
                   <p>{offering.fortune.verse[0]}</p>
                   <p>{offering.fortune.verse[1]}</p>
+                  <p className="mq-verse-src">— {offering.fortune.source}</p>
                 </div>
+                {offering.fortune.meaning && (
+                  <p className="mq-meaning">
+                    <b>Nghĩa</b> {offering.fortune.meaning}
+                  </p>
+                )}
                 <div className="mq-rule">
                   <span />
                   ❖
@@ -581,12 +618,12 @@ export default function ShrinePage() {
                 <p className="mq-advice">{offering.fortune.advice}</p>
                 <dl className="mq-meta">
                   <div>
-                    <dt>Tín chủ</dt>
+                    <dt>Khấn danh</dt>
                     <dd>{offering.name}</dd>
                   </div>
                   {offering.prayer && (
                     <div>
-                      <dt>Lời nguyện</dt>
+                      <dt>Cầu nguyện</dt>
                       <dd>{offering.prayer}</dd>
                     </div>
                   )}

@@ -78,59 +78,95 @@ export function Heavens() {
   );
 }
 
-/** Fu Xi's order round the circle from the top, clockwise; lines from the inside (bottom) out, 1 = unbroken. */
-const TRIGRAMS: Array<[number, number, number]> = [
-  [1, 1, 1], // Càn
-  [0, 1, 1], // Tốn
-  [0, 1, 0], // Khảm
-  [0, 0, 1], // Cấn
-  [0, 0, 0], // Khôn
-  [1, 0, 0], // Chấn
-  [1, 0, 1], // Ly
-  [1, 1, 0], // Đoài
+/** Fu Xi's order round the circle from the top, clockwise: the name in Hán and the lines from the inside out (1 = unbroken). */
+const TRIGRAMS: Array<[string, [number, number, number]]> = [
+  ['乾', [1, 1, 1]],
+  ['巽', [0, 1, 1]],
+  ['坎', [0, 1, 0]],
+  ['艮', [0, 0, 1]],
+  ['坤', [0, 0, 0]],
+  ['震', [1, 0, 0]],
+  ['離', [1, 0, 1]],
+  ['兌', [1, 1, 0]],
 ];
 
-/** The great Bát quái seal behind the main hall, in thin gold lines. */
+/**
+ * The aureole behind the moon (hào quang): a soft glow, a crown of fine light rays, a luminous inner ring, and a
+ * slowly turning band with the eight trigrams written in Hán and drawn in hairlines between gilt rings. Faint at
+ * rest; once the incense is lit it blooms and breathes (shrine.css).
+ */
 export function Seal({ style }: { style: React.CSSProperties }) {
-  const ticks = Array.from({ length: 72 }, (_, i) => i * 5);
-  const petals = Array.from({ length: 16 }, (_, i) => i * 22.5);
+  const rays = Array.from({ length: 96 }, (_, i) => i * 3.75);
+  const ticks = Array.from({ length: 120 }, (_, i) => i * 3);
   return (
     <svg className="mq-bagua" style={style} viewBox="-100 -100 200 200" aria-hidden>
       <defs>
-        <radialGradient id="mqs-glow">
-          <stop offset=".55" stopColor="#FFE3A0" stopOpacity="0" />
-          <stop offset=".8" stopColor="#FFE3A0" stopOpacity=".12" />
+        <radialGradient id="mqs-aura">
+          <stop offset=".3" stopColor="#FFE9B0" stopOpacity="0" />
+          <stop offset=".38" stopColor="#FFE9B0" stopOpacity=".42" />
+          <stop offset=".55" stopColor="#FFD98A" stopOpacity=".14" />
+          <stop offset="1" stopColor="#FFD98A" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id="mqs-ray" cx="0" cy="0" r="100" gradientUnits="userSpaceOnUse">
+          <stop offset=".36" stopColor="#FFF4D0" stopOpacity=".95" />
+          <stop offset=".6" stopColor="#FFE3A0" stopOpacity=".35" />
           <stop offset="1" stopColor="#FFE3A0" stopOpacity="0" />
         </radialGradient>
+        <linearGradient id="mqs-gold" x1="0" y1="-1" x2="0" y2="1">
+          <stop offset="0" stopColor="#FFF3C8" />
+          <stop offset=".55" stopColor="#F2C862" />
+          <stop offset="1" stopColor="#C98E2E" />
+        </linearGradient>
+        <filter id="mqs-bloom" x="-20%" y="-20%" width="140%" height="140%">
+          <feGaussianBlur stdDeviation="1.4" result="b" />
+          <feMerge>
+            <feMergeNode in="b" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
       </defs>
-      <circle r="99" fill="url(#mqs-glow)" />
-      <g className="mq-bagua-outer" fill="none" stroke="#F4D488">
-        <circle r="96" strokeWidth=".5" />
-        <circle r="93.5" strokeWidth=".25" />
-        {ticks.map((a) => (
-          <path key={a} d={`M0 ${a % 45 === 0 ? -93.5 : -92}V-89`} strokeWidth={a % 45 === 0 ? 0.7 : 0.3} transform={`rotate(${a})`} />
+      <circle r="100" fill="url(#mqs-aura)" className="mq-aureole-breath" />
+      {/* the crown of light: short and long hairline rays, turning slowly the other way */}
+      <g className="mq-bagua-inner" stroke="url(#mqs-ray)" strokeLinecap="round">
+        {rays.map((a, i) => (
+          <path key={a} d={`M0 -38V${i % 4 === 0 ? -99 : i % 2 ? -52 : -60}`} strokeWidth={i % 4 === 0 ? 0.55 : 0.32} transform={`rotate(${a})`} />
         ))}
-        <circle r="88" strokeWidth=".4" />
-        {TRIGRAMS.map((lines, k) => (
-          <g key={k} transform={`rotate(${k * 45})`}>
+      </g>
+      {/* the luminous ring round the moon */}
+      <g fill="none" filter="url(#mqs-bloom)">
+        <circle r="36.5" stroke="#FFF2C8" strokeWidth=".9" />
+        <circle r="39.5" stroke="#F4D488" strokeWidth=".3" strokeDasharray=".5 1.6" />
+      </g>
+      {/* the trigram band: gilt rings, the names in Hán, the lines in hairlines, lozenges between */}
+      <g className="mq-bagua-outer">
+        <g fill="none" stroke="#F4D488">
+          <circle r="62" strokeWidth=".45" />
+          <circle r="64" strokeWidth=".2" />
+          <circle r="88" strokeWidth=".2" />
+          <circle r="90" strokeWidth=".5" />
+          {ticks.map((a) => (
+            <path key={a} d={`M0 -90.5V${a % 45 === 0 ? -95 : -92.5}`} strokeWidth={a % 45 === 0 ? 0.55 : 0.22} transform={`rotate(${a})`} />
+          ))}
+          <circle r="96.5" strokeWidth=".25" strokeDasharray=".4 2.2" />
+        </g>
+        {TRIGRAMS.map(([name, lines], k) => (
+          <g key={name} transform={`rotate(${k * 45})`}>
+            <text y="-70.5" textAnchor="middle" dominantBaseline="central" className="mq-bagua-name" fill="url(#mqs-gold)">
+              {name}
+            </text>
             {lines.map((yang, j) => {
-              const y = -(70 + j * 5.5);
+              const y = -(78.5 + j * 2.6);
               return yang ? (
-                <path key={j} d={`M-8 ${y}H8`} strokeWidth="2.4" strokeLinecap="round" />
+                <path key={j} d={`M-5.5 ${y}H5.5`} stroke="#F4D488" strokeWidth=".95" strokeLinecap="round" />
               ) : (
-                <path key={j} d={`M-8 ${y}H-2M2 ${y}H8`} strokeWidth="2.4" strokeLinecap="round" />
+                <path key={j} d={`M-5.5 ${y}H-1.2M1.2 ${y}H5.5`} stroke="#F4D488" strokeWidth=".95" strokeLinecap="round" />
               );
             })}
+            {/* a lozenge halfway to the next trigram */}
+            <path d="M0 -79l1.6 3-1.6 3-1.6-3z" fill="#F2C862" transform="rotate(22.5)" />
+            <circle cy="-70.5" r=".9" fill="#F2C862" transform="rotate(22.5)" />
           </g>
         ))}
-        <circle r="62" strokeWidth=".4" />
-      </g>
-      <g className="mq-bagua-inner" fill="none" stroke="#F4D488">
-        {petals.map((a) => (
-          <path key={a} d="M0 -60C5 -54 5 -47 0 -42C-5 -47 -5 -54 0 -60Z" strokeWidth=".45" transform={`rotate(${a})`} />
-        ))}
-        <circle r="40" strokeWidth=".35" />
-        <circle r="38" strokeWidth=".2" strokeDasharray="1 2" />
       </g>
     </svg>
   );

@@ -10,8 +10,8 @@ const clean = (s: string) => s.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\
 
 /** What the page sends when someone lights incense. Visitor text, so trimmed, cleaned and bounded. */
 export const shrineOfferingSchema = z.object({
-  name: z.string().transform(clean).pipe(z.string().min(1, 'Xin ghi tên tín chủ.').max(60)),
-  prayer: z.string().max(400).default('').transform(clean).pipe(z.string().max(160)),
+  name: z.string().transform(clean).pipe(z.string().min(1, 'Xin ghi khấn danh của bạn.').max(60)),
+  prayer: z.string().max(400).transform(clean).pipe(z.string().min(1, 'Xin ghi lời cầu nguyện.').max(160)),
   fortune: z.number().int().min(1).max(999),
   grade: z.enum(FORTUNE_GRADES),
 });

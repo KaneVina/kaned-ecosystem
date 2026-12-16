@@ -1,6 +1,6 @@
 import { forwardRef, type Ref } from 'react';
 import { FRONT_VEILS, MistDefs, MistVeils } from './Mist';
-import { band, type Pt } from './silk';
+import { band, spine, type Pt } from './silk';
 
 /**
  * The temple's drawing space. The main hall is drawn in 0–1200; the side halls reach out to −200 and
@@ -11,6 +11,8 @@ export const VB = { x: -200, w: 1600, h: 800 };
 export const SLOTS = [574, 600, 626];
 const STICK_BASE = 676;
 const STICK_TIP = 588;
+/** How far the main hall stands above the terrace and the side halls, on its podium. */
+export const RAISE = 32;
 
 const UPPER = ['Xuân', 'phong', 'cập', 'đệ', 'thư', 'sơn', 'lãm', 'thắng', 'tầm', 'nhã', 'thú'];
 const LOWER = ['Thụy', 'khí', 'doanh', 'môn', 'học', 'hải', 'dương', 'phàm', 'phú', 'tân', 'thi'];
@@ -18,7 +20,7 @@ const LOWER = ['Thụy', 'khí', 'doanh', 'môn', 'học', 'hải', 'dương', '
 /** One couplet board, hung in front of a pillar: black lacquer, gold rim, gold brush letters. */
 function Couplet({ x, words, side }: { x: number; words: string[]; side: 'left' | 'right' }) {
   const top = 362;
-  const h = 288;
+  const h = 264;
   const w = 64;
   const row = (h - 26) / words.length;
   return (
@@ -44,7 +46,7 @@ function Couplet({ x, words, side }: { x: number; words: string[]; side: 'left' 
           x={x}
           y={top + 13 + row * (i + 0.5)}
           className="mq-brush"
-          fontSize="23"
+          fontSize="21"
           textAnchor="middle"
           dominantBaseline="central"
           fill="url(#mq-goldText)"
@@ -233,64 +235,167 @@ function LotusCluster({ x, y, flip = false }: { x: number; y: number; flip?: boo
   );
 }
 
-/** A dragon in gilt relief climbing the ridge towards the pearl: a scaled, undulating body, a maned head, claws. */
-const DRAGON_BODY: Pt[] = [[392, 104], [420, 90], [448, 100], [476, 86], [504, 96], [530, 84], [548, 82]];
-const DRAGON_W = [1.5, 6, 9, 10, 9.5, 9, 8];
-const DRAGON_PATH = band(DRAGON_BODY, DRAGON_W, 12);
-const DRAGON_SPINE = band(DRAGON_BODY.map(([x, y]): Pt => [x, y - 2.6]), DRAGON_W.map((w) => w * 0.18), 12);
+/*
+ * The ridge dragons (lưỡng long chầu châu), in gilt relief: a serpentine body rising and dipping along the ridge
+ * with crescent scales, a pale ribbed belly and a crest of flame fins; three legs with elbow flames and talons
+ * gripping the tiles; a horned, maned head with open jaws, brow, whiskers and beard, facing the flaming pearl.
+ * Drawn for the left side; the right one is its mirror.
+ */
+const DRAGON_BODY: Pt[] = [[394, 95], [404, 84], [420, 71], [442, 64], [462, 71], [478, 86], [496, 92], [513, 83], [525, 69], [536, 62], [544, 65]];
+const DRAGON_W = [1.2, 4.2, 7.4, 9.6, 10.6, 10.6, 10.2, 10, 9.6, 9.2, 9];
+const DRAGON_PATH = band(DRAGON_BODY, DRAGON_W, 10);
+const DRAGON_SPINE = spine(DRAGON_BODY, DRAGON_W, 10);
+const DRAGON_BELLY = band(
+  DRAGON_SPINE.filter((_, i) => i % 3 === 0).map(({ p, n, w }): Pt => [p[0] + n[0] * w * 0.27, p[1] + n[1] * w * 0.27]),
+  DRAGON_SPINE.filter((_, i) => i % 3 === 0).map(({ w }) => w * 0.34),
+  4,
+);
+const ptStr = (x: number, y: number) => `${x.toFixed(1)} ${y.toFixed(1)}`;
+/** Flame fins along the back, leaning towards the tail. */
+const DRAGON_FINS = DRAGON_SPINE.filter((_, i) => i > 6 && i < DRAGON_SPINE.length - 4 && i % 3 === 0).map(({ p, t, n, w }) => {
+  const h = 2.6 + w * 0.42;
+  const bx = p[0] - n[0] * w * 0.46;
+  const by = p[1] - n[1] * w * 0.46;
+  const tip = [bx - n[0] * h - t[0] * h * 0.75, by - n[1] * h - t[1] * h * 0.75];
+  return `M${ptStr(bx - t[0] * 3, by - t[1] * 3)}Q${ptStr(bx - n[0] * h * 0.4, by - n[1] * h * 0.4)} ${ptStr(tip[0]!, tip[1]!)}Q${ptStr(bx + t[0] * 0.8 - n[0] * h * 0.3, by + t[1] * 0.8 - n[1] * h * 0.3)} ${ptStr(bx + t[0] * 3, by + t[1] * 3)}Z`;
+});
+/** Crescent scales in two rows down the back, and the belly's cross ribs. */
+const DRAGON_SCALES = DRAGON_SPINE.filter((_, i) => i > 4 && i < DRAGON_SPINE.length - 3 && i % 2 === 0).flatMap(({ p, t, n, w }) =>
+  [-0.2, 0.04].map((o) => {
+    const cx = p[0] + n[0] * w * o;
+    const cy = p[1] + n[1] * w * o;
+    const r = Math.min(3, w * 0.26);
+    return `M${ptStr(cx - n[0] * r - t[0] * 0.5, cy - n[1] * r - t[1] * 0.5)}Q${ptStr(cx + t[0] * r * 1.3, cy + t[1] * r * 1.3)} ${ptStr(cx + n[0] * r - t[0] * 0.5, cy + n[1] * r - t[1] * 0.5)}`;
+  }),
+);
+const DRAGON_RIBS = DRAGON_SPINE.filter((_, i) => i > 6 && i < DRAGON_SPINE.length - 3 && i % 2 === 1).map(
+  ({ p, n, w }) => `M${ptStr(p[0] + n[0] * w * 0.12, p[1] + n[1] * w * 0.12)}L${ptStr(p[0] + n[0] * w * 0.44, p[1] + n[1] * w * 0.44)}`,
+);
+/** A leg: shoulder, elbow, wrist; the talons spread from the wrist onto the ridge. */
+const DRAGON_LEGS: Array<[Pt, Pt, Pt]> = [
+  [[521, 76], [531, 86], [541, 96]],
+  [[472, 84], [462, 92], [468, 98]],
+  [[428, 72], [417, 84], [421, 97]],
+];
+const DRAGON_HORN = band([[14, -11], [6, -20], [-4, -27], [-15, -29]], [3.4, 2.6, 1.7, 0.6], 8);
+const DRAGON_HORN_TINE = band([[5, -20], [6, -27], [10, -32]], [1.7, 1.1, 0.4], 6);
 
 function Dragon({ flip = false }: { flip?: boolean }) {
   return (
     <g className="mq-dragon mq-gilt" transform={flip ? 'translate(1200 0) scale(-1 1)' : undefined}>
-      {/* claws gripping the ridge */}
-      {[
-        [438, 97],
-        [494, 93],
-      ].map(([x, y]) => (
-        <path key={x} d={`M${x} ${y}l-4 8M${x! + 3} ${y}l0 9M${x! + 6} ${y}l4 8`} stroke="#9A6216" strokeWidth="2.2" strokeLinecap="round" />
+      {/* tail fin: flame petals fanning back from the tip */}
+      {[-34, -12, 12].map((a) => (
+        <path key={a} d="M0 0C-4 -6 -12 -8 -18 -5C-12 -3 -8 1 0 0Z" fill="url(#mq-gold)" stroke="#7A4A0E" strokeWidth=".6" transform={`translate(396 94) rotate(${a})`} />
       ))}
-      <path d={DRAGON_PATH} fill="url(#mq-gold)" stroke="#7A4A0E" strokeWidth="1" />
-      <path d={DRAGON_SPINE} fill="#FFF3C4" opacity=".75" />
-      {/* scales */}
-      {DRAGON_BODY.slice(1, 6).map(([x, y], i) => (
-        <path key={i} d={`M${x! - 6} ${y! + 1}q3 3 6 0q3 3 6 0`} fill="none" stroke="#8A5A12" strokeWidth=".9" opacity=".75" />
+      {/* legs behind the body */}
+      {DRAGON_LEGS.map(([a, b, c], i) => (
+        <g key={i}>
+          <path d={band([a, b, c], [6.4, 4.6, 3.4], 6)} fill="url(#mq-gold)" stroke="#7A4A0E" strokeWidth=".8" />
+          {/* elbow flame */}
+          <path d={`M${b[0]} ${b[1]}c-3 -1 -7 1 -9 -2c3 0 4 -2 3 -4c3 2 6 3 6 6z`} fill="#E9A43C" stroke="#7A4A0E" strokeWidth=".5" />
+          {/* talons on the ridge */}
+          {[-3, 0, 3].map((dx) => (
+            <path key={dx} d={`M${c[0] + dx} ${c[1] - 1}q1.6 1.4 1 4.2`} fill="none" stroke="#5C3208" strokeWidth="1.5" strokeLinecap="round" />
+          ))}
+        </g>
       ))}
-      {/* mane along the neck */}
-      {[514, 522, 530, 538].map((x, i) => (
-        <path key={x} d={`M${x} ${86 - (i % 2)}l-3 -9l7 6z`} fill="url(#mq-gold)" stroke="#7A4A0E" strokeWidth=".6" />
+      {/* crest of flame fins */}
+      {DRAGON_FINS.map((d, i) => (
+        <path key={i} d={d} fill="#E9A43C" stroke="#7A4A0E" strokeWidth=".55" strokeLinejoin="round" />
       ))}
-      {/* head, facing the pearl */}
-      <path d="M544 78C550 70 562 69 570 73L579 75C578 79 575 80 571 80L575 84C569 88 559 88 552 86C546 85 542 82 544 78Z" fill="url(#mq-gold)" stroke="#7A4A0E" strokeWidth="1" />
-      <path d="M552 73q-5-9-13-10M557 71q-2-9-8-13" fill="none" stroke="url(#mq-gold)" strokeWidth="2" strokeLinecap="round" />
-      <circle cx="562" cy="75.5" r="1.6" fill="#3A1E08" />
-      <circle cx="562.5" cy="75" r=".5" fill="#FFF6D0" />
-      <path d="M577 78q9 1 12 -5M574 83q8 4 13 1" fill="none" stroke="#E7B44A" strokeWidth="1.1" strokeLinecap="round" />
-      {/* tail flame */}
-      <path d="M392 104q-12 -2 -16 -12q8 4 14 0q-6 -4 -4 -12q6 6 8 14z" fill="url(#mq-gold)" stroke="#7A4A0E" strokeWidth=".6" />
+      <path d={DRAGON_PATH} fill="url(#mq-gold)" stroke="#7A4A0E" strokeWidth="1" strokeLinejoin="round" />
+      <path d={DRAGON_BELLY} fill="#FFF1C4" opacity=".6" />
+      {DRAGON_RIBS.map((d, i) => (
+        <path key={i} d={d} stroke="#B07A22" strokeWidth=".55" opacity=".8" />
+      ))}
+      {DRAGON_SCALES.map((d, i) => (
+        <path key={i} d={d} fill="none" stroke="#8A5A12" strokeWidth=".65" opacity=".7" />
+      ))}
+      {/* the head, facing the pearl */}
+      <g transform="translate(537 64) rotate(-6) scale(.92)">
+        {/* mane: flame tufts streaming back from the head */}
+        {[
+          [0, -8, -30],
+          [-2, -1, -10],
+          [0, 6, 12],
+          [6, 9, 30],
+        ].map(([x, y, a], i) => (
+          <path key={i} d="M0 0C-6 -5 -14 -4 -22 -9C-16 -2 -10 3 -1 3Z" fill="#E9A43C" stroke="#7A4A0E" strokeWidth=".55" transform={`translate(${x} ${y}) rotate(${a})`} />
+        ))}
+        <path d={DRAGON_HORN} fill="url(#mq-gold)" stroke="#7A4A0E" strokeWidth=".7" />
+        <path d={DRAGON_HORN_TINE} fill="url(#mq-gold)" stroke="#7A4A0E" strokeWidth=".5" />
+        {/* lower jaw, open, with its fangs */}
+        <path d="M27 4L44 6.5C47.5 7.2 47.5 10.6 44 11.2L28 11C22 10.6 18 8.5 16 6Z" fill="url(#mq-gold)" stroke="#7A4A0E" strokeWidth=".8" />
+        <path d="M30 6.4l1.6 -3.2l1.4 3.4M38 7.2l1.4 -3l1.4 3.2" fill="#FFF8E0" stroke="#7A4A0E" strokeWidth=".35" />
+        {/* skull and upper jaw */}
+        <path
+          d="M0 0C5 -10 17 -14 27 -11.5C31 -13.5 35.5 -12.8 37.6 -9.6L46 -7.4C50.5 -6.4 52.4 -3 50.2 -0.8C48.4 1 44.6 1.4 42.2 0.4L30.5 2.6C24 6.4 14 8.4 6 10C1.5 10.6 -2.4 7 0 0Z"
+          fill="url(#mq-gold)"
+          stroke="#7A4A0E"
+          strokeWidth="1"
+          strokeLinejoin="round"
+        />
+        <path d="M32.5 2.2l1.4 3.4l1.6 -3.6M40 1.2l1.2 3l1.4 -3.2" fill="#FFF8E0" stroke="#7A4A0E" strokeWidth=".35" />
+        {/* brow ridge, eye, nostril, cheek line */}
+        <path d="M18.5 -10.5q7 -6.5 14 -1.6" fill="none" stroke="#7A4A0E" strokeWidth="1.3" strokeLinecap="round" />
+        <ellipse cx="26" cy="-6" rx="3.4" ry="2.5" fill="#FFF6D4" stroke="#7A4A0E" strokeWidth=".7" />
+        <circle cx="26.8" cy="-6" r="1.5" fill="#3A1E08" />
+        <circle cx="27.3" cy="-6.6" r=".45" fill="#FFF" />
+        <path d="M45 -4.6q2.4 -1.6 3 .8" fill="none" stroke="#7A4A0E" strokeWidth=".8" strokeLinecap="round" />
+        <path d="M10 2q6 3 14 -1M12 -4q5 2 9 0" fill="none" stroke="#8A5A12" strokeWidth=".6" opacity=".8" />
+        {/* whiskers flowing up and down, and the beard */}
+        <path d="M44 -6C46 -15 38 -20 29 -19C21 -18 15 -23 14 -31" fill="none" stroke="url(#mq-gold)" strokeWidth="1.2" strokeLinecap="round" />
+        <path d="M45 1.5C53 6 51 13.5 42 14C33 14.5 28 19 22 25" fill="none" stroke="url(#mq-gold)" strokeWidth="1.2" strokeLinecap="round" />
+        <path d="M22 10C18 15 21 19 14 23M26 10.5C24 16 27 19 22 24" fill="none" stroke="#E9A43C" strokeWidth="1.3" strokeLinecap="round" />
+      </g>
     </g>
   );
 }
 
-/** A low stone balustrade along the front of the plinth, posts capped with lotus buds. */
-function Balustrade({ a, b }: { a: number; b: number }) {
-  const n = Math.max(2, Math.round((b - a) / 42));
+/**
+ * A white-marble balustrade (lan can) along the front of the plinth: a rounded handrail carried on vase balusters,
+ * an openwork panel below each bay, and tall posts crowned with lotus buds.
+ */
+function Balustrade({ a, b, base = 686, h = 50 }: { a: number; b: number; base?: number; h?: number }) {
+  const n = Math.max(2, Math.round((b - a) / 46));
   const step = (b - a) / n;
+  const top = base - h;
   return (
     <g className="mq-rail">
-      <rect x={a} y="664" width={b - a} height="6" rx="2" fill="url(#mq-stone)" stroke="#B9AD8C" strokeWidth=".6" />
-      <rect x={a} y="680" width={b - a} height="6" fill="#D8CCA8" />
-      {Array.from({ length: n }, (_, i) => (
-        <g key={i}>
-          <rect x={a + i * step + 8} y="670" width={step - 16} height="10" fill="#EFE6CD" stroke="#C9BC96" strokeWidth=".6" />
-          <path d={`M${a + i * step + step / 2 - 6} 675h12`} stroke="#B8A57A" strokeWidth=".8" />
-        </g>
-      ))}
+      {/* sill and handrail */}
+      <rect x={a} y={base - 8} width={b - a} height="8" fill="url(#mq-stone)" stroke="#B9AD8C" strokeWidth=".6" />
+      <rect x={a} y={top + 8} width={b - a} height="6" rx="3" fill="#FBF6E8" stroke="#B9AD8C" strokeWidth=".6" />
+      <path d={`M${a} ${top + 9.5}H${b}`} stroke="#FFFFFF" strokeOpacity=".9" />
+      {Array.from({ length: n }, (_, i) => {
+        const x0 = a + i * step;
+        const cx = x0 + step / 2;
+        return (
+          <g key={i}>
+            {/* openwork panel with a carved medallion */}
+            <rect x={x0 + 6} y={base - 22} width={step - 12} height="14" fill="#F3ECD8" stroke="#C9BC96" strokeWidth=".6" />
+            <ellipse cx={cx} cy={base - 15} rx={step * 0.26} ry="4" fill="#9C8B62" opacity=".38" />
+            <path d={`M${cx - step * 0.18} ${base - 15}q${step * 0.09} -4 ${step * 0.18} 0q${step * 0.09} 4 ${step * 0.18} 0`} fill="none" stroke="#FBF6E8" strokeWidth="1" />
+            {/* vase baluster under the handrail */}
+            <path
+              d={`M${cx - 3} ${top + 14}h6l-1 3q6 5 4 11q-1.5 3.5 -3.5 4.5h-4q-2 -1 -3.5 -4.5q-2 -6 4 -11z`}
+              fill="#FBF6E8"
+              stroke="#B9AD8C"
+              strokeWidth=".6"
+            />
+            <rect x={cx - 4} y={base - 24} width="8" height="2.5" fill="#E9DFC4" />
+          </g>
+        );
+      })}
       {Array.from({ length: n + 1 }, (_, i) => {
         const x = a + i * step;
         return (
           <g key={`p${i}`}>
-            <rect x={x - 4} y="656" width="8" height="30" fill="url(#mq-stone)" stroke="#B9AD8C" strokeWidth=".6" />
-            <path d={`M${x - 4.5} 656q4.5 -9 9 0z`} fill="#FBF5E6" stroke="#B9AD8C" strokeWidth=".6" />
+            <rect x={x - 5} y={top + 2} width="10" height={h - 2} fill="url(#mq-stone)" stroke="#B9AD8C" strokeWidth=".6" />
+            <path d={`M${x - 3} ${top + 8}h6v${h - 18}h-6z`} fill="none" stroke="#D8CCA8" strokeWidth=".6" />
+            {/* lotus-bud cap */}
+            <path d={`M${x - 7} ${top + 2}h14l-2 -3h-10z`} fill="#EFE6CD" stroke="#B9AD8C" strokeWidth=".6" />
+            <path d={`M${x - 5} ${top - 1}q-1 -5 2 -8q-2 4 3 -2q5 6 3 2q3 3 2 8z`} fill="#FBF6E8" stroke="#B9AD8C" strokeWidth=".6" />
+            <path d={`M${x} ${top - 13}q-4 3 -3 7h6q1 -4 -3 -7z`} fill="#FBF6E8" stroke="#B9AD8C" strokeWidth=".6" />
           </g>
         );
       })}
@@ -550,6 +655,37 @@ export const Temple = forwardRef(function Temple({ lit, viewBox }: TempleProps, 
           <stop offset=".6" stopColor="#EFB12A" />
           <stop offset="1" stopColor="#C9800E" />
         </radialGradient>
+        <linearGradient id="mq-podium" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#E9DEC0" />
+          <stop offset="1" stopColor="#C4B48C" />
+        </linearGradient>
+        <linearGradient id="mq-riser" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#CDBE96" />
+          <stop offset="1" stopColor="#B4A37A" />
+        </linearGradient>
+        <linearGradient id="mq-cinnabar" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#4A0E08" />
+          <stop offset=".5" stopColor="#7E1C10" />
+          <stop offset="1" stopColor="#4A0E08" />
+        </linearGradient>
+        <radialGradient id="mq-tabletHalo">
+          <stop offset="0" stopColor="#FFE6A6" stopOpacity=".75" />
+          <stop offset=".6" stopColor="#FFD27A" stopOpacity=".22" />
+          <stop offset="1" stopColor="#FFD27A" stopOpacity="0" />
+        </radialGradient>
+        <filter id="mq-textGlow" x="-80%" y="-80%" width="260%" height="260%">
+          <feGaussianBlur stdDeviation="1.6" result="a" />
+          <feGaussianBlur in="SourceGraphic" stdDeviation="5" result="b" />
+          <feMerge>
+            <feMergeNode in="b" />
+            <feMergeNode in="a" />
+          </feMerge>
+        </filter>
+        <linearGradient id="mq-bronzeDeep" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#B8873A" />
+          <stop offset=".4" stopColor="#7A5220" />
+          <stop offset="1" stopColor="#3A250A" />
+        </linearGradient>
         <radialGradient id="mq-terraceGlow" cx=".5" cy=".4" r=".6">
           <stop offset="0" stopColor="#FFF6D6" stopOpacity=".9" />
           <stop offset="1" stopColor="#FFF6D6" stopOpacity="0" />
@@ -612,19 +748,30 @@ export const Temple = forwardRef(function Temple({ lit, viewBox }: TempleProps, 
       <SideHall cx={10} name="TÀNG THƯ CÁC" side="left" />
       <SideHall cx={1190} name="VĂN BÚT CÁC" side="right" />
 
+      {/* the main hall's podium: it stands RAISE above the terrace and the side halls */}
+      <g className="mq-podium">
+        <path d={`M150 ${684 - RAISE}H1050L1062 704H138Z`} fill="url(#mq-podium)" />
+        <path d={`M150 ${684 - RAISE}H1050`} stroke="#FFFBEE" strokeOpacity=".8" />
+        {/* recessed panels with carved clouds between pilasters */}
+        {Array.from({ length: 10 }, (_, i) => {
+          const x = 158 + i * 90;
+          return (
+            <g key={i}>
+              <rect x={x} y={662} width="74" height="28" fill="#000" opacity=".06" stroke="#B9AD8C" strokeOpacity=".7" strokeWidth=".7" />
+              <path d={cloudGlyph(x + 30, 680)} fill="none" stroke="#B5A47A" strokeWidth="1.2" strokeLinecap="round" opacity=".8" />
+            </g>
+          );
+        })}
+        <rect x="138" y="696" width="924" height="8" fill="#C4B691" />
+        <path d="M138 696H1062" stroke="#FFFBEE" strokeOpacity=".6" />
+      </g>
+
+      {/* the main hall itself, raised on its podium */}
+      <g transform={`translate(0 ${-RAISE})`}>
       {/* main hall: plinth */}
       <path d="M176 640H1024L1050 672H150Z" fill="url(#mq-stone)" />
       <path d="M150 672H1050V684H150Z" fill="#BDB08E" />
       <path d="M176 640H1024" stroke="#FFFBEE" strokeOpacity=".9" />
-      <Balustrade a={152} b={516} />
-      <Balustrade a={684} b={1048} />
-      {/* front steps to the open bay */}
-      {[0, 1, 2].map((k) => (
-        <g key={k}>
-          <path d={`M${548 - k * 10} ${640 + k * 12}H${652 + k * 10}L${662 + k * 10} ${652 + k * 12}H${538 - k * 10}Z`} fill="url(#mq-stone)" />
-          <path d={`M${548 - k * 10} ${640 + k * 12}H${652 + k * 10}`} stroke="#FFFFFF" strokeOpacity=".9" />
-        </g>
-      ))}
 
       {/* walls of the outer bays, with round windows */}
       {[[196, 276], [924, 1004]].map(([a, b]) => (
@@ -665,12 +812,31 @@ export const Temple = forwardRef(function Temple({ lit, viewBox }: TempleProps, 
         <rect x="532" y="574" width="136" height="66" fill="#4A1F10" />
         <rect x="540" y="582" width="120" height="50" fill="none" stroke="#E7B44A" strokeOpacity=".6" />
         <path d="M584 596q16-18 32 0q-16 14-32 0z" fill="#E7B44A" opacity=".75" />
-        <g className="mq-lotus">
-          <ellipse cx="600" cy="552" rx="30" ry="7" fill="#8A5A18" />
-          {[-24, -12, 0, 12, 24].map((dx, i) => (
-            <path key={dx} d={`M${600 + dx} 552q${-10 + i} -26 0 -40q${10 - i} 14 0 40z`} fill="url(#mq-gold)" transform={`rotate(${dx * 0.9} ${600 + dx} 552)`} />
+        {/* the god's tablet (bài vị): a gilt cloud crown, 文昌帝君 down a cinnabar panel, a lotus pedestal.
+            The letters glow once the incense is lit. */}
+        <g className="mq-tablet">
+          <ellipse cx="600" cy="478" rx="58" ry="96" fill="url(#mq-tabletHalo)" className="mq-tablet-halo" />
+          <path d="M562 420Q562 398 584 398Q590 386 600 384Q610 386 616 398Q638 398 638 420Z" fill="url(#mq-gold)" stroke="#7A4A0E" strokeWidth=".8" />
+          <path d="M574 414q4 -9 13 -6q3 -9 13 -9q10 0 13 9q9 -3 13 6" fill="none" stroke="#8A5A12" strokeWidth="1" opacity=".7" />
+          <circle cx="600" cy="394" r="4" fill="url(#mq-pearl)" />
+          <rect x="570" y="418" width="60" height="124" rx="2" fill="url(#mq-gold)" stroke="#7A4A0E" strokeWidth=".8" />
+          <rect x="575" y="423" width="50" height="114" fill="url(#mq-cinnabar)" />
+          <rect x="578" y="426" width="44" height="108" fill="none" stroke="#F2C862" strokeOpacity=".7" strokeWidth=".8" />
+          {['文', '昌', '帝', '君'].map((c, i) => (
+            <text key={c} x="600" y={446 + i * 24.5} textAnchor="middle" dominantBaseline="central" className="mq-tablet-text mq-tablet-glow" fill="#FFCF6A" filter="url(#mq-textGlow)" aria-hidden>
+              {c}
+            </text>
           ))}
-          <circle cx="600" cy="500" r="20" fill="url(#mq-flame)" opacity=".8" />
+          {['文', '昌', '帝', '君'].map((c, i) => (
+            <text key={c} x="600" y={446 + i * 24.5} textAnchor="middle" dominantBaseline="central" className="mq-tablet-text" fill="url(#mq-goldText)" stroke="#4A0E08" strokeWidth=".7" paintOrder="stroke">
+              {c}
+            </text>
+          ))}
+          {/* lotus pedestal on the altar table */}
+          <path d="M566 542H634L628 552H572Z" fill="url(#mq-gold)" stroke="#7A4A0E" strokeWidth=".6" />
+          {[-28, -14, 0, 14, 28].map((dx) => (
+            <path key={dx} d={`M${600 + dx - 7} 560q7 -14 14 0z`} fill="url(#mq-gold)" stroke="#7A4A0E" strokeWidth=".5" />
+          ))}
         </g>
         {[548, 652].map((x) => (
           <g key={x}>
@@ -798,44 +964,137 @@ export const Temple = forwardRef(function Temple({ lit, viewBox }: TempleProps, 
         </g>
       </g>
 
-      {/* golden light pouring out of the open bay over the steps and the terrace */}
-      <StoneLantern x={356} base={746} />
-      <StoneLantern x={844} base={746} />
-      <FlowerPot x={474} base={712} />
-      <FlowerPot x={726} base={712} />
-      <g className="mq-spill" aria-hidden>
-        <ellipse cx="600" cy="520" rx="170" ry="150" fill="url(#mq-doorGlow)" />
-        <path d="M512 640H688L860 840H340Z" fill="url(#mq-spill)" />
+      {/* balustrades along the front edge of the plinth, either side of the stair */}
+      <Balustrade a={152} b={440} />
+      <Balustrade a={760} b={1048} />
       </g>
 
-      {/* incense table and the bronze burner */}
-      <g className="mq-altarStone">
-        <path d="M512 712H688L698 724H502Z" fill="#F6EFDC" />
-        <rect x="502" y="724" width="196" height="14" fill="#D6CAA6" />
-        <path d="M520 738h28v54h-28zM652 738h28v54h-28z" fill="#C9BC96" />
-        <rect x="540" y="738" width="120" height="40" fill="#BFB18A" />
-        <path d="M556 750h88M556 766h88" stroke="#8C7B52" strokeOpacity=".3" />
+      {/* golden light pouring out of the open bay over the steps and the terrace */}
+      <g className="mq-spill" aria-hidden>
+        <ellipse cx="600" cy={520 - RAISE} rx="170" ry="150" fill="url(#mq-doorGlow)" />
+        <path d={`M512 ${640 - RAISE}H688L860 840H340Z`} fill="url(#mq-spill)" />
       </g>
-      <ellipse cx="600" cy="688" rx="120" ry="44" fill="url(#mq-burnerGlow)" className="mq-burner-glow" />
-      <g className="mq-burner">
-        {[556, 600, 644].map((x, i) => (
-          <path key={x} d={`M${x - 8} 690q${i === 1 ? 0 : (i - 1) * -4} 14 ${-2 + (i - 1) * -6} 22h20q${(i - 1) * -4} -8 ${-2} -22z`} fill="#5C3B12" />
-        ))}
-        <path d="M534 668H666Q672 704 634 712H566Q528 704 534 668Z" fill="url(#mq-bronze)" />
-        <path d="M534 668H666Q672 704 634 712H566Q528 704 534 668Z" fill="url(#mq-bronzeSide)" />
-        <path d="M546 688q54 12 108 0" fill="none" stroke="#F6D88A" strokeOpacity=".55" strokeWidth="1.5" />
-        <path d="M588 694q12 -9 24 0q-12 8 -24 0z" fill="#F6D88A" opacity=".6" />
-        {/* handles cast as small dragons rising from the rim */}
+      {/* the three-step stair (tam cấp) from the open bay down to the terrace, between sloping cheek walls */}
+      <g className="mq-stair">
+        {[0, 1, 2].map((k) => {
+          const y = 640 + k * 21;
+          const half = 148 + k * 12;
+          return (
+            <g key={k}>
+              <path d={`M${600 - half} ${y}H${600 + half}L${600 + half + 3} ${y + 6}H${600 - half - 3}Z`} fill="#FBF6E8" />
+              <path d={`M${600 - half - 3} ${y + 6}H${600 + half + 3}V${y + 21}H${600 - half - 3}Z`} fill="url(#mq-riser)" />
+              <path d={`M${600 - half - 3} ${y + 6}H${600 + half + 3}V${y + 9}H${600 - half - 3}Z`} fill="#8C7B52" opacity=".28" />
+              <path d={`M${600 - half} ${y}H${600 + half}`} stroke="#FFFFFF" strokeOpacity=".95" />
+              <path d={`M${600 - half - 3} ${y + 21}H${600 + half + 3}`} stroke="#A8996F" strokeOpacity=".45" />
+            </g>
+          );
+        })}
         {[-1, 1].map((d) => (
-          <g key={d} className="mq-gilt">
-            <path d={`M${600 + d * 54} 672q${d * 6} -18 ${d * 20} -22q${d * 12} -2 ${d * 14} 8q${d * 1} 8 ${-d * 6} 10`} fill="none" stroke="url(#mq-gold)" strokeWidth="5" strokeLinecap="round" />
-            <path d={`M${600 + d * 74} 650q${d * 6} -8 ${d * 2} -14q${d * 4} 2 ${d * 6} 8`} fill="none" stroke="url(#mq-gold)" strokeWidth="2.2" strokeLinecap="round" />
-            <circle cx={600 + d * 75} cy="652" r="1.3" fill="#3A1E08" />
+          <g key={d}>
+            {/* cheek wall */}
+            <path d={`M${600 + d * 150} ${640 - 2}L${600 + d * 168} ${640 - 2}L${600 + d * 190} 704L${600 + d * 174} 704Z`} fill="url(#mq-stone)" stroke="#B9AD8C" strokeWidth=".6" />
+            <path d={`M${600 + d * 150} ${638}L${600 + d * 174} 704`} stroke="#FFFFFF" strokeOpacity=".8" />
+            {/* sloping handrail on two balusters, from the rail's end post to a newel post */}
+            <path d={`M${600 + d * 160} ${640 - RAISE - 14}L${600 + d * 182} 668`} stroke="#B9AD8C" strokeWidth="7.5" strokeLinecap="round" />
+            <path d={`M${600 + d * 160} ${640 - RAISE - 14}L${600 + d * 182} 668`} stroke="#FBF6E8" strokeWidth="5.5" strokeLinecap="round" />
+            {[0.38, 0.72].map((t) => {
+              const x = 600 + d * (160 + 22 * t);
+              const y0 = 640 - RAISE - 14 + (668 - (640 - RAISE - 14)) * t;
+              return <rect key={t} x={x - 2.5} y={y0} width="5" height={662 - y0 + 640 - 640 + (t * 30)} fill="#F3ECD8" stroke="#B9AD8C" strokeWidth=".5" />;
+            })}
+            <rect x={600 + d * 184 - 6} y="658" width="12" height="46" fill="url(#mq-stone)" stroke="#B9AD8C" strokeWidth=".6" />
+            <path d={`M${600 + d * 184 - 8} 658h16l-2 -3h-12z`} fill="#EFE6CD" stroke="#B9AD8C" strokeWidth=".6" />
+            <circle cx={600 + d * 184} cy="648" r="7" fill="#FBF6E8" stroke="#B9AD8C" strokeWidth=".6" />
+            <path d={`M${600 + d * 184} 641q-2.5 -4 0 -7q2.5 3 0 7z`} fill="#FBF6E8" stroke="#B9AD8C" strokeWidth=".5" />
           </g>
         ))}
-        <ellipse cx="600" cy="668" rx="68" ry="9" fill="#D9AD58" />
-        <ellipse cx="600" cy="668" rx="60" ry="6.5" fill="#3A2B1E" />
-        <ellipse cx="600" cy="669.5" rx="54" ry="4.5" fill="#8C8276" />
+      </g>
+
+      <StoneLantern x={356} base={746} />
+      <StoneLantern x={844} base={746} />
+      <FlowerPot x={268} base={716} />
+      <FlowerPot x={932} base={716} />
+
+
+      {/* the burner's pedestal: a stepped stone sumeru base with a fret band, carved waist and a lotus course */}
+      <g className="mq-altarStone" transform="translate(0 10)">
+        <ellipse cx="600" cy="796" rx="150" ry="10" fill="url(#mq-ao)" />
+        <path d="M480 772H720L728 794H472Z" fill="url(#mq-podium)" stroke="#B9AD8C" strokeWidth=".7" />
+        {Array.from({ length: 15 }, (_, i) => (
+          <path key={i} d={`M${492 + i * 15.4} 772q7.7 -10 15.4 0z`} fill="#F6EFDC" stroke="#B9AD8C" strokeWidth=".6" />
+        ))}
+        <rect x="500" y="742" width="200" height="24" fill="#E3D8BA" stroke="#B9AD8C" strokeWidth=".7" />
+        {[0, 1, 2].map((k) => (
+          <g key={k}>
+            <rect x={510 + k * 62} y="746" width="56" height="16" fill="#000" opacity=".05" stroke="#B9AD8C" strokeOpacity=".8" strokeWidth=".6" />
+            <path d={cloudGlyph(530 + k * 62, 758)} fill="none" stroke="#A8996F" strokeWidth="1.1" strokeLinecap="round" />
+          </g>
+        ))}
+        <path d="M490 724H710L716 732H484Z" fill="#FBF6E8" stroke="#B9AD8C" strokeWidth=".7" />
+        <rect x="484" y="732" width="232" height="10" fill="#EDE3C8" stroke="#B9AD8C" strokeWidth=".7" />
+        <rect x="488" y="734" width="224" height="6" fill="url(#mq-fret)" opacity=".45" />
+      </g>
+      <ellipse cx="600" cy="688" rx="130" ry="48" fill="url(#mq-burnerGlow)" className="mq-burner-glow" />
+      {/* the burner: a bronze tripod đỉnh with standing ears, a taotie band round the belly and beast-footed legs */}
+      <g className="mq-burner" transform="translate(600 674) scale(1.16) translate(-600 -674)">
+        <ellipse cx="600" cy="728" rx="88" ry="6" fill="#000" opacity=".28" />
+        {[
+          [548, -1],
+          [652, 1],
+          [600, 0],
+        ].map(([x, d]) => (
+          <g key={x}>
+            <path d={band([[x!, 702], [x! + d! * 5, 713], [x! + d! * 2, 726]], [12, 7.5, 9], 6)} fill="url(#mq-bronzeDeep)" stroke="#2E1C06" strokeWidth=".8" />
+            {/* beast mask at the knee, paw on the slab */}
+            <circle cx={x!} cy={705} r="6.5" fill="url(#mq-gold)" stroke="#5C3A0C" strokeWidth=".7" />
+            <path d={`M${x! - 3} 704.5h1.6M${x! + 1.4} 704.5h1.6M${x! - 2} 708q2 1.5 4 0`} stroke="#3A1E08" strokeWidth=".9" strokeLinecap="round" />
+            <ellipse cx={x! + d! * 2} cy="727" rx="8" ry="3" fill="#5C3B12" />
+          </g>
+        ))}
+        {/* belly */}
+        <path d="M518 674C516 700 546 716 600 716C654 716 684 700 682 674Z" fill="url(#mq-bronze)" />
+        <path d="M518 674C516 700 546 716 600 716C654 716 684 700 682 674Z" fill="url(#mq-bronzeSide)" />
+        {/* relief band: fret ground, gilt borders, flanges and the taotie mask */}
+        <clipPath id="mq-bellyClip">
+          <path d="M518 674C516 700 546 716 600 716C654 716 684 700 682 674Z" />
+        </clipPath>
+        <g clipPath="url(#mq-bellyClip)">
+          <path d="M510 682Q600 694 690 682V700Q600 712 510 700Z" fill="url(#mq-fret)" opacity=".55" />
+        </g>
+        <path d="M522 682Q600 694 678 682" fill="none" stroke="#F6D88A" strokeWidth="1.4" opacity=".85" />
+        <path d="M528 700Q600 712 672 700" fill="none" stroke="#F6D88A" strokeWidth="1.4" opacity=".85" />
+        {[556, 644].map((x) => (
+          <path key={x} d={`M${x - 2} 686h4v3h-2v3h2v3h-2v3h2v3h-4z`} fill="#E9B44A" stroke="#5C3A0C" strokeWidth=".5" />
+        ))}
+        <g className="mq-taotie">
+          <path d="M600 686v14" stroke="#F6D88A" strokeWidth="2" strokeLinecap="round" />
+          {[-1, 1].map((d) => (
+            <g key={d}>
+              <ellipse cx={600 + d * 11} cy="693" rx="5" ry="3.4" fill="#F6D88A" stroke="#5C3A0C" strokeWidth=".6" />
+              <circle cx={600 + d * 11} cy="693" r="1.6" fill="#3A1E08" />
+              <path d={`M${600 + d * 4} 688q${d * 10} -5 ${d * 20} 0q${d * 6} 4 ${d * 2} 8`} fill="none" stroke="#F6D88A" strokeWidth="1.3" strokeLinecap="round" />
+              <path d={`M${600 + d * 6} 701q${d * 8} 3 ${d * 16} -1`} fill="none" stroke="#F6D88A" strokeWidth="1.1" strokeLinecap="round" />
+            </g>
+          ))}
+        </g>
+        {/* standing ears on the rim, splayed a little */}
+        {[-1, 1].map((d) => (
+          <g key={d} transform={`rotate(${d * 7} ${600 + d * 66} 672)`} className="mq-gilt">
+            <path
+              d={`M${600 + d * 66 - 11} 672V640Q${600 + d * 66 - 11} 630 ${600 + d * 66 - 1} 630H${600 + d * 66 + 1}Q${600 + d * 66 + 11} 630 ${600 + d * 66 + 11} 640V672ZM${600 + d * 66 - 5} 668V642Q${600 + d * 66 - 5} 636 ${600 + d * 66} 636Q${600 + d * 66 + 5} 636 ${600 + d * 66 + 5} 642V668Z`}
+              fill="url(#mq-gold)"
+              fillRule="evenodd"
+              stroke="#5C3A0C"
+              strokeWidth=".8"
+            />
+            <path d={`M${600 + d * 66 + d * 11} 640q${d * 6} -2 ${d * 5} -8q${-d * 3} -2 ${-d * 5} 1`} fill="none" stroke="url(#mq-gold)" strokeWidth="2" strokeLinecap="round" />
+          </g>
+        ))}
+        {/* rim, the dark mouth and the ash */}
+        <ellipse cx="600" cy="673" rx="84" ry="11" fill="url(#mq-gold)" stroke="#5C3A0C" strokeWidth=".8" />
+        <ellipse cx="600" cy="672.5" rx="76" ry="8" fill="#2E2216" />
+        <ellipse cx="600" cy="674" rx="70" ry="5.6" fill="#8C8276" />
+        <path d="M530 676q70 7 140 0" fill="none" stroke="#B8AE9E" strokeWidth=".8" opacity=".6" />
       </g>
 
       {/* the three sticks, waiting for the flight */}

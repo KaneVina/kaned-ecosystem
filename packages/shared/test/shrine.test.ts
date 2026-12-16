@@ -6,12 +6,14 @@ test('shrine offering: trims and cleans visitor text, bounds its length', () => 
   const ok = shrineOfferingSchema.parse({ name: '  Trần   Bảo\nNgọc ', prayer: ' Cầu \t qua môn ', fortune: 7, grade: 'Thượng cát' });
   assert.equal(ok.name, 'Trần Bảo Ngọc');
   assert.equal(ok.prayer, 'Cầu qua môn');
-  assert.equal(shrineOfferingSchema.parse({ name: 'A', fortune: 1, grade: 'Bình an' }).prayer, '');
-  assert.equal(shrineOfferingSchema.safeParse({ name: '   ', fortune: 1, grade: 'Bình an' }).success, false);
-  assert.equal(shrineOfferingSchema.safeParse({ name: 'A'.repeat(61), fortune: 1, grade: 'Bình an' }).success, false);
+  // the wish is required now: missing or blank is refused
+  assert.equal(shrineOfferingSchema.safeParse({ name: 'A', fortune: 1, grade: 'Bình an' }).success, false);
+  assert.equal(shrineOfferingSchema.safeParse({ name: 'A', prayer: '  \n ', fortune: 1, grade: 'Bình an' }).success, false);
+  assert.equal(shrineOfferingSchema.safeParse({ name: '   ', prayer: 'Qua môn', fortune: 1, grade: 'Bình an' }).success, false);
+  assert.equal(shrineOfferingSchema.safeParse({ name: 'A'.repeat(61), prayer: 'Qua môn', fortune: 1, grade: 'Bình an' }).success, false);
   assert.equal(shrineOfferingSchema.safeParse({ name: 'A', prayer: 'x'.repeat(161), fortune: 1, grade: 'Bình an' }).success, false);
-  assert.equal(shrineOfferingSchema.safeParse({ name: 'A', fortune: 1, grade: 'Đại hung' }).success, false);
-  assert.equal(shrineOfferingSchema.safeParse({ name: 'A', fortune: 0, grade: 'Bình an' }).success, false);
+  assert.equal(shrineOfferingSchema.safeParse({ name: 'A', prayer: 'Qua môn', fortune: 1, grade: 'Đại hung' }).success, false);
+  assert.equal(shrineOfferingSchema.safeParse({ name: 'A', prayer: 'Qua môn', fortune: 0, grade: 'Bình an' }).success, false);
 });
 
 test('shrine offering query: defaults and bounds', () => {

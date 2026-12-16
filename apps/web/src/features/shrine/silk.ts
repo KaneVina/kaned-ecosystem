@@ -14,6 +14,38 @@ function cr(p0: Pt, p1: Pt, p2: Pt, p3: Pt, t: number): Pt {
   return [f(p0[0], p1[0], p2[0], p3[0]), f(p0[1], p1[1], p2[1], p3[1])];
 }
 
+/** Points along a smooth centre line with the unit tangent, the unit normal (to the right of travel) and the width there. */
+export interface SpinePoint {
+  p: Pt;
+  t: Pt;
+  n: Pt;
+  w: number;
+}
+export function spine(pts: Pt[], ws: number[], steps = 10): SpinePoint[] {
+  const n = pts.length;
+  const at = (i: number) => pts[Math.max(0, Math.min(n - 1, i))]!;
+  const line: Pt[] = [];
+  const width: number[] = [];
+  for (let i = 0; i < n - 1; i++) {
+    for (let j = 0; j < steps; j++) {
+      const t = j / steps;
+      line.push(cr(at(i - 1), at(i), at(i + 1), at(i + 2), t));
+      const e = t * t * (3 - 2 * t);
+      width.push(ws[i]! + (ws[i + 1]! - ws[i]!) * e);
+    }
+  }
+  line.push(at(n - 1));
+  width.push(ws[n - 1]!);
+  return line.map((p, i) => {
+    const a = line[Math.max(0, i - 1)]!;
+    const b = line[Math.min(line.length - 1, i + 1)]!;
+    const dx = b[0] - a[0];
+    const dy = b[1] - a[1];
+    const len = Math.hypot(dx, dy) || 1;
+    return { p, t: [dx / len, dy / len], n: [-dy / len, dx / len], w: width[i]! };
+  });
+}
+
 /** The outline of a silk band along a smooth centre line, with the given width at each control point. */
 export function band(pts: Pt[], ws: number[], steps = 10): string {
   const n = pts.length;
