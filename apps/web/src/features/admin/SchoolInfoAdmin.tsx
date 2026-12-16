@@ -6,6 +6,7 @@ import {
   RESOURCE_CATEGORY_LABELS,
   campusInputSchema,
   departmentInputSchema,
+  departmentName,
   resourceInputSchema,
   type CampusDto,
   type DepartmentDto,
@@ -90,10 +91,10 @@ export function SchoolInfoAdmin({ universityId }: { universityId: string }) {
         empty="Chưa có phòng ban nào. Phòng ban là đơn vị hành chính (đào tạo, công tác sinh viên…), không phải khoa."
         rows={(deps.data ?? []).map((d) => ({
           id: d.id,
-          title: d.name,
-          sub: [d.code, d.email, d.phone, `${d.staffCount} cán bộ`].filter(Boolean).join(' · '),
+          title: departmentName(d) ?? 'Phòng ban chưa đặt tên',
+          sub: [d.name && d.nameEn, d.code, d.email, d.phone, `${d.staffCount} cán bộ`].filter(Boolean).join(' · '),
           onEdit: () => setEdit({ kind: 'department', item: d }),
-          onDelete: () => remove('department', d.id, d.name),
+          onDelete: () => remove('department', d.id, departmentName(d) ?? 'chưa đặt tên'),
         }))}
       />
       <Block
@@ -261,8 +262,9 @@ const FIELDS: Record<Kind, Array<{ k: string; label: string; type?: 'text' | 'te
     { k: 'isMain', label: 'Cơ sở chính', type: 'check' },
   ],
   department: [
-    { k: 'name', label: 'Tên phòng ban', ph: 'Phòng Tổ chức và Quản lý đào tạo' },
-    { k: 'code', label: 'Mã' },
+    { k: 'name', label: 'Tên tiếng Việt', ph: 'Phòng Tổ chức và Quản lý đào tạo' },
+    { k: 'nameEn', label: 'Tên tiếng Anh', ph: 'Academic Affairs Office' },
+    { k: 'code', label: 'Mã', ph: 'P.ĐT' },
     { k: 'description', label: 'Mô tả', type: 'textarea' },
     { k: 'email', label: 'Email' },
     { k: 'phone', label: 'Điện thoại' },
@@ -327,6 +329,7 @@ function EditSheet({ universityId, edit, onClose, onSaved }: { universityId: str
       }
     >
       <div className="si-adm-form">
+        {edit.kind === 'department' && <p className="hint si-adm-note">Mục nào cũng không bắt buộc: điền phần trường có, để trống phần còn lại.</p>}
         {FIELDS[edit.kind].map((x) => (
           <label key={x.k} className={`field${errors[x.k] ? ' invalid' : ''}${x.type === 'check' ? ' si-adm-check' : ''}`}>
             {x.type === 'check' ? (

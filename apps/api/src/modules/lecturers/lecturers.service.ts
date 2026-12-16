@@ -1,5 +1,6 @@
 import { and, asc, count, desc, eq, ilike, inArray, isNotNull, sql, type SQL } from 'drizzle-orm';
 import {
+  departmentName,
   foldVi,
   lecturerLinkKind,
   type DocumentSummaryDto,
@@ -150,12 +151,12 @@ async function assertUniversity(id: string) {
  */
 async function resolveDepartment(universityId: string, kind: string, departmentId: string | null | undefined, text: string | null | undefined) {
   if (departmentId) {
-    const [d] = await db.select({ id: departments.id, name: departments.name }).from(departments).where(and(eq(departments.id, departmentId), eq(departments.universityId, universityId))).limit(1);
+    const [d] = await db.select({ id: departments.id, name: departments.name, nameEn: departments.nameEn, code: departments.code }).from(departments).where(and(eq(departments.id, departmentId), eq(departments.universityId, universityId))).limit(1);
     if (!d) throw ApiError.badRequest('Phòng ban không thuộc trường này.', { departmentId: 'Chọn lại phòng ban.' });
-    return { departmentId: d.id, department: d.name };
+    return { departmentId: d.id, department: departmentName(d) ?? text ?? null };
   }
   if (kind === 'STAFF' && text?.trim()) {
-    const [d] = await db.select({ id: departments.id }).from(departments).where(and(eq(departments.universityId, universityId), sql`lower(${departments.name}) = lower(${text.trim()})`)).limit(1);
+    const [d] = await db.select({ id: departments.id }).from(departments).where(and(eq(departments.universityId, universityId), sql`(lower(${departments.name}) = lower(${text.trim()}) or lower(${departments.nameEn}) = lower(${text.trim()}))`)).limit(1);
     if (d) return { departmentId: d.id, department: text };
   }
   return { departmentId: null, department: text ?? null };

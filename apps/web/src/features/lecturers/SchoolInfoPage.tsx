@@ -18,6 +18,7 @@ import {
   GraduationCap,
   Landmark,
   Link2,
+  Lock,
   Mail,
   MapPin,
   Phone,
@@ -32,6 +33,7 @@ import {
   RESOURCE_CATEGORY_LABELS,
   STAFF_ROLES,
   UNIVERSITY_KIND_LABELS,
+  departmentName,
   foldVi,
   termProgress,
   type DepartmentDto,
@@ -84,10 +86,12 @@ export function SchoolInfoPage() {
   const { user } = useAuth();
   const [params, setParams] = useSearchParams();
   const unis = useUniversities();
-  const mine = user?.university?.id ?? '';
-  const uni = params.get('university') || mine || unis.data?.[0]?.id || '';
-  const tab: Tab = isTab(params.get('tab')) ? (params.get('tab') as Tab) : 'notices';
+  const mine = user?.university?.id ?? user?.universityId ?? '';
   const staff = Boolean(user && STAFF_ROLES.includes(user.role));
+  /** Members see only their own school; moderators and admins may switch to any. */
+  const uni = staff ? params.get('university') || mine || unis.data?.[0]?.id || '' : mine;
+  const myUni = unis.data?.find((u) => u.id === mine) ?? user?.university ?? null;
+  const tab: Tab = isTab(params.get('tab')) ? (params.get('tab') as Tab) : 'notices';
   const overview = useQuery({
     queryKey: schoolKeys.overview(uni),
     queryFn: async () => (await http.get<SchoolOverviewDto>(`/school-info/${uni}/overview`)).data,
@@ -126,17 +130,42 @@ export function SchoolInfoPage() {
         }
       />
       <div className="container si-body">
-        <div className="si-switch">
-          <label htmlFor="si-uni">Trường</label>
-          <select id="si-uni" className="select" value={uni} onChange={(e) => set({ university: e.target.value === mine ? null : e.target.value, page: null, dept: null })}>
-            {(unis.data ?? []).map((u) => (
-              <option key={u.id} value={u.id}>
-                {u.code} · {u.nameVi}
-                {u.id === mine ? ' (trường của bạn)' : ''}
-              </option>
-            ))}
-          </select>
-        </div>
+        {staff ? (
+          <div className="si-switch">
+            <label htmlFor="si-uni">Trường</label>
+            <select id="si-uni" className="select" value={uni} onChange={(e) => set({ university: e.target.value === mine ? null : e.target.value, page: null, dept: null })}>
+              {(unis.data ?? []).map((u) => (
+                <option key={u.id} value={u.id}>
+                  {u.code} · {u.nameVi}
+                  {u.id === mine ? ' (trường của bạn)' : ''}
+                </option>
+              ))}
+            </select>
+          </div>
+        ) : mine ? (
+          <div className="si-switch">
+            <span className="si-switch-l" id="si-uni-l">
+              Trường
+            </span>
+            <div className="si-lock" role="note" aria-labelledby="si-uni-l" title="Bạn chỉ xem được thông tin trường của mình">
+              <Lock className="ic ic-sm" aria-hidden />
+              <span className="si-lock-t">{myUni ? `${myUni.code} · ${myUni.nameVi ?? myUni.name}` : 'Trường của bạn'}</span>
+            </div>
+          </div>
+        ) : null}
+
+        {!staff && !mine ? (
+          <EmptyState
+            title="Bạn chưa chọn trường"
+            description="Chọn trường trong hồ sơ để xem thông báo, giảng viên, cán bộ, phòng ban và tài nguyên của trường mình."
+            action={
+              <Link className="btn btn-primary btn-sm" to="/app/profile">
+                Chọn trường
+              </Link>
+            }
+          />
+        ) : (
+          <>
 
         {overview.isError ? (
           <ErrorState title="Không tải được thông tin trường" onRetry={() => void overview.refetch()} />
@@ -181,6 +210,8 @@ export function SchoolInfoPage() {
           {tab === 'departments' && <DepartmentsTab universityId={uni} open={params.get('dept')} onOpen={(id) => set({ dept: id })} />}
           {tab === 'resources' && <ResourcesTab universityId={uni} />}
         </div>
+          </>
+        )}
       </div>
     </>
   );
@@ -518,7 +549,7 @@ function DepartmentsTab({ universityId, open, onOpen }: { universityId: string; 
   const [text, setText] = useState('');
   const list = useMemo(() => {
     const t = foldVi(text.trim());
-    return (q.data ?? []).filter((d) => !t || foldVi(`${d.name} ${d.code ?? ''} ${d.description ?? ''} ${d.email ?? ''} ${d.location ?? ''}`).includes(t));
+    return (q.data ?? []).filter((d) => !t || foldVi(`${d.name ?? ''} ${d.nameEn ?? ''} ${d.code ?? ''} ${d.description ?? ''} ${d.email ?? ''} ${d.location ?? ''}`).includes(t));
   }, [q.data, text]);
   useEffect(() => {
     if (open && q.data) setTimeout(() => document.getElementById(`dep-${open}`)?.scrollIntoView({ block: 'center' }), 60);
@@ -550,10 +581,11 @@ function DepartmentsTab({ universityId, open, onOpen }: { universityId: string; 
 /** A short mark for an office: its code, else the first letters of its name without the "Phòng"/"Ban"… prefix. */
 function officeMark(d: DepartmentDto): string {
   if (d.code && d.code.trim().length <= 5) return d.code.trim().toUpperCase();
-  const words = d.name
+  const words = (d.name || d.nameEn || d.code || '')
     .replace(/^(phòng|ban|trung tâm|văn phòng|khoa|bộ phận)\s+/i, '')
+    .replace(/\s+(office|department|division|centre|center)$/i, '')
     .split(/\s+/)
-    .filter((w) => w && !/^(và|của|&)$/i.test(w));
+    .filter((w) => w && !/^(và|của|&|of|and|for|the)$/i.test(w));
   return words
     .slice(0, 3)
     .map((w) => w[0]!.toUpperCase())
@@ -563,7 +595,7 @@ const OFFICE_TONES = ['#0F8A86', '#4F46E5', '#D97706', '#DB2777', '#7C3AED', '#0
 function officeTone(d: DepartmentDto): string {
   // FNV-1a over the code (or name), so neighbouring offices rarely share a colour
   let h = 0x811c9dc5;
-  for (const ch of d.code || d.name) h = Math.imul(h ^ ch.charCodeAt(0), 0x01000193) >>> 0;
+  for (const ch of d.code || d.name || d.nameEn || d.id) h = Math.imul(h ^ ch.charCodeAt(0), 0x01000193) >>> 0;
   return OFFICE_TONES[(h ^ (h >>> 16)) % OFFICE_TONES.length]!;
 }
 
@@ -577,9 +609,12 @@ function DepartmentCard({ d, universityId, expanded, onToggle }: { d: Department
   });
   const nav = useNavigate();
   const mark = officeMark(d);
-  // a short description reads as the office's other name (often its English one); a long one as a sentence
+  const title = departmentName(d) ?? 'Phòng ban chưa đặt tên';
+  // under the name: its English name; without one, a short description reads as the office's other name
   const desc = d.description?.trim() || '';
-  const alias = desc && desc.length <= 48 && !/[.!?]$/.test(desc);
+  const en = d.name && d.nameEn && d.nameEn.trim().toLowerCase() !== d.name.trim().toLowerCase() ? d.nameEn.trim() : '';
+  const alias = !en && desc && desc.length <= 48 && !/[.!?]$/.test(desc);
+  const sub = en || (alias ? desc : '');
   const contacts = [
     d.email && { key: 'mail', icon: Mail, label: 'Email', value: d.email, href: `mailto:${d.email}`, copy: 'email' },
     d.phone && { key: 'tel', icon: Phone, label: 'Điện thoại', value: d.phone, href: `tel:${d.phone.replace(/\s+/g, '')}`, copy: 'số điện thoại' },
@@ -594,8 +629,14 @@ function DepartmentCard({ d, universityId, expanded, onToggle }: { d: Department
           {mark || <Building2 className="ic" />}
         </span>
         <div className="si-dep-titles">
-          <h3 title={d.name}>{d.name}</h3>
-          {alias && <p className="si-dep-alias">{desc}</p>}
+          <h3 title={title} className={cn(!departmentName(d) && 'is-unnamed')}>
+            {title}
+          </h3>
+          {sub && (
+            <p className="si-dep-alias" lang={en ? 'en' : undefined} title={sub}>
+              {sub}
+            </p>
+          )}
         </div>
       </header>
       {desc && !alias && <p className="si-dep-desc clamp-2">{desc}</p>}

@@ -43,8 +43,10 @@ export const campusInputSchema = z.object({
 });
 export type CampusInput = z.input<typeof campusInputSchema>;
 
+/** Every field of an office is optional, its name included (Vietnamese, English or just a code will do). */
 export const departmentInputSchema = z.object({
-  name: z.string().trim().min(2, 'Nhập tên phòng ban.').max(160),
+  name: optText(160),
+  nameEn: optText(160),
   code: optText(32),
   description: optText(1000),
   email: optText(160).refine((v) => !v || z.string().email().safeParse(v).success, 'Email không hợp lệ.'),
@@ -54,6 +56,9 @@ export const departmentInputSchema = z.object({
   sortOrder: z.number().int().min(0).max(999).default(0),
 });
 export type DepartmentInput = z.input<typeof departmentInputSchema>;
+
+/** What an office is called: its Vietnamese name, else its English name, else its code (null when it has none). */
+export const departmentName = (d: { name?: string | null; nameEn?: string | null; code?: string | null }): string | null => d.name?.trim() || d.nameEn?.trim() || d.code?.trim() || null;
 
 export const resourceInputSchema = z.object({
   title: z.string().trim().min(2, 'Nhập tiêu đề.').max(160),
@@ -85,7 +90,10 @@ export interface CampusDto {
 
 export interface DepartmentDto {
   id: string;
-  name: string;
+  /** Vietnamese name; null when the office was saved without one. */
+  name: string | null;
+  /** English name. */
+  nameEn: string | null;
   code: string | null;
   description: string | null;
   email: string | null;

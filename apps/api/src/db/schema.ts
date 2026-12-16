@@ -122,7 +122,8 @@ export const departments = pgTable('departments', {
   universityId: text('university_id')
     .notNull()
     .references(() => universities.id, { onDelete: 'cascade' }),
-  name: varchar('name', { length: 160 }).notNull(),
+  name: varchar('name', { length: 160 }),
+  nameEn: varchar('name_en', { length: 160 }),
   code: varchar('code', { length: 32 }),
   description: text('description'),
   email: varchar('email', { length: 160 }),

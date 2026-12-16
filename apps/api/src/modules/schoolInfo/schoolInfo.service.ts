@@ -3,6 +3,7 @@ import {
   pickHeroTerm,
   type CampusDto,
   type CampusInput,
+  departmentName,
   type DepartmentDto,
   type DepartmentInput,
   type ResourceCategory,
@@ -99,6 +100,7 @@ export async function listDepartments(universityId: string): Promise<DepartmentD
   return rows.map((d) => ({
     id: d.id,
     name: d.name,
+    nameEn: d.nameEn,
     code: d.code,
     description: d.description,
     email: d.email,
@@ -173,7 +175,8 @@ export async function deleteCampus(actorId: string, id: string) {
 }
 
 const depValues = (input: DepartmentInput) => ({
-  name: input.name,
+  name: input.name ?? null,
+  nameEn: input.nameEn ?? null,
   code: input.code ?? null,
   description: input.description ?? null,
   email: input.email ?? null,
@@ -182,19 +185,25 @@ const depValues = (input: DepartmentInput) => ({
   location: input.location ?? null,
   sortOrder: input.sortOrder ?? 0,
 });
-const dupDep = (e: unknown, name: string) => {
+const dupDep = (e: unknown, name: string | null | undefined) => {
   if (String((e as { code?: string }).code) === '23505') throw ApiError.conflict(`Phòng ban "${name}" đã có ở trường này.`, { name: 'Tên này đã có.' });
   throw e;
 };
+const depLabel = (d: { name?: string | null; nameEn?: string | null; code?: string | null }) => departmentName(d) ?? '(chưa đặt tên)';
 
 export async function createDepartment(actorId: string, universityId: string, input: DepartmentInput) {
   await university(universityId);
   try {
     const [row] = await db.insert(departments).values({ universityId, ...depValues(input) }).returning();
-    // Staff whose office text has this name are linked to it.
-    await db.update(lecturers).set({ departmentId: row!.id }).where(and(eq(lecturers.universityId, universityId), eq(lecturers.kind, 'STAFF'), isNull(lecturers.departmentId), sql`lower(trim(${lecturers.department})) = lower(${row!.name})`));
+    // Staff whose office text has this name (Vietnamese or English) are linked to it.
+    const names = [row!.name, row!.nameEn].filter((v): v is string => Boolean(v)).map((v) => v.toLowerCase());
+    if (names.length)
+      await db
+        .update(lecturers)
+        .set({ departmentId: row!.id })
+        .where(and(eq(lecturers.universityId, universityId), eq(lecturers.kind, 'STAFF'), isNull(lecturers.departmentId), inArray(sql`lower(trim(${lecturers.department}))`, names)));
     dropOverviewCache(universityId);
-    await logActivity(actorId, 'create', 'university', universityId, `Thêm phòng ban ${row!.name}`);
+    await logActivity(actorId, 'create', 'university', universityId, `Thêm phòng ban ${depLabel(row!)}`);
     return row!;
   } catch (e) {
     return dupDep(e, input.name);
@@ -205,10 +214,11 @@ export async function updateDepartment(actorId: string, id: string, input: Depar
   try {
     const [row] = await db.update(departments).set({ ...depValues(input), updatedAt: new Date() }).where(eq(departments.id, id)).returning();
     if (!row) throw ApiError.notFound('Không tìm thấy phòng ban.');
-    // The office's staff show its current name.
-    await db.update(lecturers).set({ department: row.name }).where(eq(lecturers.departmentId, id));
+    // The office's staff show its current name (kept as it was when the office has none).
+    const label = departmentName(row);
+    if (label) await db.update(lecturers).set({ department: label }).where(eq(lecturers.departmentId, id));
     dropOverviewCache(row.universityId);
-    await logActivity(actorId, 'update', 'university', row.universityId, `Sửa phòng ban ${row.name}`);
+    await logActivity(actorId, 'update', 'university', row.universityId, `Sửa phòng ban ${depLabel(row)}`);
     return row;
   } catch (e) {
     return dupDep(e, input.name);
@@ -220,7 +230,7 @@ export async function deleteDepartment(actorId: string, id: string) {
   const [row] = await db.delete(departments).where(eq(departments.id, id)).returning();
   if (!row) throw ApiError.notFound('Không tìm thấy phòng ban.');
   dropOverviewCache(row.universityId);
-  await logActivity(actorId, 'delete', 'university', row.universityId, `Xoá phòng ban ${row.name}`);
+  await logActivity(actorId, 'delete', 'university', row.universityId, `Xoá phòng ban ${depLabel(row)}`);
 }
 
 export async function createResource(actorId: string, universityId: string, input: ResourceInput) {

@@ -12,6 +12,7 @@ import {
   lecturerLinkKind,
   parseLecturerSheet,
   type LecturerDto,
+  departmentName,
   type DepartmentDto,
   type LecturerGender,
   type LecturerKind,
@@ -371,13 +372,14 @@ function LecturerForm({
                 value={d.departmentId}
                 onChange={(e) => {
                   const o = offices.data?.find((x) => x.id === e.target.value);
-                  setD((x) => ({ ...x, departmentId: e.target.value, department: o ? o.name : x.department }));
+                  setD((x) => ({ ...x, departmentId: e.target.value, department: o ? (departmentName(o) ?? x.department) : x.department }));
                 }}
               >
                 <option value="">Không gắn phòng ban</option>
                 {(offices.data ?? []).map((o) => (
                   <option key={o.id} value={o.id}>
-                    {o.name}
+                    {departmentName(o) ?? 'Phòng ban chưa đặt tên'}
+                    {o.name && o.nameEn ? ` (${o.nameEn})` : ''}
                   </option>
                 ))}
               </select>
