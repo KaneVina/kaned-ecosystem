@@ -19,6 +19,11 @@ const schema = z.object({
   DATABASE_URL: z.string().min(1, 'DATABASE_URL is required — copy .env.example to .env'),
   /** Leave unset to decide from the host: TLS for hosted Postgres, none locally. */
   DATABASE_SSL: z.enum(['require', 'disable']).optional(),
+  /**
+   * Which Supabase pooler to use when DATABASE_URL names the transaction pooler (port 6543). auto: the session
+   * pooler (5432) on a long-running server, the transaction pooler on Vercel.
+   */
+  DATABASE_POOL_MODE: z.enum(['auto', 'session', 'transaction']).default('auto'),
   JWT_ACCESS_SECRET: z.string().min(16, 'JWT_ACCESS_SECRET must be at least 16 characters'),
   JWT_REFRESH_SECRET: z.string().min(16, 'JWT_REFRESH_SECRET must be at least 16 characters'),
   ACCESS_TOKEN_TTL: z.string().default('15m'),

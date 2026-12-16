@@ -43,27 +43,49 @@ function isTransactionPooler(url: string): boolean {
   }
 }
 
-const pooled = isTransactionPooler(env.DATABASE_URL);
-
 const serverless = Boolean(process.env.VERCEL);
 
+/*
+ * Supabase's transaction pooler (6543) suits serverless functions, which send a few queries each. One long-running
+ * server sends many at once down a handful of sockets, and there the pooler stalled: queries hung for 15 s and more
+ * while the database itself sat idle and a fresh connection was answered at once. The session pooler (5432, same
+ * host and sign-in) hands each socket its own backend and passes everything through, so a server uses that.
+ */
+function pickUrl(url: string): string {
+  const mode = env.DATABASE_POOL_MODE === 'auto' ? (serverless ? 'transaction' : 'session') : env.DATABASE_POOL_MODE;
+  if (mode !== 'session') return url;
+  try {
+    const u = new URL(url);
+    if (!u.hostname.includes('pooler.supabase.com') || u.port !== '6543') return url;
+    u.port = '5432';
+    u.searchParams.delete('pgbouncer');
+    return u.toString();
+  } catch {
+    return url;
+  }
+}
+const DB_URL = pickUrl(env.DATABASE_URL);
+const pooled = isTransactionPooler(DB_URL);
+/** The session pooler counts clients against a small limit (15 on the free plan): two instances overlap during a deploy. */
+const sessionPooler = !pooled && DB_URL.includes('pooler.supabase.com');
+
 function createClient() {
-  return postgres(env.DATABASE_URL, {
+  return postgres(DB_URL, {
     /*
      * A serverless instance serves several requests at once, so one slot
      * makes every request wait behind the slowest one. The transaction
      * pooler shares backends, so a few client slots cost Supabase nothing.
      */
-    max: serverless ? 4 : pooled ? 5 : env.isProd ? 10 : 5,
+    max: serverless ? 4 : pooled || sessionPooler ? 5 : env.isProd ? 10 : 5,
     /*
-     * A long-running server keeps its sockets: opening one (TLS and sign-in at the pooler, on a 0.1 CPU) is the
-     * slow part, and closing them after 20 s quiet meant every burst of requests had to open them all again.
+     * A long-running server keeps its sockets a while: opening one (TLS and sign-in at the pooler, on a 0.1 CPU) is
+     * the slow part, and closing them after 20 s quiet meant every burst of requests had to open them all again.
      */
-    idle_timeout: serverless ? 5 : 15 * 60,
+    idle_timeout: serverless ? 5 : 5 * 60,
     max_lifetime: serverless ? 60 : 60 * 30,
     connect_timeout: 10,
     keep_alive: 15,
-    ssl: needsTls(env.DATABASE_URL) ? 'require' : false,
+    ssl: needsTls(DB_URL) ? 'require' : false,
     prepare: !pooled,
     // "already exists, skipping" notices from re-run migrations are not news.
     onnotice: () => {},
@@ -74,6 +96,15 @@ let pool = globalForDb.sql ?? createClient();
 /** Why the database is slow, in the log (only where the watchdog runs: the API server, not scripts or migrations). */
 const snapshot = () => {
   if (watchdog) logDbSnapshot(env.DATABASE_URL, needsTls(env.DATABASE_URL) ? 'require' : false);
+};
+/** Which pooler the server talks to, for the start-up banner. */
+export const dbPoolerNote = () => {
+  try {
+    const u = new URL(DB_URL);
+    return u.hostname.includes('pooler.supabase.com') ? `Supabase ${u.port === '6543' ? 'transaction' : 'session'} pooler, ${serverless ? 4 : 5} sockets` : u.hostname;
+  } catch {
+    return 'unknown';
+  }
 };
 if (!env.isProd) globalForDb.sql = pool;
 

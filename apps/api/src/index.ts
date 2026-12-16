@@ -5,7 +5,7 @@ import { createApp } from './app.js';
 import { env } from './env.js';
 import { configuredProviders } from './modules/auth/oauth/providers.js';
 import { sweepActivity } from './modules/activity/activity.service.js';
-import { sqlClient } from './db/index.js';
+import { dbPoolerNote, sqlClient } from './db/index.js';
 import { backfillLatestTerms } from './modules/decks/decks.service.js';
 import { tick as voteTick } from './modules/votes/votes.service.js';
 import { sweepNotifications } from './modules/notifications/notifications.service.js';
@@ -20,6 +20,7 @@ const server = app.listen(env.PORT, () => {
   const providers = configuredProviders().map((p) => p.label);
   console.log(`  Sign-in with: ${providers.length ? providers.join(', ') : 'password only (no provider configured)'}`);
   console.log(`  Cloudinary  : ${env.cloudinaryEnabled ? 'enabled' : 'not configured'}`);
+  console.log(`  Database    : ${dbPoolerNote()}`);
   console.log(`  Keep awake  : ${env.keepAwakeUrl ? `${env.keepAwakeUrl}/health every 10 min` : 'off'}\n`);
 });
 
