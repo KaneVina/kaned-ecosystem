@@ -88,6 +88,11 @@ export const studentQuerySchema = z.object({
   status: z.enum(STUDY_STATUSES).optional(),
   /** only: just the blacklist; clean: everyone not on it. */
   list: z.enum(['only', 'clean']).optional(),
+  gender: z.enum(STUDENT_GENDERS).optional(),
+  /** Records missing this: no school, no email or no phone. */
+  missing: z.enum(['school', 'email', 'phone']).optional(),
+  /** Khoá: the two digits after the two-letter prefix of the code (CE18578 → 18). */
+  cohort: z.string().regex(/^\d{2}$/).optional(),
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(25),
 });
@@ -122,6 +127,14 @@ export interface StudentStatsDto {
   blacklisted: number;
   /** Records with a matching Kaned account. */
   withAccount: number;
+  /** Khoá found in the codes (two digits, newest first), with how many students each. */
+  cohorts: Array<{ cohort: string; n: number }>;
+}
+
+/** Khoá of a student code: CE18578 → "18"; null when the code is not two letters then digits. */
+export function cohortOf(code: string | null | undefined): string | null {
+  const m = /^[A-Z]{2}(\d{2})\d/.exec((code ?? '').toUpperCase());
+  return m ? m[1]! : null;
 }
 
 /** "Kỳ 5 · Đang học", or what there is of it. */

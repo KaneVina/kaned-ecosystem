@@ -90,6 +90,11 @@ function filters(q: StudentQuery): SQL | undefined {
   if (q.status) where.push(eq(students.studyStatus, q.status));
   if (q.list === 'only') where.push(eq(students.blacklisted, true));
   if (q.list === 'clean') where.push(eq(students.blacklisted, false));
+  if (q.gender) where.push(eq(students.gender, q.gender));
+  if (q.missing === 'school') where.push(sql`${students.universityId} is null`);
+  if (q.missing === 'email') where.push(sql`coalesce(${students.email}, '') = ''`);
+  if (q.missing === 'phone') where.push(sql`coalesce(${students.phone}, '') = ''`);
+  if (q.cohort) where.push(sql`${students.studentCode} ~ ${`^[A-Z]{2}${q.cohort}[0-9]`}`);
   // Every word must appear somewhere: "an ce18" finds Nguyễn Văn An (CE181515).
   for (const word of foldVi(q.q ?? '').split(/\s+/).filter(Boolean).slice(0, 6)) {
     where.push(ilike(students.search, `%${word.replace(/[%_\\]/g, '\\$&')}%`));
@@ -120,7 +125,7 @@ export async function listStudents(q: StudentQuery & { page: number; pageSize: n
 
 export async function studentStats(universityId?: string): Promise<StudentStatsDto> {
   const scope = universityId ? eq(students.universityId, universityId) : undefined;
-  const [all, byStatus, linked] = await Promise.all([
+  const [all, byStatus, linked, cohorts] = await Promise.all([
     db
       .select({ total: count(), blacklisted: sql<number>`count(*) filter (where ${students.blacklisted})` })
       .from(students)
@@ -137,10 +142,16 @@ export async function studentStats(universityId?: string): Promise<StudentStatsD
         ),
       )
       .where(scope),
+    db
+      .select({ cohort: sql<string>`substring(${students.studentCode} from 3 for 2)`, n: count() })
+      .from(students)
+      .where(and(scope, sql`${students.studentCode} ~ '^[A-Z]{2}[0-9]{3}'`))
+      .groupBy(sql`1`)
+      .orderBy(sql`1 desc`),
   ]);
   const counts = Object.fromEntries(STUDY_STATUSES.map((s) => [s, 0])) as Record<StudyStatus, number>;
   for (const r of byStatus) if (r.status && r.status in counts) counts[r.status as StudyStatus] = Number(r.n);
-  return { total: Number(all[0]?.total ?? 0), byStatus: counts, blacklisted: Number(all[0]?.blacklisted ?? 0), withAccount: Number(linked[0]?.n ?? 0) };
+  return { total: Number(all[0]?.total ?? 0), byStatus: counts, blacklisted: Number(all[0]?.blacklisted ?? 0), withAccount: Number(linked[0]?.n ?? 0), cohorts: cohorts.map((c) => ({ cohort: c.cohort, n: Number(c.n) })) };
 }
 
 async function findRow(id: string): Promise<Row> {

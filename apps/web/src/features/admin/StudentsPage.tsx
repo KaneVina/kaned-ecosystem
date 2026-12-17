@@ -48,9 +48,12 @@ export function StudentsPage() {
   const [uni, setUni] = useState('');
   const [status, setStatus] = useState<StudyStatus | ''>('');
   const [list, setList] = useState<List>('');
+  const [gender, setGender] = useState<StudentGender | ''>('');
+  const [missing, setMissing] = useState<'' | 'school' | 'email' | 'phone'>('');
+  const [cohort, setCohort] = useState('');
   const { page, size, setPage, setSize } = usePageParams('admin-students', SIZES, 25);
   const dq = useDebounced(q);
-  const { data, isLoading, isError, refetch } = useStudents({ q: dq || undefined, universityId: uni || undefined, status: status || undefined, list: list || undefined, page, pageSize: size });
+  const { data, isLoading, isError, refetch } = useStudents({ q: dq || undefined, universityId: uni || undefined, status: status || undefined, list: list || undefined, gender: gender || undefined, missing: missing || undefined, cohort: cohort || undefined, page, pageSize: size });
   const stats = useStudentStats(uni || undefined);
   const remove = useDeleteStudent();
   const unlist = useBlacklistStudent();
@@ -60,8 +63,8 @@ export function StudentsPage() {
   const [importing, setImporting] = useState(false);
   const [confirm, setConfirm] = useState<ConfirmState | null>(null);
   useAdminCrumbs([{ label: 'Sinh viên' }]);
-  useOnChange(() => setPage(1), [dq, uni, status, list]);
-  const filtered = Boolean(dq || uni || status || list);
+  useOnChange(() => setPage(1), [dq, uni, status, list, gender, missing, cohort]);
+  const filtered = Boolean(dq || uni || status || list || gender || missing || cohort);
   const s = stats.data;
 
   const askDelete = (st: StudentDto) =>
@@ -138,6 +141,33 @@ export function StudentsPage() {
               </option>
             ))}
           </select>
+          <select className="select" style={{ maxWidth: 150 }} value={cohort} onChange={(e) => setCohort(e.target.value)} aria-label="Lọc theo khoá">
+            <option value="">Mọi khoá</option>
+            {(s?.cohorts ?? []).map((c) => (
+              <option key={c.cohort} value={c.cohort}>
+                K{c.cohort} ({fmtInt(c.n)})
+              </option>
+            ))}
+          </select>
+          <select className="select" style={{ maxWidth: 150 }} value={gender} onChange={(e) => setGender(e.target.value as StudentGender | '')} aria-label="Lọc theo giới tính">
+            <option value="">Mọi giới tính</option>
+            {STUDENT_GENDERS.map((g) => (
+              <option key={g} value={g}>
+                {STUDENT_GENDER_LABELS[g]}
+              </option>
+            ))}
+          </select>
+          <select className="select" style={{ maxWidth: 200 }} value={missing} onChange={(e) => setMissing(e.target.value as typeof missing)} aria-label="Lọc hồ sơ còn thiếu">
+            <option value="">Đủ hay thiếu đều được</option>
+            <option value="school">Chưa có trường</option>
+            <option value="email">Chưa có email</option>
+            <option value="phone">Chưa có số điện thoại</option>
+          </select>
+          {filtered && (
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => (setQ(''), setUni(''), setStatus(''), setList(''), setGender(''), setMissing(''), setCohort(''))}>
+              Bỏ lọc
+            </button>
+          )}
           <div className="seg" role="group" aria-label="Blacklist">
             {(
               [
