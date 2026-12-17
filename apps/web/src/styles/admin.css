@@ -1382,3 +1382,12 @@ p.pce-sub { margin: 0; }
 .stu-imp-fill .ic { width: 16px; height: 16px; flex: none; color: #079455; }
 .stu-imp-fill ul { margin: 0; padding-left: 20px; max-height: 200px; overflow: auto; line-height: 1.6; }
 .stu-imp-fill li span { color: #067647; }
+.stu-links { display: grid; gap: 8px; }
+.stu-link-row { display: grid; grid-template-columns: minmax(0, 1fr) 160px 40px; gap: 8px; align-items: center; }
+.stu-link-row .icon-btn { width: 40px; height: 40px; border: 1px solid var(--a-border-2); border-radius: 10px; }
+.stu-link-add { justify-self: start; }
+.stu-linkicons { display: inline-flex; gap: 4px; margin-left: 6px; vertical-align: middle; }
+.stu-linkicons a { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 6px; color: var(--a-ink-2); background: var(--a-subtle); }
+.stu-linkicons a:hover, .stu-linkicons a:focus-visible { color: var(--a-accent); outline: none; box-shadow: var(--a-ring); }
+.stu-linkicons .ic { width: 12px; height: 12px; }
+@media (max-width: 640px) { .stu-link-row { grid-template-columns: minmax(0, 1fr) 40px; } .stu-link-label { grid-column: 1; } }

@@ -46,6 +46,7 @@ function toDto(r: Row, account: Account | null): StudentDto {
     gender: (r.gender as StudentDto['gender']) ?? null,
     birthDate: r.birthDate,
     hometown: r.hometown,
+    links: r.links ?? [],
     studyStatus: (r.studyStatus as StudyStatus | null) ?? null,
     term: r.term,
     note: r.note,
@@ -280,6 +281,10 @@ export async function importStudents(actorId: string, rows: StudentInput[]): Pro
     // Already on file: only its empty fields take the pasted values; nothing it has is overwritten.
     const patch: Record<string, unknown> = {};
     const fields: string[] = [];
+    if (!old.links?.length && r.links.length) {
+      patch.links = r.links;
+      fields.push('liên kết');
+    }
     for (const k of Object.keys(FILL) as Array<keyof typeof FILL>) {
       if ((old[k] === null || old[k] === '') && r[k] !== null && r[k] !== undefined) {
         patch[k] = r[k];

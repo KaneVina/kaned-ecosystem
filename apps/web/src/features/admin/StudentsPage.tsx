@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertTriangle, Ban, CalendarDays, CheckCircle2, ClipboardPaste, Copy, Download, GraduationCap, IdCard, Link2, Mail, Pencil, Plus, SearchX, ShieldBan, ShieldCheck, Trash2, UserRound, UsersRound } from 'lucide-react';
+import { AlertTriangle, Ban, ExternalLink, Github, X as XIcon, CalendarDays, CheckCircle2, ClipboardPaste, Copy, Download, GraduationCap, IdCard, Link2, Mail, Pencil, Plus, SearchX, ShieldBan, ShieldCheck, Trash2, UserRound, UsersRound } from 'lucide-react';
 import {
   STUDENT_GENDERS,
   STUDENT_GENDER_LABELS,
@@ -265,6 +265,15 @@ export function StudentsPage() {
                         </span>
                         <span className="cell-sub">
                           {st.phone ?? 'Chưa có SĐT'}
+                          {st.links.length > 0 && (
+                            <span className="stu-linkicons">
+                              {st.links.map((l) => (
+                                <a key={l.url} href={l.url} target="_blank" rel="noopener noreferrer nofollow" title={l.label ?? l.url} aria-label={l.label ?? l.url} onClick={(e) => e.stopPropagation()}>
+                                  {/github\.com/i.test(l.url) ? <Github className="ic" /> : <ExternalLink className="ic" />}
+                                </a>
+                              ))}
+                            </span>
+                          )}
                           {st.account && (
                             <>
                               {' · '}
@@ -339,6 +348,7 @@ interface Draft {
   gender: StudentGender | '';
   birthDate: string;
   hometown: string;
+  links: Array<{ url: string; label: string }>;
   studyStatus: StudyStatus | '';
   term: string;
   note: string;
@@ -352,6 +362,7 @@ const toDraft = (s: StudentDto | null, uni: string): Draft => ({
   gender: s?.gender ?? '',
   birthDate: s?.birthDate ?? '',
   hometown: s?.hometown ?? '',
+  links: (s?.links ?? []).map((l) => ({ url: l.url, label: l.label ?? '' })),
   studyStatus: s?.studyStatus ?? '',
   term: s?.term ? String(s.term) : '',
   note: s?.note ?? '',
@@ -393,7 +404,7 @@ function StudentForm({
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const parsed = studentInputSchema.safeParse({ ...d, universityId: d.universityId || null, gender: d.gender || null, studyStatus: d.studyStatus || null, term: d.term || null, birthDate: d.birthDate || null });
+    const parsed = studentInputSchema.safeParse({ ...d, universityId: d.universityId || null, gender: d.gender || null, studyStatus: d.studyStatus || null, term: d.term || null, birthDate: d.birthDate || null, links: d.links.filter((l) => l.url.trim()).map((l) => ({ url: /^https?:\/\//i.test(l.url.trim()) ? l.url.trim() : `https://${l.url.trim()}`, label: l.label || null })) });
     if (!parsed.success) {
       const next: Record<string, string> = {};
       for (const i of parsed.error.issues) next[String(i.path[0])] ??= i.message;
@@ -538,6 +549,28 @@ function StudentForm({
             </button>
           </div>
         </Field>
+
+        <div className="field">
+          <span className="label">Liên kết</span>
+          <div className="stu-links">
+            {d.links.map((l, i) => (
+              <div key={i} className="stu-link-row">
+                <input className="input" aria-label={`Link ${i + 1}`} type="url" inputMode="url" placeholder="https://github.com/…" value={l.url} onChange={(e) => set('links', d.links.map((x, j) => (j === i ? { ...x, url: e.target.value } : x)))} />
+                <input className="input stu-link-label" aria-label={`Tên link ${i + 1}`} placeholder="Tên (tuỳ chọn)" maxLength={60} value={l.label} onChange={(e) => set('links', d.links.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)))} />
+                <button type="button" className="icon-btn" aria-label={`Xoá link ${i + 1}`} onClick={() => set('links', d.links.filter((_, j) => j !== i))}>
+                  <XIcon className="ic" />
+                </button>
+              </div>
+            ))}
+            {d.links.length < 10 && (
+              <button type="button" className="btn btn-secondary btn-sm stu-link-add" onClick={() => set('links', [...d.links, { url: '', label: '' }])}>
+                <Plus className="ic" />
+                Thêm link (GitHub, LinkedIn, portfolio…)
+              </button>
+            )}
+          </div>
+          {Object.entries(errors).find(([k]) => k.startsWith('links'))?.[1] && <p className="field-error">{Object.entries(errors).find(([k]) => k.startsWith('links'))?.[1]}</p>}
+        </div>
 
         <Field label="Thông tin thêm" htmlFor="sf-note" error={errors.note} hint="Lớp, CLB, hoàn cảnh, ghi chú khi làm việc với sinh viên…">
           <textarea id="sf-note" className="textarea" rows={4} maxLength={2000} value={d.note} onChange={(e) => set('note', e.target.value)} />

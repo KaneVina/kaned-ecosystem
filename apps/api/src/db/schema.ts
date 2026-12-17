@@ -2192,6 +2192,8 @@ export const students = pgTable(
     birthDate: varchar('birth_date', { length: 10 }),
     /** Quê quán. */
     hometown: varchar('hometown', { length: 160 }),
+    /** GitHub, LinkedIn, portfolio… */
+    links: jsonb('links').$type<Array<{ url: string; label: string | null }>>().notNull().default([]),
     /** STUDYING | RESERVED | SUSPENDED | DROPPED | GRADUATED */
     studyStatus: varchar('study_status', { length: 12 }),
     /** Latest term (kỳ) the student was in. */
