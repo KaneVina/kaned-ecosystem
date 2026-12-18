@@ -2191,3 +2191,17 @@
     animation-delay: 0s;
   }
 }
+
+/* Smoother: blurs that used to be SVG filters, redrawn on every animation frame, are CSS blurs on their own layer */
+.mq-aurora { filter: blur(12px); will-change: transform; transform: translateZ(0); }
+.mq-fly-stick, .mq-slip.mq-fly { backface-visibility: hidden; }
+/* Lit state: a blurred shadow on 22 swaying flowers, and a pulse on blurred text, were re-drawn every frame */
+.mq-temple.is-lit .mq-pond-flower { filter: brightness(1.18) saturate(1.1); }
+.mq-temple.is-lit .mq-tablet-glow { animation: none; }
+/*
+ * While the slips and the incense fly to the temple, the ambient loops (stars, flowers, lamps, water, clouds) hold
+ * still: each of them repaints a large SVG every frame, and the flight is what the eye follows.
+ */
+.mq-stage:is(.is-rolling, .is-flying) :is(.mq-glint, .mq-pond-flower, .mq-lamp, .mq-lamp-glow, .mq-lamp-flame, .mq-fall-strand, .mq-fall-spray, .mq-fall-mist, .mq-lotus-lantern, .mq-thread, .mq-wc-star, .mq-nebula, .mq-aurora-a, .mq-aurora-b, .mq-cloudsea, .mq-aureole-breath, .mq-bagua-inner, .mq-isle, .mq-halo, .mq-lantern, .mq-candle) {
+  animation-play-state: paused;
+}

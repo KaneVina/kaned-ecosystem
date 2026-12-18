@@ -315,7 +315,7 @@ function Fall({ x, top, ledge, foot }: { x: number; top: number; ledge: number; 
         [x + 14, foot - 12, 8, -0.9],
         [x - 6, foot - 18, 7, -1.5],
       ].map(([cx, cy, r, d], i) => (
-        <circle key={i} className="mq-fall-spray" style={{ animationDelay: `${d}s` }} cx={cx} cy={cy} r={r} fill="#FFFFFF" opacity=".7" filter="url(#mqp-soft)" />
+        <circle key={i} className="mq-fall-spray" style={{ animationDelay: `${d}s` }} cx={cx} cy={cy} r={r * 1.6} fill="url(#mqp-spray)" />
       ))}
       <g className="mq-fall-mist">
         <ellipse cx={x - 6} cy={foot - 4} rx="70" ry="18" fill="#FFFCEF" opacity=".85" filter="url(#mqp-soft)" />
@@ -354,6 +354,12 @@ export function Peaks() {
         <filter id="mqp-soft" x="-10%" y="-60%" width="120%" height="220%">
           <feGaussianBlur stdDeviation="7" />
         </filter>
+        {/* the animated spray gets a soft gradient instead of a blur filter, which would be redrawn every frame */}
+        <radialGradient id="mqp-spray">
+          <stop offset="0" stopColor="#FFFFFF" stopOpacity=".7" />
+          <stop offset=".55" stopColor="#FFFFFF" stopOpacity=".35" />
+          <stop offset="1" stopColor="#FFFFFF" stopOpacity="0" />
+        </radialGradient>
         <linearGradient id="mqp-far" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#8197D2" />
           <stop offset=".45" stopColor="#4F69A8" />

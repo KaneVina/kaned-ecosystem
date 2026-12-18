@@ -86,6 +86,11 @@ export default function ShrinePage() {
   const [prayer, setPrayer] = useState('');
   const [prayerError, setPrayerError] = useState('');
   const [phase, setPhase] = useState<Phase>('idle');
+  // The mist's SMIL morphs pause with the CSS loops while the offering flies (see .mq-stage.is-flying in the CSS).
+  useEffect(() => {
+    const busy = phase === 'rolling' || phase === 'flying';
+    stage.current?.querySelectorAll('svg').forEach((el) => (busy ? el.pauseAnimations() : el.unpauseAnimations()));
+  }, [phase]);
   const [offering, setOffering] = useState<Offering | null>(null);
   const [count, setCount] = useState(readCount);
   const [error, setError] = useState('');
@@ -217,7 +222,7 @@ export default function ShrinePage() {
             transform: `translate(${p.x - from.x}px, ${p.y - from.y}px) rotate(${p.t * (200 + i * 60)}deg) scale(${1 - p.t * 0.7})`,
             opacity: p.t > 0.9 ? 1 - (p.t - 0.9) * 10 : 1,
           })),
-          { duration: 1450, delay: i * 140, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'forwards' },
+          { duration: 1450, delay: i * 140, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'both' },
         ),
       );
     });
@@ -242,7 +247,7 @@ export default function ShrinePage() {
             const spin = Math.sin(p.t * Math.PI) * (i - 1 || 1) * 24 + tilt * p.t;
             return { transform: `translate(${p.x - w / 2}px, ${p.y - h}px) rotate(${spin}deg) scale(${sc})` };
           }),
-          { duration: 1600, delay: 200 + i * 110, easing: 'cubic-bezier(.45,0,.2,1)', fill: 'forwards' },
+          { duration: 1600, delay: 200 + i * 110, easing: 'cubic-bezier(.45,0,.2,1)', fill: 'both' },
         ),
       );
     });

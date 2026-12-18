@@ -62,8 +62,8 @@ export function Heavens() {
             <feGaussianBlur stdDeviation="14" />
           </filter>
         </defs>
-        <path className="mq-aurora-a" d="M-60 150C200 60 420 210 700 120S1180 40 1500 140L1500 190C1180 100 980 250 700 175S200 120 -60 210Z" fill="url(#mqa-a)" filter="url(#mqa-blur)" />
-        <path className="mq-aurora-b" d="M-60 70C260 150 560 20 860 90S1260 170 1500 60L1500 95C1260 200 1060 120 860 130S280 200 -60 110Z" fill="url(#mqa-b)" filter="url(#mqa-blur)" />
+        <path className="mq-aurora-a" d="M-60 150C200 60 420 210 700 120S1180 40 1500 140L1500 190C1180 100 980 250 700 175S200 120 -60 210Z" fill="url(#mqa-a)" />
+        <path className="mq-aurora-b" d="M-60 70C260 150 560 20 860 90S1260 170 1500 60L1500 95C1260 200 1060 120 860 130S280 200 -60 110Z" fill="url(#mqa-b)" />
       </svg>
       <svg className="mq-wenchang" viewBox="0 0 100 60" aria-hidden>
         <path d={`M${WENCHANG.map(([x, y]) => `${x} ${y}`).join('L')}`} fill="none" stroke="#F2D58A" strokeOpacity=".3" strokeWidth=".35" strokeDasharray="1.2 1.4" />

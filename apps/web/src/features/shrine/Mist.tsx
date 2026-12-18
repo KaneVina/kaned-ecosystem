@@ -97,7 +97,9 @@ export function MistVeils({ id, veils, still, className }: { id: string; veils: 
         const anim = (d: [string, string, string]) =>
           still ? null : <animate attributeName="d" values={waveValues(d)} dur={`${v.dur}s`} begin={`${-i * 2.3}s`} repeatCount="indefinite" calcMode="spline" keySplines={WAVE_SPLINE} />;
         return (
-          <g key={i} opacity={(v.opacity ?? 1) * 0.9} filter={`url(#${id}-soft)`}>
+          // No SVG blur here: re-blurring every morphing veil on each frame was the heaviest cost of the page. The
+          // gradient already fades the veil's ends.
+          <g key={i} opacity={(v.opacity ?? 1) * 0.9}>
             <path d={s.body[0]} fill={`url(#${id}-${v.tone})`} stroke={`url(#${id}-edge)`} strokeWidth="1.2" strokeOpacity=".35">
               {anim(s.body)}
             </path>
