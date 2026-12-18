@@ -37,15 +37,39 @@ interface Result {
 
 const cache = new Map<string, Result>();
 
+/**
+ * Straight from the browser: the free Google endpoint answers the visitor's own browser (CORS open) even when it
+ * turns away the API server's address, as it does from the Render host.
+ */
+async function direct(text: string, to: Lang, signal: AbortSignal): Promise<Result> {
+  const url = `https://translate.googleapis.com/translate_a/single?${new URLSearchParams({ client: 'gtx', sl: 'auto', tl: to, dt: 't', q: text })}`;
+  const r = await fetch(url, { signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
+  if (!r.ok) throw new Error(`google ${r.status}`);
+  const data = (await r.json()) as [Array<[string]>, unknown, string];
+  const out = (data[0] ?? []).map((p) => p?.[0] ?? '').join('');
+  if (!out) throw new Error('google empty');
+  return { text: out, from: typeof data[2] === 'string' ? data[2] : 'auto', to };
+}
+
+/** The server first (cached, rate-limited); the browser itself when the server cannot reach a provider. */
+async function once(text: string, to: Lang, signal: AbortSignal): Promise<Result> {
+  try {
+    return (await http.post<Result>('/translate', { text, to }, { signal })).data;
+  } catch (e) {
+    if (signal.aborted) throw e;
+    return direct(text, to, signal);
+  }
+}
+
 async function request(text: string, to: Lang, signal: AbortSignal): Promise<Result> {
   const key = `${to}\n${text}`;
   const hit = cache.get(key);
   if (hit) return hit;
-  let res = (await http.post<Result>('/translate', { text, to }, { signal })).data;
+  let res = await once(text, to, signal);
   // The text was already in the target language: show the other direction instead.
   if (res.from === to) {
     const other: Lang = to === 'vi' ? 'en' : 'vi';
-    res = (await http.post<Result>('/translate', { text, to: other }, { signal })).data;
+    res = await once(text, other, signal);
   }
   cache.set(key, res);
   if (cache.size > 100) cache.delete(cache.keys().next().value as string);
