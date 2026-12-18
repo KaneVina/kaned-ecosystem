@@ -54,8 +54,9 @@ export interface OosExam {
 }
 
 /**
- * The four sittings of a term, as fixed columns of the board: the standard exam, its retake, the 5-week block
- * exam and its retake. Other blocks or suffixes (B10, C2, TE2) fold into the standard column by their retake flag.
+ * The four sittings of a term, as fixed columns of the board, in the order they are taken: the standard exam, its
+ * retake, the 5-week block exam and its retake. Other blocks or suffixes (B10, C2, TE2) fold into the standard column
+ * by their retake flag. The order matters: a sitting counts every earlier sitting of its own term as already known.
  */
 export const OOS_COLUMNS = ['STD', 'RE', 'B5', 'B5_RE'] as const;
 export type OosColumn = (typeof OOS_COLUMNS)[number];
@@ -84,9 +85,20 @@ export interface OutOfSourceBoard {
   mean: number | null;
 }
 
+/** Was the question already asked before this sitting: in an earlier term, or in an earlier sitting of the same term? */
+function isKnownBefore(e: { terms: Set<string>; cells: Set<string> }, term: string, rank: number, column: OosColumn): boolean {
+  for (const t of e.terms) if (termRank(t) < rank) return true;
+  for (const c of OOS_COLUMNS.slice(0, OOS_COLUMNS.indexOf(column))) if (e.cells.has(`${term}|${c}`)) return true;
+  return false;
+}
+
 /**
- * Out-of-source rate per exam sitting. For a sitting of term T: total = unique questions tagged with that sitting,
- * out = those with no tag of an earlier term (other sittings of T do not count as earlier).
+ * Out-of-source rate per exam sitting. For a sitting S of term T: total = unique questions tagged with S,
+ * out = those not yet known when S is taken. A question is known when it was asked in
+ *   - any sitting of an earlier term (SP27_B10 counts all four sittings of SP26), or
+ *   - an earlier sitting of the same term, in the order STD → RE → B5 → B5_RE
+ *     (FA26_B10_RE counts FA26_B10; FA26_B5 counts FA26_B10 and FA26_B10_RE;
+ *      FA26_B5_RE counts FA26_B10, FA26_B10_RE and FA26_B5).
  */
 export function outOfSourceByExam(questions: OosQuestion[], type: ExamType = 'FE', n = 3): OutOfSourceBoard {
   // Question id → its terms and the sittings it appeared in, merged over repeated ids.
@@ -116,9 +128,7 @@ export function outOfSourceByExam(questions: OosQuestion[], type: ExamType = 'FE
       for (const e of byId.values()) {
         if (!e.cells.has(key)) continue;
         total++;
-        let earlier = false;
-        for (const t of e.terms) if (termRank(t) < rank) earlier = true;
-        if (!earlier) out++;
+        if (!isKnownBefore(e, term, rank, column)) out++;
       }
       if (!total) return null;
       const rate = out / total;
