@@ -79,7 +79,7 @@ test('outOfSourceByExam: columns, empty cells, earlier-term rule and mean', () =
   // Columns: STD (SP26_B10 and SP26_C2 fold in), RE, B5, B5_RE.
   assert.deepEqual(sp.map((c) => c && [c.code, c.total, c.out]), [
     ['SP26', 2, 2],
-    ['SP26_RE', 1, 1],
+    ['SP26_RE', 1, 0], // question 3 was also asked in SP26 (STD): the retake already knows it
     ['SP26_B5', 1, 1],
     ['SP26B5_RE', 1, 0],
   ]);
@@ -89,11 +89,35 @@ test('outOfSourceByExam: columns, empty cells, earlier-term rule and mean', () =
   assert.deepEqual(su[2] && [su[2].total, su[2].out], [1, 0]);
   // FA25 only has the standard exam.
   assert.deepEqual(board.rows[0].cells.map((c) => (c ? c.code : null)), ['FA25', null, null, null]);
-  // FA25 1, SP26: 1, 1, 1, 0, SU26_B5 0.
-  const rates = [1, 1, 1, 1, 0, 0];
+  // FA25 1, SP26: 1, 0, 1, 0, SU26_B5 0.
+  const rates = [1, 1, 0, 1, 0, 0];
   assert.equal(board.mean, rates.reduce((a, b) => a + b, 0) / rates.length);
   assert.equal(outOfSourceByExam([], 'FE').mean, null);
   assert.deepEqual(outOfSourceByExam([], 'FE').rows, []);
   assert.equal(oosColumnOf({ block: 10, retake: true }), 'RE');
   assert.equal(oosCellCode('SP26', 'B5_RE'), 'SP26B5_RE');
+});
+
+test('outOfSourceByExam: sittings chain inside a term, and a new term counts every sitting of the earlier one', () => {
+  const mk = (id: string, text: string) => ({ id, text, options: ['a', 'b'], answers: [0], chapter: 1, tips: [], similar: [] });
+  const content: DeckContent = {
+    chapters: [{ n: 1, name: 'A' }],
+    tips: [],
+    questions: [
+      mk('1', '[FA26_B10] q'),
+      mk('2', '[FA26_B10_RE][FA26_B10] q'), // RE knows B10
+      mk('3', '[FA26_B5][FA26_B10_RE] q'), // B5 knows B10 and B10_RE
+      mk('4', '[FA26_B5_RE][FA26_B5] q'), // B5_RE knows B5
+      mk('5', '[FA26_B5_RE][FA26_B10] q'), // B5_RE knows B10 as well
+      mk('6', '[FA26_B5_RE] q'), // known nowhere
+      mk('7', '[SP27_B10][SP26_B5_RE] q'), // SP27 counts every SP26 sitting
+      mk('8', '[SP27_B10] q'),
+      mk('9', '[SP27_B10_RE][SP27_B10] q'),
+    ],
+  };
+  const board = outOfSourceByExam(oosQuestionsOf(content), 'FE');
+  const cells = (term: string) => board.rows.find((r) => r.term === term)!.cells.map((c) => c && [c.total, c.out]);
+  assert.deepEqual(cells('FA26'), [[3, 3], [2, 1], [2, 1], [3, 1]]);
+  assert.deepEqual(cells('SP27'), [[3, 2], [1, 0], null, null]);
+  assert.deepEqual(cells('SP26'), [null, null, null, [1, 1]]);
 });
