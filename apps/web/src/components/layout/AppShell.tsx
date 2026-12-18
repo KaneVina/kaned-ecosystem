@@ -88,6 +88,8 @@ export interface Tool {
   tag?: { text: string; tone: 'amber' | 'green' | 'violet' | 'blue' };
   /** Where it sits in the "Công cụ" menu. */
   group: ToolGroup;
+  /** Shown in the "Nổi bật" column of the "Công cụ" menu instead of its group. */
+  featured?: boolean;
 }
 
 export type ToolGroup = 'study' | 'utility' | 'other';
@@ -146,6 +148,7 @@ export const TOOLS: Tool[] = [
     tone: 'amber',
     art: 'flashcards',
     tag: { text: 'Hay sử dụng', tone: 'amber' },
+    featured: true,
     group: 'study',
   },
   {
@@ -173,7 +176,7 @@ export const TOOLS: Tool[] = [
     icon: Vote,
     tone: 'blue',
     art: 'meet',
-    group: 'other',
+    group: 'utility',
   },
   {
     to: '/app/tools/kagit',
@@ -243,6 +246,7 @@ export const TOOLS: Tool[] = [
     art: 'shrine',
     tag: { text: 'Mới', tone: 'green' },
     group: 'other',
+    featured: true,
   },
 ];
 
@@ -282,13 +286,13 @@ function ToolRow({ tool, i, current }: { tool: Tool; i: number; current: boolean
 }
 
 /**
- * The "Công cụ" mega menu: a featured tool on the left (the one tagged "Hay sử dụng"), the rest in their groups on
+ * The "Công cụ" mega menu: the featured tools on the left (Luyện đề, Cầu nguyện), the rest in their groups on
  * the right, two per row; one column with the featured tool on top on narrow screens.
  */
 function ToolsMenu() {
   const { pathname } = useLocation();
   const tools = MENU_TOOLS();
-  const featured = tools.find((t) => t.to && t.tag?.tone === 'amber') ?? null;
+  const featured = tools.filter((t) => t.to && t.featured);
   const isHere = (t: Tool) => Boolean(t.to && (pathname === t.to || pathname.startsWith(`${t.to}/`)));
   let n = 0;
   return (
@@ -306,21 +310,23 @@ function ToolsMenu() {
       )}
     >
       <div className="tm-wrap">
-        {featured?.to && (
+        {featured.length > 0 && (
           <aside className="tm-side" aria-label="Nổi bật">
             <p className="tm-eyebrow">Nổi bật</p>
-            <Link role="menuitem" to={featured.to} className={cn('tm-feat', isHere(featured) && 'is-current')}>
-              <span className="tm-feat-art">
-                <ToolArt name={featured.art} className="tool-thumb" />
-              </span>
-              <span className="tm-feat-tag">{featured.tag?.text}</span>
-              <b className="tm-feat-name">{featured.label}</b>
-              <small className="tm-feat-desc">{featured.description}</small>
-              <span className="tm-feat-cta">
-                Mở {featured.label.toLowerCase()}
-                <ArrowRight className="ic ic-xs" aria-hidden />
-              </span>
-            </Link>
+            {featured.map((f, k) => (
+              <Link key={f.label} role="menuitem" to={f.to!} className={cn('tm-feat', isHere(f) && 'is-current')} style={{ '--i': k } as CSSProperties}>
+                <span className="tm-feat-art">
+                  <ToolArt name={f.art} className="tool-thumb" />
+                </span>
+                {f.tag && <span className={cn('tm-feat-tag', f.tag.tone !== 'amber' && 'is-new')}>{f.tag.text}</span>}
+                <b className="tm-feat-name">{f.label}</b>
+                <small className="tm-feat-desc">{f.description}</small>
+                <span className="tm-feat-cta">
+                  Mở {f.label.toLowerCase()}
+                  <ArrowRight className="ic ic-xs" aria-hidden />
+                </span>
+              </Link>
+            ))}
             <p className="tm-hint">
               <kbd>/</kbd>
               <span>Tìm nhanh tài liệu, môn học và công cụ</span>
@@ -329,7 +335,7 @@ function ToolsMenu() {
         )}
         <div className="tm-main">
           {TOOL_GROUPS.map((g) => {
-            const list = tools.filter((t) => t.group === g.id && t !== featured);
+            const list = tools.filter((t) => t.group === g.id && !featured.includes(t));
             return list.length ? (
               <div key={g.id} className="tm-group" role="group" aria-label={g.label}>
                 <p className="tm-label">
