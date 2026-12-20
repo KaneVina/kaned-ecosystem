@@ -1,3 +1,4 @@
+import { memo } from 'react';
 /**
  * The fairy who brings the fortune, drawn in the palette of the heavenly scene (ivory, jade, gold, azure):
  * a serene celestial maiden with a high double-loop bun, a gold crown and dangling hairpins, a crossed-collar
@@ -150,7 +151,7 @@ const EYES: Array<[string, number, string, string, string, string, string]> = [
   ['mqf-eyeR', 158.8, 'M164.2 89.8Q159.2 86.4 153.6 88.8', 'M164.2 89.8l1.7 -1.2', 'M163.4 90.4Q159 92.6 154.2 89.6', 'M164.2 89.8Q159.2 86.4 153.6 88.8Q159 92.8 164.2 89.8Z', 'M163.4 87.4Q159 84.4 154.2 86.6'],
 ];
 
-export function Fairy({ holding = true }: { holding?: boolean }) {
+function FairyView({ holding = true }: { holding?: boolean }) {
   const still = typeof window !== 'undefined' && (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
   return (
     <svg className="mq-fairy-svg" viewBox="-50 -40 400 470" aria-hidden>
@@ -454,3 +455,6 @@ export function Fairy({ holding = true }: { holding?: boolean }) {
     </svg>
   );
 }
+
+/** Memoised: the ceremony's phase changes re-render the page, not this drawing. */
+export const Fairy = memo(FairyView);

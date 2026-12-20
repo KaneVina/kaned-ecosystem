@@ -1,3 +1,4 @@
+import { memo } from 'react';
 /**
  * The heavenly range behind the temple, painted like a shan shui scroll in the guochao palette: far karst
  * spires in cold indigo fading into mist, a sea of cloud drifting between the ranges, jade crags in front with
@@ -347,7 +348,7 @@ const MID: Array<[number, number, number, readonly P[], Tone]> = [
   [1270, 260, 300, DOME, 'jade'],
 ];
 
-export function Peaks() {
+function PeaksView() {
   return (
     <svg className="mq-peaks" viewBox={`0 0 ${W} 520`} preserveAspectRatio="none" aria-hidden>
       <defs>
@@ -478,3 +479,6 @@ export function Peaks() {
     </svg>
   );
 }
+
+/** Memoised: the ceremony's phase changes re-render the page, not this drawing. */
+export const Peaks = memo(PeaksView);

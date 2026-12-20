@@ -36,6 +36,11 @@ const PHONE_VB = { x: 10, y: -50, w: 1180, h: 1000 };
 
 const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 const wait = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
+/** Resolves after `n` painted frames. */
+const frames = (n: number) => new Promise<void>((r) => {
+  const step = (k: number) => (k <= 0 ? r() : requestAnimationFrame(() => step(k - 1)));
+  step(n);
+});
 
 function readCount() {
   try {
@@ -86,11 +91,20 @@ export default function ShrinePage() {
   const [prayer, setPrayer] = useState('');
   const [prayerError, setPrayerError] = useState('');
   const [phase, setPhase] = useState<Phase>('idle');
-  // The mist's SMIL morphs pause with the CSS loops while the offering flies (see .mq-stage.is-flying in the CSS).
+  /*
+   * Lighting the incense, in stages (see offer()), so no single frame does it all:
+   *   1  the sticks appear and their tips catch fire (opacity and transform only), the flying clones fade out;
+   *   2  two frames later the page is lit (sky bloom, Bát quái, pillar, rays, halo, moon);
+   *   3  ~220 ms later the temple is lit (gilt, couplets, pearl, hall rays, tablet);
+   *   4  ~600 ms after landing the ambient loops and SMIL resume, the petals thicken and, if needed, the page scrolls.
+   * The fairy still comes 1300 ms after landing. Reduced motion goes straight to 4.
+   */
+  const [glow, setGlow] = useState(0);
+  // The ambient loops (CSS and the mist's SMIL) hold still from the roll until the lighting has settled.
+  const calm = phase === 'rolling' || phase === 'flying' || (phase === 'lit' && glow < 4);
   useEffect(() => {
-    const busy = phase === 'rolling' || phase === 'flying';
-    stage.current?.querySelectorAll('svg').forEach((el) => (busy ? el.pauseAnimations() : el.unpauseAnimations()));
-  }, [phase]);
+    stage.current?.querySelectorAll('svg').forEach((el) => (calm ? el.pauseAnimations() : el.unpauseAnimations()));
+  }, [calm]);
   const [offering, setOffering] = useState<Offering | null>(null);
   const [count, setCount] = useState(readCount);
   const [error, setError] = useState('');
@@ -111,6 +125,13 @@ export default function ShrinePage() {
   const run = useRef(0);
 
   const lit = phase === 'lit' || phase === 'fairy' || phase === 'fortune' || phase === 'done';
+  // The temple's lit classes go on the svg directly, so the large drawing never re-renders for them.
+  useLayoutEffect(() => {
+    const s = svg.current;
+    if (!s) return;
+    s.classList.toggle('is-igniting', glow >= 1);
+    s.classList.toggle('is-lit', glow >= 3);
+  }, [glow]);
   const busy = phase !== 'idle' && phase !== 'done';
   const vb = phone ? PHONE_VB : DESKTOP_VB;
   const music = useShrineMusic(musicHost);
@@ -172,7 +193,7 @@ export default function ShrinePage() {
     return () => ro.disconnect();
   }, [vb.y, vb.h]);
 
-  usePetals(petals, lit);
+  usePetals(petals, glow >= 4);
   const tips = useCallback(() => {
     const c = smoke.current;
     const s = svg.current;
@@ -183,7 +204,8 @@ export default function ShrinePage() {
       return { x: r.left + r.width / 2 - box.left, y: r.top + r.height / 2 - box.top };
     });
   }, []);
-  useSmoke(smoke, lit, tips);
+  // Ready from the roll (canvas sized, sprite drawn, tips measured); it only starts to emit once lit.
+  useSmoke(smoke, phase !== 'idle', lit, tips);
 
   // a new run cancels the timers of the one before
   useEffect(() => () => void (run.current += 1), []);
@@ -260,6 +282,16 @@ export default function ShrinePage() {
     s.classList.remove('is-received');
   };
 
+  /** The flying clones fade out over a few frames while the real sticks fade in (no pop). */
+  const landClones = () => {
+    flights.current?.querySelectorAll<HTMLElement>('.mq-fly').forEach((el) => {
+      el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, easing: 'ease-out', fill: 'forwards', composite: 'replace' }).finished.then(
+        () => el.remove(),
+        () => undefined,
+      );
+    });
+  };
+
   const fairyIn = () => {
     const el = fairy.current;
     const s = svg.current;
@@ -328,8 +360,13 @@ export default function ShrinePage() {
     }
     if (!alive()) return;
 
+    // the incense burns: the whole temple should be in view for the fairy (measured before the lighting frame)
+    const temple = () => svg.current?.getBoundingClientRect();
     if (reduced()) {
+      setGlow(4);
       setPhase('lit');
+      if (window.scrollY > 0) window.scrollTo({ top: 0, behavior: 'auto' });
+      await wait(1300);
     } else {
       setPhase('rolling');
       await wait(650);
@@ -337,12 +374,28 @@ export default function ShrinePage() {
       setPhase('flying');
       await fly(id);
       if (!alive()) return;
-      flights.current?.replaceChildren();
+      const box = temple();
+      const offView = window.scrollY > 0 && Boolean(box && (box.top < -4 || box.top > window.innerHeight * 0.3));
+      const landed = performance.now();
+      // 1: the tips catch fire, the clones fade out
+      landClones();
+      setGlow(1);
       setPhase('lit');
+      await frames(2);
+      if (!alive()) return;
+      // 2: the page
+      setGlow(2);
+      await wait(220);
+      if (!alive()) return;
+      // 3: the temple
+      setGlow(3);
+      await wait(380);
+      if (!alive()) return;
+      // 4: the loops, the petals and the scroll
+      setGlow(4);
+      if (offView) window.scrollTo({ top: 0, behavior: 'smooth' });
+      await wait(Math.max(0, 1300 - (performance.now() - landed)));
     }
-    // the incense burns: bring the whole temple back into view for the fairy
-    if (window.scrollY > 0) window.scrollTo({ top: 0, behavior: reduced() ? 'auto' : 'smooth' });
-    await wait(1300);
     if (!alive()) return;
     setPhase('fairy');
     music.start();
@@ -360,6 +413,7 @@ export default function ShrinePage() {
     music.stop();
     flights.current?.replaceChildren();
     fairy.current?.getAnimations().forEach((a) => a.cancel());
+    setGlow(0);
     setPhase('idle');
   };
 
@@ -374,6 +428,7 @@ export default function ShrinePage() {
   };
 
   const showFairy = phase === 'fairy' || phase === 'fortune';
+  const templeBox = `${vb.x} ${vb.y} ${vb.w} ${vb.h}`;
   const raysAt = useMemo(() => ({ left: `${((600 - vb.x) / vb.w) * 100}%`, top: `${((74 - RAISE - vb.y) / vb.h) * 100}%` }), [vb]);
   // the moon sits behind the centre of the main roof: 200 units wide, its lowest quarter hidden by the ridge (y 98)
   const moonAt = useMemo(() => ({ left: `${((600 - vb.x) / vb.w) * 100}%`, top: `${((48 - vb.y) / vb.h) * 100}%`, width: `${(200 / vb.w) * 100}%` }), [vb]);
@@ -394,7 +449,7 @@ export default function ShrinePage() {
   };
 
   return (
-    <div className={`mq-page${lit ? ' is-lit' : ''}`}>
+    <div className={`mq-page${glow >= 2 ? ' is-lit' : ''}`}>
       <header className="mq-top">
         <Link to={user ? '/app' : '/'} className="mq-back">
           <ArrowLeft className="ic ic-sm" />
@@ -410,7 +465,7 @@ export default function ShrinePage() {
         )}
       </header>
 
-      <main ref={stage} className={`mq-stage is-${phase}`}>
+      <main ref={stage} className={`mq-stage is-${phase}${calm ? ' is-calm' : ''}`}>
         <div className="mq-sky" aria-hidden>
           <div className="mq-sky-bloom" />
           <Heavens />
@@ -444,7 +499,7 @@ export default function ShrinePage() {
           <div className="mq-moon" style={moonAt} aria-hidden />
           <div className="mq-rays" style={raysAt} aria-hidden />
           <div className="mq-halo" style={raysAt} aria-hidden />
-          <Temple ref={svg} lit={lit} viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`} />
+          <Temple ref={svg} viewBox={templeBox} />
           <canvas ref={smoke} className="mq-smoke" aria-hidden />
         </div>
 

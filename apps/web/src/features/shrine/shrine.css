@@ -542,9 +542,6 @@
   stroke-width: 0.9px;
   stroke-linejoin: round;
 }
-.mq-couplet text {
-  transition: filter 2s ease;
-}
 .mq-temple.is-lit .mq-couplet text,
 .mq-temple.is-lit .mq-plaque-text {
   filter: drop-shadow(0 0 4px rgba(255, 210, 120, 0.55));
@@ -583,8 +580,12 @@
 }
 .mq-sticks {
   opacity: 0;
+  /* fades in while the flying clones fade out (ShrinePage landClones) */
+  transition: opacity 0.18s ease-out;
 }
-.mq-temple.is-lit .mq-sticks {
+/* Stage 1 of the lighting (.is-igniting, see ShrinePage): only the sticks, their tips and the burner, all
+   opacity and transform; the rest of the temple follows a moment later with .is-lit. */
+.mq-temple:is(.is-igniting, .is-lit) .mq-sticks {
   opacity: 1;
 }
 .mq-tip,
@@ -593,12 +594,12 @@
   transform-box: fill-box;
   transform-origin: center;
 }
-.mq-temple.is-lit .mq-tip {
+.mq-temple:is(.is-igniting, .is-lit) .mq-tip {
   animation:
     mq-ignite 0.7s ease-out both,
     mq-ember 1.8s 0.7s ease-in-out infinite;
 }
-.mq-temple.is-lit .mq-tip-core {
+.mq-temple:is(.is-igniting, .is-lit) .mq-tip-core {
   opacity: 1;
   transition: opacity 0.4s 0.2s;
 }
@@ -636,7 +637,7 @@
   opacity: 0;
   transition: opacity 1.6s ease;
 }
-.mq-temple.is-lit .mq-burner-glow {
+.mq-temple:is(.is-igniting, .is-lit) .mq-burner-glow {
   opacity: 1;
 }
 
@@ -2199,9 +2200,9 @@
 .mq-temple.is-lit .mq-pond-flower { filter: brightness(1.18) saturate(1.1); }
 .mq-temple.is-lit .mq-tablet-glow { animation: none; }
 /*
- * While the slips and the incense fly to the temple, the ambient loops (stars, flowers, lamps, water, clouds) hold
+ * While the slips and the incense fly to the temple, and until the lighting has settled (.is-calm), the ambient loops (stars, flowers, lamps, water, clouds) hold
  * still: each of them repaints a large SVG every frame, and the flight is what the eye follows.
  */
-.mq-stage:is(.is-rolling, .is-flying) :is(.mq-glint, .mq-pond-flower, .mq-lamp, .mq-lamp-glow, .mq-lamp-flame, .mq-fall-strand, .mq-fall-spray, .mq-fall-mist, .mq-lotus-lantern, .mq-thread, .mq-wc-star, .mq-nebula, .mq-aurora-a, .mq-aurora-b, .mq-cloudsea, .mq-aureole-breath, .mq-bagua-inner, .mq-isle, .mq-halo, .mq-lantern, .mq-candle) {
+.mq-stage.is-calm :is(.mq-glint, .mq-pond-flower, .mq-lamp, .mq-lamp-glow, .mq-lamp-flame, .mq-fall-strand, .mq-fall-spray, .mq-fall-mist, .mq-lotus-lantern, .mq-thread, .mq-wc-star, .mq-nebula, .mq-aurora-a, .mq-aurora-b, .mq-cloudsea, .mq-aureole-breath, .mq-bagua-inner, .mq-isle, .mq-halo, .mq-lantern, .mq-candle) {
   animation-play-state: paused;
 }

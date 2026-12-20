@@ -1,3 +1,4 @@
+import { memo } from 'react';
 /**
  * What makes the sky above the shrine feel sacred: a slow nebula and two silk ribbons of aurora in the upper
  * sky, the six stars of Văn Xương (the scholar's constellation) traced faintly in gold, and, behind the main hall,
@@ -33,7 +34,7 @@ function LotusLantern() {
   );
 }
 
-export function Heavens() {
+function HeavensView() {
   return (
     <>
       <div className="mq-nebula" />
@@ -95,7 +96,7 @@ const TRIGRAMS: Array<[string, [number, number, number]]> = [
  * slowly turning band with the eight trigrams written in Hán and drawn in hairlines between gilt rings. Faint at
  * rest; once the incense is lit it blooms and breathes (shrine.css).
  */
-export function Seal({ style }: { style: React.CSSProperties }) {
+function SealView({ style }: { style: React.CSSProperties }) {
   const rays = Array.from({ length: 96 }, (_, i) => i * 3.75);
   const ticks = Array.from({ length: 120 }, (_, i) => i * 3);
   return (
@@ -171,3 +172,9 @@ export function Seal({ style }: { style: React.CSSProperties }) {
     </svg>
   );
 }
+
+/** Memoised: the ceremony's phase changes re-render the page, not this drawing. */
+export const Heavens = memo(HeavensView);
+
+/** Memoised: the ceremony's phase changes re-render the page, not this drawing. */
+export const Seal = memo(SealView);

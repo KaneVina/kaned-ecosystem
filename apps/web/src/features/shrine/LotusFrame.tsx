@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { Bud, Leaf, Lotus } from './Temple';
 
 /**
@@ -32,7 +33,7 @@ function Spray() {
   );
 }
 
-export function LotusFrame() {
+function LotusFrameView() {
   return (
     <>
       <svg className="mq-lf mq-lf-tl" viewBox="-70 -90 140 110" aria-hidden>
@@ -54,3 +55,6 @@ export function LotusFrame() {
     </>
   );
 }
+
+/** Memoised: the ceremony's phase changes re-render the page, not this drawing. */
+export const LotusFrame = memo(LotusFrameView);

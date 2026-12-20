@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { MistDefs, MistVeils, type Veil } from './Mist';
 
 /**
@@ -92,7 +93,7 @@ function Pond({ side, still }: { side: 'left' | 'right'; still: boolean }) {
   );
 }
 
-export function LotusLamps({ still }: { still: boolean }) {
+function LotusLampsView({ still }: { still: boolean }) {
   return (
     <>
       <Pond side="left" still={still} />
@@ -100,3 +101,6 @@ export function LotusLamps({ still }: { still: boolean }) {
     </>
   );
 }
+
+/** Memoised: the ceremony's phase changes re-render the page, not this drawing. */
+export const LotusLamps = memo(LotusLampsView);

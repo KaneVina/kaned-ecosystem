@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, memo } from 'react';
 import { WAVE_SPLINE, wave, waveValues, type Pt } from './silk';
 
 /**
@@ -46,7 +46,7 @@ export const SKY_VEILS: Veil[] = [
 ];
 
 /** Gradients for the tones (one set per SVG, by id prefix). */
-export function MistDefs({ id }: { id: string }) {
+function MistDefsView({ id }: { id: string }) {
   return (
     <>
       {(Object.keys(TONES) as Tone[]).map((t) => {
@@ -76,7 +76,7 @@ export function MistDefs({ id }: { id: string }) {
 }
 
 /** A set of veils. `still` keeps them in their first shape (reduced motion). */
-export function MistVeils({ id, veils, still, className }: { id: string; veils: Veil[]; still: boolean; className?: string }) {
+function MistVeilsView({ id, veils, still, className }: { id: string; veils: Veil[]; still: boolean; className?: string }) {
   const shapes = useMemo(
     () =>
       veils.map((v) => ({
@@ -112,3 +112,9 @@ export function MistVeils({ id, veils, still, className }: { id: string; veils: 
     </g>
   );
 }
+
+/** Memoised: the ceremony's phase changes re-render the page, not this drawing. */
+export const MistDefs = memo(MistDefsView);
+
+/** Memoised: the ceremony's phase changes re-render the page, not this drawing. */
+export const MistVeils = memo(MistVeilsView);

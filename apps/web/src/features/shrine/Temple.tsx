@@ -1,4 +1,4 @@
-import { forwardRef, type Ref } from 'react';
+import { forwardRef, memo, type Ref } from 'react';
 import { FRONT_VEILS, MistDefs, MistVeils } from './Mist';
 import { band, spine, type Pt } from './silk';
 
@@ -452,8 +452,6 @@ function FlowerPot({ x, base }: { x: number; base: number }) {
 const cloudGlyph = (x: number, y: number) => `M${x} ${y}q-5 -1 -4 -6q2 -4 6 -2q1 -5 6 -4q5 1 4 6q4 0 4 4`;
 
 interface TempleProps {
-  /** The three sticks burn in the burner. */
-  lit: boolean;
   /** What part of the drawing to show: narrower on phones, so the couplets stay legible. */
   viewBox: string;
 }
@@ -466,11 +464,10 @@ interface TempleProps {
  * halls stand lower behind it. Lotus grow from the clouds at the front corners. The burner's sticks are always
  * drawn, hidden until lit, so the flight knows where to land.
  */
-export const Temple = forwardRef(function Temple({ lit, viewBox }: TempleProps, ref: Ref<SVGSVGElement>) {
+const TempleView = forwardRef(function Temple({ viewBox }: TempleProps, ref: Ref<SVGSVGElement>) {
   const still = typeof window !== 'undefined' && (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
   return (
-    <svg ref={ref} className={`mq-temple${lit ? ' is-lit' : ''}`} viewBox={viewBox} preserveAspectRatio="xMidYMax meet" role="img" aria-labelledby="mq-temple-title">
-      <title id="mq-temple-title">Văn Xương Đế Quân miếu giữa cõi trời: chính điện mái hai tầng ở giữa, hai gian bên, hoành phi, câu liễn, lư hương trước sân và hoa sen trên mây</title>
+    <svg ref={ref} className="mq-temple" viewBox={viewBox} preserveAspectRatio="xMidYMax meet" role="img" aria-label="Văn Xương Đế Quân miếu giữa cõi trời: chính điện mái hai tầng ở giữa, hai gian bên, hoành phi, câu liễn, lư hương trước sân và hoa sen trên mây">
       <defs>
         <MistDefs id="mqm" />
         <linearGradient id="mq-gold" x1="0" y1="0" x2="0" y2="1">
@@ -1146,3 +1143,9 @@ export const Temple = forwardRef(function Temple({ lit, viewBox }: TempleProps, 
     </svg>
   );
 });
+
+/**
+ * Memoised, and its lit state is not a prop: the page puts .is-igniting and .is-lit on the svg itself, in stages
+ * (see ShrinePage), so lighting the incense never re-renders this large drawing.
+ */
+export const Temple = memo(TempleView);

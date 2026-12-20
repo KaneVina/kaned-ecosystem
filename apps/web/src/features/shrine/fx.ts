@@ -233,30 +233,31 @@ interface Puff {
 }
 
 /**
- * Smoke rising from the burning tips, thick and slow, with a few sparks. `tips` gives the
- * tips' positions in the canvas's own pixels; it is asked again every second so a resize or a
- * scroll stays in step.
+ * Smoke rising from the burning tips, thick and slow, with a few sparks. While `active` the canvas is sized, the
+ * sprite drawn and the tips measured (from the roll, so none of it lands in the lighting frame); smoke only comes
+ * out once `emit` is on, with the same ramp as before. `tips` gives the tips' positions in the canvas's own pixels;
+ * they are measured once and again only when the canvas changes size (it scrolls with the temple, so a scroll does
+ * not move them).
  */
-export function useSmoke(ref: RefObject<HTMLCanvasElement | null>, on: boolean, tips: () => Array<{ x: number; y: number }>) {
+export function useSmoke(ref: RefObject<HTMLCanvasElement | null>, active: boolean, emit: boolean, tips: () => Array<{ x: number; y: number }>) {
   const tipsRef = useRef(tips);
   tipsRef.current = tips;
+  const emitRef = useRef(emit);
+  emitRef.current = emit;
   useEffect(() => {
     const canvas = ref.current;
-    if (!canvas || !on) return;
+    if (!canvas || !active) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     const calm = reduced();
     let size = fit(canvas);
     let points = tipsRef.current();
-    const refresh = window.setInterval(() => {
+    // ResizeObserver runs after layout, so reading the tips there never forces one
+    const ro = new ResizeObserver(() => {
       size = fit(canvas);
       points = tipsRef.current();
-    }, 1000);
-    const onResize = () => {
-      size = fit(canvas);
-      points = tipsRef.current();
-    };
-    window.addEventListener('resize', onResize);
+    });
+    ro.observe(canvas);
 
     const sprite = document.createElement('canvas');
     sprite.width = sprite.height = 64;
@@ -271,8 +272,22 @@ export function useSmoke(ref: RefObject<HTMLCanvasElement | null>, on: boolean, 
     const scale = () => Math.max(0.45, Math.min(1.2, size.width / 900));
     const puffs: Puff[] = [];
     let t = 0;
-    const started = performance.now();
+    let started = 0;
+    let drawn = false;
     const stop = loop((dt) => {
+      if (!emitRef.current) {
+        // warm and idle: nothing drawn, nothing cleared
+        if (drawn) {
+          puffs.length = 0;
+          ctx.setTransform(1, 0, 0, 1, 0, 0);
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          drawn = false;
+        }
+        started = 0;
+        return;
+      }
+      if (!started) started = performance.now();
+      drawn = true;
       t += dt;
       const k = scale();
       const ramp = Math.min(1, (performance.now() - started) / 1600);
@@ -331,10 +346,9 @@ export function useSmoke(ref: RefObject<HTMLCanvasElement | null>, on: boolean, 
     });
     return () => {
       stop();
-      window.clearInterval(refresh);
-      window.removeEventListener('resize', onResize);
+      ro.disconnect();
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
     };
-  }, [ref, on]);
+  }, [ref, active]);
 }
