@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { DOCUMENT_SORTS, pickSize, type DocumentSort } from '@kaned/shared';
+import { TERM_SORT } from './termScope';
 import { rememberedSize, rememberSize } from '@/lib/usePageParams';
 import { LIB_PAGE, LIB_SIZES } from './deckDocs';
 import type { LibraryFilters } from './queries';
@@ -37,6 +38,8 @@ export function useLibraryFilters() {
 
     const sort = searchParams.get('sort');
     if (sort && (DOCUMENT_SORTS as readonly string[]).includes(sort)) next.sort = sort as DocumentSort;
+    // Client-only: "Tài liệu kỳ này" (resolved in termScope, never sent to the API).
+    else if (sort === TERM_SORT) next.sort = TERM_SORT;
 
     const minRating = Number(searchParams.get('minRating'));
     if (Number.isFinite(minRating) && minRating > 0) next.minRating = minRating;

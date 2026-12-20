@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Flame, Timer, TrendingDown, TrendingUp, Trophy } from 'lucide-react';
 import { http } from '@/lib/api';
@@ -6,6 +6,8 @@ import { cn } from '@/lib/cn';
 import { CountUp } from '@/components/ui/CountUp';
 import { Podium } from './Podium';
 import { RankOneModal, useRankOne } from './RankOneModal';
+import { OnlinePanel } from './OnlinePanel';
+import { hm, minutes } from './studyTime';
 
 /*
  * "Bảng xếp hạng hôm nay": the five people who studied longest today (real
@@ -23,11 +25,6 @@ interface Board {
 }
 
 const GOALS = [15, 30, 45, 60, 90, 120, 180, 240];
-const minutes = (s: number) => Math.floor(s / 60);
-const hm = (s: number) => {
-  const m = minutes(s);
-  return m >= 60 ? `${Math.floor(m / 60)} giờ ${m % 60 ? `${m % 60} phút` : ''}`.trim() : `${m} phút`;
-};
 
 function useCountdown(to: string | undefined) {
   const [now, setNow] = useState(Date.now());
@@ -50,6 +47,7 @@ export function StudyBoard() {
   });
   const left = useCountdown(data?.nextUpdateAt);
   const r1 = useRankOne(data?.me.rank, Boolean(data?.show));
+  const grad = `sb-grad-${useId().replace(/:/g, '')}`;
   if (!data) return <div className="sb sb-skel" aria-hidden />;
   const { me } = data;
   const goal = GOALS.find((g) => g > minutes(me.seconds)) ?? minutes(me.seconds) + 60;
@@ -63,8 +61,22 @@ export function StudyBoard() {
     <div className="sb-me">
       <div className="sb-ring" style={{ ['--p' as string]: pct }}>
         <svg viewBox="0 0 120 120" aria-hidden>
+          <defs>
+            <linearGradient id={grad} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#7C93FF" />
+              <stop offset="100%" stopColor="#2448D8" />
+            </linearGradient>
+          </defs>
           <circle cx="60" cy="60" r="52" className="sb-ring-bg" />
-          <circle cx="60" cy="60" r="52" className="sb-ring-fg" pathLength={100} style={{ strokeDasharray: `${pct} 100`, opacity: pct ? 1 : 0 }} />
+          <circle
+            cx="60"
+            cy="60"
+            r="52"
+            className="sb-ring-fg"
+            pathLength={100}
+            stroke={`url(#${grad})`}
+            style={{ strokeDasharray: `${pct} 100`, opacity: pct ? 1 : 0 }}
+          />
         </svg>
         <div>
           <b>
@@ -74,18 +86,22 @@ export function StudyBoard() {
         </div>
       </div>
       <dl className="sb-stats">
-        <div>
-          <dt><Timer className="ic ic-xs" />Mốc tiếp theo</dt>
+        <div className="is-goal">
+          <span className="sb-chip" aria-hidden><Timer className="ic ic-xs" /></span>
+          <dt>Mốc tiếp theo</dt>
           <dd>{goal} phút</dd>
           <small>{left2 ? `Còn ${left2} phút` : 'Đã đạt'}</small>
+          <span className="sb-goal" aria-hidden><i style={{ width: `${pct}%` }} /></span>
         </div>
         <div className={diff >= 0 ? 'is-up' : 'is-down'}>
-          <dt>{diff >= 0 ? <TrendingUp className="ic ic-xs" /> : <TrendingDown className="ic ic-xs" />}So với hôm qua</dt>
+          <span className="sb-chip" aria-hidden>{diff >= 0 ? <TrendingUp className="ic ic-xs" /> : <TrendingDown className="ic ic-xs" />}</span>
+          <dt>So với hôm qua</dt>
           <dd>{diff > 0 ? '+' : diff < 0 ? '−' : ''}{Math.abs(diff)} phút</dd>
           <small>Hôm qua {hm(me.yesterday)}</small>
         </div>
         <div className="is-streak">
-          <dt><Flame className="ic ic-xs sb-flame" />Chuỗi ngày học</dt>
+          <span className="sb-chip" aria-hidden><Flame className="ic ic-xs sb-flame" /></span>
+          <dt>Chuỗi ngày học</dt>
           <dd>{me.streak} ngày</dd>
           <small>{me.streak > 1 ? 'Liên tiếp' : 'Học mỗi ngày để giữ chuỗi'}</small>
         </div>
@@ -117,31 +133,34 @@ export function StudyBoard() {
       </header>
 
       {data.show ? (
-        <div className="sb-body">
-          <div className="sb-left">
-          <Podium top={data.top.slice(0, 3)} />
-          {data.top.length > 3 && (
-          <ol className="sb-list" start={4}>
-            {data.top.slice(3).map((r, i) => (
-              <li key={r.email} className={cn('sb-row', `r${r.rank}`, r.me && 'is-me')} style={{ ['--i' as string]: i, ['--w' as string]: `${Math.max(6, (r.seconds / data.top[0]!.seconds) * 100)}%` }}>
-                <span className="sb-rank">{r.rank}</span>
-                <span className="sb-who">
-                  <b>{r.email}</b>
-                  {r.me && <em>Bạn</em>}
-                </span>
-                <span className="sb-bar" aria-hidden>
-                  <i />
-                </span>
-                <span className="sb-time">
-                  <CountUp value={minutes(r.seconds)} /> <small>phút</small>
-                </span>
-              </li>
-            ))}
-          </ol>
-          )}
+        <>
+          <div className="sb-body">
+            <div className="sb-left">
+              <Podium top={data.top.slice(0, 3)} />
+              {data.top.length > 3 && (
+                <ol className="sb-list" start={4}>
+                  {data.top.slice(3).map((r, i) => (
+                    <li key={r.email} className={cn('sb-row', `r${r.rank}`, r.me && 'is-me')} style={{ ['--i' as string]: i, ['--w' as string]: `${Math.max(6, (r.seconds / data.top[0]!.seconds) * 100)}%` }}>
+                      <span className="sb-rank">{r.rank}</span>
+                      <span className="sb-who">
+                        <b title={r.email}>{r.email}</b>
+                        {r.me && <em>Bạn</em>}
+                      </span>
+                      <span className="sb-bar" aria-hidden>
+                        <i />
+                      </span>
+                      <span className="sb-time">
+                        <CountUp value={minutes(r.seconds)} /> <small>phút</small>
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </div>
+            <OnlinePanel />
           </div>
           {meCard}
-        </div>
+        </>
       ) : (
         <>
           {meCard}

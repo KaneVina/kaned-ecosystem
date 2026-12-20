@@ -102,7 +102,7 @@ export function Filters({
         <div className="filters-head">
           <h2 className="t-h4">Bộ lọc</h2>
           <button type="button" className="link wipe-btn" onClick={(e) => wipeClear(e.currentTarget, onClear)} disabled={!activeCount && !filters.q}>
-            Xoá tất cả
+            Đặt lại bộ lọc
           </button>
           <button type="button" className="icon-btn filters-close" aria-label="Đóng bộ lọc" onClick={onClose}>
             <X className="ic" />
@@ -291,7 +291,7 @@ export function Filters({
 
         <div className="filters-foot">
           <button type="button" className="btn btn-secondary wipe-btn" onClick={(e) => wipeClear(e.currentTarget, onClear)}>
-            Xoá tất cả
+            Đặt lại bộ lọc
           </button>
           <button type="button" className="btn btn-primary" onClick={onClose}>
             Xem {resultCount} kết quả

@@ -10,6 +10,10 @@ export interface PickOption {
   count?: number;
   /** Starts a new group with this heading. */
   group?: string;
+  /** A small leading icon on the row (and on the button while chosen). */
+  icon?: ReactNode;
+  /** Muted text after the label, e.g. "3 môn". */
+  hint?: string;
 }
 
 /**
@@ -25,6 +29,7 @@ export function Pick({
   className,
   id: buttonId,
   floating,
+  fit,
 }: {
   value: string;
   options: PickOption[];
@@ -36,6 +41,8 @@ export function Pick({
   id?: string;
   /** Inside a scrolling panel (a sheet): the list floats over it instead of being cut off by it. */
   floating?: boolean;
+  /** The button is as wide as the longest option (no stretching), so it does not jump when the choice changes. */
+  fit?: boolean;
 }) {
   const id = useId();
   const [open, setOpen] = useState(false);
@@ -107,8 +114,19 @@ export function Pick({
         aria-label={`${label}: ${current?.label ?? ''}`}
         onClick={() => setOpen((o) => !o)}
       >
-        {icon}
-        <span className="dd-val">{current?.label}</span>
+        {icon ?? (current?.icon && <span className="dd-ic" aria-hidden>{current.icon}</span>)}
+        {fit ? (
+          <span className="dd-val is-fit">
+            <span>{current?.label}</span>
+            {options.map((o) => (
+              <span key={o.value} aria-hidden>
+                {o.label}
+              </span>
+            ))}
+          </span>
+        ) : (
+          <span className="dd-val">{current?.label}</span>
+        )}
         {current?.count !== undefined && value !== options[0]?.value && <span className="dd-n">{current.count}</span>}
         <ChevronDown className="ic ic-sm dd-chev" />
       </button>
@@ -144,7 +162,11 @@ export function Pick({
                 onMouseEnter={() => setActive(i)}
                 onClick={() => pick(o.value)}
               >
-                <span>{o.label}</span>
+                {o.icon && <span className="dd-ic" aria-hidden>{o.icon}</span>}
+                <span>
+                  {o.label}
+                  {o.hint && <small className="dd-hint">{o.hint}</small>}
+                </span>
                 {o.count !== undefined && <span className="dd-n">{o.count}</span>}
                 {o.value === value && <Check className="ic ic-sm dd-check" />}
               </button>

@@ -14,13 +14,16 @@ import type {
 import { withKey, http } from '@/lib/api';
 import { queryKeys } from '@/lib/queryClient';
 
-export type LibraryFilters = Partial<DocumentQuery>;
+export type { LibraryFilters } from './termScope';
+import { isClientOnly, type LibraryFilters } from './termScope';
 
 /** Turns the filter state into the flat query string the API expects. */
 export function toParams(filters: LibraryFilters): Record<string, string> {
   const params: Record<string, string> = {};
   for (const [key, value] of Object.entries(filters)) {
     if (value === undefined || value === null || value === '') continue;
+    // "Tài liệu kỳ này" is resolved on the client and never sent.
+    if (isClientOnly(key, value)) continue;
     if (Array.isArray(value)) {
       if (value.length) params[key] = value.join(',');
     } else {

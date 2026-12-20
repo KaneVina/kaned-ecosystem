@@ -6,6 +6,7 @@ import { activitySessions, documents, eyeBreaks, pageViews, subjects, userEvents
 import { seal, unseal } from '../../lib/seal.js';
 import { parseUserAgent } from '../../lib/userAgent.js';
 import { clientIp } from '../../lib/track.js';
+import { onlineWhere } from '../../lib/online.js';
 
 /** Silence longer than this ends a visit; the next page starts a new one. */
 const VISIT_GAP_MS = 30 * 60 * 1000;
@@ -213,6 +214,46 @@ export async function leaderboard(userId: string) {
       rank: rank >= 0 ? rank + 1 : null,
       streak,
     },
+  };
+}
+
+/* ── Đang online: who is here now, with today's study time ── */
+
+/** At most this many people are listed. */
+export const ONLINE_LIST_MAX = 20;
+const ONLINE_CACHE_MS = 30_000;
+let onlineCache: { at: number; total: number; rows: Array<{ userId: string; email: string; seconds: number }> } | null = null;
+
+/** Drops the cached online list (tests, or after a ban). */
+export function resetOnlineCache() {
+  onlineCache = null;
+}
+
+/**
+ * People online now (same rule as the admin monitoring), banned accounts
+ * excluded, with today's study seconds (same day boundary and time zone as the
+ * leaderboard). Longest first, then by email; emails masked, no ids.
+ */
+export async function online(userId: string) {
+  if (!onlineCache || Date.now() - onlineCache.at > ONLINE_CACHE_MS) {
+    const rows = [
+      ...(await db.execute<{ user_id: string; email: string; seconds: number; total: number }>(sql`
+        select users.id as user_id, users.email, count(*) over ()::int as total,
+          coalesce((select sum(v.seconds) from page_views v where v.user_id = users.id and v.started_at >= ${dayStart}), 0)::int as seconds
+        from users
+        where ${onlineWhere()} and users.banned_at is null and users.email is not null
+        order by seconds desc, users.email asc
+        limit ${ONLINE_LIST_MAX}`)),
+    ];
+    onlineCache = {
+      at: Date.now(),
+      total: Number(rows[0]?.total ?? 0),
+      rows: rows.map((r) => ({ userId: r.user_id, email: r.email, seconds: Number(r.seconds) })),
+    };
+  }
+  return {
+    count: onlineCache.total,
+    people: onlineCache.rows.map((r) => ({ email: maskEmail(r.email), seconds: r.seconds, me: r.userId === userId })),
   };
 }
 

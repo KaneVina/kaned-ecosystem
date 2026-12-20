@@ -2,9 +2,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNod
 import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
-  Award,
   BookOpen,
-  KeyRound,
   Lock,
   Check,
   Search,
@@ -41,7 +39,7 @@ import { useSubjectColor } from './colors';
 import { exactPattern, exactTerms, fmtScore, highlight, summaryCounts, useStudySettings, type Terms } from './model';
 import { SearchOpts } from '@/components/ui/SearchOpts';
 import { Typewriter } from '@/components/ui/Typewriter';
-import { UnlockDialog, isLocked } from './UnlockDeck';
+import { LockRow, useLockGate } from './lockGate';
 import { LatestTerm } from './LatestTerm';
 import './decks.css';
 
@@ -896,61 +894,6 @@ function useTilt<T extends HTMLElement>() {
     };
   }, []);
   return ref;
-}
-
-/** For a locked deck: every way in opens the unlock dialog instead, then goes on to where the learner was heading. */
-function useLockGate(d: DeckSummaryDto) {
-  const [to, setTo] = useState<string | null>(null);
-  const locked = isLocked(d);
-  const gate = (path: string) => (e: { preventDefault: () => void; stopPropagation: () => void }) => {
-    if (!locked) return;
-    e.preventDefault();
-    e.stopPropagation();
-    setTo(path);
-  };
-  // Stays mounted after the deck opens, so the dialog can show it and go on.
-  const dialog = locked || to ? <UnlockDialog d={to ? (d as Parameters<typeof UnlockDialog>[0]['d']) : null} to={to ?? undefined} onClose={() => setTo(null)} /> : null;
-  return { locked, gate, dialog };
-}
-
-/** "Mở khoá: chứng chỉ PRF192 hoặc nhập K-Key", in place of the three study modes. */
-function LockRow({ d, onOpen, compact }: { d: DeckSummaryDto; onOpen: (e: { preventDefault: () => void; stopPropagation: () => void }) => void; compact?: boolean }) {
-  const lock = d.lock!;
-  const first = lock.subjects[0];
-  const more = lock.subjects.length - 1;
-  const label = `Mở khoá ${d.subject.code}: ${[lock.subjects.length ? `chứng chỉ ${lock.subjects.map((s) => s.code).join(', ')}` : '', lock.key ? 'nhập K-Key' : ''].filter(Boolean).join(' hoặc ')}`;
-  if (compact)
-    return (
-      <nav className="dk-drow-quick" aria-label={label}>
-        <button type="button" className="dk-drow-lock" onClick={onOpen} title={label}>
-          <Lock className="ic ic-sm" />
-          <span>Mở khoá</span>
-        </button>
-      </nav>
-    );
-  return (
-    <nav className="dk-quick dk-lockrow" aria-label={label}>
-      {first && (
-        <button type="button" className="is-cert" onClick={onOpen} title={lock.subjects.map((s) => `Chứng chỉ ${s.code}: ${s.nameVi}`).join('\n')}>
-          <Award className="ic ic-xs" />
-          <span>
-            <i className="dk-lock-pre">Chứng chỉ </i>
-            {first.code}
-            {more > 0 && <em>+{more}</em>}
-          </span>
-        </button>
-      )}
-      {first && lock.key && <span className="dk-lock-or">hoặc</span>}
-      {lock.key && (
-        <button type="button" className="is-key" onClick={onOpen} title="Nhập K-Key do admin cấp">
-          <KeyRound className="ic ic-xs" />
-          <span>
-            <i className="dk-lock-pre">Nhập </i>K-Key
-          </span>
-        </button>
-      )}
-    </nav>
-  );
 }
 
 function DeckCard({ d, srs, terms, i }: { d: DeckSummaryDto; srs: boolean; terms: string[]; i: number }) {

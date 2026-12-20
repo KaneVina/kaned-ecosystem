@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useEntityTitle } from '@/lib/pageTitle';
 import { useScrollLock } from '@/lib/scrollLock';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Route, Eye, EyeOff, Columns3, GraduationCap, Info, Layers, Lightbulb, ListTree, RotateCcw, Save, Search } from 'lucide-react';
+import { Eye, EyeOff, Columns3, GraduationCap, Info, Layers, Lightbulb, ListTree, RotateCcw, Save, Search } from 'lucide-react';
 import { useDecks } from '@/features/decks/api';
 import type { DeckSummaryDto } from '@kaned/shared';
 import {
@@ -13,18 +13,23 @@ import {
 } from '@kaned/shared';
 import { TextScramble } from '@/components/ui/TextScramble';
 import { PageHead } from '@/components/ui/Panel';
-import { EmptyState, ErrorState, Skeleton, Progress } from '@/components/ui/Feedback';
+import { EmptyState, ErrorState, Skeleton } from '@/components/ui/Feedback';
 import { useCurriculum, useMajors } from '@/features/catalog/queries';
 import { isInvalidScore, parseScore, useGradeDraft } from '@/features/grades/queries';
 import { useAuth } from '@/providers/AuthProvider';
 import { useToast } from '@/providers/ToastProvider';
 import { toApiError } from '@/lib/api';
 import { cn } from '@/lib/cn';
-import { Difficulty, studyYear, TermRules, useHideScores } from './Traits';
+import { Difficulty, studyYear, useHideScores } from './Traits';
+import { SubjectsOverview } from './SubjectsOverview';
+import { useOutlook } from './outlook';
 import { SubjectDetail } from './SubjectDetail';
 import { KanbanBoard } from './KanbanBoard';
 import { SubjectsScene } from '@/components/scenes/HeadScenes';
 import { STATUS, STATUS_ORDER } from './status';
+import { SearchOpts } from '@/components/ui/SearchOpts';
+import { advancedCount, groupCounts, inDifficulty, inTerms, NO_ADVANCED, textMatcher, type AdvancedFilters } from './subjectFilter';
+import { SubjectFilterButton, SubjectFilterChips, type TermOption } from './SubjectFilters';
 
 type Filter = 'all' | SubjectStatus;
 type View = 'list' | 'kanban';
@@ -69,6 +74,9 @@ export function SubjectsWorkspace() {
   // The search palette's "Xem tất cả" opens this page with ?q=.
   const [query, setQuery] = useState(() => new URLSearchParams(window.location.search).get('q') ?? '');
   const [withDecks, setWithDecks] = useState(false);
+  // "Bộ lọc": local to the workspace, kept across Lộ trình / Kanban, gone on reload.
+  const [adv, setAdv] = useState<AdvancedFilters>(NO_ADVANCED);
+  const advOn = advancedCount(adv) > 0;
   const { data: allDecks = [] } = useDecks();
   /** Flashcard decks by subject id, so each subject can show it has one. */
   const decksBySubject = useMemo(() => {
@@ -116,6 +124,17 @@ export function SubjectsWorkspace() {
   }, [subjects, grades.plannerGrades, passMark]);
 
   const suggestion = useMemo(() => suggestNextTerm(summary), [summary]);
+  // Cohort, last on-campus term and when the graduation plan finishes (top card).
+  const outlook = useOutlook({
+    userId: user?.id,
+    majorId,
+    studentCode: user?.studentCode,
+    universityCode: user?.university?.code,
+    subjects,
+    plannerGrades: grades.plannerGrades,
+    draft: grades.draft,
+    passMark,
+  });
   const resultById = useMemo(() => new Map(summary.results.map((r) => [r.subjectId, r])), [summary]);
   const statusByCode = useMemo(() => new Map(summary.results.map((r) => [r.code, r.status])), [summary]);
   const byCode = useMemo(() => new Map(subjects.map((s) => [s.code.toUpperCase(), s])), [subjects]);
@@ -223,12 +242,36 @@ export function SubjectsWorkspace() {
   };
 
   const deckCount = subjects.filter((s) => decksBySubject.has(s.id)).length;
-  const matches = (s: (typeof subjects)[number]) => {
+  const textOk = useMemo(() => textMatcher(query, adv.cs, adv.ww), [query, adv.cs, adv.ww]);
+  /** Status pill, "Có luyện đề" and the search box. */
+  const baseOk = (s: (typeof subjects)[number]) => {
     const r = resultById.get(s.id);
     if (filter !== 'all' && r?.status !== filter) return false;
     if (withDecks && !decksBySubject.has(s.id)) return false;
-    if (!query) return true;
-    return fold(`${s.code} ${s.name} ${s.nameVi}`).includes(fold(query));
+    return textOk(s);
+  };
+  // AND across groups, OR inside a group.
+  const matches = (s: (typeof subjects)[number]) => baseOk(s) && inDifficulty(s, adv) && inTerms(s, adv);
+  const diffCounts = groupCounts(subjects, adv, baseOk, 'difficulty');
+  const termCounts = groupCounts(subjects, adv, baseOk, 'terms');
+  const termOptions: TermOption[] = terms.map(([t]) => {
+    const y = t > 0 ? studyYear(t, user?.university?.code) : null;
+    return { key: t, label: t === -1 ? 'Ngoài chương trình' : t ? `Kỳ ${t}` : 'Tự chọn', hint: y ? `Năm ${y}` : undefined };
+  });
+  const shownCount = subjects.filter(matches).length;
+  /** Status and "Có luyện đề" live in the "Bộ lọc" panel too. */
+  const statusFilter = {
+    value: filter,
+    onChange: (v: string) => setFilter(v as Filter),
+    options: (['all', ...STATUS_ORDER] as Filter[]).map((f) => ({ key: f, label: f === 'all' ? 'Tất cả' : STATUS[f].label, count: counts[f] })),
+    decks: { on: withDecks, onChange: setWithDecks, count: deckCount },
+  };
+  /** The empty state's way out: every filter and the search text. */
+  const resetAll = () => {
+    setFilter('all');
+    setWithDecks(false);
+    setAdv(NO_ADVANCED);
+    setQuery('');
   };
 
   /* ───────────────────────── states ───────────────────────── */
@@ -298,47 +341,25 @@ export function SubjectsWorkspace() {
           </div>
         }
       >
-        <div className="pw-row">
-          {user?.university?.code === 'FPTU' && <TermRules studentCode={user.studentCode} />}
-          {subjects.length > 0 && (
-            <Link to="/app/tools/pathway" className="btn btn-primary btn-sm pw-open">
-              <Route className="ic ic-sm" />
-              Tư vấn lộ trình tốt nghiệp
-            </Link>
-          )}
-        </div>
-        <div className="sw-stats">
-          <div className="sw-stat sw-progress">
-            <span className="sw-stat-l">Tiến độ chương trình</span>
-            <b>
-              {summary.progressPercent}
-              <small>%</small>
-            </b>
-            <Progress value={summary.progressPercent} tone="green" />
-            <span className="sw-stat-s">
-              {summary.earnedCredits}/{summary.totalCredits} tín chỉ đã qua
-            </span>
-          </div>
-          {(['available', 'blocked', 'failed', 'in_progress'] as const).map((st) => {
-            const S = STATUS[st];
-            return (
-              <button
-                key={st}
-                type="button"
-                className={cn('sw-stat sw-stat-btn', `st-${st}`, filter === st && 'on')}
-                onClick={() => setFilter(filter === st ? 'all' : st)}
-                aria-pressed={filter === st}
-              >
-                <span className="sw-stat-l">
-                  <S.icon className="ic ic-xs" />
-                  {S.label}
-                </span>
-                <b>{counts[st]}</b>
-                <span className="sw-stat-s">{S.hint}</span>
-              </button>
-            );
-          })}
-        </div>
+        <SubjectsOverview
+          university={user?.university}
+          outlook={outlook}
+          progress={summary.progressPercent}
+          earned={summary.earnedCredits}
+          total={summary.totalCredits}
+          counts={counts}
+          filter={filter}
+          onFilter={(st) => {
+            setFilter(filter === st ? 'all' : st);
+            // Small screens: the list is below the fold, bring it up.
+            if (window.matchMedia('(max-width: 1000px)').matches) {
+              window.setTimeout(() => {
+                document.querySelector('.sw-list, .kb-wrap')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+              }, 60);
+            }
+          }}
+          showPathway={subjects.length > 0}
+        />
       </PageHead>
 
       {view === 'kanban' ? (
@@ -444,35 +465,25 @@ export function SubjectsWorkspace() {
               <span>{hideScores ? 'Hiện điểm' : 'Ẩn điểm'}</span>
             </button>
             </div>
-            <div className="input-group">
-              <Search className="ic ic-sm" />
-              <input
-                className="input input-sm"
-                type="search"
-                placeholder="Tìm mã môn hoặc tên môn"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                aria-label="Tìm môn"
-              />
+            <div className="sw-searchrow">
+              <div className="input-group">
+                <Search className="ic ic-sm" />
+                <input
+                  className="input input-sm"
+                  type="search"
+                  placeholder="Tìm mã môn hoặc tên môn"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  aria-label="Tìm môn"
+                />
+                <SearchOpts size="sm" cs={adv.cs} ww={adv.ww} onChange={(o) => setAdv({ ...adv, ...o })} />
+              </div>
+              <SubjectFilterButton value={adv} onChange={setAdv} status={statusFilter} terms={termOptions} diffCounts={diffCounts} termCounts={termCounts} resultCount={shownCount} />
             </div>
-            <div className="pills sw-filters" role="group" aria-label="Lọc theo trạng thái">
-              {(['all', ...STATUS_ORDER] as Filter[]).map((f) => (
-                <button key={f} type="button" className="pill" aria-pressed={filter === f} onClick={() => setFilter(f)}>
-                  {f === 'all' ? 'Tất cả' : STATUS[f].label}
-                  <span className="count">{counts[f]}</span>
-                </button>
-              ))}
-              {deckCount > 0 && (
-                <button type="button" className="pill sw-fc-pill" aria-pressed={withDecks} onClick={() => setWithDecks((v) => !v)} title="Chỉ hiện môn có bộ luyện đề">
-                  <Layers className="ic ic-xs" />
-                  Có luyện đề
-                  <span className="count">{deckCount}</span>
-                </button>
-              )}
-            </div>
+            <SubjectFilterChips value={adv} onChange={setAdv} status={statusFilter} terms={termOptions} />
           </div>
 
-          {suggestion.length > 0 && filter === 'all' && !query && (
+          {suggestion.length > 0 && filter === 'all' && !query && !advOn && (
             <div className="sw-suggest">
               <p>
                 <Lightbulb className="ic ic-sm" />
@@ -582,7 +593,17 @@ export function SubjectsWorkspace() {
                 );
               })}
               {terms.every(([, list]) => !list.some(matches)) && (
-                <EmptyState compact title="Không có môn nào khớp" description="Thử từ khoá khác hoặc bỏ bộ lọc trạng thái." />
+                <EmptyState
+                  compact
+                  title="Không có môn nào khớp"
+                  description="Thử từ khoá khác, đổi kiểu tìm hoặc bỏ bớt bộ lọc."
+                  action={
+                    <button type="button" className="btn btn-secondary btn-sm" onClick={resetAll}>
+                      <RotateCcw className="ic ic-sm" />
+                      Đặt lại bộ lọc
+                    </button>
+                  }
+                />
               )}
             </div>
           )}

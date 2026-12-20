@@ -1,4 +1,4 @@
-import { exactPattern } from '@/features/decks/model';
+import { exactPattern } from '@/lib/exactSearch';
 import { foldVi, type DeckSummaryDto } from '@kaned/shared';
 import type { LibraryFilters } from './queries';
 

@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { CardSubjectProvider } from '@/components/library/cardSubjects';
 import { useScrollLock } from '@/lib/scrollLock';
 import { Link, useNavigate } from 'react-router-dom';
-import { BookOpen, Clock, Layers, LayoutGrid, List, Search, SlidersHorizontal, X } from 'lucide-react';
+import { BookOpen, Clock, Download, Eye, GraduationCap, Layers, LayoutGrid, List, RotateCcw, Search, SlidersHorizontal, Sparkles, Star, X } from 'lucide-react';
 import { useSearchHistory } from '@/lib/searchHistory';
 import {
   DOCUMENT_SORTS,
@@ -30,6 +30,9 @@ import { EmptyState, ErrorState } from '@/components/ui/Feedback';
 import { PageHead } from '@/components/ui/Panel';
 import { useDocumentFacets, useDocuments, useDownload, useToggleBookmark } from './queries';
 import { useLibraryFilters } from './useLibraryFilters';
+import { inProgressSubjectIds, resolveTermScope, TERM_SORT, type LibraryFilters, type LibrarySort } from './termScope';
+import { useGrades } from '@/features/grades/queries';
+import { Pick, type PickOption } from '@/components/ui/Pick';
 import { useSubjects, useTerms, useUniversities } from '@/features/catalog/queries';
 import { useToast } from '@/providers/ToastProvider';
 import { useAuth } from '@/providers/AuthProvider';
@@ -53,6 +56,16 @@ function readView(): View {
   }
 }
 
+const SORT_ICONS: Record<DocumentSort, ReactNode> = {
+  relevance: <Sparkles className="ic" />,
+  downloads: <Download className="ic" />,
+  views: <Eye className="ic" />,
+  recent: <Clock className="ic" />,
+  rating: <Star className="ic" />,
+};
+
+const sameIds = (a: string[] | undefined, b: string[] | undefined) => (a ?? []).join(',') === (b ?? []).join(',');
+
 const SEARCH_HINTS = ['“đề thi MLN122”', '“slide CSD201”', '“giáo trình Java”', '“PRF192 có lời giải”'];
 
 /** Bolds the part of `text` that matches what was typed, ignoring accents and case. */
@@ -73,7 +86,10 @@ function Mark({ text, needle }: { text: string; needle: string }) {
 }
 
 export function LibraryPage() {
-  const { filters, setFilters, clear, activeCount } = useLibraryFilters();
+  const { filters, setFilters: setUrlFilters, clear, activeCount } = useLibraryFilters();
+  // Picking a subject while "Tài liệu kỳ này" is chosen leaves the scope, so the choice is what you see.
+  const setFilters = (next: LibraryFilters) =>
+    setUrlFilters(next.sort === TERM_SORT && next.subjectId?.length && !sameIds(next.subjectId, filters.subjectId) ? { ...next, sort: undefined } : next);
   const toast = useToast();
   const navigate = useNavigate();
   const [panelOpen, setPanelOpen] = useState(false);
@@ -198,20 +214,31 @@ export function LibraryPage() {
     if (mySchool && !window.location.search && universities.some((u) => u.id === mySchool)) setFilters({ universityId: [mySchool], page: 1 });
   }, [uniReady, universities, mySchool, setFilters]);
 
-  const sort = filters.sort ?? (filters.q ? 'relevance' : 'downloads');
-  const split = splitDeckFilter(filters);
+  // "Tài liệu kỳ này": resolved once into the effective filters that the documents query, the deck
+  // matching, the facets, the count, the pager and the panel's "Xem N kết quả" all use.
+  const grades = useGrades({ enabled: Boolean(user) });
+  const termIds = useMemo(() => inProgressSubjectIds(grades.data), [grades.data]);
+  const gradesLoading = Boolean(user) && grades.isLoading;
+  const scope = useMemo(
+    () => resolveTermScope(filters, { signedIn: Boolean(user), gradesLoading, subjectIds: termIds }),
+    [filters, user, gradesLoading, termIds],
+  );
+  const effective = scope.effective;
+  const sort = scope.sort;
+  const split = splitDeckFilter(effective);
   const { data: allDecks = [], isLoading: decksLoading } = useDecks();
   // Decks matching school, subject and search, whichever types are ticked (for the filter's count).
-  const deckPool = useMemo(() => (split.docOnly ? [] : matchDecks(allDecks, filters)), [allDecks, filters, split.docOnly]);
+  const deckPool = useMemo(() => (split.docOnly ? [] : matchDecks(allDecks, effective)), [allDecks, effective, split.docOnly]);
   const deckN = split.wantDecks ? deckPool.length : 0;
   // Decks and documents are paged as one list (decks first), so every page but the last is full.
   const wanted = filters.page ?? 1;
   const size = filters.pageSize ?? LIB_PAGE;
   const win = pageSlice(wanted, deckN, size);
-  const docFilters = { ...split.docFilters, sort, pageSize: size };
-  const docs = useDocuments({ ...docFilters, page: win.docCount > 0 ? win.firstPage : 1 }, { enabled: !split.onlyDecks && !schoolGate });
+  const docFilters = { ...split.docFilters, pageSize: size };
+  const gate = schoolGate || scope.waiting;
+  const docs = useDocuments({ ...docFilters, page: win.docCount > 0 ? win.firstPage : 1 }, { enabled: !split.onlyDecks && !gate });
   const spill = win.docCount > 0 && win.skip + win.docCount > size;
-  const docsB = useDocuments({ ...docFilters, page: win.firstPage + 1 }, { enabled: !split.onlyDecks && !schoolGate && spill });
+  const docsB = useDocuments({ ...docFilters, page: win.firstPage + 1 }, { enabled: !split.onlyDecks && !gate && spill });
   const { data: facets } = useDocumentFacets(split.docFilters);
   const docTotal = split.onlyDecks ? 0 : (docs.data?.total ?? 0);
   const totalPages = pageCount(deckN, docTotal, size);
@@ -221,7 +248,7 @@ export function LibraryPage() {
     () => (win.docCount > 0 ? [...(docs.data?.items ?? []), ...(spill ? (docsB.data?.items ?? []) : [])].slice(win.skip, win.skip + win.docCount) : []),
     [docs.data, docsB.data, win.docCount, win.skip, spill],
   );
-  const isLoading = schoolGate || (split.onlyDecks ? decksLoading : docs.isLoading || (spill && docsB.isLoading));
+  const isLoading = gate || (split.onlyDecks ? decksLoading : docs.isLoading || (spill && docsB.isLoading));
   // A page past the end (the list shrank) falls back to the last one.
   useEffect(() => {
     if (!isLoading && wanted > totalPages) setFilters({ ...filters, page: totalPages });
@@ -312,6 +339,20 @@ export function LibraryPage() {
     setSearch('');
     clear();
   };
+  /** Leaves "Tài liệu kỳ này" for the whole library, most downloaded first. */
+  const showAll = () => setFilters({ ...filters, sort: 'downloads', page: 1 });
+
+  const sortOptions: PickOption[] = [
+    ...(scope.available || scope.waiting
+      ? [{ value: TERM_SORT, label: 'Tài liệu kỳ này', icon: <GraduationCap className="ic" />, hint: scope.subjects ? `${scope.subjects} môn` : undefined, group: 'Theo môn đang học' }]
+      : []),
+    ...DOCUMENT_SORTS.filter((s) => s !== 'relevance' || filters.q).map((s, i) => ({
+      value: s,
+      label: DOCUMENT_SORT_LABELS[s],
+      icon: SORT_ICONS[s],
+      group: (scope.available || scope.waiting) && i === 0 ? 'Sắp xếp' : undefined,
+    })),
+  ];
 
 
   return (
@@ -452,36 +493,44 @@ export function LibraryPage() {
             </button>
             <p className="results-count" aria-live="polite">
               {isLoading ? (
-                'Đang tải…'
+                <span className="rc-note">Đang tải…</span>
               ) : total ? (
                 <>
-                  <b>{fmtInt(total)}</b> tài liệu{filters.q ? ` cho “${filters.q}”` : ''}
+                  <b>{fmtInt(total)}</b>
+                  <span className="rc-unit">tài liệu{filters.q ? ` cho “${filters.q}”` : ''}</span>
                 </>
               ) : (
-                `Không có tài liệu${filters.q ? ` cho “${filters.q}”` : ''}`
+                <span className="rc-note">{`Không có tài liệu${filters.q ? ` cho “${filters.q}”` : ''}`}</span>
               )}
               {isFetching && !isLoading && <span className="kbd-hint"> · đang cập nhật</span>}
+              {scope.active && !isLoading && total > 0 && (
+                <span className="rc-scope">
+                  Tài liệu của {scope.subjects} môn bạn đang học
+                  <button type="button" className="link" onClick={showAll}>
+                    Xem tất cả
+                  </button>
+                </span>
+              )}
             </p>
             <span className="spacer" />
-            <label className="sort">
-              <span>Sắp xếp</span>
-              <select
-                className="select select-sm"
+            <div className="sort">
+              <span aria-hidden>Sắp xếp</span>
+              <Pick
+                className="sort-pick"
+                label="Sắp xếp"
                 value={sort}
-                onChange={(e) => setFilters({ ...filters, sort: e.target.value as DocumentSort, page: 1 })}
-              >
-                {DOCUMENT_SORTS.filter((s) => s !== 'relevance' || filters.q).map((s) => (
-                  <option key={s} value={s}>
-                    {DOCUMENT_SORT_LABELS[s]}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <div className="seg" role="group" aria-label="Kiểu hiển thị">
-              <button type="button" aria-pressed={view === 'grid'} aria-label="Dạng lưới" onClick={() => setView('grid')}>
+                options={sortOptions}
+                fit
+                onChange={(v) =>
+                  setFilters({ ...filters, sort: v as LibrarySort, ...(v === TERM_SORT ? { subjectId: undefined } : {}), page: 1 })
+                }
+              />
+            </div>
+            <div className="seg seg-sm" role="group" aria-label="Kiểu hiển thị">
+              <button type="button" aria-pressed={view === 'grid'} aria-label="Dạng lưới" data-tip="Dạng lưới" onClick={() => setView('grid')}>
                 <LayoutGrid className="ic ic-sm" />
               </button>
-              <button type="button" aria-pressed={view === 'list'} aria-label="Dạng danh sách" onClick={() => setView('list')}>
+              <button type="button" aria-pressed={view === 'list'} aria-label="Dạng danh sách" data-tip="Dạng danh sách" onClick={() => setView('list')}>
                 <List className="ic ic-sm" />
               </button>
             </div>
@@ -494,8 +543,9 @@ export function LibraryPage() {
               </Chip>
             ))}
             {chips.length > 0 && (
-              <button type="button" className="link chip-clear wipe-btn" onClick={(e) => wipeClear(e.currentTarget, clearAll)}>
-                Xoá tất cả
+              <button type="button" className="btn btn-ghost btn-sm chip-clear wipe-btn" onClick={(e) => wipeClear(e.currentTarget, clearAll)}>
+                Đặt lại bộ lọc
+                <RotateCcw className="ic ic-xs" aria-hidden />
               </button>
             )}
           </div>
@@ -506,6 +556,16 @@ export function LibraryPage() {
             <div className={view === 'grid' ? 'grid-docs grid-3' : 'list-docs'} aria-busy="true">
               {Array.from({ length: 6 }, (_, i) => (view === 'grid' ? <DocCardSkeleton key={i} /> : <DocRowSkeleton key={i} />))}
             </div>
+          ) : !docItems.length && !decks.length && !total && scope.active ? (
+            <EmptyState
+              title="Chưa có tài liệu cho các môn bạn đang học"
+              description={`Kaned chưa có tài liệu cho ${scope.subjects} môn bạn đánh dấu “Đang học”.`}
+              action={
+                <button type="button" className="btn btn-primary" onClick={showAll}>
+                  Xem tất cả
+                </button>
+              }
+            />
           ) : !docItems.length && !decks.length && !total ? (
             <EmptyState
               title={filters.q ? `Không có gì khớp “${filters.q}” với bộ lọc này` : 'Không có tài liệu nào khớp bộ lọc'}

@@ -27,6 +27,7 @@ import {
   clampPeFont,
 } from '@kaned/shared';
 import { deckKeys, saveDeckProgress, saveDeckProgressOnExit } from './api';
+import { exactPattern } from '@/lib/exactSearch';
 
 export const LET = OPTION_LETTERS;
 export type Scope = 'all' | 'new' | 'bad' | 'mk';
@@ -964,20 +965,8 @@ export const NEAR_MATCH_WITH_FULL = 0.75;
 /** Search words, or one exact pattern when match case or whole word is on. */
 export type Terms = string[] & { re?: RegExp };
 
-/**
- * The whole query as one literal phrase, like a code editor's find box:
- * case kept when `cs`, only whole words when `ww`. Spaces match any run of spaces.
- */
-export function exactPattern(q: string, cs: boolean, ww: boolean): RegExp | null {
-  const t = q.trim();
-  if (!t) return null;
-  let src = t
-    .split(/\s+/)
-    .map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
-    .join('\\s+');
-  if (ww) src = `(?<![\\p{L}\\p{N}_])${src}(?![\\p{L}\\p{N}_])`;
-  return new RegExp(src, cs ? 'gu' : 'giu');
-}
+/** Moved to lib/exactSearch (shared with the library and the subjects list); re-exported for Decks. */
+export { exactPattern };
 
 /** Terms that mark an exact pattern's matches. */
 export function exactTerms(re: RegExp): Terms {

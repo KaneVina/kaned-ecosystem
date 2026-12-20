@@ -17,10 +17,11 @@ import { criteriaBlockPass } from '@kaned/shared';
 import { http } from '@/lib/api';
 import { queryKeys } from '@/lib/queryClient';
 
-export function useGrades() {
+export function useGrades(options: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: queryKeys.grades,
     queryFn: async () => (await http.get<GradeDto[]>('/grades')).data,
+    enabled: options.enabled ?? true,
   });
 }
 

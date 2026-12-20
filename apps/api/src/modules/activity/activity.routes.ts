@@ -43,3 +43,8 @@ activityRouter.post('/eye', requireAuth, async (req, res) => {
 activityRouter.get('/leaderboard', requireAuth, async (req, res) => {
   res.json(await service.leaderboard(req.user!.id));
 });
+
+/** Who is online now, with today's study time (masked emails, at most 20). */
+activityRouter.get('/online', requireAuth, async (req, res) => {
+  res.json(await service.online(req.user!.id));
+});

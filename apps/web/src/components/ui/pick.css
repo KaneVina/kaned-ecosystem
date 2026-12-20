@@ -14,7 +14,16 @@
 .dd-group { margin: 6px 10px 4px; font-size: 11.5px; font-weight: 700; color: var(--ink-4); }
 .dd-list li:first-child .dd-group { margin-top: 2px; }
 .dd-opt { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: 0; border-radius: 8px; background: none; font: inherit; font-size: 14px; color: var(--ink-2); text-align: left; cursor: pointer; }
-.dd-opt > span:first-child { flex: 1; min-width: 0; }
+.dd-opt > span:first-child, .dd-opt > .dd-ic + span { flex: 1; min-width: 0; }
+.dd-opt > .dd-ic:first-child { flex: none; }
+.dd-ic { flex: none; display: inline-grid; place-items: center; color: var(--ink-3); }
+.dd-ic > .ic { width: 15px; height: 15px; }
+.dd-opt.is-active .dd-ic, .dd-opt[aria-selected="true"] .dd-ic { color: var(--brand); }
+.dd-hint { margin-left: 8px; font-size: 12px; font-weight: 500; color: var(--ink-3); }
+/* fit: every label sits in one cell (only the chosen one visible), so the button takes the longest one's width */
+.dd-val.is-fit { display: grid; }
+.dd-val.is-fit > span { grid-area: 1 / 1; overflow: hidden; text-overflow: ellipsis; }
+.dd-val.is-fit > span[aria-hidden] { visibility: hidden; height: 0; }
 .dd-opt.is-active { background: var(--paper-2, #f1f4f9); color: var(--ink); }
 .dd-opt[aria-selected="true"] { color: var(--brand); font-weight: 600; }
 .dd-check { flex: none; color: var(--brand); }

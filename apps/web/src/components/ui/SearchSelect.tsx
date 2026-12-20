@@ -13,14 +13,8 @@ export interface SearchOption {
 }
 
 /** Lower-case and strip Vietnamese accents, so "cau truc" finds "Cấu trúc". */
-export function fold(s: string) {
-  return s
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/đ/g, 'd')
-    .replace(/Đ/g, 'D')
-    .toLowerCase();
-}
+export { fold } from '@/lib/exactSearch';
+import { fold } from '@/lib/exactSearch';
 
 /**
  * A select you can type into: the list filters as you type (code or name,

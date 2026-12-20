@@ -1,4 +1,4 @@
-/** What a "Xoá tất cả" wipes: ticked rows, pills and chips, in the filter panel and under the results bar. */
+/** What "Đặt lại bộ lọc" wipes: ticked rows, pills and chips, in the filter panel and under the results bar. */
 const MARKED = ['.filters .check:has(input:checked)', '.filters .pill[aria-pressed="true"]', '.filters .fchip[aria-pressed="true"]', '.active-chips .chip'].join(',');
 const TOTAL_MS = 420;
 

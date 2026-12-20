@@ -1,12 +1,14 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Calculator, Check, Clock, BookOpen, ChevronRight, ClipboardList, ExternalLink, FileText, KeyRound, Layers, ListChecks, PieChart, Target, X } from 'lucide-react';
+import { Calculator, Check, CircleCheckBig, Clock, BookOpen, ChevronRight, ClipboardList, ExternalLink, FileText, Info, KeyRound, Layers, Lightbulb, ListChecks, Lock, PieChart, Target, Timer, X } from 'lucide-react';
 import { describeCriterion, evaluatePassCriteria, gradeBandFor, type CurriculumSubjectDto, type PassCriteriaValues, type PlannerResult, type SubjectStatus } from '@kaned/shared';
 import { Skeleton } from '@/components/ui/Feedback';
 import { subjectTone } from '@/components/paper/profiles';
 import { useSubject } from '@/features/catalog/queries';
 import { useDeckOutOfSource, useDecks } from '@/features/decks/api';
 import { srsOn, summaryCounts } from '@/features/decks/model';
+import { LockRow, useLockGate } from '@/features/decks/lockGate';
+import type { DeckSummaryDto } from '@kaned/shared';
 import { isInvalidScore, parseScore, type DraftEntry } from '@/features/grades/queries';
 import { cn } from '@/lib/cn';
 import { fmtRelative } from '@/lib/format';
@@ -430,10 +432,13 @@ export function SubjectDetail({
         </section>
       )}
 
-      <section className="sd-sec">
+      {/* No divider between the documents and the deck block right under them. */}
+      <section className={cn('sd-sec', decks.length > 0 && 'has-decks-after')}>
         <h3 className="sd-h">
           <FileText className="ic ic-sm" />
-          Tài liệu cho {subject.code}
+          <span>
+            Tài liệu cho <span className="sd-h-code">{subject.code}</span>
+          </span>
           <span className="sd-count">{detail?.documentCount ?? subject.documentCount ?? 0}</span>
         </h3>
         <SubjectDocuments subjectId={subject.id} universityId={subject.universityId} />
@@ -450,36 +455,94 @@ export function SubjectDetail({
       {/* Flashcards are learning material too: they sit with the documents. */}
       {decks.length > 0 && (
         <section className="sd-decks sd-decks-after" aria-label="Luyện đề của môn">
-          <h3 className="sd-decks-h">
+          <h3 className="sd-h sd-decks-h">
             <Layers className="ic ic-sm" />
             Luyện đề môn này
+            <span className="sd-count">{decks.length}</span>
           </h3>
-          {decks.map((d) => {
-            const ok = d.progress?.seen ? Math.round((summaryCounts(d.progress, srsOn()).ok / Math.max(1, d.questionCount)) * 100) : null;
-            return (
-              <div key={d.id} className="sd-deck">
-                <Link to={`/app/flashcards/${d.id}`} className="sd-deck-main">
-                  <b>{d.title}</b>
-                  <small>
-                    {d.questionCount} câu{d.tipCount ? ` · ${d.tipCount} mẹo` : ''} · cập nhật {fmtRelative(d.updatedAt)}
-                  </small>
-                  {ok !== null && (
-                    <span className="sd-deck-bar" title={`Đã thuộc ${ok}%`}>
-                      <i style={{ width: `${ok}%` }} />
-                    </span>
-                  )}
-                </Link>
-                <nav className="sd-deck-modes" aria-label={`Mở nhanh ${d.title}`}>
-                  <Link to={`/app/flashcards/${d.id}/practice`}>{ok !== null ? 'Ôn tiếp' : 'Luyện tập'}</Link>
-                  <Link to={`/app/flashcards/${d.id}/flip`}>Lật thẻ</Link>
-                  <Link to={`/app/flashcards/${d.id}/exam`}>Thi thử</Link>
-                </nav>
-              </div>
-            );
-          })}
+          <div className="sd-deck-list">
+            {decks.map((d) => (
+              <SubjectDeckRow key={d.id} d={d} />
+            ))}
+          </div>
         </section>
       )}
         </>
+      )}
+    </article>
+  );
+}
+
+/** What "câu ngoài luồng" means: the tooltip and the label of the info button beside it. */
+const OOS_HELP = 'Câu ngoài luồng: câu chưa từng xuất hiện trong đề FE các kỳ trước. Tỉ lệ càng cao, học thuộc đề cũ càng ít tác dụng.';
+
+/**
+ * One deck under "Luyện đề môn này", with the same lock logic as the deck card on
+ * /app/flashcards: a locked deck shows how to open it, and every way in opens the
+ * unlock dialog, then goes on to where the learner was heading.
+ */
+function SubjectDeckRow({ d }: { d: DeckSummaryDto }) {
+  const { locked, gate, dialog } = useLockGate(d);
+  const href = `/app/flashcards/${d.id}`;
+  const ok = !locked && d.progress?.seen ? Math.round((summaryCounts(d.progress, srsOn()).ok / Math.max(1, d.questionCount)) * 100) : null;
+  return (
+    <article className={cn('sd-deck', locked && 'is-locked')}>
+      {dialog}
+      <div className="sd-deck-info">
+        <Link to={href} className="sd-deck-title" onClick={gate(href)} title={d.title}>
+          <b>{d.title}</b>
+        </Link>
+        <div className="sd-deck-meta">
+          {locked && (
+            <span className="sd-deck-locked">
+              <Lock className="ic ic-xs" aria-hidden />
+              Chưa mở khoá
+            </span>
+          )}
+          <span>
+            <ListChecks className="ic ic-xs" aria-hidden />
+            {d.questionCount} câu
+          </span>
+          {d.tipCount > 0 && (
+            <span>
+              <Lightbulb className="ic ic-xs" aria-hidden />
+              {d.tipCount} mẹo
+            </span>
+          )}
+          <span>
+            <Clock className="ic ic-xs" aria-hidden />
+            cập nhật {fmtRelative(d.updatedAt)}
+          </span>
+        </div>
+        {ok !== null && (
+          <div className="sd-deck-prog">
+            <span className="sd-deck-bar" aria-hidden>
+              <i style={{ width: `${ok}%` }} />
+            </span>
+            <small>Đã thuộc {ok}%</small>
+          </div>
+        )}
+      </div>
+      {locked ? (
+        <div className="sd-deck-lock">
+          <LockRow d={d} onOpen={gate(href)} />
+          <LockRow d={d} onOpen={gate(href)} compact />
+        </div>
+      ) : (
+        <nav className="sd-deck-modes" aria-label={`Mở nhanh ${d.title}`}>
+          <Link to={`${href}/practice`} className="is-primary">
+            <CircleCheckBig className="ic ic-xs" aria-hidden />
+            {ok !== null ? 'Ôn tiếp' : 'Luyện tập'}
+          </Link>
+          <Link to={`${href}/flip`}>
+            <Layers className="ic ic-xs" aria-hidden />
+            Lật thẻ
+          </Link>
+          <Link to={`${href}/exam`}>
+            <Timer className="ic ic-xs" aria-hidden />
+            Thi thử
+          </Link>
+        </nav>
       )}
     </article>
   );
@@ -522,7 +585,15 @@ function DeckTrend({ deckId }: { deckId: string }) {
           <div className="xt-head">
             <div className="xt-mean">
               <strong>{pctOf(board.mean)}</strong>
-              <span>câu ngoài luồng, trung bình mỗi đề FE</span>
+              <span className="xt-mean-t">
+                <span className="xt-nw">
+                  câu ngoài luồng
+                  <button type="button" className="xt-info" data-tip={OOS_HELP} data-tip-pos="below" aria-label={OOS_HELP}>
+                    <Info className="ic ic-xs" aria-hidden />
+                  </button>
+                </span>{' '}
+                <span className="xt-nw">trung bình mỗi đề FE</span>
+              </span>
             </div>
             <div className="xt-tags">
               {level && <span className={cn('xt-tag', board.mean >= 0.35 ? 'is-high' : board.mean >= 0.15 ? 'is-mid' : 'is-low')}>{level}</span>}
@@ -558,7 +629,6 @@ function DeckTrend({ deckId }: { deckId: string }) {
             ))}
           </ol>
           {rows.length > 3 && <p className="xt-more">{rows.length} kỳ · cuộn trong khung để xem các kỳ cũ hơn</p>}
-          <p className="xt-foot">Câu ngoài luồng: câu chưa từng xuất hiện trong đề FE các kỳ trước. Tỉ lệ càng cao, học thuộc đề cũ càng ít tác dụng.</p>
         </div>
       )}
     </section>

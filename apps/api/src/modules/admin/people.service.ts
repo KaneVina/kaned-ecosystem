@@ -2,7 +2,6 @@ import { and, count, desc, eq, ilike, lt, or, sql, type SQL } from 'drizzle-orm'
 import {
   DOCUMENT_STATUSES,
   OAUTH_PROVIDERS,
-  ONLINE_WINDOW_SECONDS,
   type ActivityFilter,
   ROLES,
   ROLE_LABELS,
@@ -30,6 +29,7 @@ import {
 import { ApiError } from '../../lib/errors.js';
 import { documentWith } from '../../lib/dto.js';
 import { logActivity } from '../../lib/activity.js';
+import { isOnline, onlineWhere } from '../../lib/online.js';
 import { toAdminDocument } from './documents.service.js';
 import { notFound } from './util.js';
 
@@ -37,9 +37,7 @@ import { notFound } from './util.js';
 
 export const TZ = 'Asia/Ho_Chi_Minh';
 
-export function isOnline(lastSeenAt: Date | null | undefined) {
-  return Boolean(lastSeenAt && Date.now() - lastSeenAt.getTime() < ONLINE_WINDOW_SECONDS * 1000);
-}
+export { isOnline } from '../../lib/online.js';
 
 /** Start of today in Vietnam, as a timestamptz. */
 export const startOfToday = sql.raw(`(date_trunc('day', now() at time zone '${TZ}') at time zone '${TZ}')`);
@@ -47,7 +45,7 @@ export const startOfToday = sql.raw(`(date_trunc('day', now() at time zone '${TZ
 function activityFilter(filter: ActivityFilter | undefined): SQL | undefined {
   switch (filter) {
     case 'online':
-      return sql`${users.lastSeenAt} > now() - make_interval(secs => ${ONLINE_WINDOW_SECONDS})`;
+      return onlineWhere();
     case 'today':
       return sql`${users.lastSeenAt} >= ${startOfToday}`;
     case 'week':

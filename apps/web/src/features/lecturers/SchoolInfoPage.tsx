@@ -7,7 +7,6 @@ import {
   Bell,
   BookOpen,
   Building2,
-  CalendarDays,
   Check,
   ChevronDown,
   ChevronRight,
@@ -32,25 +31,20 @@ import {
   RESOURCE_CATEGORIES,
   RESOURCE_CATEGORY_LABELS,
   STAFF_ROLES,
-  UNIVERSITY_KIND_LABELS,
   departmentName,
   foldVi,
-  termProgress,
   type DepartmentDto,
   type LecturerDto,
   type LecturerKind,
   type NoticeKind,
   type Paginated,
   type ResourceDto,
-  type SchoolOverviewDto,
-  type UniversityKind,
 } from '@kaned/shared';
 import { PageHead } from '@/components/ui/Panel';
 import { Avatar } from '@/components/ui/Avatar';
 import { BigSearch } from '@/components/ui/BigSearch';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/Feedback';
 import { CountUp } from '@/components/ui/CountUp';
-import { Dropdown } from '@/components/ui/Dropdown';
 import { Input } from '@/components/ui/Field';
 import { useUniversities } from '@/features/catalog/queries';
 import { useAuth } from '@/providers/AuthProvider';
@@ -64,6 +58,7 @@ import { useLecturerDepartments, useLecturers } from './api';
 import { LecturerCard } from './LecturerProfile';
 import './lecturers.css';
 import './schoolInfo.css';
+import { Hero, schoolKeys, useSchoolOverview } from './SchoolHero';
 
 type Tab = 'notices' | 'lecturers' | 'staff' | 'departments' | 'resources';
 const TABS: Array<{ key: Tab; label: string; icon: typeof Bell }> = [
@@ -75,11 +70,6 @@ const TABS: Array<{ key: Tab; label: string; icon: typeof Bell }> = [
 ];
 const isTab = (v: string | null): v is Tab => TABS.some((t) => t.key === v);
 
-const schoolKeys = {
-  overview: (id: string) => ['school-info', id, 'overview'] as const,
-  departments: (id: string) => ['school-info', id, 'departments'] as const,
-  resources: (id: string) => ['school-info', id, 'resources'] as const,
-};
 
 /** "Tra cứu thông tin học đường": a school's campuses, current term, notices, lecturers, staff, offices and links. */
 export function SchoolInfoPage() {
@@ -92,12 +82,7 @@ export function SchoolInfoPage() {
   const uni = staff ? params.get('university') || mine || unis.data?.[0]?.id || '' : mine;
   const myUni = unis.data?.find((u) => u.id === mine) ?? user?.university ?? null;
   const tab: Tab = isTab(params.get('tab')) ? (params.get('tab') as Tab) : 'notices';
-  const overview = useQuery({
-    queryKey: schoolKeys.overview(uni),
-    queryFn: async () => (await http.get<SchoolOverviewDto>(`/school-info/${uni}/overview`)).data,
-    enabled: Boolean(uni),
-    staleTime: 60_000,
-  });
+  const overview = useSchoolOverview(uni);
   const notices = useQuery(noticesQuery);
   const unread = (notices.data ?? []).filter((n) => !n.readAt && urgencyOf(n.deadline) !== 'past').length;
 
@@ -214,130 +199,6 @@ export function SchoolInfoPage() {
         )}
       </div>
     </>
-  );
-}
-
-/* ───────────────────────────── hero ───────────────────────────── */
-
-function Monogram({ code, color }: { code: string; color: string }) {
-  return (
-    <span className="si-mono" style={{ background: color }} aria-hidden>
-      {code.slice(0, 4)}
-    </span>
-  );
-}
-
-function Hero({ o }: { o: SchoolOverviewDto }) {
-  const u = o.university;
-  const [logoOk, setLogoOk] = useState(true);
-  useEffect(() => setLogoOk(true), [u.logoUrl]);
-  const main = o.campuses.find((c) => c.isMain) ?? o.campuses[0];
-  const others = o.campuses.length - (main ? 1 : 0);
-  const host = u.website ? (() => { try { return new URL(u.website).host.replace(/^www\./, ''); } catch { return u.website; } })() : null;
-  return (
-    <section className="si-hero" style={{ '--uc': u.color } as CSSProperties} aria-label={u.nameVi}>
-      <div className="si-hero-id">
-        {u.logoUrl && logoOk ? <img className="si-logo" src={u.logoUrl} alt={`Logo ${u.code}`} onError={() => setLogoOk(false)} /> : <Monogram code={u.code} color={u.color} />}
-        <div className="si-hero-names">
-          <h2 className="si-name" title={u.nameVi}>
-            {u.nameVi}
-          </h2>
-          <p className="si-name-en" title={u.name}>
-            {u.name}
-          </p>
-          <p className="si-facts">
-            <span className="si-code">{u.code}</span>
-            <span>{UNIVERSITY_KIND_LABELS[u.kind as UniversityKind] ?? u.kind}</span>
-            {u.foundedYear && <span>Thành lập {u.foundedYear}</span>}
-            {host && (
-              <a href={u.website!} target="_blank" rel="noopener noreferrer" className="si-web">
-                <Globe className="ic ic-xs" />
-                {host}
-              </a>
-            )}
-          </p>
-          <div className="si-campus">
-            {main ? (
-              <>
-                <MapPin className="ic ic-xs" />
-                <span className="si-campus-main" title={main.address ?? main.name}>
-                  {main.name}
-                  {main.address ? ` · ${main.address}` : ''}
-                </span>
-              </>
-            ) : (
-              <span className="si-muted">Trường chưa cập nhật cơ sở</span>
-            )}
-            {o.campuses.length > 0 && (
-              <Dropdown
-                className="si-campus-menu"
-                portal
-                trigger={(p) => (
-                  <button type="button" id="si-campus-btn" className="si-campus-more" {...p}>
-                    {others > 0 ? `+${others} cơ sở` : 'Xem bản đồ'}
-                    <ChevronDown className="ic ic-xs" />
-                  </button>
-                )}
-              >
-                <p className="menu-label">Các cơ sở</p>
-                {o.campuses.map((c) => (
-                  <a key={c.id} role="menuitem" href={c.mapUrl ?? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${u.nameVi} ${c.name}`)}`} target="_blank" rel="noopener noreferrer" className="si-campus-item">
-                    <MapPin className="ic ic-sm" />
-                    <span>
-                      <b>
-                        {c.name}
-                        {c.isMain ? ' (cơ sở chính)' : ''}
-                      </b>
-                      {c.address && <small>{c.address}</small>}
-                    </span>
-                    <ExternalLink className="ic ic-xs" />
-                  </a>
-                ))}
-              </Dropdown>
-            )}
-          </div>
-        </div>
-      </div>
-      <TermBox o={o} />
-    </section>
-  );
-}
-
-const fmtD = (d: string) => d.split('-').reverse().join('/');
-
-function TermBox({ o }: { o: SchoolOverviewDto }) {
-  const t = o.term;
-  if (!t) {
-    return (
-      <div className="si-term is-empty">
-        <CalendarDays className="ic" />
-        <span>Trường chưa cập nhật kỳ học</span>
-      </div>
-    );
-  }
-  const p = termProgress(t);
-  const pill = p.state === 'running' ? { cls: 'is-running', text: 'Đang diễn ra' } : p.state === 'upcoming' ? { cls: 'is-upcoming', text: `Sắp bắt đầu · ${p.daysToStart} ngày` } : p.state === 'ended' ? { cls: 'is-ended', text: 'Đã kết thúc' } : { cls: 'is-ended', text: 'Chưa có ngày' };
-  return (
-    <div className="si-term">
-      <div className="si-term-top">
-        <span className="si-term-year">{t.schoolYear}</span>
-        <span className={cn('si-pill', pill.cls)}>{pill.text}</span>
-      </div>
-      <b className="si-term-name" title={t.name}>
-        {t.name}
-      </b>
-      {t.startsOn && t.endsOn && (
-        <>
-          <span className="si-term-dates">
-            {fmtD(t.startsOn)} – {fmtD(t.endsOn)}
-          </span>
-          <span className="si-term-bar" role="progressbar" aria-label="Tiến độ kỳ học" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(p.elapsed * 100)}>
-            <i style={{ width: `${p.elapsed * 100}%` }} />
-          </span>
-          <small className="si-term-cap">{p.state === 'running' ? `Đã qua ${Math.round(p.elapsed * 100)}% kỳ học` : p.state === 'upcoming' ? 'Kỳ học tiếp theo' : 'Kỳ học gần nhất'}</small>
-        </>
-      )}
-    </div>
   );
 }
 
