@@ -1,12 +1,16 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import { ArrowDown, ArrowUp, BookMarked, ClipboardCopy, Copy, Download, Loader2, Pencil, Plus, Trash2 } from 'lucide-react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { AlertCircle, ArrowDown, ArrowUp, BookMarked, ChevronDown, ClipboardCopy, Copy, Download, FileCode2, FileText, Loader2, Pencil, Plus, Quote, Trash2 } from 'lucide-react';
 import { citationInputKind, missingCitationFields, moveItem, parseAuthors } from '@kaned/shared';
 import { PageHead } from '@/components/ui/Panel';
 import { EmptyState } from '@/components/ui/Feedback';
 import { Modal } from '@/components/ui/Modal';
+import { Dropdown, MenuButton } from '@/components/ui/Dropdown';
+import { cn } from '@/lib/cn';
 import { useToast } from '@/providers/ToastProvider';
 import { sanitizeHtml } from '@/lib/sanitize';
 import { saveBlob } from './DropZone';
+import { enterAction, inputKindLabel, shortcutHint } from './citeInput';
+import { wordDocument } from './wordExport';
 import './tools.css';
 
 /** A reference in CSL-JSON, the format citation-js reads and writes. */
@@ -145,6 +149,27 @@ export function CitationPage() {
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<Csl | null>(null);
   const [rendered, setRendered] = useState<{ html: string[]; text: string[] } | null>(null);
+  const box = useRef<HTMLTextAreaElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const hintId = useId();
+  const [tall, setTall] = useState(false);
+  // The box grows with its text up to about 8 lines, then scrolls.
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    const max = parseFloat(getComputedStyle(el).lineHeight) * 8 + 20;
+    const h = Math.min(el.scrollHeight, max);
+    el.style.height = `${h}px`;
+    el.style.overflowY = el.scrollHeight > max ? 'auto' : 'hidden';
+    setTall(h > parseFloat(getComputedStyle(el).lineHeight) * 1.5 + 20);
+  }, [input]);
+  const onKey = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (enterAction({ key: e.key, shiftKey: e.shiftKey, ctrlKey: e.ctrlKey, metaKey: e.metaKey, isComposing: e.nativeEvent.isComposing, keyCode: e.keyCode }, input) !== 'submit') return;
+    e.preventDefault();
+    if (!busy && input.trim()) formRef.current?.requestSubmit();
+  };
+  const kindLabel = inputKindLabel(input);
 
   useEffect(() => {
     try {
@@ -226,55 +251,99 @@ export function CitationPage() {
     saveBlob(new Blob([String(new Cite(items).format('bibtex'))], { type: 'application/x-bibtex' }), 'tai-lieu-tham-khao.bib');
   };
   const exportWord = () => {
-    const doc = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Tài liệu tham khảo</title></head><body><h1>Tài liệu tham khảo</h1>${(rendered?.html ?? []).join('')}</body></html>`;
-    saveBlob(new Blob([doc], { type: 'text/html;charset=utf-8' }), 'tai-lieu-tham-khao.html');
+    // HTML in Word's own markup, saved as .doc: Word opens it as a document (UTF-8, BOM for older versions).
+    saveBlob(new Blob(['\ufeff', wordDocument(rendered?.html ?? [], style)], { type: 'application/msword' }), 'tai-lieu-tham-khao.doc');
   };
 
   return (
-    <div className="container bt-page">
+    <div className="container bt-page ct-page">
       <PageHead
         crumbs={[{ label: 'Công cụ' }, { label: 'Trích dẫn' }]}
         title="Trích dẫn"
         description="Tạo danh mục tài liệu tham khảo theo APA 7 hoặc IEEE từ DOI, BibTeX hay nhập tay. Danh sách lưu trên trình duyệt này."
       />
-      <form className="ct-add" onSubmit={add}>
+      <form ref={formRef} className={cn('ct-card', tall && 'is-tall', busy && 'is-busy')} onSubmit={add} aria-busy={busy}>
         <label htmlFor="ct-in" className="sr-only">
           DOI, BibTeX hoặc đường dẫn
         </label>
-        <textarea id="ct-in" className="input" rows={input.includes('\n') ? 5 : 1} value={input} onChange={(e) => setInput(e.target.value)} placeholder="Dán DOI (10.xxxx/…), BibTeX (@article{…}) hoặc đường dẫn trang web" />
-        <div className="ct-add-acts">
-          <button type="submit" className="btn btn-primary" disabled={busy || !input.trim()}>
-            {busy ? <Loader2 className="ic ic-sm spin" /> : <Plus className="ic ic-sm" />} Thêm
-          </button>
-          <button type="button" className="btn btn-secondary" onClick={() => setEditing({ id: uid(), type: 'article-journal' })}>
+        <Quote className="ic ct-card-ic" aria-hidden />
+        <textarea
+          id="ct-in"
+          ref={box}
+          rows={1}
+          value={input}
+          onChange={(e) => {
+            setInput(e.target.value);
+            if (error) setError(null);
+          }}
+          onKeyDown={onKey}
+          aria-describedby={hintId}
+          placeholder="Dán DOI (10.xxxx/…), BibTeX (@article{…}) hoặc đường dẫn trang web"
+        />
+        <button type="submit" className="btn btn-primary ct-go" disabled={busy || !input.trim()}>
+          {busy ? <Loader2 className="ic ic-sm spin" /> : <Plus className="ic ic-sm" />}
+          {busy ? 'Đang tìm…' : 'Thêm'}
+        </button>
+        <div className="ct-hint" id={hintId}>
+          <span className={cn('ct-kind', kindLabel && 'is-on')} aria-live="polite">
+            {kindLabel && (
+              <>
+                <span className="sr-only">Nhận dạng: </span>
+                {kindLabel}
+              </>
+            )}
+          </span>
+          <span className="ct-keys">{shortcutHint(input)}</span>
+          <button type="button" className="btn btn-ghost btn-sm ct-manual" onClick={() => setEditing({ id: uid(), type: 'article-journal' })}>
             <Pencil className="ic ic-sm" /> Nhập thủ công
           </button>
         </div>
-        {error && (
-          <p className="bt-field-err" role="alert">
-            {error}
-          </p>
-        )}
+        <div className={cn('ct-err', error && 'is-on')}>
+          <div>
+            {error && (
+              <p role="alert">
+                <AlertCircle className="ic ic-sm" aria-hidden />
+                {error}
+              </p>
+            )}
+          </div>
+        </div>
       </form>
 
-      <div className="bt-bar">
-        <div className="seg" role="radiogroup" aria-label="Kiểu trích dẫn">
-          {(['apa', 'ieee'] as Style[]).map((s) => (
-            <button key={s} type="button" role="radio" aria-checked={style === s} className={style === s ? 'is-on' : undefined} onClick={() => setState((x) => ({ ...x, style: s }))}>
-              {s === 'apa' ? 'APA 7' : 'IEEE'}
-            </button>
-          ))}
+      <div className="bt-bar ct-bar">
+        <div className="ct-bar-l">
+          <div className="seg ct-seg" role="radiogroup" aria-label="Kiểu trích dẫn">
+            {(['apa', 'ieee'] as Style[]).map((s) => (
+              <button key={s} type="button" role="radio" aria-checked={style === s} className={style === s ? 'is-on' : undefined} onClick={() => setState((x) => ({ ...x, style: s }))}>
+                {s === 'apa' ? 'APA 7' : 'IEEE'}
+              </button>
+            ))}
+          </div>
+          {items.length > 0 && <span className="bt-count">{items.length} nguồn</span>}
         </div>
-        <span className="spacer" />
-        <button type="button" className="btn btn-secondary btn-sm" disabled={!items.length} onClick={() => void copyAll()}>
-          <ClipboardCopy className="ic ic-sm" /> Sao chép tất cả
-        </button>
-        <button type="button" className="btn btn-secondary btn-sm" disabled={!items.length} onClick={() => void exportBib()}>
-          <Download className="ic ic-sm" /> .bib
-        </button>
-        <button type="button" className="btn btn-secondary btn-sm" disabled={!items.length} onClick={exportWord}>
-          <Download className="ic ic-sm" /> Cho Word
-        </button>
+        {items.length > 0 && (
+          <div className="ct-bar-r">
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => void copyAll()}>
+              <ClipboardCopy className="ic ic-sm" /> Sao chép tất cả
+            </button>
+            <Dropdown
+              className="ct-export-menu"
+              trigger={(p) => (
+                <button type="button" className="btn btn-secondary btn-sm" {...p}>
+                  <Download className="ic ic-sm" /> Xuất
+                  <ChevronDown className="ic ic-xs" />
+                </button>
+              )}
+            >
+              <MenuButton icon={<FileCode2 className="ic ic-sm" />} onClick={() => void exportBib()}>
+                BibTeX (.bib)
+              </MenuButton>
+              <MenuButton icon={<FileText className="ic ic-sm" />} onClick={exportWord}>
+                Tệp Word (.doc)
+              </MenuButton>
+            </Dropdown>
+          </div>
+        )}
       </div>
 
       {!items.length ? (
