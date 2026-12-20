@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Download, FileJson, ImageDown, Pencil, Plus, Trash2 } from 'lucide-react';
-import { Excalidraw, exportToBlob, exportToSvg, languages, serializeAsJSON } from '@excalidraw/excalidraw';
+import { Excalidraw, MainMenu, exportToBlob, exportToSvg, languages, serializeAsJSON } from '@excalidraw/excalidraw';
 import type { ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types';
 import '@excalidraw/excalidraw/index.css';
 import { Modal } from '@/components/ui/Modal';
@@ -190,7 +190,9 @@ export function WhiteboardPage() {
           theme={isDark() ? 'dark' : 'light'}
           onChange={(els, st, files) => save(els, st as unknown as Record<string, unknown>, files as unknown as Record<string, unknown>)}
           UIOptions={{ canvasActions: { loadScene: true, saveToActiveFile: false, export: { saveFileToDisk: true } } }}
-        />
+        >
+          <BoardMenu />
+        </Excalidraw>
       </div>
       <Modal
         open={confirmDelete}
@@ -214,3 +216,25 @@ export function WhiteboardPage() {
 }
 
 export default WhiteboardPage;
+
+/**
+ * Excalidraw 0.18.1's default menu (DefaultMainMenu in the package), item for item and in the same order, without
+ * the "Excalidraw links" group (GitHub, Follow us, Discord) and the separator before it. SaveToActiveFile still hides
+ * itself because UIOptions turns it off; Export and SaveAsImage are on, as in the default for these UIOptions.
+ */
+function BoardMenu() {
+  return (
+    <MainMenu>
+      <MainMenu.DefaultItems.LoadScene />
+      <MainMenu.DefaultItems.SaveToActiveFile />
+      <MainMenu.DefaultItems.Export />
+      <MainMenu.DefaultItems.SaveAsImage />
+      <MainMenu.DefaultItems.SearchMenu />
+      <MainMenu.DefaultItems.Help />
+      <MainMenu.DefaultItems.ClearCanvas />
+      <MainMenu.Separator />
+      <MainMenu.DefaultItems.ToggleTheme />
+      <MainMenu.DefaultItems.ChangeCanvasBackground />
+    </MainMenu>
+  );
+}
