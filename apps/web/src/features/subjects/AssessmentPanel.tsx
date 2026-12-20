@@ -76,7 +76,7 @@ export function AssessmentPanel({
           <b>{it.name}</b>
           {!kids && <span className="asm-meta">
             {!part && ASSESSMENT_TYPE_LABELS[it.type]}
-            {it.parts > 1 && `${part ? '' : ' · '}${it.parts} phần`}
+            {it.parts > 1 && `${part ? '' : ' - '}${it.parts} phần`}
             {rule && (
               <span className={cn('asm-rule', l.state === 'bad' && 'bad', l.state === 'ok' && 'ok')} title="Điều kiện hoàn thành">
                 {l.state === 'ok' ? <Check className="ic ic-xs" /> : l.state === 'bad' ? <X className="ic ic-xs" /> : null}
@@ -230,7 +230,7 @@ export function AssessmentPanel({
                           </b>
                         </>
                       )}
-                      {describeCompletion(it) && <span className="asm-formula-rule">· điều kiện {it.name} {describeCompletion(it)}</span>}
+                      {describeCompletion(it) && <span className="asm-formula-rule">- điều kiện {it.name} {describeCompletion(it)}</span>}
                     </span>
                     <span className="asm-out">
                       {l.avg !== null ? (

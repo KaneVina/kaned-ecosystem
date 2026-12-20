@@ -119,7 +119,7 @@
 .swo-skel { display: inline-block; width: 84px; height: 14px; border-radius: 4px; vertical-align: -2px; background: linear-gradient(90deg, var(--sunk) 25%, var(--line) 50%, var(--sunk) 75%); background-size: 200% 100%; animation: swo-shimmer 1.2s linear infinite; }
 @keyframes swo-shimmer { to { background-position: -200% 0; } }
 
-.swo-prog { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "head path" "bar bar" "status status"; align-content: space-between; gap: 10px 12px; min-width: 0; padding: 16px 20px; }
+.swo-prog { background: color-mix(in srgb, var(--uc, var(--brand)) 3%, var(--paper)); display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "head path" "bar bar" "status status"; align-content: space-between; gap: 10px 12px; min-width: 0; padding: 16px 20px; }
 .swo-prog-head { grid-area: head; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; min-width: 0; }
 .swo-prog-head h2 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -.01em; color: var(--ink); white-space: nowrap; }
 .swo-prog-line { display: inline-flex; align-items: baseline; gap: 8px; margin: 0; min-width: 0; }
@@ -2348,14 +2348,15 @@ html.hide-scores :is(.sd-scale, .sd-pill, .sd-letter, .sd-gpa4) { filter: blur(7
 .sb-ring > div { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; text-align: center; }
 .sb-ring b { font-size: 34px; font-weight: 800; line-height: 1; letter-spacing: -.02em; color: var(--ink); font-variant-numeric: tabular-nums; }
 .sb-ring small { margin-top: 5px; font-size: 11.5px; font-weight: 500; color: var(--ink-3); }
-.sb-stats { margin: 0; display: grid; grid-template-rows: repeat(3, minmax(0, 1fr)); min-width: 0; min-height: 0; }
-.sb-stats > div { position: relative; display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; grid-template-rows: auto auto auto; align-content: center; column-gap: 12px; row-gap: 1px; min-height: 0; overflow: hidden; border-top: 1px solid var(--line); }
-.sb-stats > div:first-child { border-top: 0; }
-.sb-chip { grid-row: 1 / -1; align-self: center; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; color: var(--sb-blue); background: var(--sb-blue-bg); }
-.sb-stats dt { grid-column: 2; min-width: 0; font-size: 13px; font-weight: 600; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sb-stats small { grid-column: 2; min-width: 0; font-size: 11.5px; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sb-stats dd { grid-column: 3; grid-row: 1 / 3; align-self: center; margin: 0; font-size: 18px; font-weight: 800; line-height: 1.1; text-align: right; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.sb-goal { grid-column: 2 / -1; grid-row: 3; height: 3px; margin-top: 4px; border-radius: 99px; background: var(--sunk); overflow: hidden; }
+.sb-stats { margin: 0; display: grid; grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 6px; min-width: 0; min-height: 0; }
+/* Three equal rows, no rules between them: chip, label over note, value; every row centred the same way */
+.sb-stats > div { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; grid-template-rows: auto auto; align-content: center; column-gap: 12px; row-gap: 2px; min-height: 0; padding: 0 14px 0 10px; border-radius: 12px; background: var(--paper-2); }
+.sb-chip { grid-row: 1 / -1; align-self: center; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; color: var(--sb-blue); background: var(--sb-blue-bg); }
+.sb-stats dt { grid-column: 2; grid-row: 1; min-width: 0; font-size: 13px; font-weight: 600; line-height: 1.3; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sb-sub { grid-column: 2; grid-row: 2; display: flex; align-items: center; gap: 10px; min-width: 0; }
+.sb-sub small { flex: none; max-width: 100%; font-size: 12px; line-height: 1.3; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sb-stats dd { grid-column: 3; grid-row: 1 / -1; align-self: center; margin: 0; font-size: 18px; font-weight: 800; line-height: 1.1; text-align: right; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sb-goal { flex: 1 1 auto; max-width: 160px; height: 4px; border-radius: 99px; background: var(--line); overflow: hidden; }
 .sb-goal i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #7C93FF, var(--brand)); transform-origin: left; animation: sb-grow 1s cubic-bezier(.2, .8, .2, 1) .2s both; }
 .sb-stats .is-up .sb-chip { color: var(--sb-green); background: var(--sb-green-bg); }
 .sb-stats .is-up dd { color: var(--sb-green); }
@@ -2387,8 +2388,6 @@ html.hide-scores :is(.sd-scale, .sd-pill, .sd-letter, .sd-gpa4) { filter: blur(7
   .sb-me { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; justify-items: stretch; gap: 14px; padding: 16px; }
   .sb-ring { justify-self: center; }
   .sb-stats { grid-template-rows: none; grid-auto-rows: 58px; gap: 8px; }
-  .sb-stats > div { padding: 0 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper-2); }
-  .sb-stats > div:first-child { border-top: 1px solid var(--line); }
   .sb-stats dd { font-size: 16px; }
 }
 @media (max-width: 560px) {
@@ -3259,6 +3258,12 @@ html.amb-page .tm-side, [data-theme='dark'] .tm-side { background: radial-gradie
 .sd .sd-title { margin-top: 14px; font-size: clamp(22px, 2.1vw, 27px); font-weight: 700; letter-spacing: -.025em; line-height: 1.2; color: var(--ink); text-wrap: balance; }
 .sd .sd-en { margin-top: 4px; font-size: 14px; color: var(--ink-3); }
 .sd .sd-head .st-row { margin-top: 14px; padding-top: 12px; border-top: 1px dashed color-mix(in srgb, var(--ink) 10%, transparent); }
+/* Difficulty, trait chips and "Cập nhật" on one line; only a narrow phone lets them wrap */
+.sd .sd-head .st-row { flex-wrap: nowrap; gap: 6px; min-width: 0; }
+.sd .sd-head .st-row > * { flex: none; }
+.sd .sd-head .st-row .st-chip { flex: 0 1 auto; min-width: 0; overflow: hidden; }
+.sd .sd-head .st-row .st-updated { margin-left: auto; padding-left: 6px; white-space: nowrap; }
+@media (max-width: 520px) { .sd .sd-head .st-row { flex-wrap: wrap; } .sd .sd-head .st-row .st-updated { margin-left: 0; padding-left: 0; } }
 .sd .st-updated { margin-left: auto; font-size: 12.5px; color: var(--ink-4); }
 
 /* Tabs: a segmented control */

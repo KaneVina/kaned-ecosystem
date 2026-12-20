@@ -97,7 +97,7 @@ export function ExamRules({ criteria, defaultOpen = false, className }: { criter
           <Info className="ic ic-xs" />
         </span>
         <span className="xr-title">Quy định điểm thi</span>
-        <span className="xr-sub">FE · PE · TE, điểm liệt, thi lại, chuyên cần</span>
+        <span className="xr-sub">FE - PE - TE, điểm liệt, thi lại, chuyên cần</span>
         <ChevronDown className="ic ic-sm xr-chev" aria-hidden />
       </button>
       <div className="xr-body" id={body} hidden={!open}>

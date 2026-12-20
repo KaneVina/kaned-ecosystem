@@ -90,20 +90,22 @@ export function StudyBoard() {
           <span className="sb-chip" aria-hidden><Timer className="ic ic-xs" /></span>
           <dt>Mốc tiếp theo</dt>
           <dd>{goal} phút</dd>
-          <small>{left2 ? `Còn ${left2} phút` : 'Đã đạt'}</small>
-          <span className="sb-goal" aria-hidden><i style={{ width: `${pct}%` }} /></span>
+          <div className="sb-sub">
+            <small>{left2 ? `Còn ${left2} phút` : 'Đã đạt'}</small>
+            <span className="sb-goal" aria-hidden><i style={{ width: `${pct}%` }} /></span>
+          </div>
         </div>
         <div className={diff >= 0 ? 'is-up' : 'is-down'}>
           <span className="sb-chip" aria-hidden>{diff >= 0 ? <TrendingUp className="ic ic-xs" /> : <TrendingDown className="ic ic-xs" />}</span>
           <dt>So với hôm qua</dt>
           <dd>{diff > 0 ? '+' : diff < 0 ? '−' : ''}{Math.abs(diff)} phút</dd>
-          <small>Hôm qua {hm(me.yesterday)}</small>
+          <div className="sb-sub"><small>Hôm qua {hm(me.yesterday)}</small></div>
         </div>
         <div className="is-streak">
           <span className="sb-chip" aria-hidden><Flame className="ic ic-xs sb-flame" /></span>
           <dt>Chuỗi ngày học</dt>
           <dd>{me.streak} ngày</dd>
-          <small>{me.streak > 1 ? 'Liên tiếp' : 'Học mỗi ngày để giữ chuỗi'}</small>
+          <div className="sb-sub"><small>{me.streak > 1 ? 'Liên tiếp' : 'Học mỗi ngày để giữ chuỗi'}</small></div>
         </div>
       </dl>
     </div>

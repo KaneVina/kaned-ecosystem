@@ -317,7 +317,7 @@ export function SubjectDetail({
                 <dt>Học vào</dt>
                 <dd>
                   {subject.termNo ? `Kỳ ${subject.termNo}` : 'Tự chọn'}
-                  {studyYear(subject.termNo, subject.university?.code) ? <small> · năm {studyYear(subject.termNo, subject.university?.code)}</small> : null}
+                  {studyYear(subject.termNo, subject.university?.code) ? <small> - năm {studyYear(subject.termNo, subject.university?.code)}</small> : null}
                 </dd>
               </div>
               <div>
@@ -628,7 +628,7 @@ function DeckTrend({ deckId }: { deckId: string }) {
               </li>
             ))}
           </ol>
-          {rows.length > 3 && <p className="xt-more">{rows.length} kỳ · cuộn trong khung để xem các kỳ cũ hơn</p>}
+          {rows.length > 3 && <p className="xt-more">{rows.length} kỳ - cuộn trong khung để xem các kỳ cũ hơn</p>}
         </div>
       )}
     </section>

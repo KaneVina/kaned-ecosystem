@@ -49,7 +49,7 @@ export function SubjectsOverview({
 }) {
   const pct = Math.max(0, Math.min(100, progress));
   return (
-    <section className={cn('sw-overview', !university && 'is-solo')} aria-label="Tổng quan học tập">
+    <section className={cn('sw-overview', !university && 'is-solo')} style={university ? ({ '--uc': university.color } as CSSProperties) : undefined} aria-label="Tổng quan học tập">
       {university && <School university={university} outlook={outlook} />}
 
       <div className="swo-prog">
@@ -127,9 +127,9 @@ function School({ university, outlook }: { university: OverviewUniversity; outlo
       ? '\u00a0'
       : 'Trường chưa cập nhật'
     : t.p.state === 'running'
-      ? `Đang diễn ra · ${Math.round(t.p.elapsed * 100)}%`
+      ? 'Đang diễn ra'
       : t.pill.text;
-  const termTip = term?.startsOn && term.endsOn ? `${term.schoolYear} · ${fmtD(term.startsOn)} – ${fmtD(term.endsOn)}` : term?.schoolYear;
+  const termTip = term?.startsOn && term.endsOn ? `${term.schoolYear} - ${fmtD(term.startsOn)} – ${fmtD(term.endsOn)}` : term?.schoolYear;
 
   const { deadline, expected, onTime } = outlook;
   const left = deadline ? termsFromNow(deadline) : null;
@@ -144,7 +144,7 @@ function School({ university, outlook }: { university: OverviewUniversity; outlo
             <span className="swo-name">{u.nameVi}</span>
             <span className="si-code">{u.code}</span>
           </h2>
-          {o ? <CampusLine o={o} /> : <p className="swo-id-sub">{loading ? '\u00a0' : u.name}</p>}
+          {o ? <CampusLine o={o} sep=" - " /> : <p className="swo-id-sub">{loading ? '\u00a0' : u.name}</p>}
         </div>
         <Link to="/app/school-info" className="swo-link">
           Tra cứu thông tin

@@ -166,7 +166,7 @@ function Panel({
               const c = termCounts.get(t.key) ?? 0;
               const on = value.terms.includes(t.key);
               return (
-                <button key={t.key} type="button" className={cn('sw-fchip', on && 'is-on', !c && !on && 'is-zero')} aria-pressed={on} onClick={() => set({ terms: toggleIn(value.terms, t.key) })} title={t.hint ? `${t.label} · ${t.hint}` : t.label}>
+                <button key={t.key} type="button" className={cn('sw-fchip', on && 'is-on', !c && !on && 'is-zero')} aria-pressed={on} onClick={() => set({ terms: toggleIn(value.terms, t.key) })} title={t.hint ? `${t.label} - ${t.hint}` : t.label}>
                   <span className="sw-fchip-l">{t.label}</span>
                   {t.hint && <small className="sw-fchip-h">{t.hint}</small>}
                   <span className="sw-fchip-n">{c}</span>

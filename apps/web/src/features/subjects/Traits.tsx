@@ -27,7 +27,7 @@ export function TraitChips({ s, compact }: { s: SubjectSummaryDto; compact?: boo
       {s.coursera && (
         <span className={cn('st-chip', s.coursera === 'bonus' ? 'is-bonus' : 'is-cert')} title={s.coursera === 'bonus' ? 'Cần chứng chỉ Coursera để thi cuối kỳ, có +1 điểm thưởng' : 'Cần chứng chỉ Coursera để thi cuối kỳ, không có điểm thưởng'}>
           <Award className="ic ic-xs" />
-          {compact ? (s.coursera === 'bonus' ? 'Coursera +1' : 'Coursera') : s.coursera === 'bonus' ? 'Coursera · +1 điểm' : 'Cần chứng chỉ Coursera'}
+          {compact ? (s.coursera === 'bonus' ? 'Coursera +1' : 'Coursera') : s.coursera === 'bonus' ? 'Coursera - +1 điểm' : 'Cần chứng chỉ Coursera'}
         </span>
       )}
       {s.hardPass && (
@@ -166,7 +166,7 @@ export function TermRules({ studentCode }: { studentCode: string | null }) {
         Quy định học kỳ
         {info?.cohort != null && (
           <span className="st-chip is-bonus">
-            K{info.cohort} · học tại trường {info.onCampusTerm}
+            K{info.cohort} - học tại trường {info.onCampusTerm}
           </span>
         )}
       </summary>

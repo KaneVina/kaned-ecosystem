@@ -525,7 +525,7 @@ export function SubjectsWorkspace() {
                         {term === -1 ? 'Ngoài chương trình' : term ? `Kỳ ${term}` : 'Tự chọn'}
                         {term > 0 && studyYear(term, user?.university?.code) ? <small className="sw-year">Năm {studyYear(term, user?.university?.code)}</small> : null}
                       </h3>
-                      <span>{term === -1 ? `${list.length} môn · cần qua để tốt nghiệp` : `${list.length} môn · ${credits} TC`}</span>
+                      <span>{term === -1 ? `${list.length} môn - cần qua để tốt nghiệp` : `${list.length} môn - ${credits} TC`}</span>
                       <span className="sw-term-bar">
                         <i style={{ width: `${credits ? Math.min(100, Math.round((done / credits) * 100)) : 0}%` }} />
                       </span>
@@ -555,7 +555,7 @@ export function SubjectsWorkspace() {
                                   {s.alternatives?.length > 0 && <span className="sw-tag" title={`Môn thay thế: ${s.alternatives.join(', ')}`}>+{s.alternatives.length} thay thế</span>}
                                   {s.choiceGroup && <span className="sw-tag">chọn 1</span>}
                                   {decksBySubject.has(s.id) && (
-                                    <span className="sw-fc" title={`Có ${decksBySubject.get(s.id)!.length > 1 ? `${decksBySubject.get(s.id)!.length} bộ ` : ''}luyện đề · ${decksBySubject.get(s.id)!.reduce((n, d) => n + d.questionCount, 0)} câu`}>
+                                    <span className="sw-fc" title={`Có ${decksBySubject.get(s.id)!.length > 1 ? `${decksBySubject.get(s.id)!.length} bộ ` : ''}luyện đề - ${decksBySubject.get(s.id)!.reduce((n, d) => n + d.questionCount, 0)} câu`}>
                                       <Layers className="ic ic-xs" />
                                       {decksBySubject.get(s.id)!.reduce((n, d) => n + d.questionCount, 0)} câu
                                     </span>

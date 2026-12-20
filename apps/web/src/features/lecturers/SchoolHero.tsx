@@ -39,7 +39,7 @@ export function Monogram({ code, color }: { code: string; color: string }) {
 
 
 /** The main campus, and every campus with its map in a menu. */
-export function CampusLine({ o, menuId }: { o: SchoolOverviewDto; menuId?: string }) {
+export function CampusLine({ o, menuId, sep = ' · ' }: { o: SchoolOverviewDto; menuId?: string; sep?: string }) {
   const u = o.university;
   const main = o.campuses.find((c) => c.isMain) ?? o.campuses[0];
   const others = o.campuses.length - (main ? 1 : 0);
@@ -50,7 +50,7 @@ export function CampusLine({ o, menuId }: { o: SchoolOverviewDto; menuId?: strin
           <MapPin className="ic ic-xs" />
           <span className="si-campus-main" title={main.address ?? main.name}>
             {main.name}
-            {main.address ? ` · ${main.address}` : ''}
+            {main.address ? `${sep}${main.address}` : ''}
           </span>
         </>
       ) : (
