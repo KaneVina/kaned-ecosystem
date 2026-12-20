@@ -2238,6 +2238,7 @@ legend.label { padding: 0; margin-bottom: 8px; }
 @media (prefers-reduced-motion: reduce) { .doc-hover, .doc-rail-btn .ic { transition: none; } }
 .dp-subjects, .dp-lecturers { display: flex; flex-direction: column; gap: 6px; }
 .dp-subject { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; row-gap: 2px; }
+.facts dd .dp-subject > span { display: inline; margin-top: 0; }
 .dp-sdot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 6px; flex: none; }
 
 /* Document detail: main card titles in the brand blue (prompt 24). Dark uses a lighter step for contrast. */
