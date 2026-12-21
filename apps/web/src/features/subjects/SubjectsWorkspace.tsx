@@ -30,6 +30,7 @@ import { STATUS, STATUS_ORDER } from './status';
 import { SearchOpts } from '@/components/ui/SearchOpts';
 import { advancedCount, groupCounts, inDifficulty, inTerms, NO_ADVANCED, textMatcher, type AdvancedFilters } from './subjectFilter';
 import { SubjectFilterButton, SubjectFilterChips, type TermOption } from './SubjectFilters';
+import { Picker } from '@/components/ui/Picker';
 
 type Filter = 'all' | SubjectStatus;
 type View = 'list' | 'kanban';
@@ -290,14 +291,14 @@ export function SubjectsWorkspace() {
               </span>
             }
             action={
-              <select className="select" style={{ maxWidth: 360 }} value={majorId} onChange={(e) => setMajorId(e.target.value)}>
+              <Picker className="select" style={{ maxWidth: 360 }} value={majorId} onChange={(e) => setMajorId(e.target.value)}>
                 <option value="">Chọn ngành</option>
                 {majors.map((m) => (
                   <option key={m.id} value={m.id}>
                     {m.nameVi} — {m.name}
                   </option>
                 ))}
-              </select>
+              </Picker>
             }
           />
         </div>
@@ -330,13 +331,13 @@ export function SubjectsWorkspace() {
         actions={
           <div className="sw-actions">
             {majors.length > 1 && (
-              <select className="select select-sm" value={majorId} onChange={(e) => setMajorId(e.target.value)} aria-label="Ngành">
+              <Picker className="select select-sm" value={majorId} onChange={(e) => setMajorId(e.target.value)} aria-label="Ngành">
                 {majors.map((m) => (
                   <option key={m.id} value={m.id}>
                     {m.nameVi}
                   </option>
                 ))}
-              </select>
+              </Picker>
             )}
           </div>
         }

@@ -46,6 +46,7 @@ import { Browse } from './Browse';
 import { UnlockPanel, isLocked } from './UnlockDeck';
 import { DeckMetaRow, DeckTitle, OutOfSourceDonuts } from './DeckHeader';
 import './decks.css';
+import { Picker } from '@/components/ui/Picker';
 
 const TABS: Array<{ mode: Mode; label: string; icon: typeof Layers }> = [
   { mode: 'overview', label: 'Tổng quan', icon: LayoutDashboard },
@@ -559,10 +560,10 @@ function DeckStudy({ deck, mode }: { deck: DeckDetailDto; mode: Mode }) {
                       <small>Mặt thẻ hiện ra trước. Chọn Đáp án để nhìn đáp án đúng rồi nhớ lại câu hỏi.</small>
                     </span>
                     <span className="dk-pill-select">
-                      <select aria-label="Mặt trước của thẻ" value={settings.flipFront} onChange={(e) => setSetting('flipFront', e.target.value === 'a' ? 'a' : 'q')}>
+                      <Picker aria-label="Mặt trước của thẻ" value={settings.flipFront} onChange={(e) => setSetting('flipFront', e.target.value === 'a' ? 'a' : 'q')}>
                         <option value="q">Câu hỏi</option>
                         <option value="a">Đáp án</option>
-                      </select>
+                      </Picker>
                     </span>
                   </div>
                 )}

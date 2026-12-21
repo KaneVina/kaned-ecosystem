@@ -11,6 +11,7 @@ import {
 } from '@kaned/shared';
 import { categoryColor, WeightBar } from '@/components/documents/WeightBar';
 import { cn } from '@/lib/cn';
+import { Picker } from '@/components/ui/Picker';
 
 const newId = () => Math.random().toString(36).slice(2, 10);
 const item = (name: string, type: AssessmentType, parts: number, weight: number, completion: CompletionKind, min: number | null = null): AssessmentItem => ({
@@ -95,20 +96,20 @@ export function AssessmentEditor({ value, onChange }: { value: AssessmentItem[];
                     {i + 1}
                   </span>
                   <input className="input input-sm" list={list} value={it.name} maxLength={60} placeholder="Assignment" aria-label="Tên cột điểm" onChange={(e) => patch(it.id, { name: e.target.value })} />
-                  <select className="select select-sm" value={it.type} aria-label="Loại" onChange={(e) => patch(it.id, { type: e.target.value as AssessmentType })}>
+                  <Picker className="select select-sm" value={it.type} aria-label="Loại" onChange={(e) => patch(it.id, { type: e.target.value as AssessmentType })}>
                     {(Object.keys(ASSESSMENT_TYPE_LABELS) as AssessmentType[]).map((t) => (
                       <option key={t} value={t}>
                         {ASSESSMENT_TYPE_LABELS[t]}
                       </option>
                     ))}
-                  </select>
+                  </Picker>
                   <input className="input input-sm ase-num" type="number" min={1} max={20} value={it.parts} aria-label="Số phần" onChange={(e) => patch(it.id, { parts: Math.max(1, Math.min(20, Math.round(Number(e.target.value) || 1))) })} />
                   <span className="ase-suffix">
                     <input className="input input-sm ase-num" type="number" min={0} max={100} step={5} title={isPart ? 'Tỉ trọng của bài này trong điểm tổng (nằm trong cột gộp)' : undefined} value={it.weight} aria-label="Tỉ trọng (%)" onChange={(e) => patch(it.id, { weight: Math.max(0, Math.min(100, Number(e.target.value) || 0)) })} />
                     <i>%</i>
                   </span>
                   <span className="ase-comp">
-                    <select
+                    <Picker
                       className="select select-sm"
                       value={it.completion}
                       aria-label="Điều kiện hoàn thành"
@@ -120,7 +121,7 @@ export function AssessmentEditor({ value, onChange }: { value: AssessmentItem[];
                       <option value="none">Không</option>
                       <option value="positive">&gt; 0</option>
                       <option value="min">≥ điểm</option>
-                    </select>
+                    </Picker>
                     {it.completion === 'min' && (
                       <input className="input input-sm ase-num" type="number" min={0} max={10} step={0.5} value={it.min ?? 4} aria-label="Điểm tối thiểu" onChange={(e) => patch(it.id, { min: Math.max(0, Math.min(10, Number(e.target.value) || 0)) })} />
                     )}
@@ -156,7 +157,7 @@ export function AssessmentEditor({ value, onChange }: { value: AssessmentItem[];
                     {!kids && (
                       <label className="ase-group">
                         Là phần của cột
-                        <select className="select select-sm" value={it.group ?? ''} aria-label="Là phần của cột" onChange={(e) => patch(it.id, { group: e.target.value || null })}>
+                        <Picker className="select select-sm" value={it.group ?? ''} aria-label="Là phần của cột" onChange={(e) => patch(it.id, { group: e.target.value || null })}>
                           <option value="">— Không, cột riêng —</option>
                           {value
                             .filter((o) => o.id !== it.id && !o.group)
@@ -165,7 +166,7 @@ export function AssessmentEditor({ value, onChange }: { value: AssessmentItem[];
                                 {o.name || 'Cột chưa đặt tên'}
                               </option>
                             ))}
-                        </select>
+                        </Picker>
                       </label>
                     )}
                     <span className="pce-extras-l">{it.name || 'Cột này'} kèm theo (chỉ thông báo, không tính điểm):</span>

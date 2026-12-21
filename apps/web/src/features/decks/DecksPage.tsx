@@ -42,6 +42,7 @@ import { Typewriter } from '@/components/ui/Typewriter';
 import { LockRow, useLockGate } from './lockGate';
 import { LatestTerm } from './LatestTerm';
 import './decks.css';
+import { Picker } from '@/components/ui/Picker';
 
 type Show = 'all' | 'studying' | 'new' | 'due' | 'done';
 type Sort = 'recent' | 'progress' | 'due' | 'size' | 'updated' | 'name';
@@ -326,13 +327,13 @@ export function DecksPage() {
                 ))}
               </div>
               <span className="spacer" />
-              <select className="select select-sm" value={prefs.sort} onChange={(e) => setPrefs({ sort: e.target.value as Sort })} aria-label="Sắp xếp">
+              <Picker className="select select-sm" value={prefs.sort} onChange={(e) => setPrefs({ sort: e.target.value as Sort })} aria-label="Sắp xếp">
                 {SORTS.map((x) => (
                   <option key={x.v} value={x.v}>
                     {x.label}
                   </option>
                 ))}
-              </select>
+              </Picker>
               <div className="seg dk-view" role="radiogroup" aria-label="Kiểu xem">
                 <button type="button" role="radio" aria-checked={prefs.view === 'grid'} className={cn(prefs.view === 'grid' && 'is-on')} onClick={() => setPrefs({ view: 'grid' })} title="Dạng thẻ">
                   <LayoutGrid className="ic ic-sm" />

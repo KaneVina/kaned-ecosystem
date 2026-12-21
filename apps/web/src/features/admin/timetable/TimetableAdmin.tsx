@@ -31,6 +31,7 @@ import { cn } from '@/lib/cn';
 import { toApiError } from '@/lib/api';
 import { useToast } from '@/providers/ToastProvider';
 import { useDeleteExam, useDeleteSession, useImportExamsTo, useImportSessions, useSaveExamTo, useSaveLecturerLink, useSaveSession, useUndoImport } from './api';
+import { Picker } from '@/components/ui/Picker';
 
 /** Where exams are saved and how the scope reads in sentences: a class by default, or a term's whole subjects. */
 export const ExamTarget = createContext<{ url: string; label: string } | null>(null);
@@ -518,13 +519,13 @@ export function SessionEditor({ detail, subjectId, session, onDone }: { detail: 
       {!subjectId && !session && (
         <label className="is-wide">
           <span>Môn</span>
-          <select className="select select-sm" required {...f('subjectId')}>
+          <Picker className="select select-sm" required {...f('subjectId')}>
             {subjects.map((s) => (
               <option key={s.id} value={s.id}>
                 {subjectLabel(s)}
               </option>
             ))}
-          </select>
+          </Picker>
         </label>
       )}
       <label>
@@ -715,14 +716,14 @@ export function ClassExams({ detail, readOnly }: { detail: TimetableClassDetailD
                       <tr key={r.uid} className={cn(issues.some((x) => x.level === 'error') && 'is-error', dup && 'is-dup')}>
                         <td className="tta-num">{i + 1}</td>
                         <td>
-                          <select className={cn('select select-sm', !r.subjectId && 'is-invalid')} value={r.subjectId ?? ''} aria-label={`Môn dòng ${i + 1}`} onChange={(e) => patch(r.uid, { subjectId: e.target.value || null })}>
+                          <Picker className={cn('select select-sm', !r.subjectId && 'is-invalid')} value={r.subjectId ?? ''} aria-label={`Môn dòng ${i + 1}`} onChange={(e) => patch(r.uid, { subjectId: e.target.value || null })}>
                             <option value="">Chọn môn…</option>
                             {cls.subjects.map((s) => (
                               <option key={s.id} value={s.id}>
                                 {s.code}
                               </option>
                             ))}
-                          </select>
+                          </Picker>
                           {r.subjectCode && !r.subjectId && <small className="tta-sub">Bảng ghi {r.subjectCode}</small>}
                         </td>
                         <td>
@@ -893,13 +894,13 @@ export function ExamEditor({ detail, exam, onDone }: { detail: TimetableClassDet
       {!exam && (
         <label className="is-wide">
           <span>Môn</span>
-          <select className="select select-sm" required {...f('subjectId')}>
+          <Picker className="select select-sm" required {...f('subjectId')}>
             {detail.class.subjects.map((s) => (
               <option key={s.id} value={s.id}>
                 {subjectLabel(s)}
               </option>
             ))}
-          </select>
+          </Picker>
         </label>
       )}
       <label>

@@ -1172,9 +1172,19 @@ export function planMainTerms(input: PathwayInput, pace: Pace, opts: { aheadMax?
  */
 export function bestPathway(input: Omit<PathwayInput, 'pace' | 'load' | 'ahead'>, pace: Pace = 'balanced'): PathwayResult {
   // Owing subjects from before: every curriculum term stays whole, the debt goes around it.
-  // The pace does not apply: debt is cleared as early as it can be.
+  // Debt is cleared as early as it can be. Balanced keeps each subject in its curriculum term;
+  // fastest also takes later subjects early (học vượt) as far as that finishes sooner.
   const main = planMainTerms(input, pace);
   if (main) {
+    const fin0 = (r: PathwayResult | null) => (r?.finishTerm ? termIndex(r.finishTerm)! : Infinity);
+    if (pace === 'fast') {
+      const most = planMainTerms(input, pace, { aheadMax: 10, level: false });
+      if (most && most.stuck.length <= main.stuck.length && fin0(most) < fin0(main)) {
+        if (most.ahead?.length) most.warnings.unshift(`Học vượt ${most.ahead.length} môn (${most.ahead.join(', ')}) để xong sớm nhất (${most.finishTerm}).`);
+        return most;
+      }
+      if (main.onTime) return main;
+    }
     if (main.onTime) return main;
     // Not enough terms for the goal: học vượt, as little as meets it (1, 2, 3 per term, then as
     // much as fits); failing that, whatever finishes earliest.

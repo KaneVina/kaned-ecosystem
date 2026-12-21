@@ -14,6 +14,7 @@ import { DocumentEditor } from './DocumentEditor';
 import { SubjectForm } from './SubjectsPage';
 import { shortDate, useDocumentActions } from './DocumentsPage';
 import { useAdminCrumbs } from './AdminShell';
+import { Picker } from '@/components/ui/Picker';
 
 type Scope = 'all' | 'none' | string;
 const collator = new Intl.Collator('vi', { numeric: true, sensitivity: 'base' });
@@ -129,7 +130,7 @@ function MoveDialog({ ids, folders, subjectId, onClose }: { ids: string[] | null
       }
     >
       <Field label="Thư mục đích" htmlFor="move-target">
-        <select id="move-target" className="select" value={target} onChange={(e) => setTarget(e.target.value)}>
+        <Picker id="move-target" className="select" value={target} onChange={(e) => setTarget(e.target.value)}>
           <option value="">Ngoài thư mục (gốc của môn)</option>
           {folders.map((f) => (
             <option key={f.id} value={f.id}>
@@ -137,7 +138,7 @@ function MoveDialog({ ids, folders, subjectId, onClose }: { ids: string[] | null
               {f.name}
             </option>
           ))}
-        </select>
+        </Picker>
       </Field>
     </Dialog>
   );

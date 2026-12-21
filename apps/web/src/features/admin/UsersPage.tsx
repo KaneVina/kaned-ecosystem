@@ -14,6 +14,7 @@ import { Presence } from './presence';
 import { AdminHead, ConfirmDialog, EmptyBlock, EmptyRow, Pager, RoleBadge, SearchBox, Swatch, TableSkeleton, useDebounced, type ConfirmState } from './ui';
 import { SearchX } from 'lucide-react';
 import { useAdminCrumbs } from './AdminShell';
+import { Picker } from '@/components/ui/Picker';
 
 const SIZES = [25, 50, 100] as const;
 
@@ -84,22 +85,22 @@ export function UsersPage() {
         </div>
         <div className="adm-toolbar">
           <SearchBox value={q} onChange={setQ} placeholder="Tìm theo tên hoặc email…" />
-          <select className="select" value={role} onChange={(e) => setRole(e.target.value as Role | '')} aria-label="Quyền">
+          <Picker className="select" value={role} onChange={(e) => setRole(e.target.value as Role | '')} aria-label="Quyền">
             <option value="">Mọi quyền</option>
             {ROLES.map((r) => (
               <option key={r} value={r}>
                 {ROLE_LABELS[r].vi}
               </option>
             ))}
-          </select>
-          <select className="select" value={universityId} onChange={(e) => setUniversityId(e.target.value)} aria-label="Trường">
+          </Picker>
+          <Picker className="select" value={universityId} onChange={(e) => setUniversityId(e.target.value)} aria-label="Trường">
             <option value="">Mọi trường</option>
             {universities.map((u) => (
               <option key={u.id} value={u.id}>
                 {u.code}
               </option>
             ))}
-          </select>
+          </Picker>
         </div>
         <div className="adm-table-wrap">
           <table className="adm-table is-clickable">
@@ -168,7 +169,7 @@ export function UsersPage() {
                       {u.id === me?.id ? (
                         <RoleBadge role={u.role} />
                       ) : (
-                        <select
+                        <Picker
                           className="select role-select"
                           value={u.role}
                           disabled={setUserRole.isPending}
@@ -180,7 +181,7 @@ export function UsersPage() {
                               {ROLE_LABELS[r].vi}
                             </option>
                           ))}
-                        </select>
+                        </Picker>
                       )}
                     </td>
                   </tr>

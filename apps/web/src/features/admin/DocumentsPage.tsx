@@ -39,6 +39,7 @@ import {
 } from './ui';
 import { DocumentEditor } from './DocumentEditor';
 import { useAdminCrumbs } from './AdminShell';
+import { Picker } from '@/components/ui/Picker';
 
 const PAGE_SIZE = 25;
 const SIZES = [25, 50, 100] as const;
@@ -229,23 +230,23 @@ export function DocumentsPage() {
         </div>
         <div className="adm-toolbar">
           <SearchBox value={q} onChange={setQ} placeholder="Tìm tiêu đề, mã môn, người đăng…" />
-          <select className={cn('select', universityId && 'is-on')} value={universityId} onChange={(e) => patch({ universityId: e.target.value || undefined })} aria-label="Trường">
+          <Picker className={cn('select', universityId && 'is-on')} value={universityId} onChange={(e) => patch({ universityId: e.target.value || undefined })} aria-label="Trường">
             <option value="">Mọi trường</option>
             {universities.map((u) => (
               <option key={u.id} value={u.id}>
                 {u.code}
               </option>
             ))}
-          </select>
-          <select className={cn('select', type && 'is-on')} value={type} onChange={(e) => patch({ type: e.target.value || undefined })} aria-label="Loại">
+          </Picker>
+          <Picker className={cn('select', type && 'is-on')} value={type} onChange={(e) => patch({ type: e.target.value || undefined })} aria-label="Loại">
             <option value="">Mọi loại</option>
             {DOCUMENT_TYPES.map((t) => (
               <option key={t} value={t}>
                 {DOCUMENT_TYPE_LABELS[t].vi}
               </option>
             ))}
-          </select>
-          <select className={cn('select', format && 'is-on')} value={format} onChange={(e) => patch({ format: e.target.value || undefined })} aria-label="Định dạng">
+          </Picker>
+          <Picker className={cn('select', format && 'is-on')} value={format} onChange={(e) => patch({ format: e.target.value || undefined })} aria-label="Định dạng">
             <option value="">Tệp và liên kết</option>
             <option value="LINK">Liên kết</option>
             <option value="GITHUB">GitHub</option>
@@ -255,18 +256,18 @@ export function DocumentsPage() {
             <option value="DRAWIO">draw.io</option>
             <option value="VIDEO">Video</option>
             <option value="XLSX">Excel</option>
-          </select>
+          </Picker>
           {filtersOn && (
             <button type="button" className="btn btn-ghost btn-sm" onClick={clearFilters}>
               Bỏ lọc
             </button>
           )}
           <span className="spacer" />
-          <select className="select" value={sort} onChange={(e) => patch({ sort: e.target.value === 'recent' ? undefined : e.target.value })} aria-label="Sắp xếp">
+          <Picker className="select" value={sort} onChange={(e) => patch({ sort: e.target.value === 'recent' ? undefined : e.target.value })} aria-label="Sắp xếp">
             <option value="recent">Mới nhất</option>
             <option value="downloads">Tải nhiều nhất</option>
             <option value="title">Tên A–Z</option>
-          </select>
+          </Picker>
         </div>
 
         <div className="adm-table-wrap">

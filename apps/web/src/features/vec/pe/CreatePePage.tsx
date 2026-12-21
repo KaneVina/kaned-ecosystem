@@ -19,6 +19,7 @@ import { NumberBox, Toggle } from '../CreatePage';
 import { ItemPicker, type PickedItem } from './ItemPicker';
 import '../vec.css';
 import './pe.css';
+import { Picker } from '@/components/ui/Picker';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 function defaultStart() {
@@ -280,7 +281,7 @@ export default function CreatePePage() {
                 <Toggle label="Chỉ cho thi trên máy tính" on={s.integrity.desktopOnly} onChange={(v) => patch('integrity', { desktopOnly: v })} />
               </div>
               <div className="vec-form3">
-                <Field label="Hiện điểm và ghi chú cho sinh viên"><select className="input" value={s.results.score} onChange={(e) => patch('results', { score: e.target.value as ResultRelease })}>{SCORE_RELEASE.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
+                <Field label="Hiện điểm và ghi chú cho sinh viên"><Picker className="input" value={s.results.score} onChange={(e) => patch('results', { score: e.target.value as ResultRelease })}>{SCORE_RELEASE.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Picker></Field>
                 <Field label="Điểm đạt (thang 10)"><NumberBox value={s.scoring.passMark} min={0} max={10} onChange={(n) => patch('scoring', { passMark: n })} /></Field>
               </div>
               <p className="pe-retention"><Trash2 className="ic ic-sm" /> <span>Đề tải lên, tài liệu kèm theo và mọi bài nộp tự xóa <b>{PE_RETENTION_DAYS} ngày</b> sau khi phiên kết thúc. Xóa phiên thì xóa ngay, không khôi phục được. Tài liệu chọn từ kho vẫn ở trong kho.</span></p>

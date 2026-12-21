@@ -28,6 +28,7 @@ import { useOnChange, usePageParams } from '@/lib/usePageParams';
 import { useBlacklistStudent, useDeleteStudent, useImportStudents, useSaveStudent, useStudentCodeHits, useStudentStats, useStudents, useUniversitiesAdmin } from './api';
 import { ActionMenu, AdminHead, ConfirmDialog, Dialog, EmptyBlock, EmptyRow, Pager, SearchBox, Sheet, StatCard, TableSkeleton, useDebounced, type ConfirmState } from './ui';
 import { useAdminCrumbs } from './AdminShell';
+import { Picker } from '@/components/ui/Picker';
 
 const SIZES = [25, 50, 100] as const;
 type List = '' | 'only' | 'clean';
@@ -125,44 +126,44 @@ export function StudentsPage() {
       <section className="adm-panel">
         <div className="adm-toolbar">
           <SearchBox value={q} onChange={setQ} placeholder="Tìm tên, MSSV, email, số điện thoại…" />
-          <select className="select" style={{ maxWidth: 240 }} value={uni} onChange={(e) => setUni(e.target.value)} aria-label="Lọc theo trường">
+          <Picker className="select" style={{ maxWidth: 240 }} value={uni} onChange={(e) => setUni(e.target.value)} aria-label="Lọc theo trường">
             <option value="">Tất cả trường</option>
             {universities.map((u) => (
               <option key={u.id} value={u.id}>
                 {u.code} · {u.nameVi}
               </option>
             ))}
-          </select>
-          <select className="select" style={{ maxWidth: 190 }} value={status} onChange={(e) => setStatus(e.target.value as StudyStatus | '')} aria-label="Lọc theo tình trạng học tập">
+          </Picker>
+          <Picker className="select" style={{ maxWidth: 190 }} value={status} onChange={(e) => setStatus(e.target.value as StudyStatus | '')} aria-label="Lọc theo tình trạng học tập">
             <option value="">Mọi tình trạng</option>
             {STUDY_STATUSES.map((x) => (
               <option key={x} value={x}>
                 {STUDY_STATUS_LABELS[x]}
               </option>
             ))}
-          </select>
-          <select className="select" style={{ maxWidth: 150 }} value={cohort} onChange={(e) => setCohort(e.target.value)} aria-label="Lọc theo khoá">
+          </Picker>
+          <Picker className="select" style={{ maxWidth: 150 }} value={cohort} onChange={(e) => setCohort(e.target.value)} aria-label="Lọc theo khoá">
             <option value="">Mọi khoá</option>
             {(s?.cohorts ?? []).map((c) => (
               <option key={c.cohort} value={c.cohort}>
                 K{c.cohort} ({fmtInt(c.n)})
               </option>
             ))}
-          </select>
-          <select className="select" style={{ maxWidth: 150 }} value={gender} onChange={(e) => setGender(e.target.value as StudentGender | '')} aria-label="Lọc theo giới tính">
+          </Picker>
+          <Picker className="select" style={{ maxWidth: 150 }} value={gender} onChange={(e) => setGender(e.target.value as StudentGender | '')} aria-label="Lọc theo giới tính">
             <option value="">Mọi giới tính</option>
             {STUDENT_GENDERS.map((g) => (
               <option key={g} value={g}>
                 {STUDENT_GENDER_LABELS[g]}
               </option>
             ))}
-          </select>
-          <select className="select" style={{ maxWidth: 200 }} value={missing} onChange={(e) => setMissing(e.target.value as typeof missing)} aria-label="Lọc hồ sơ còn thiếu">
+          </Picker>
+          <Picker className="select" style={{ maxWidth: 200 }} value={missing} onChange={(e) => setMissing(e.target.value as typeof missing)} aria-label="Lọc hồ sơ còn thiếu">
             <option value="">Đủ hay thiếu đều được</option>
             <option value="school">Chưa có trường</option>
             <option value="email">Chưa có email</option>
             <option value="phone">Chưa có số điện thoại</option>
-          </select>
+          </Picker>
           {filtered && (
             <button type="button" className="btn btn-ghost btn-sm" onClick={() => (setQ(''), setUni(''), setStatus(''), setList(''), setGender(''), setMissing(''), setCohort(''))}>
               Bỏ lọc
@@ -478,14 +479,14 @@ function StudentForm({
             <input id="sf-code" className="input stu-mono" maxLength={32} placeholder="CE181515" value={d.studentCode} onChange={(e) => set('studentCode', e.target.value.toUpperCase())} />
           </Field>
           <Field label="Trường" htmlFor="sf-uni" error={errors.universityId}>
-            <select id="sf-uni" className="select" value={d.universityId} onChange={(e) => set('universityId', e.target.value)}>
+            <Picker id="sf-uni" className="select" value={d.universityId} onChange={(e) => set('universityId', e.target.value)}>
               <option value="">Không ghi</option>
               {universities.map((u) => (
                 <option key={u.id} value={u.id}>
                   {u.code} · {u.nameVi}
                 </option>
               ))}
-            </select>
+            </Picker>
           </Field>
           <Field label="Ngày sinh" htmlFor="sf-birth" error={errors.birthDate} hint={age != null ? `${age} tuổi.` : undefined}>
             <input id="sf-birth" className="input" type="date" min="1900-01-01" max={new Date().toISOString().slice(0, 10)} value={d.birthDate} onChange={(e) => set('birthDate', e.target.value)} />

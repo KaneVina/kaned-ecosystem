@@ -35,6 +35,7 @@ import { RequirementList, type CodeOption } from './RequirementEditor';
 import { PassCriteriaEditor } from './PassCriteriaEditor';
 import { AssessmentEditor } from './AssessmentEditor';
 import { useAdminCrumbs } from './AdminShell';
+import { Picker } from '@/components/ui/Picker';
 
 /** Heavier than this per term is worth a second look. */
 const HEAVY_CREDITS = 20;
@@ -103,7 +104,7 @@ function AddSheet({ majorId, universityId, term, termCount, onClose }: { majorId
         <section className="sheet-section">
           <div className="form-grid">
             <Field label="Xếp vào kỳ" htmlFor="a-term">
-              <select id="a-term" className="select" value={termNo} onChange={(e) => setTermNo(e.target.value)}>
+              <Picker id="a-term" className="select" value={termNo} onChange={(e) => setTermNo(e.target.value)}>
                 <option value="">Chưa xếp kỳ</option>
                 {Array.from({ length: termCount }, (_, i) => i + 1).map((t) => (
                   <option key={t} value={t}>
@@ -111,7 +112,7 @@ function AddSheet({ majorId, universityId, term, termCount, onClose }: { majorId
                   </option>
                 ))}
                 <option value={OUT}>Ngoài chương trình (phải qua để tốt nghiệp)</option>
-              </select>
+              </Picker>
             </Field>
             <Field label="Tìm môn" htmlFor="a-q">
               <SearchBox value={q} onChange={setQ} placeholder="Mã hoặc tên môn" />
@@ -339,13 +340,13 @@ function Board({ majorId }: { majorId: string }) {
         }
         actions={
           <>
-            <select className="select" style={{ width: 'auto', height: 32, fontSize: 13 }} value={majorId} onChange={(e) => navigate(`/admin/curriculum/${e.target.value}`)} aria-label="Đổi ngành">
+            <Picker className="select" style={{ width: 'auto', height: 32, fontSize: 13 }} value={majorId} onChange={(e) => navigate(`/admin/curriculum/${e.target.value}`)} aria-label="Đổi ngành">
               {allMajors.map((m) => (
                 <option key={m.id} value={m.id}>
                   {m.code} — {m.nameVi}
                 </option>
               ))}
-            </select>
+            </Picker>
             <button type="button" className="btn btn-secondary btn-sm" onClick={() => setMajorForm(true)} disabled={!major}>
               <Pencil className="ic" />
               Sửa ngành

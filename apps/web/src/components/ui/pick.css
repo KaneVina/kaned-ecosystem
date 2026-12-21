@@ -30,3 +30,20 @@
 .dd-opt:not([aria-selected="true"])::after { content: ''; width: 16px; flex: none; }
 .dd-list.is-floating { position: fixed; z-index: 120; }
 .dd-list { scrollbar-width: thin; }
+
+/* Picker (components/ui/Picker.tsx): every <select> in the app, drawn as a button and the list above. */
+:where(.pk-btn) { height: 36px; padding: 0 10px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--paper); color: var(--ink); font-size: 14px; }
+.pk-btn { display: inline-flex; align-items: center; gap: 8px; min-width: 0; text-align: left; white-space: nowrap; cursor: pointer; background-image: none !important; padding-right: 10px !important; font-family: inherit; }
+.pk-btn:not(.select):not(.input):not(.finput):not([class*="select"]) { width: auto; }
+.pk-val { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.pk-chev { flex: none; width: 16px; height: 16px; color: var(--ink-3); transition: transform .2s var(--ease-out, ease); }
+.pk-btn.is-open .pk-chev { transform: rotate(180deg); }
+.pk-btn.is-open { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(37, 71, 208, .12); }
+.pk-btn.is-placeholder .pk-val { color: var(--ink-4); }
+.pk-btn:disabled { cursor: not-allowed; }
+.pk-btn:disabled .pk-chev { opacity: .5; }
+.pk-native { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; opacity: 0; pointer-events: none; overflow: hidden; clip-path: inset(50%); }
+.dd-list.pk-list { position: fixed; z-index: 1000; top: auto; max-width: min(460px, 92vw); }
+.pk-list .dd-opt { white-space: nowrap; }
+.pk-list .dd-opt.is-disabled { opacity: .45; cursor: default; }
+@media (prefers-reduced-motion: reduce) { .dd-list.pk-list { animation: none; } }

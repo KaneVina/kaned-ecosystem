@@ -29,6 +29,7 @@ import { useDeleteLecturer, useImportLecturers, useLecturersAdmin, useSaveLectur
 import { ActionMenu, AdminHead, ConfirmDialog, Dialog, EmptyBlock, EmptyRow, Pager, SearchBox, Sheet, TableSkeleton, useDebounced, type ConfirmState } from './ui';
 import { useAdminCrumbs } from './AdminShell';
 import '@/features/lecturers/lecturers.css';
+import { Picker } from '@/components/ui/Picker';
 
 const SIZES = [25, 50] as const;
 
@@ -91,14 +92,14 @@ export function LecturersPage() {
       <section className="adm-panel">
         <div className="adm-toolbar">
           <SearchBox value={q} onChange={setQ} placeholder="Tìm theo tên, mã, bộ môn, email…" />
-          <select className="select" style={{ maxWidth: 260 }} value={uni} onChange={(e) => setUni(e.target.value)} aria-label="Lọc theo trường">
+          <Picker className="select" style={{ maxWidth: 260 }} value={uni} onChange={(e) => setUni(e.target.value)} aria-label="Lọc theo trường">
             <option value="">Tất cả trường</option>
             {universities.map((u) => (
               <option key={u.id} value={u.id}>
                 {u.code} · {u.nameVi}
               </option>
             ))}
-          </select>
+          </Picker>
           <div className="seg" role="group" aria-label="Lọc theo loại">
             {(['', ...LECTURER_KINDS] as const).map((k) => (
               <button key={k || 'all'} type="button" aria-pressed={kind === k} onClick={() => setKind(k)}>
@@ -324,14 +325,14 @@ function LecturerForm({
       <form id="lec-form" className="sheet-section" onSubmit={submit} noValidate>
         <div className="form-grid">
           <Field label="Trường" htmlFor="lf-uni" required error={errors.universityId} className="span-2">
-            <select id="lf-uni" className="select" value={d.universityId} onChange={(e) => set('universityId', e.target.value)}>
+            <Picker id="lf-uni" className="select" value={d.universityId} onChange={(e) => set('universityId', e.target.value)}>
               <option value="">Chọn trường</option>
               {universities.map((u) => (
                 <option key={u.id} value={u.id}>
                   {u.code} · {u.nameVi}
                 </option>
               ))}
-            </select>
+            </Picker>
           </Field>
           <div className="field span-2">
             <span className="label">Loại</span>
@@ -352,21 +353,21 @@ function LecturerForm({
             <input id="lf-code" className="input" maxLength={32} value={d.code} onChange={(e) => set('code', e.target.value)} />
           </Field>
           <Field label="Giới tính" htmlFor="lf-gender">
-            <select id="lf-gender" className="select" value={d.gender} onChange={(e) => set('gender', e.target.value as LecturerGender | '')}>
+            <Picker id="lf-gender" className="select" value={d.gender} onChange={(e) => set('gender', e.target.value as LecturerGender | '')}>
               <option value="">Không ghi</option>
               {LECTURER_GENDERS.map((g) => (
                 <option key={g} value={g}>
                   {LECTURER_GENDER_LABELS[g]}
                 </option>
               ))}
-            </select>
+            </Picker>
           </Field>
           <Field label="Ngày sinh" htmlFor="lf-birth" error={errors.birthDate} hint={ageFrom(d.birthDate) != null ? `${ageFrom(d.birthDate)} tuổi tính đến hôm nay.` : 'Tuổi tự tính theo ngày hiện tại.'}>
             <input id="lf-birth" className="input" type="date" min="1900-01-01" max={new Date().toISOString().slice(0, 10)} value={d.birthDate} onChange={(e) => set('birthDate', e.target.value)} />
           </Field>
           {d.kind === 'STAFF' && (
             <Field label="Phòng ban" htmlFor="lf-office" error={errors.departmentId} className="span-2" hint={offices.data?.length ? 'Cán bộ hiện trong phòng ban này ở Tra cứu thông tin học đường.' : 'Trường chưa có phòng ban: thêm ở trang Trường học → Thông tin học đường.'}>
-              <select
+              <Picker
                 id="lf-office"
                 className="select"
                 value={d.departmentId}
@@ -382,7 +383,7 @@ function LecturerForm({
                     {o.name && o.nameEn ? ` (${o.nameEn})` : ''}
                   </option>
                 ))}
-              </select>
+              </Picker>
             </Field>
           )}
           <Field label={d.kind === 'STAFF' ? 'Đơn vị (chữ)' : 'Bộ môn'} htmlFor="lf-dept" error={errors.department} className="span-2">
@@ -496,14 +497,14 @@ function ImportDialog({ open, onClose, universities, defaultUniversity }: { open
       }
     >
       <div className="lf-import">
-        <select className="select" value={uni} onChange={(e) => setUni(e.target.value)} aria-label="Trường của các giảng viên">
+        <Picker className="select" value={uni} onChange={(e) => setUni(e.target.value)} aria-label="Trường của các giảng viên">
           <option value="">Chọn trường</option>
           {universities.map((u) => (
             <option key={u.id} value={u.id}>
               {u.code} · {u.nameVi}
             </option>
           ))}
-        </select>
+        </Picker>
         <textarea
           className="textarea"
           rows={8}

@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-r
 import { clampPage, pageRange, pageWindow } from '@kaned/shared';
 import { cn } from '@/lib/cn';
 import './pagination.css';
+import { Picker } from '@/components/ui/Picker';
 
 const fmt = (n: number) => n.toLocaleString('vi-VN');
 
@@ -100,7 +101,7 @@ export function Pagination({ page, total, size, sizes, unit, onPage, onSize, scr
       <div className="pgn-tools">
         <label className="pgn-size" htmlFor={`${id}-size`}>
           Mỗi trang
-          <select
+          <Picker
             id={`${id}-size`}
             className="select"
             value={size}
@@ -114,7 +115,7 @@ export function Pagination({ page, total, size, sizes, unit, onPage, onSize, scr
                 {s}
               </option>
             ))}
-          </select>
+          </Picker>
         </label>
         {pages > 1 && (
           <label className="pgn-jump" htmlFor={`${id}-jump`}>

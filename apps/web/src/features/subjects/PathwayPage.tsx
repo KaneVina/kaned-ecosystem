@@ -43,6 +43,7 @@ import { useCurriculum } from '@/features/catalog/queries';
 import { useGradeDraft } from '@/features/grades/queries';
 import { useAuth } from '@/providers/AuthProvider';
 import { cn } from '@/lib/cn';
+import { Picker } from '@/components/ui/Picker';
 
 /*
  * Lộ trình tốt nghiệp: the planner's term-by-term plan as a board the
@@ -206,24 +207,24 @@ export function PathwayPage() {
             <div className="pw-controls pwp-controls">
               <label>
                 <span>Khoá</span>
-                <select className="select select-sm" value={cohort} onChange={(e) => setCohort(Number(e.target.value))}>
+                <Picker className="select select-sm" value={cohort} onChange={(e) => setCohort(Number(e.target.value))}>
                   {Array.from({ length: 10 }, (_, i) => 16 + i).map((k) => (
                     <option key={k} value={k}>
-                      K{k} · học tại trường {onCampusTermFor(k)}
+                      K{k}
                     </option>
                   ))}
-                </select>
+                </Picker>
               </label>
               <label>
                 <span>Bắt đầu xếp từ kỳ</span>
-                <select className="select select-sm" value={start} onChange={(e) => setStart(e.target.value)}>
+                <Picker className="select select-sm" value={start} onChange={(e) => setStart(e.target.value)}>
                   {Array.from({ length: 9 }, (_, i) => termCode(nowIdx - 2 + i)).map((t) => (
                     <option key={t} value={t}>
                       {t}
                       {t === now ? ' (kỳ này)' : ''}
                     </option>
                   ))}
-                </select>
+                </Picker>
               </label>
               <div className="pw-field">
                 <span id="pw-goal">Mục tiêu</span>
@@ -251,18 +252,16 @@ export function PathwayPage() {
                   </button>
                 </div>
               </div>
-              {plan.mode !== 'main' && (
-                <div className="seg" role="radiogroup" aria-label="Nhịp học">
-                  <button type="button" role="radio" aria-checked={pace === 'balanced'} onClick={() => setPace('balanced')}>
-                    <Gauge className="ic ic-sm" />
-                    Cân bằng
-                  </button>
-                  <button type="button" role="radio" aria-checked={pace === 'fast'} onClick={() => setPace('fast')}>
-                    <Flame className="ic ic-sm" />
-                    Nhanh nhất
-                  </button>
-                </div>
-              )}
+              <div className="seg" role="radiogroup" aria-label="Nhịp học" title={plan.mode === 'main' ? 'Đang nợ môn: Cân bằng giữ đúng kỳ của chương trình, Nhanh nhất học vượt tối đa để xong sớm nhất' : undefined}>
+                <button type="button" role="radio" aria-checked={pace === 'balanced'} onClick={() => setPace('balanced')}>
+                  <Gauge className="ic ic-sm" />
+                  Cân bằng
+                </button>
+                <button type="button" role="radio" aria-checked={pace === 'fast'} onClick={() => setPace('fast')}>
+                  <Flame className="ic ic-sm" />
+                  Nhanh nhất
+                </button>
+              </div>
               <span className="spacer" />
               <div className="seg" role="radiogroup" aria-label="Kiểu xem">
                 <button type="button" role="radio" aria-checked={view === 'board'} onClick={() => setView('board')}>
@@ -296,7 +295,7 @@ export function PathwayPage() {
                 <li>Mỗi năm 3 kỳ SP → SU → FA; hạn chót là kỳ học tại trường của khoá (K18 → SU29, mỗi khoá sau +1 năm), được học trong kỳ đó. Nhịp cân bằng chừa 1 kỳ dự phòng.</li>
                 <li>
                   Đang nợ môn: mỗi kỳ chính học đủ và đúng các môn của kỳ đó trong chương trình, không tách sang kỳ khác, không học trước môn của kỳ sau. Chỉ thêm môn nợ: <b>học lại</b> là môn đã rớt, <b>chậm kỳ</b> là môn
-                  chưa học dù kỳ của nó đã qua (so với kỳ bạn đang học, tới kỳ 9). Môn nợ vào ngay kỳ sớm nhất đủ điều kiện: Block 3 (tối đa 3) hoặc chỗ trống của Block 10 (tối đa 7); hết kỳ chính thì học bù ở các kỳ sau. Nhịp học không áp dụng khi đang nợ môn.
+                  chưa học dù kỳ của nó đã qua (so với kỳ bạn đang học, tới kỳ 9). Môn nợ vào ngay kỳ sớm nhất đủ điều kiện: Block 3 (tối đa 3) hoặc chỗ trống của Block 10 (tối đa 7); hết kỳ chính thì học bù ở các kỳ sau. Khi đang nợ môn, nhịp Cân bằng giữ đúng kỳ của chương trình, còn Nhanh nhất học vượt hết mức có thể để xong sớm nhất.
                 </li>
                 <li>Môn của kỳ chính chưa đủ điều kiện (môn tiên quyết còn nợ) thì thành chậm kỳ. Chưa đủ điều kiện OJT thì kỳ đó học bù nợ, kỳ OJT và các kỳ sau dời theo.</li>
                 <li>NVQS gọi vào các kỳ FA: K18 từ FA26, K19 từ FA27, K20 từ FA28 (mỗi khoá sau +1 năm), tới năm 27 tuổi. Đậu ở kỳ FA nào thì đi từ kỳ SP liền sau (đậu FA27 thì SP28 đi), nên kỳ FA đó vẫn học được.</li>
@@ -385,8 +384,9 @@ function PlanHeader({
   const aheadNote = plan.warnings.find((w) => w.startsWith('Học vượt'));
   // Late whatever the student does (học vượt, the fullest terms): which goals, and what holds the last term.
   const soonest = earliest?.finishTerm ? termIndex(earliest.finishTerm)! : null;
-  const missDeadline = !done && soonest !== null && soonest > termIndex(campus)!;
-  const missNvqs = !done && soonest !== null && Boolean(nvqs?.next) && soonest > termIndex(nvqs!.next!)!;
+  // Only the goals that are switched on can be missed.
+  const missDeadline = showDeadline && !done && soonest !== null && soonest > termIndex(campus)!;
+  const missNvqs = byNvqs && !done && soonest !== null && Boolean(nvqs?.next) && soonest > termIndex(nvqs!.next!)!;
   // NVQS is reachable but not asked for: a nudge.
   const nvqsReachable = Boolean(nvqs?.next && !byNvqs && fin !== null && fin > termIndex(nvqs.next)! && soonest !== null && soonest <= termIndex(nvqs.next)!);
 
@@ -507,7 +507,9 @@ function PlanHeader({
               <p className="pw-alert-why">
                 Kỳ cuối phải chờ{' '}
                 {earliest!.limit.codes.map((c) => (
-                  <code key={c}>{c}</code>
+                  <span key={c} className="pw-chip">
+                    {c}
+                  </span>
                 ))}
                 : các môn này còn chờ môn tiên quyết học trước, hoặc không được học vượt (ít/không có lớp Block 3, đồ án, OJT).
               </p>
@@ -728,7 +730,7 @@ function Card({
         </p>
       ))}
       {!fixed && (
-        <select
+        <Picker
           className="pwk-move"
           value=""
           aria-label={`Dời ${x.code} sang`}
@@ -743,7 +745,7 @@ function Card({
               {t.term} · {t.block === 'b10' ? 'Block 10' : 'Block 3'}
             </option>
           ))}
-        </select>
+        </Picker>
       )}
     </article>
   );
@@ -892,7 +894,7 @@ function MapView({ columns, deadline, subjects }: { columns: PathTerm[]; deadlin
         <p className="pwm-hint">
           Mũi tên đi từ <b>môn tiên quyết</b> tới <b>môn cần nó</b>. Chọn một môn (rê chuột, chạm, hoặc chọn bên phải) để chỉ hiện chuỗi của môn đó.
         </p>
-        <select className="select select-sm" value={hover ?? ''} onChange={(e) => setHover(e.target.value || null)} aria-label="Xem chuỗi của môn">
+        <Picker className="select select-sm" value={hover ?? ''} onChange={(e) => setHover(e.target.value || null)} aria-label="Xem chuỗi của môn">
           <option value="">Xem chuỗi của môn…</option>
           {[...layout.nodes.values()]
             .sort((a, b) => a.item.code.localeCompare(b.item.code))
@@ -901,7 +903,7 @@ function MapView({ columns, deadline, subjects }: { columns: PathTerm[]; deadlin
                 {n.item.code} — {n.item.name}
               </option>
             ))}
-        </select>
+        </Picker>
       </div>
       <ul className="pwm-legend">
         <li><i className="l-line" /> Môn tiên quyết → môn cần nó</li>

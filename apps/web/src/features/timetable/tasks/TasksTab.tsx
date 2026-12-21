@@ -21,6 +21,7 @@ import { useAuth } from '@/providers/AuthProvider';
 import { useToast } from '@/providers/ToastProvider';
 import { useAddMember, useCreateGroup, useCreateTask, useDeleteGroup, usePeopleSearch, useRemoveMember, useSetRole, useTaskGroups, useTaskTypeAdmin, useTaskTypes, useTasks, useUpdateTask } from './api';
 import { Progress, TaskStatusBadge, dueText, fmtWhen, fmtWhenShort } from './TaskDetail';
+import { Picker } from '@/components/ui/Picker';
 
 /** The learner's tasks across their groups: a table (cards on phones), with groups and new tasks one click away. */
 export function TasksTab({ onOpen, narrow }: { onOpen: (id: string) => void; narrow: boolean }) {
@@ -48,29 +49,29 @@ export function TasksTab({ onOpen, narrow }: { onOpen: (id: string) => void; nar
       <div className="tt-exam-filters" role="group" aria-label="Lọc nhiệm vụ">
         <label>
           <span>Nhóm</span>
-          <select className="select select-sm" value={group} onChange={(e) => setGroup(e.target.value)}>
+          <Picker className="select select-sm" value={group} onChange={(e) => setGroup(e.target.value)}>
             <option value="">Tất cả nhóm</option>
             {(groups.data ?? []).map((g) => (
               <option key={g.id} value={g.id}>
                 {g.name}
               </option>
             ))}
-          </select>
+          </Picker>
         </label>
         <label>
           <span>Loại</span>
-          <select className="select select-sm" value={type} onChange={(e) => setType(e.target.value)}>
+          <Picker className="select select-sm" value={type} onChange={(e) => setType(e.target.value)}>
             <option value="">Tất cả loại</option>
             {(types.data ?? []).map((t) => (
               <option key={t.letter} value={t.letter}>
                 {t.name} (T{t.letter})
               </option>
             ))}
-          </select>
+          </Picker>
         </label>
         <label>
           <span>Trạng thái</span>
-          <select className="select select-sm" value={status} onChange={(e) => setStatus(e.target.value as TaskStatus | 'OVERDUE' | '')}>
+          <Picker className="select select-sm" value={status} onChange={(e) => setStatus(e.target.value as TaskStatus | 'OVERDUE' | '')}>
             <option value="">Mọi trạng thái</option>
             {TASK_STATUSES.map((s) => (
               <option key={s} value={s}>
@@ -78,7 +79,7 @@ export function TasksTab({ onOpen, narrow }: { onOpen: (id: string) => void; nar
               </option>
             ))}
             <option value="OVERDUE">Quá hạn</option>
-          </select>
+          </Picker>
         </label>
       </div>
       <div className="tk-actions">
@@ -323,24 +324,24 @@ export function TaskForm({ open, onClose, groups, onCreated }: { open: boolean; 
       <form id="tk-form" className="tk-form" onSubmit={submit} noValidate>
         <label>
           <span className="label">Nhóm</span>
-          <select className="select" {...f('groupId')} aria-invalid={Boolean(err.groupId)}>
+          <Picker className="select" {...f('groupId')} aria-invalid={Boolean(err.groupId)}>
             {groups.map((g) => (
               <option key={g.id} value={g.id}>
                 {g.name}
               </option>
             ))}
-          </select>
+          </Picker>
           {err.groupId && <small className="tk-err">{err.groupId}</small>}
         </label>
         <label>
           <span className="label">Loại</span>
-          <select className="select" {...f('typeLetter')}>
+          <Picker className="select" {...f('typeLetter')}>
             {(types.data ?? []).map((t) => (
               <option key={t.letter} value={t.letter}>
                 {t.name} (T{t.letter})
               </option>
             ))}
-          </select>
+          </Picker>
         </label>
         <label className="is-wide">
           <span className="label">Nội dung</span>
@@ -357,13 +358,13 @@ export function TaskForm({ open, onClose, groups, onCreated }: { open: boolean; 
         </label>
         <label>
           <span className="label">Trạng thái</span>
-          <select className="select" {...f('status')}>
+          <Picker className="select" {...f('status')}>
             {TASK_STATUSES.map((s) => (
               <option key={s} value={s}>
                 {TASK_STATUS_LABELS[s]}
               </option>
             ))}
-          </select>
+          </Picker>
         </label>
         <label>
           <span className="label">Link “Xem ngay”</span>

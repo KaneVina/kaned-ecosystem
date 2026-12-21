@@ -26,6 +26,7 @@ import { ensureSubject, useCreateClass, useDeleteClass, useTimetableClass, useTi
 import { ClassExams, ExamEditor, SessionEditor, SubjectSessions } from './TimetableAdmin';
 import { ClassPeople } from './ClassPeople';
 import { TermExams } from './TermExams';
+import { Picker } from '@/components/ui/Picker';
 
 /**
  * Admin → Thời khoá biểu. Pick a term, set up its classes (a class studies several subjects), open a class
@@ -81,13 +82,13 @@ export default function AdminTimetablePage() {
         </div>
         <div className="adm-head-actions">
           {(unis.data?.length ?? 0) > 1 && (
-            <select className="select" aria-label="Trường" value={universityId ?? ''} onChange={(e) => set({ u: e.target.value, term: null, class: null })}>
+            <Picker className="select" aria-label="Trường" value={universityId ?? ''} onChange={(e) => set({ u: e.target.value, term: null, class: null })}>
               {unis.data!.map((u) => (
                 <option key={u.id} value={u.id}>
                   {u.code} · {u.name}
                 </option>
               ))}
-            </select>
+            </Picker>
           )}
           {universityId && user?.role === 'ADMIN' && (
             <Link className="btn btn-secondary" to={`/admin/universities/${universityId}?tab=timetable`}>
@@ -682,25 +683,25 @@ function ClassForm({
           <div className="ttp-curr-row">
             <label className="field">
               <span className="label">Ngành</span>
-              <select className="select" value={majorId} onChange={(e) => (setMajorId(e.target.value), setTermNo(''))}>
+              <Picker className="select" value={majorId} onChange={(e) => (setMajorId(e.target.value), setTermNo(''))}>
                 <option value="">Không chọn</option>
                 {majors.data?.map((m) => (
                   <option key={m.id} value={m.id}>
                     {m.code} · {m.nameVi}
                   </option>
                 ))}
-              </select>
+              </Picker>
             </label>
             <label className="field">
               <span className="label">Kỳ thứ</span>
-              <select className="select" value={termNo} disabled={!major} onChange={(e) => setTermNo(e.target.value ? Number(e.target.value) : '')}>
+              <Picker className="select" value={termNo} disabled={!major} onChange={(e) => setTermNo(e.target.value ? Number(e.target.value) : '')}>
                 <option value="">—</option>
                 {Array.from({ length: major?.termCount ?? 9 }, (_, i) => i + 1).map((n) => (
                   <option key={n} value={n}>
                     Kỳ {n}
                   </option>
                 ))}
-              </select>
+              </Picker>
             </label>
             <button type="button" className={cn('btn btn-secondary', taking && 'is-loading')} disabled={!addable.length || taking} onClick={() => void take()}>
               <Plus className="ic ic-sm" />

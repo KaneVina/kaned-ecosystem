@@ -65,6 +65,7 @@ import { TimeGrid, type CellState, type GridOverlay, type PaintTool } from '@/fe
 import { votesApi, voteLink } from './api';
 import '@/features/meet/meet.css';
 import './votes.css';
+import { Picker } from '@/components/ui/Picker';
 
 export default function VotePage() {
   const { slug = '' } = useParams();
@@ -628,7 +629,7 @@ function QuestionInput({ slug, q, state, value, onChange, readOnly, apply }: { s
     const cur = value && 'choice' in value ? value.choice : '';
     return (
       <div className="vt-choices">
-        <select className="input" id={name} aria-label={q.title} value={cur} disabled={readOnly} onChange={(e) => onChange(e.target.value ? (e.target.value === OTHER ? { choice: OTHER, other: '' } : { choice: e.target.value }) : undefined)}>
+        <Picker className="input" id={name} aria-label={q.title} value={cur} disabled={readOnly} onChange={(e) => onChange(e.target.value ? (e.target.value === OTHER ? { choice: OTHER, other: '' } : { choice: e.target.value }) : undefined)}>
           <option value="">— Chọn —</option>
           {(q.choices ?? []).map((c) => (
             <option key={c.id} value={c.id}>
@@ -636,7 +637,7 @@ function QuestionInput({ slug, q, state, value, onChange, readOnly, apply }: { s
             </option>
           ))}
           {q.allowOther && <option value={OTHER}>Khác</option>}
-        </select>
+        </Picker>
         {cur === OTHER && (
           <Input value={value && 'other' in value ? (value.other ?? '') : ''} disabled={readOnly} maxLength={200} placeholder="Nhập lựa chọn khác" aria-label="Lựa chọn khác" onChange={(e) => onChange({ choice: OTHER, other: e.target.value })} />
         )}

@@ -1,6 +1,7 @@
 import { forwardRef, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 import { AlertCircle } from 'lucide-react';
 import { cn } from '@/lib/cn';
+import { Picker } from '@/components/ui/Picker';
 
 export interface FieldProps {
   label?: ReactNode;
@@ -71,9 +72,9 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
   ref,
 ) {
   return (
-    <select ref={ref} className={cn('select', sizeVariant === 'sm' && 'select-sm', className)} {...rest}>
+    <Picker ref={ref} className={cn('select', sizeVariant === 'sm' && 'select-sm', className)} {...rest}>
       {children}
-    </select>
+    </Picker>
   );
 });
 

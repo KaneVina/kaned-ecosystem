@@ -7,6 +7,7 @@ import { toApiError } from '@/lib/api';
 import { useAuth } from '@/providers/AuthProvider';
 import { useToast } from '@/providers/ToastProvider';
 import { useAddWork, useDeleteWork, useSetAssignees, useTaskDetail, useTaskGroups, useToggleWork, useUpdateTask } from './api';
+import { Picker } from '@/components/ui/Picker';
 
 /** "Thứ 5, 10/12/2026 · 13:00" in Vietnam time. */
 export function fmtWhen(iso: string | null) {
@@ -94,7 +95,7 @@ export function TaskDetail({ id }: { id: string }) {
           {(manage || assigned) && (
             <label className="tk-status-pick">
               <span className="sr-only">Đổi trạng thái</span>
-              <select
+              <Picker
                 className="select select-sm"
                 value={t.status}
                 onChange={(e) =>
@@ -106,7 +107,7 @@ export function TaskDetail({ id }: { id: string }) {
                     {TASK_STATUS_LABELS[s]}
                   </option>
                 ))}
-              </select>
+              </Picker>
             </label>
           )}
         </div>

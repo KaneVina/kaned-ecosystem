@@ -7,6 +7,7 @@ import { useToast } from '@/providers/ToastProvider';
 import { toApiError } from '@/lib/api';
 import { ActivityLine } from './OverviewPage';
 import { useAdminCrumbs } from './AdminShell';
+import { Picker } from '@/components/ui/Picker';
 
 const ENTITIES: Array<[string, string]> = [
   ['', 'Tất cả'],
@@ -65,12 +66,12 @@ export function ActivityPage() {
         description="Mọi thao tác trong trang quản trị, mới nhất trước."
         actions={
           <div className="act-clear">
-            <select className="select select-sm" value={range} onChange={(e) => setRange(e.target.value)} aria-label="Phạm vi xoá">
+            <Picker className="select select-sm" value={range} onChange={(e) => setRange(e.target.value)} aria-label="Phạm vi xoá">
               <option value="all">Tất cả</option>
               <option value="7">Cũ hơn 7 ngày</option>
               <option value="30">Cũ hơn 30 ngày</option>
               <option value="90">Cũ hơn 90 ngày</option>
-            </select>
+            </Picker>
             <button type="button" className="btn btn-danger btn-sm" onClick={ask}>
               <Trash2 className="ic ic-sm" />
               Xoá nhật ký

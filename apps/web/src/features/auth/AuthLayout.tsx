@@ -4,6 +4,7 @@ import { ArrowLeft, CircleAlert, CircleCheck, ShieldCheck } from 'lucide-react';
 import { Wordmark } from '@/components/ui/Wordmark';
 import { cn } from '@/lib/cn';
 import { AuthCanvas } from './AuthCanvas';
+import { Picker } from '@/components/ui/Picker';
 
 /** The split auth screen: the form on paper, a live preview of Kaned on the right, drawn in by three cursors. */
 export function AuthLayout({
@@ -113,9 +114,9 @@ export const FloatSelect = forwardRef<HTMLSelectElement, FloatSelectProps>(funct
         {rest.required && <span className="req" aria-hidden>*</span>}
       </label>
       <div className="ffield-box">
-        <select ref={ref} id={id} className="finput" aria-invalid={Boolean(error) || undefined} {...rest}>
+        <Picker ref={ref} id={id} className="finput" aria-invalid={Boolean(error) || undefined} {...rest}>
           {children}
-        </select>
+        </Picker>
       </div>
       <span className="err" role={error ? 'alert' : undefined}>
         <CircleAlert className="ic ic-xs" />

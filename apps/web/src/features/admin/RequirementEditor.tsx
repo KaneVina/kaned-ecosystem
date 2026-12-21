@@ -2,6 +2,7 @@ import { useId, useState, type KeyboardEvent } from 'react';
 import { BadgeCheck, GitMerge, Layers, ListChecks, Scale, Trash2, X, type LucideIcon } from 'lucide-react';
 import { describeRequirement, type Requirement } from '@kaned/shared';
 import { cn } from '@/lib/cn';
+import { Picker } from '@/components/ui/Picker';
 
 type Kind = Requirement['kind'];
 
@@ -157,7 +158,7 @@ function RuleCard({
               <label className="label" htmlFor={`${id}-mode`}>
                 Yêu cầu
               </label>
-              <select
+              <Picker
                 id={`${id}-mode`}
                 className="select"
                 value={req.min === 'pass' ? 'pass' : 'score'}
@@ -165,7 +166,7 @@ function RuleCard({
               >
                 <option value="pass">Qua môn</option>
                 <option value="score">Điểm ≥</option>
-              </select>
+              </Picker>
             </div>
             {req.min !== 'pass' && (
               <div className="field is-narrow">

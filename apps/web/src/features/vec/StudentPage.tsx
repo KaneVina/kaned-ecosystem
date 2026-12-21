@@ -13,6 +13,7 @@ import { vec, vecKeys } from './api';
 import { OtpBoxes } from './Otp';
 import { useServerTick } from './hooks';
 import './vec.css';
+import { Picker } from '@/components/ui/Picker';
 
 type Step = 'CODE' | 'OTP' | 'INFO';
 type Terminal = Exclude<JoinLookup, { state: 'OK' } | { state: 'NEEDS_OTP' }>;
@@ -153,10 +154,10 @@ export default function StudentPage() {
                 <Field label="Mã số sinh viên" required={session.settings.access.requireStudentCode} error={fieldErr.studentCode}><Input value={info.studentCode} onChange={(e) => setInfo({ ...info, studentCode: e.target.value.toUpperCase() })} maxLength={20} placeholder="SE123456" /></Field>
                 <Field label="Lớp"><Input value={info.className} onChange={(e) => setInfo({ ...info, className: e.target.value })} maxLength={40} placeholder="SE1801" /></Field>
                 <Field label="Trường">
-                  <select className="select" value={info.universityId} onChange={(e) => setInfo({ ...info, universityId: e.target.value, universityName: prefill.data?.universities.find((u) => u.id === e.target.value)?.name ?? '' })}>
+                  <Picker className="select" value={info.universityId} onChange={(e) => setInfo({ ...info, universityId: e.target.value, universityName: prefill.data?.universities.find((u) => u.id === e.target.value)?.name ?? '' })}>
                     <option value="">Chọn trường</option>
                     {prefill.data?.universities.map((u) => <option key={u.id} value={u.id}>{u.short} – {u.name}</option>)}
-                  </select>
+                  </Picker>
                 </Field>
                 <TermPicker value={info.term} universityId={info.universityId} universityCode={prefill.data?.universities.find((u) => u.id === info.universityId)?.short ?? ''} terms={prefill.data?.terms ?? []} onChange={(term) => setInfo({ ...info, term })} />
               </div>
@@ -275,17 +276,17 @@ function TermPicker({ value, universityId, universityCode, terms, onChange }: { 
   return (
     <>
       <Field label="Học kỳ">
-        <select className="select" value={code} onChange={(e) => setCode(e.target.value)}>
+        <Picker className="select" value={code} onChange={(e) => setCode(e.target.value)}>
           {!code && <option value="">Chọn học kỳ</option>}
           {!known && code && <option value={code}>{code}</option>}
           {list.map((t) => <option key={`${t.universityId}-${t.code}`} value={t.code}>{t.code} · {t.name}{t.current ? ' (hiện tại)' : ''}</option>)}
-        </select>
+        </Picker>
       </Field>
       {blocky && (
         <Field label="Block">
-          <select className="select" value={block ?? ''} onChange={(e) => onChange(e.target.value ? `${code}_${e.target.value}` : code)}>
+          <Picker className="select" value={block ?? ''} onChange={(e) => onChange(e.target.value ? `${code}_${e.target.value}` : code)}>
             {BLOCKS.map((b) => <option key={b.v} value={b.v}>{b.label}</option>)}
-          </select>
+          </Picker>
         </Field>
       )}
     </>

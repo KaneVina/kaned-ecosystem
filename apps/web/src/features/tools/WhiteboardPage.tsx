@@ -7,6 +7,7 @@ import { Modal } from '@/components/ui/Modal';
 import { useToast } from '@/providers/ToastProvider';
 import { saveBlob } from './DropZone';
 import './tools.css';
+import { Picker } from '@/components/ui/Picker';
 
 // Excalidraw lists only languages it counts as 85% translated; its Vietnamese is about half done, so it is added
 // here: the translated half shows in Vietnamese, the rest falls back to English.
@@ -137,13 +138,13 @@ export function WhiteboardPage() {
         <label className="sr-only" htmlFor="wb-pick">
           Chọn bảng
         </label>
-        <select id="wb-pick" className="select" value={current} onChange={(e) => setCurrent(e.target.value)}>
+        <Picker id="wb-pick" className="select" value={current} onChange={(e) => setCurrent(e.target.value)}>
           {boards.map((b) => (
             <option key={b.id} value={b.id}>
               {b.name}
             </option>
           ))}
-        </select>
+        </Picker>
         <button type="button" className="icon-btn" aria-label="Đổi tên bảng" title="Đổi tên" onClick={rename}>
           <Pencil className="ic ic-sm" />
         </button>

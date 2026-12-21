@@ -17,6 +17,7 @@ import { useSubjects, useUniversities } from '@/features/catalog/queries';
 import { useAuth } from '@/providers/AuthProvider';
 import { fmtInt } from '@/lib/format';
 import { cn } from '@/lib/cn';
+import { Picker } from '@/components/ui/Picker';
 
 /** Three pages for the hero art, drawn by the same renderer as the library. */
 const HERO: PaperDoc[] = [
@@ -144,47 +145,47 @@ export function LandingPage() {
               <div className="search-filters">
                 <label className="qf">
                   <span className="sr-only">Trường</span>
-                  <select className="qf-select" value={uni} onChange={(e) => setUni(e.target.value)}>
+                  <Picker className="qf-select" value={uni} onChange={(e) => setUni(e.target.value)}>
                     <option value="">Mọi trường</option>
                     {universities.map((u) => (
                       <option key={u.id} value={u.id}>
                         {u.name}
                       </option>
                     ))}
-                  </select>
+                  </Picker>
                 </label>
                 <label className="qf">
                   <span className="sr-only">Năm học</span>
-                  <select className="qf-select" value={year} onChange={(e) => setYear(e.target.value)}>
+                  <Picker className="qf-select" value={year} onChange={(e) => setYear(e.target.value)}>
                     <option value="">Mọi năm</option>
                     {STUDY_YEARS.map((y) => (
                       <option key={y} value={y}>
                         Năm {y}
                       </option>
                     ))}
-                  </select>
+                  </Picker>
                 </label>
                 <label className="qf">
                   <span className="sr-only">Học kỳ</span>
-                  <select className="qf-select" value={sem} onChange={(e) => setSem(e.target.value)}>
+                  <Picker className="qf-select" value={sem} onChange={(e) => setSem(e.target.value)}>
                     <option value="">Mọi học kỳ</option>
                     {SEMESTERS.map((s) => (
                       <option key={s} value={s}>
                         {SEMESTER_LABELS[s].vi}
                       </option>
                     ))}
-                  </select>
+                  </Picker>
                 </label>
                 <label className="qf">
                   <span className="sr-only">Loại tài liệu</span>
-                  <select className="qf-select" value={type} onChange={(e) => setType(e.target.value)}>
+                  <Picker className="qf-select" value={type} onChange={(e) => setType(e.target.value)}>
                     <option value="">Mọi loại</option>
                     {DOCUMENT_TYPES.map((t) => (
                       <option key={t} value={t}>
                         {DOCUMENT_TYPE_LABELS[t].vi}
                       </option>
                     ))}
-                  </select>
+                  </Picker>
                 </label>
               </div>
             </form>

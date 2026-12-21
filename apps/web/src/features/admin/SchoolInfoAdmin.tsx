@@ -18,6 +18,7 @@ import { http, toApiError } from '@/lib/api';
 import { useToast } from '@/providers/ToastProvider';
 import { uploadToCloudinary } from '@/features/library/queries';
 import { ConfirmDialog, EmptyBlock, Sheet, type ConfirmState } from './ui';
+import { Picker } from '@/components/ui/Picker';
 
 type Kind = 'campus' | 'department' | 'resource';
 const keys = {
@@ -343,13 +344,13 @@ function EditSheet({ universityId, edit, onClose, onSaved }: { universityId: str
                 {x.type === 'textarea' ? (
                   <textarea className="textarea" rows={3} value={String(f[x.k] ?? '')} onChange={(e) => setF((v) => ({ ...v, [x.k]: e.target.value }))} />
                 ) : x.type === 'select' ? (
-                  <select className="input" value={String(f[x.k])} onChange={(e) => setF((v) => ({ ...v, [x.k]: e.target.value as ResourceCategory }))}>
+                  <Picker className="input" value={String(f[x.k])} onChange={(e) => setF((v) => ({ ...v, [x.k]: e.target.value as ResourceCategory }))}>
                     {RESOURCE_CATEGORIES.map((c) => (
                       <option key={c} value={c}>
                         {RESOURCE_CATEGORY_LABELS[c]}
                       </option>
                     ))}
-                  </select>
+                  </Picker>
                 ) : (
                   <input className="input" type={x.type === 'number' ? 'number' : 'text'} min={0} value={String(f[x.k] ?? '')} placeholder={x.ph} onChange={(e) => setF((v) => ({ ...v, [x.k]: e.target.value }))} />
                 )}

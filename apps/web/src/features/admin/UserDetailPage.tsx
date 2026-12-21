@@ -32,6 +32,7 @@ import { UserLibraryTab } from './UserLibraryTab';
 import { UserEyeTab } from './UserEyeTab';
 import { USER_HISTORY_KINDS, USER_HISTORY_LABELS, ageFrom, parseStudentId, type UserHistoryKind } from '@kaned/shared';
 import type { ReactNode } from 'react';
+import { Picker } from '@/components/ui/Picker';
 
 type Tab = 'library' | 'grades' | 'sessions' | 'views' | 'documents' | 'events' | 'eye';
 const TABS: Array<{ id: Tab; label: string; icon: LucideIcon }> = [
@@ -473,7 +474,7 @@ function EventsTab({ userId }: { userId: string }) {
   return (
     <>
       <div className="adm-toolbar">
-        <select
+        <Picker
           className={cn('select', type && 'is-on')}
           value={type}
           onChange={(e) => {
@@ -488,7 +489,7 @@ function EventsTab({ userId }: { userId: string }) {
               {USER_EVENT_LABELS[t]}
             </option>
           ))}
-        </select>
+        </Picker>
       </div>
       {isLoading ? (
         <div className="adm-panel-body">

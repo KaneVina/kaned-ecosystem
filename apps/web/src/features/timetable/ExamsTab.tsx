@@ -22,6 +22,7 @@ import { useMyExams } from './api';
 import { RoomBadge, StateChip } from './ItemCard';
 import { MyExamRoom } from './ExamRoom';
 import { toItems, type CalItem } from './model';
+import { Picker } from '@/components/ui/Picker';
 
 type Now = { date: string; min: number };
 type SortKey = 'date' | 'subject' | 'type' | 'grade';
@@ -96,36 +97,36 @@ export function ExamsTab({ now, onOpen, narrow }: { now: Now; onOpen: (it: CalIt
       <div className="tt-exam-filters" role="group" aria-label="Lọc lịch thi">
         <label>
           <span>Môn</span>
-          <select className="select select-sm" value={subject} onChange={(e) => setSubject(e.target.value)}>
+          <Picker className="select select-sm" value={subject} onChange={(e) => setSubject(e.target.value)}>
             <option value="">Tất cả môn</option>
             {subjects.map((s) => (
               <option key={s} value={s}>
                 {s}
               </option>
             ))}
-          </select>
+          </Picker>
         </label>
         <label>
           <span>Loại thi</span>
-          <select className="select select-sm" value={type} onChange={(e) => setType(e.target.value)}>
+          <Picker className="select select-sm" value={type} onChange={(e) => setType(e.target.value)}>
             <option value="">Tất cả loại</option>
             {types.map((t) => (
               <option key={t} value={t}>
                 {examTypeLabel(t)} ({t})
               </option>
             ))}
-          </select>
+          </Picker>
         </label>
         <label>
           <span>Trạng thái</span>
-          <select className="select select-sm" value={state} onChange={(e) => setState(e.target.value as TimeState | '')}>
+          <Picker className="select select-sm" value={state} onChange={(e) => setState(e.target.value as TimeState | '')}>
             <option value="">Mọi trạng thái</option>
             {TIME_STATES.map((s) => (
               <option key={s} value={s}>
                 {TIME_STATE_LABELS[s]}
               </option>
             ))}
-          </select>
+          </Picker>
         </label>
         <span className="tt-muted tt-exam-count" aria-live="polite">
           {rows.length} buổi thi

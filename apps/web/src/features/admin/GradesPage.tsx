@@ -9,6 +9,7 @@ import { cn } from '@/lib/cn';
 import { useGradesOverview, useUniversitiesAdmin } from './api';
 import { AdminHead, EmptyBlock, EmptyRow, Pager, SearchBox, TableSkeleton, useDebounced } from './ui';
 import { useAdminCrumbs } from './AdminShell';
+import { Picker } from '@/components/ui/Picker';
 
 const STANDINGS: Array<[AdminGradesQuery['standing'], string]> = [
   ['all', 'Tất cả'],
@@ -94,20 +95,20 @@ export function GradesPage() {
         </div>
         <div className="adm-toolbar">
           <SearchBox value={q} onChange={setQ} placeholder="Tìm theo tên, email hoặc mã ngành…" />
-          <select className="select" value={universityId} onChange={(e) => setUniversityId(e.target.value)} aria-label="Trường">
+          <Picker className="select" value={universityId} onChange={(e) => setUniversityId(e.target.value)} aria-label="Trường">
             <option value="">Mọi trường</option>
             {universities.map((u) => (
               <option key={u.id} value={u.id}>
                 {u.code}
               </option>
             ))}
-          </select>
-          <select className="select" value={sort} onChange={(e) => setSort(e.target.value as AdminGradesQuery['sort'])} aria-label="Sắp xếp">
+          </Picker>
+          <Picker className="select" value={sort} onChange={(e) => setSort(e.target.value as AdminGradesQuery['sort'])} aria-label="Sắp xếp">
             <option value="updated">Mới cập nhật</option>
             <option value="gpa_desc">GPA cao → thấp</option>
             <option value="gpa_asc">GPA thấp → cao</option>
             <option value="name">Tên A → Z</option>
-          </select>
+          </Picker>
         </div>
         <div className="adm-table-wrap">
           <table className="adm-table is-clickable">

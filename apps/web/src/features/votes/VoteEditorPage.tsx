@@ -29,6 +29,7 @@ import { useTaskGroups } from '@/features/timetable/tasks/api';
 import { MeetConfigEditor, freshMeetConfig } from '@/features/meet/MeetConfig';
 import { votesApi } from './api';
 import './votes.css';
+import { Picker } from '@/components/ui/Picker';
 
 const rid = () => Math.random().toString(36).slice(2, 10);
 const DRAFT_KEY = (id: string) => `vote:draft:${id}`;
@@ -271,14 +272,14 @@ function Editor({ existing, locked }: { existing?: VoteDto; locked: boolean }) {
             <section className="vt-ed-card">
               <h3>Nhóm</h3>
               <Field label="Gửi cho nhóm" hint="Thành viên nhóm được thông báo và bạn biết ai chưa bình chọn.">
-                <select className="input" value={d.communityId} onChange={(e) => patch({ communityId: e.target.value })}>
+                <Picker className="input" value={d.communityId} onChange={(e) => patch({ communityId: e.target.value })}>
                   <option value="">Không gắn nhóm (chỉ chia sẻ liên kết)</option>
                   {(groups.data ?? []).map((g) => (
                     <option key={g.id} value={g.id}>
                       {g.name}
                     </option>
                   ))}
-                </select>
+                </Picker>
               </Field>
             </section>
             <section className="vt-ed-card">
@@ -405,13 +406,13 @@ function QuestionEditor({
       <div className="vt-ed-q-head">
         <GripVertical className="ic ic-sm vt-grip" aria-hidden />
         <b>Câu {i + 1}</b>
-        <select className="input vt-ed-type" aria-label="Loại câu hỏi" value={q.type} disabled={locked} onChange={(e) => setType(e.target.value as VoteQuestionType)}>
+        <Picker className="input vt-ed-type" aria-label="Loại câu hỏi" value={q.type} disabled={locked} onChange={(e) => setType(e.target.value as VoteQuestionType)}>
           {VOTE_QUESTION_TYPES.map((t) => (
             <option key={t} value={t}>
               {VOTE_QUESTION_LABELS[t]}
             </option>
           ))}
-        </select>
+        </Picker>
         <span className="spacer" />
         <button type="button" className="icon-btn" aria-label="Chuyển lên" disabled={i === 0} onClick={() => onMove(-1)}>
           <ArrowUp className="ic ic-sm" />
@@ -468,14 +469,14 @@ function QuestionEditor({
             {q.type === 'multiple' && (
               <label className="vt-check">
                 Chọn tối đa
-                <select className="input vt-ed-max" value={q.maxPick ?? 0} onChange={(e) => onChange({ maxPick: Number(e.target.value) })} aria-label="Số phương án tối đa mỗi người được chọn">
+                <Picker className="input vt-ed-max" value={q.maxPick ?? 0} onChange={(e) => onChange({ maxPick: Number(e.target.value) })} aria-label="Số phương án tối đa mỗi người được chọn">
                   <option value={0}>Không giới hạn</option>
                   {Array.from({ length: Math.max(1, (q.choices?.length ?? 2) + (q.allowOther ? 1 : 0)) }, (_, n) => n + 1).map((n) => (
                     <option key={n} value={n}>
                       {n}
                     </option>
                   ))}
-                </select>
+                </Picker>
               </label>
             )}
           </div>

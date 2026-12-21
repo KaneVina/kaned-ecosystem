@@ -15,6 +15,7 @@ import { useDeleteSubject, useFacultiesAdmin, useSaveSubject, useSubjectsAdmin, 
 import { ActionMenu, AdminHead, ConfirmDialog, EmptyBlock, EmptyRow, Pager, SearchBox, Sheet, Swatch, TableSkeleton, useDebounced, type ConfirmState } from './ui';
 import { applyServerErrors, schemaResolver } from './forms';
 import { useAdminCrumbs } from './AdminShell';
+import { Picker } from '@/components/ui/Picker';
 
 type In = z.input<typeof subjectInputSchema>;
 type Out = z.output<typeof subjectInputSchema>;
@@ -73,7 +74,7 @@ export function SubjectsPage() {
       <section className="adm-panel">
         <div className="adm-toolbar">
           <SearchBox value={q} onChange={setQ} placeholder="Tìm mã hoặc tên môn…" />
-          <select
+          <Picker
             className={cn('select', universityId && 'is-on')}
             value={universityId}
             onChange={(e) => {
@@ -90,7 +91,7 @@ export function SubjectsPage() {
                 {u.code} — {u.nameVi}
               </option>
             ))}
-          </select>
+          </Picker>
         </div>
         <div className="adm-table-wrap">
           <table className="adm-table is-clickable">

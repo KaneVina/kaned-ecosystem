@@ -24,6 +24,7 @@ import { toApiError } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { useSaveFaculty, useSaveMajor, useSaveTerm, useSaveUniversity } from './api';
 import { Sheet } from './ui';
+import { Picker } from '@/components/ui/Picker';
 
 /** zodResolver typed with the schema's input (what the form holds) and output (what submit gets). */
 export const schemaResolver = <S extends ZodTypeAny>(schema: S) =>
@@ -119,22 +120,22 @@ export function UniversityForm({ open, onClose, university }: { open: boolean; o
             <input id="u-en" className="input" placeholder="Hanoi University of Science and Technology" {...form.register('name')} />
           </Field>
           <Field label="Miền" htmlFor="u-region" required>
-            <select id="u-region" className="select" {...form.register('region')}>
+            <Picker id="u-region" className="select" {...form.register('region')}>
               {REGIONS.map((r) => (
                 <option key={r} value={r}>
                   {REGION_LABELS[r]}
                 </option>
               ))}
-            </select>
+            </Picker>
           </Field>
           <Field label="Loại hình" htmlFor="u-kind" required>
-            <select id="u-kind" className="select" {...form.register('kind')}>
+            <Picker id="u-kind" className="select" {...form.register('kind')}>
               {UNIVERSITY_KINDS.map((k) => (
                 <option key={k} value={k}>
                   {UNIVERSITY_KIND_LABELS[k]}
                 </option>
               ))}
-            </select>
+            </Picker>
           </Field>
           <Field label="Năm thành lập" htmlFor="u-year" optional error={e.foundedYear?.message}>
             <input id="u-year" className="input" inputMode="numeric" {...form.register('foundedYear')} />
@@ -254,13 +255,13 @@ export function MajorForm({
       <form id="adm-form" className="sheet-section" onSubmit={onSubmit} noValidate>
         <div className="form-grid">
           <Field label="Khoa" htmlFor="m-fac" required error={e.facultyId?.message} className="span-2">
-            <select id="m-fac" className="select" {...form.register('facultyId')}>
+            <Picker id="m-fac" className="select" {...form.register('facultyId')}>
               {faculties.map((f) => (
                 <option key={f.id} value={f.id}>
                   {f.code} — {f.nameVi}
                 </option>
               ))}
-            </select>
+            </Picker>
           </Field>
           <Field label="Mã ngành" htmlFor="m-code" required error={e.code?.message}>
             <input id="m-code" className="input" maxLength={16} style={{ textTransform: 'uppercase' }} {...form.register('code')} />
@@ -335,14 +336,14 @@ export function TermForm({ open, onClose, universityId, term, suggest }: { open:
             <input id="t-sy" className="input" placeholder="2026–2027" {...form.register('schoolYear')} />
           </Field>
           <Field label="Tương ứng học kỳ" htmlFor="t-sem" className="span-2" hint="Trường không chia HK1/HK2 (như FPT) cứ để Tự động: hệ thống đoán theo tên kỳ hoặc ngày bắt đầu để thư viện lọc được.">
-            <select id="t-sem" className="select" {...form.register('semester')}>
+            <Picker id="t-sem" className="select" {...form.register('semester')}>
               <option value="">Tự động theo tên kỳ hoặc ngày bắt đầu</option>
               {SEMESTERS.map((s) => (
                 <option key={s} value={s}>
                   {SEMESTER_LABELS[s].vi}
                 </option>
               ))}
-            </select>
+            </Picker>
           </Field>
           <Field label="Bắt đầu" htmlFor="t-start" optional error={e.startsOn?.message}>
             <input id="t-start" className="input" type="date" {...form.register('startsOn')} />

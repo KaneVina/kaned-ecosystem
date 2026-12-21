@@ -21,6 +21,7 @@ import { ConfirmDialog, Sheet, type ConfirmState } from './ui';
 import { RequirementList, type CodeOption } from './RequirementEditor';
 import { PassCriteriaEditor } from './PassCriteriaEditor';
 import { AssessmentEditor } from './AssessmentEditor';
+import { Picker } from '@/components/ui/Picker';
 
 const DIFF = ['Chưa rõ', 'Dễ', 'Vừa', 'Khá khó', 'Khó', 'Rất khó'];
 const SECTIONS = [
@@ -353,24 +354,24 @@ export function SubjectEditor({
             <Section id="info" title="Thông tin chung" icon={Info}>
               <div className="form-grid">
                 <Field label="Trường" htmlFor="se-uni" required error={errors.universityId}>
-                  <select id="se-uni" className="select" disabled={editing} value={d.universityId} onChange={(e) => (set('universityId', e.target.value), set('facultyId', ''))}>
+                  <Picker id="se-uni" className="select" disabled={editing} value={d.universityId} onChange={(e) => (set('universityId', e.target.value), set('facultyId', ''))}>
                     <option value="">Chọn trường</option>
                     {universities.map((u) => (
                       <option key={u.id} value={u.id}>
                         {u.code} — {u.nameVi}
                       </option>
                     ))}
-                  </select>
+                  </Picker>
                 </Field>
                 <Field label="Khoa" htmlFor="se-fac" optional>
-                  <select id="se-fac" className="select" disabled={!d.universityId} value={d.facultyId} onChange={(e) => set('facultyId', e.target.value)}>
+                  <Picker id="se-fac" className="select" disabled={!d.universityId} value={d.facultyId} onChange={(e) => set('facultyId', e.target.value)}>
                     <option value="">Không thuộc khoa nào</option>
                     {faculties.map((f) => (
                       <option key={f.id} value={f.id}>
                         {f.code} — {f.nameVi}
                       </option>
                     ))}
-                  </select>
+                  </Picker>
                 </Field>
                 <Field label="Mã môn" htmlFor="se-code" required error={errors.code} hint="Giữ đúng chữ hoa/thường, ví dụ SWE201c.">
                   <input id="se-code" className="input" maxLength={24} value={d.code} onChange={(e) => set('code', e.target.value)} />
@@ -483,20 +484,20 @@ export function SubjectEditor({
                     <>
                       <div className="form-grid se-grid3">
                         <Field label="Kỳ" htmlFor="se-term">
-                          <select id="se-term" className="select" value={entry.termNo} onChange={(e) => setEntry({ ...entry, termNo: e.target.value })}>
+                          <Picker id="se-term" className="select" value={entry.termNo} onChange={(e) => setEntry({ ...entry, termNo: e.target.value })}>
                             <option value="">Tự chọn / không cố định</option>
                             {Array.from({ length: termCount }, (_, i) => i + 1).map((t) => (
                               <option key={t} value={t}>
                                 Kỳ {t}
                               </option>
                             ))}
-                          </select>
+                          </Picker>
                         </Field>
                         <Field label="Loại" htmlFor="se-req">
-                          <select id="se-req" className="select" value={entry.isRequired ? 'req' : 'opt'} onChange={(e) => setEntry({ ...entry, isRequired: e.target.value === 'req' })}>
+                          <Picker id="se-req" className="select" value={entry.isRequired ? 'req' : 'opt'} onChange={(e) => setEntry({ ...entry, isRequired: e.target.value === 'req' })}>
                             <option value="req">Bắt buộc</option>
                             <option value="opt">Tự chọn</option>
-                          </select>
+                          </Picker>
                         </Field>
                         <Field label="Nhóm chọn 1" htmlFor="se-group" optional hint="Các môn cùng nhóm: học một là đủ (vd. khoá luận).">
                           <input id="se-group" className="input" placeholder="graduation" value={entry.choiceGroup} onChange={(e) => setEntry({ ...entry, choiceGroup: e.target.value })} />

@@ -12,6 +12,7 @@ import { saveBlob } from './DropZone';
 import { enterAction, inputKindLabel, shortcutHint } from './citeInput';
 import { wordDocument } from './wordExport';
 import './tools.css';
+import { Picker } from '@/components/ui/Picker';
 
 /** A reference in CSL-JSON, the format citation-js reads and writes. */
 interface Csl {
@@ -101,13 +102,13 @@ function EditForm({ initial, onSave, onClose }: { initial: Csl; onSave: (c: Csl)
       <form id="ct-form" className="ct-form" onSubmit={submit}>
         <label className="ct-field">
           <span>Loại nguồn</span>
-          <select className="select" value={c.type} onChange={(e) => set('type', e.target.value)}>
+          <Picker className="select" value={c.type} onChange={(e) => set('type', e.target.value)}>
             {TYPES.map((t) => (
               <option key={t.id} value={t.id}>
                 {t.label}
               </option>
             ))}
-          </select>
+          </Picker>
         </label>
         {field('title', 'Tiêu đề')}
         <label className="ct-field">

@@ -59,6 +59,7 @@ import { LecturerCard } from './LecturerProfile';
 import './lecturers.css';
 import './schoolInfo.css';
 import { Hero, schoolKeys, useSchoolOverview } from './SchoolHero';
+import { Picker } from '@/components/ui/Picker';
 
 type Tab = 'notices' | 'lecturers' | 'staff' | 'departments' | 'resources';
 const TABS: Array<{ key: Tab; label: string; icon: typeof Bell }> = [
@@ -118,14 +119,14 @@ export function SchoolInfoPage() {
         {staff ? (
           <div className="si-switch">
             <label htmlFor="si-uni">Trường</label>
-            <select id="si-uni" className="select" value={uni} onChange={(e) => set({ university: e.target.value === mine ? null : e.target.value, page: null, dept: null })}>
+            <Picker id="si-uni" className="select" value={uni} onChange={(e) => set({ university: e.target.value === mine ? null : e.target.value, page: null, dept: null })}>
               {(unis.data ?? []).map((u) => (
                 <option key={u.id} value={u.id}>
                   {u.code} · {u.nameVi}
                   {u.id === mine ? ' (trường của bạn)' : ''}
                 </option>
               ))}
-            </select>
+            </Picker>
           </div>
         ) : mine ? (
           <div className="si-switch">
@@ -338,14 +339,14 @@ function PeopleTab({ kind, universityId, onDepartment }: { kind: LecturerKind; u
         <label className="sr-only" htmlFor={`si-dept-${kind}`}>
           {kind === 'STAFF' ? 'Đơn vị' : 'Bộ môn'}
         </label>
-        <select id={`si-dept-${kind}`} className="select" value={dept} onChange={(e) => set('department', e.target.value)} disabled={!depts.data?.length}>
+        <Picker id={`si-dept-${kind}`} className="select" value={dept} onChange={(e) => set('department', e.target.value)} disabled={!depts.data?.length}>
           <option value="">{kind === 'STAFF' ? 'Tất cả đơn vị' : 'Tất cả bộ môn'}</option>
           {(depts.data ?? []).map((d) => (
             <option key={d} value={d}>
               {d}
             </option>
           ))}
-        </select>
+        </Picker>
         <span className="lec-count" aria-live="polite">
           {data ? `${fmtInt(data.total)} ${who}` : ''}
         </span>

@@ -17,6 +17,7 @@ import { useToast } from '@/providers/ToastProvider';
 import { useServerTick } from './hooks';
 import { vec, vecKeys, useHostDecks, type HostDeck } from './api';
 import './vec.css';
+import { Picker } from '@/components/ui/Picker';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 function defaultStart() {
@@ -290,8 +291,8 @@ export default function CreatePage() {
                 <Field label="Số lần được làm lại"><NumberBox value={s.retake.max} min={0} max={MAX_RETAKES} onChange={(n) => patch('retake', { max: n })} suffix="lần" /></Field>
                 {s.retake.max > 0 && (
                   <>
-                    <Field label="Cách duyệt"><select className="input" value={s.retake.mode} onChange={(e) => patch('retake', { mode: e.target.value as VecSettings['retake']['mode'] })}>{RETAKE_MODES.map((m) => <option key={m} value={m}>{RETAKE_MODE_LABEL[m]}</option>)}</select></Field>
-                    <Field label="Điểm tính cho môn"><select className="input" value={s.retake.scoring} onChange={(e) => patch('retake', { scoring: e.target.value as VecSettings['retake']['scoring'] })}>{RETAKE_SCORING.map((m) => <option key={m} value={m}>{RETAKE_SCORING_LABEL[m]}</option>)}</select></Field>
+                    <Field label="Cách duyệt"><Picker className="input" value={s.retake.mode} onChange={(e) => patch('retake', { mode: e.target.value as VecSettings['retake']['mode'] })}>{RETAKE_MODES.map((m) => <option key={m} value={m}>{RETAKE_MODE_LABEL[m]}</option>)}</Picker></Field>
+                    <Field label="Điểm tính cho môn"><Picker className="input" value={s.retake.scoring} onChange={(e) => patch('retake', { scoring: e.target.value as VecSettings['retake']['scoring'] })}>{RETAKE_SCORING.map((m) => <option key={m} value={m}>{RETAKE_SCORING_LABEL[m]}</option>)}</Picker></Field>
                     <Field label="Nghỉ giữa các lượt"><NumberBox value={s.retake.cooldownMin} min={0} max={60} onChange={(n) => patch('retake', { cooldownMin: n })} suffix="phút" /></Field>
                     <Field label="Giờ còn lại tối thiểu"><NumberBox value={s.retake.minRemainingMin} min={0} max={MAX_DURATION_MIN} onChange={(n) => patch('retake', { minRemainingMin: n })} suffix="phút" /></Field>
                   </>
@@ -321,9 +322,9 @@ export default function CreatePage() {
             <section className="vec-card">
               <h2><span className="vec-n">6</span> Công bố kết quả</h2>
               <div className="vec-form3">
-                <Field label="Điểm"><select className="input" value={s.results.score} onChange={(e) => patch('results', { score: e.target.value as ResultRelease })}>{RELEASE.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
-                <Field label="Đúng/sai từng câu"><select className="input" value={s.results.rightWrong} onChange={(e) => patch('results', { rightWrong: e.target.value as ResultRelease })}>{RELEASE.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
-                <Field label="Đáp án đúng"><select className="input" value={s.results.correctAnswers} onChange={(e) => patch('results', { correctAnswers: e.target.value as ResultRelease })}>{RELEASE.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
+                <Field label="Điểm"><Picker className="input" value={s.results.score} onChange={(e) => patch('results', { score: e.target.value as ResultRelease })}>{RELEASE.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Picker></Field>
+                <Field label="Đúng/sai từng câu"><Picker className="input" value={s.results.rightWrong} onChange={(e) => patch('results', { rightWrong: e.target.value as ResultRelease })}>{RELEASE.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Picker></Field>
+                <Field label="Đáp án đúng"><Picker className="input" value={s.results.correctAnswers} onChange={(e) => patch('results', { correctAnswers: e.target.value as ResultRelease })}>{RELEASE.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Picker></Field>
                 <Field label="Điểm đạt (thang 10)"><NumberBox value={s.scoring.passMark} min={0} max={10} onChange={(n) => patch('scoring', { passMark: n })} /></Field>
               </div>
             </section>

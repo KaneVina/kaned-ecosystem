@@ -235,3 +235,13 @@ test('Block 3 never takes a hard subject, keeps a seat to retake a hard Block 10
   assert.ok(where2('A14') < where2('B21'));
   assert.ok(r.terms[where2('B21')]!.block10.some((x) => x.code === 'B21'));
 });
+
+test('in debt, the fastest pace learns ahead when that finishes sooner, and never finishes later than balanced', () => {
+  const grades = [G('A101', 3, 1), G('B101', 7, 1), G('B201', 7, 2), G('C201', 7, 2)];
+  const idx = (t: string | null) => (t ? Number(t.slice(2)) * 3 + ['SP', 'SU', 'FA'].indexOf(t.slice(0, 2)) : Infinity);
+  const calm = plan(grades, 'balanced');
+  const fast = plan(grades, 'fast');
+  assert.equal(fast.mode, 'main', 'still the debt plan: curriculum terms stay whole');
+  assert.ok(idx(fast.finishTerm) <= idx(calm.finishTerm));
+  if (idx(fast.finishTerm) < idx(calm.finishTerm)) assert.ok(fast.ahead?.length, 'finishing sooner comes from learning ahead');
+});

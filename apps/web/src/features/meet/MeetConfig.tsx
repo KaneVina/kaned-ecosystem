@@ -8,6 +8,7 @@ import { useToast } from '@/providers/ToastProvider';
 import { TIME_OPTIONS, colsOf, has, setCells, sizeOf, toMap, toSlots } from './model';
 import { TimeGrid, type PaintTool } from './TimeGrid';
 import './meet.css';
+import { Picker } from '@/components/ui/Picker';
 
 const DURATIONS = [30, 45, 60, 90, 120, 180];
 const PLACES = ['Google Meet', 'Microsoft Teams', 'Discord', 'Thư viện', 'Phòng tự học'];
@@ -276,9 +277,9 @@ export function MeetConfigEditor({ value, onChange, locked = false, idPrefix }: 
 function TimeSelect({ value, step, onChange, min = 0, id }: { value: number; step: number; onChange: (v: number) => void; min?: number; id?: string }) {
   const opts = TIME_OPTIONS(step).filter((m) => m >= min || m === value);
   return (
-    <select id={id} className="input mt-time" value={value} onChange={(e) => onChange(Number(e.target.value))}>
+    <Picker id={id} className="input mt-time" value={value} onChange={(e) => onChange(Number(e.target.value))}>
       {opts.map((m) => <option key={m} value={m}>{m === 1440 ? '24:00' : fmtMin(m)}</option>)}
-    </select>
+    </Picker>
   );
 }
 
