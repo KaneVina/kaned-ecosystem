@@ -157,6 +157,12 @@
   width: clamp(130px, 15vw, 250px);
   overflow: visible;
 }
+.mq-wc-name {
+  font-family: 'Noto Serif TC', 'Noto Serif CJK TC', 'Songti TC', 'STSong', 'SimSun', serif;
+  font-size: 5px;
+  letter-spacing: 1.2px;
+  opacity: 0.42;
+}
 .mq-wc-star {
   transform-box: fill-box;
   transform-origin: center;
@@ -606,7 +612,7 @@
 /* the god's tablet: its letters glow and its halo warms once the incense is lit */
 .mq-tablet-text {
   font-family: 'Noto Serif TC', 'Noto Serif CJK TC', 'Songti TC', 'STSong', 'SimSun', serif;
-  font-size: 21px;
+  font-size: 17px;
   font-weight: 900;
 }
 .mq-tablet-glow {

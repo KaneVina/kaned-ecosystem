@@ -6,14 +6,19 @@ import { memo } from 'react';
  * The seal and the pillar wake when the incense is lit.
  */
 
-/** Văn Xương: six stars in a gentle arc, as in the old star maps; [x, y, size] in a 100 × 60 box. */
+/**
+ * Văn Xương (文昌, the Wenchang palace): the six stars in front of the Big Dipper's bowl, in Ursa Major, plotted
+ * from their real places (J2000) and joined in their old order: 23 UMa, υ, φ, θ, 15 and 18 UMa. The figure is
+ * turned a quarter so it lies along the sky (it turns through the night anyway); sizes follow brightness.
+ * [x, y, size] in a 100 × 60 box.
+ */
 const WENCHANG: Array<[number, number, number]> = [
-  [8, 40, 1.5],
-  [20, 26, 1.9],
-  [36, 17, 1.6],
-  [54, 14, 2.3],
-  [72, 19, 1.6],
-  [88, 30, 1.8],
+  [8, 29.1, 2.0], // 文昌一 23 UMa, mag 3.7
+  [37.5, 47.4, 1.9], // 文昌二 υ UMa, 3.8
+  [74, 51.1, 1.5], // 文昌三 φ UMa, 4.6
+  [91.4, 30.4, 2.4], // 文昌四 θ UMa, 3.2
+  [92, 8.9, 1.5], // 文昌五 15 UMa, 4.5
+  [74.3, 12.4, 1.3], // 文昌六 18 UMa, 4.8
 ];
 
 /** Lotus lanterns rising from the cloud sea: [left %, size px, seconds, delay]. */
@@ -67,7 +72,10 @@ function HeavensView() {
         <path className="mq-aurora-b" d="M-60 70C260 150 560 20 860 90S1260 170 1500 60L1500 95C1260 200 1060 120 860 130S280 200 -60 110Z" fill="url(#mqa-b)" />
       </svg>
       <svg className="mq-wenchang" viewBox="0 0 100 60" aria-hidden>
-        <path d={`M${WENCHANG.map(([x, y]) => `${x} ${y}`).join('L')}`} fill="none" stroke="#F2D58A" strokeOpacity=".3" strokeWidth=".35" strokeDasharray="1.2 1.4" />
+        <path d={`M${WENCHANG.map(([x, y]) => `${x} ${y}`).join('L')}`} fill="none" stroke="#F2D58A" strokeOpacity=".34" strokeWidth=".35" strokeDasharray="1.2 1.4" />
+        <text x="42" y="24" className="mq-wc-name" textAnchor="middle" fill="#F2D58A">
+          文昌
+        </text>
         {WENCHANG.map(([x, y, k], i) => (
           <g key={i} className="mq-wc-star" style={{ animationDelay: `${-i * 0.9}s` }}>
             <circle cx={x} cy={y} r={k * 2.2} fill="#FFE7A8" opacity=".14" />
