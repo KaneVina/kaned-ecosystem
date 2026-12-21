@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { latestTerm } from './askedTags.js';
+import { latestTerm, stripAskedTags } from './askedTags.js';
 
 /**
  * Bộ đề ôn tập (deck): one plain-text format for every subject.
@@ -523,6 +523,8 @@ export function parseDeck(source: string): ParsedDeck {
     }
   }
 
+  checkLookAlikes(questions, qs.map((d) => d.line), warn);
+
   if (!questions.length && !issues.some((x) => x.level === 'error')) err(1, 'File chưa có câu hỏi nào ("## Câu …").');
 
   questions.sort((a, b) => compareIds(a.id, b.id));
@@ -541,6 +543,58 @@ export function parseDeck(source: string): ParsedDeck {
 
   issues.sort((a, b) => a.line - b.line || (a.level === b.level ? 0 : a.level === 'error' ? -1 : 1));
   return { meta, content: { chapters: chapterList, questions, tips, ...(papers.length ? { papers } : {}) }, issues };
+}
+
+const words = (s: string) => foldVi(stripAskedTags(s)).replace(/[^a-z0-9_]+/g, ' ').trim().split(' ').filter(Boolean);
+const plain = (s: string) => foldVi(s).replace(/\s+/g, ' ').trim();
+
+/**
+ * Two checks a deck writer is asked to make, done again on import:
+ * - the same question asked again with its options in another order is one question with two term tags, not two;
+ * - two questions one word apart with different answers (Project/Product quality…) should list each other as "Dễ nhầm".
+ */
+function checkLookAlikes(questions: DeckQuestion[], lines: number[], warn: (line: number, message: string) => void) {
+  const key = (q: DeckQuestion) => q.options.filter((_, i) => q.answers.includes(i)).map(plain).sort().join('\u0001');
+  const first = new Map<string, number>();
+  const dup = new Set<number>();
+  questions.forEach((q, k) => {
+    if (q.options.length < 2) return;
+    const sig = [words(q.text).join(' '), q.options.map(plain).sort().join('\u0001'), key(q)].join('\u0002');
+    const was = first.get(sig);
+    if (was == null) return void first.set(sig, k);
+    dup.add(k);
+    warn(lines[k], `Câu ${q.id} trùng hoàn toàn với câu ${questions[was].id} (chỉ khác thứ tự phương án). Xoá câu ${q.id}, thêm mã kỳ của nó vào trước câu ${questions[was].id}, rồi đánh lại số câu và sửa các chỗ dùng số câu (Dễ nhầm, mẹo).`);
+  });
+
+  // One word apart: index each question under its text with one word masked.
+  const masked = new Map<string, number[]>();
+  const toks = questions.map((q) => (q.options.length >= 2 ? words(q.text) : []));
+  toks.forEach((t, k) => {
+    if (t.length < 4 || dup.has(k)) return;
+    for (let j = 0; j < t.length; j++) {
+      const m = `${t.length}|${t.slice(0, j).join(' ')}|*|${t.slice(j + 1).join(' ')}`;
+      const list = masked.get(m);
+      if (list) list.push(k);
+      else masked.set(m, [k]);
+    }
+  });
+  const told = new Set<string>();
+  for (const list of masked.values()) {
+    for (let x = 0; x < list.length; x++)
+      for (let y = x + 1; y < list.length; y++) {
+        const a = questions[list[x]];
+        const b = questions[list[y]];
+        if (key(a) === key(b) || a.parent === b.id || b.parent === a.id || (a.parent && a.parent === b.parent)) continue;
+        if (a.similar.includes(b.id) && b.similar.includes(a.id)) continue;
+        const pair = `${a.id}|${b.id}`;
+        if (told.has(pair)) continue;
+        told.add(pair);
+        const ta = toks[list[x]];
+        const tb = toks[list[y]];
+        const j = ta.findIndex((w, i) => w !== tb[i]);
+        warn(lines[list[y]], `Câu ${b.id} và câu ${a.id} chỉ khác một chữ ("${tb[j]}" / "${ta[j]}") mà khác đáp án. Ghi "Dễ nhầm" cho nhau ở cả hai câu và thêm mẹo kiểu "Gặp ${tb[j]} → …, ${ta[j]} → …".`);
+      }
+  }
 }
 
 /**

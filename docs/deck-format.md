@@ -105,6 +105,46 @@ Vận dụng quy luật để điều chỉnh chính sách → chức năng **th
 
 Đoạn cách nhau bằng một dòng trống, `**chữ đậm**` cho từ khoá, dòng bắt đầu bằng `- ` thành danh sách.
 
+## Câu chỉ khác nhau một chữ
+
+Hai câu giống nhau gần hết, chỉ khác một chữ mà khác đáp án, là chỗ người học dễ nhầm nhất:
+
+```
+## Mẹo 30: Project hay Product quality
+Gặp **product** → True, gặp **project** → False.
+
+## Câu 211
+[SP26_B10][SU23_B10] True or False: Project quality focuses on the goods and services.
+- [x] False
+- [ ] True
+Mẹo: 30
+Dễ nhầm: 212
+
+## Câu 212
+True or False: Product quality focuses on the goods and services.
+- [x] True
+- [ ] False
+Mẹo: 30
+Dễ nhầm: 211
+```
+
+- Mẹo chỉ thẳng chữ khác nhau và đáp án theo chữ đó (`Gặp **product** → True, gặp **project** → False`), không giảng lại cả câu.
+- Cả hai câu ghi `Mẹo:` số mẹo đó, và **mỗi câu ghi câu kia** ở `Dễ nhầm:`: câu product hiện câu project bên dưới, câu project hiện câu product.
+
+## Mã kỳ thi và câu trùng
+
+Mã kỳ đặt trước câu hỏi: `[SP26_B10][SU23_B10] True or False: …`. Mỗi mã là một lần câu đó ra đề (Kaned hiện “Ra 2 lần”).
+
+- Câu ra lại ở kỳ khác mà **giống y** câu hỏi, phương án và đáp án, chỉ đổi thứ tự phương án: **không tạo câu mới**, chỉ thêm mã kỳ vào trước câu đã có.
+- Soát trùng trước khi xong. Câu nào giống hệt một câu khác (chỉ khác thứ tự phương án) thì:
+  1. Xoá câu đó, gộp mã kỳ của nó vào câu giữ lại.
+  2. Chuyển dòng `Mẹo:` và `Dễ nhầm:` của nó sang câu giữ lại.
+  3. Đánh lại số các câu phía sau cho liền.
+  4. Sửa mọi chỗ dùng số câu: `Dễ nhầm:` (số câu bị xoá đổi thành số câu giữ lại), `## Câu n.1`, chữ “câu n” trong mẹo và ghi chú, số câu trong `mô tả:`.
+  5. Mẹo không còn câu nào dùng thì xoá và đánh lại số mẹo, sửa các dòng `Mẹo:` theo.
+
+Khi nhập file, Kaned cảnh báo kèm số dòng cho câu trùng hoàn toàn và cho cặp câu chỉ khác một chữ mà chưa ghi `Dễ nhầm` cho nhau.
+
 ## Thi thực hành (PE)
 
 Phần PE nằm cuối cùng file, như một chương tên **PE**:

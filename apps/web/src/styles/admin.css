@@ -1418,3 +1418,9 @@ p.pce-sub { margin: 0; }
 .ev-list.has-user time { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .ev-list .ev-text { white-space: normal; line-height: 1.5; }
 .ev-list.has-user li { grid-template-columns: 30px minmax(0, 1fr) 120px 140px; }
+.dke-guide summary { display: flex; align-items: center; gap: 8px; }
+.dke-guide summary::before { content: '▸'; font-size: 11px; color: var(--ink-3); transition: transform 0.15s; }
+.dke-guide[open] summary::before { transform: rotate(90deg); }
+.dke-guide summary::-webkit-details-marker { display: none; }
+.dke-guide summary { list-style: none; }
+.dke-guide-copy { margin-left: auto; font-weight: 500; }

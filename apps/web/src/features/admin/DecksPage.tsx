@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Activity, Award, CircleAlert, KeyRound, Lock, X, Download, Users, Eye, EyeOff, FileText, FileUp, Layers, Pencil, Plus, Trash2, TriangleAlert, Upload } from 'lucide-react';
+import { Activity, Award, Check, CircleAlert, Copy, KeyRound, Lock, X, Download, Users, Eye, EyeOff, FileText, FileUp, Layers, Pencil, Plus, Trash2, TriangleAlert, Upload } from 'lucide-react';
 import { DECK_TEMPLATE, chapterTag, joinDeckSource, parseDeck, splitDeckSource, type AdminDeckDto, type DeckStatus } from '@kaned/shared';
 import PE_GUIDE from '../../../../../docs/deck-format-pe.md?raw';
 import { SearchSelect } from '@/components/ui/SearchSelect';
@@ -278,6 +278,24 @@ export function DecksPage() {
 
 function DeckEditor({ open, id, onClose }: { open: boolean; id: string | null; onClose: () => void }) {
   const toast = useToast();
+  const guideRef = useRef<HTMLUListElement>(null);
+  const [guideCopied, setGuideCopied] = useState(false);
+  const copyGuide = (e: React.MouseEvent) => {
+    // Inside <summary>: copying must not also open or close the guide.
+    e.preventDefault();
+    e.stopPropagation();
+    const ul = guideRef.current;
+    if (!ul) return;
+    const md = (n: Node): string => (n.nodeName === 'CODE' ? `\`${n.textContent}\`` : n.nodeType === Node.TEXT_NODE ? (n.textContent ?? '') : [...n.childNodes].map(md).join(''));
+    const text = ['# Cách viết file bộ đề Kaned', '', ...[...ul.children].map((li) => `- ${md(li).replace(/\s+/g, ' ').trim()}`)].join('\n');
+    navigator.clipboard
+      .writeText(`${text}\n`)
+      .then(() => {
+        setGuideCopied(true);
+        window.setTimeout(() => setGuideCopied(false), 1800);
+      })
+      .catch(() => toast.error('Không chép được', 'Trình duyệt chặn quyền ghi bộ nhớ tạm.'));
+  };
   const { data: existing, isLoading } = useDeckAdmin(id ?? undefined);
   const create = useCreateDeck();
   const update = useUpdateDeck();
@@ -770,8 +788,14 @@ function DeckEditor({ open, id, onClose }: { open: boolean; id: string | null; o
           </div>
 
           <details className="dke-guide">
-            <summary>Cách viết file bộ đề</summary>
-            <ul>
+            <summary>
+              Cách viết file bộ đề
+              <button type="button" className="btn btn-secondary btn-sm dke-guide-copy" onClick={copyGuide} title="Chép toàn bộ hướng dẫn (dạng Markdown) để dán cho AI">
+                {guideCopied ? <Check className="ic ic-sm" /> : <Copy className="ic ic-sm" />}
+                {guideCopied ? 'Đã chép' : 'Sao chép'}
+              </button>
+            </summary>
+            <ul ref={guideRef}>
               <li>
                 Phần đầu file giữa hai dòng <code>---</code>: <code>môn:</code> mã môn, <code>tên:</code>, <code>mô tả:</code>.
               </li>
@@ -799,6 +823,15 @@ function DeckEditor({ open, id, onClose }: { open: boolean; id: string | null; o
               </li>
               <li>
                 <code>## Mẹo 4: Tên mẹo</code> rồi nội dung, <code>**chữ đậm**</code> cho từ khoá. Câu dùng mẹo ghi <code>Mẹo: 4</code>; câu dễ nhầm ghi <code>Dễ nhầm: 8, 9</code>.
+              </li>
+              <li>
+                Hai câu chỉ khác nhau một chữ, ví dụ <code>True or False: Project quality focuses on the goods and services.</code> (False) và <code>True or False: Product quality focuses on the goods and services.</code> (True): viết một mẹo chỉ ra chữ khác nhau và đáp án theo chữ đó, ví dụ <code>Gặp **product** → True, gặp **project** → False.</code> Cả hai câu ghi <code>Mẹo:</code> số mẹo đó, và mỗi câu ghi câu kia ở <code>Dễ nhầm:</code>: câu product ghi số câu project, câu project ghi số câu product.
+              </li>
+              <li>
+                Mã kỳ thi đặt trước câu hỏi, ví dụ <code>[SP26_B10][SU23_B10] True or False: …</code>; mỗi mã là một lần câu đó ra đề. Câu ra lại ở kỳ khác mà giống y câu hỏi, phương án và đáp án, chỉ đổi thứ tự phương án, thì không tạo câu mới: chỉ thêm mã kỳ vào trước câu đã có.
+              </li>
+              <li>
+                Soát trùng trước khi xong: câu nào giống hệt một câu khác (câu hỏi, phương án và đáp án như nhau, chỉ khác thứ tự phương án) thì xoá, gộp mã kỳ của nó vào câu giữ lại, chuyển dòng <code>Mẹo:</code> và <code>Dễ nhầm:</code> của nó sang câu giữ lại, rồi đánh lại số các câu phía sau cho liền. Sửa luôn mọi chỗ dùng số câu: <code>Dễ nhầm:</code> (số câu bị xoá đổi thành số câu giữ lại), <code>## Câu n.1</code>, chữ “câu n” trong mẹo và ghi chú, số câu trong <code>mô tả:</code>. Mẹo không còn câu nào dùng thì xoá và đánh lại số mẹo, sửa các dòng <code>Mẹo:</code> theo. Kaned cũng báo câu trùng và cặp câu chỉ khác một chữ khi nhập file.
               </li>
               <li>
                 Thi thực hành: <code># PE</code> mở chương PE, <code>## Đề 1: Tên đề</code> rồi nội dung đề (dòng đầu ghi mã kỳ <code>[SU26_B10]</code>), các <code>## Câu</code> bên dưới thuộc đề đó. Câu tự luận không có phương án, thay bằng <code>Lời giải:</code> và code mẫu.
