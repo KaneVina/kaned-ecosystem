@@ -115,3 +115,39 @@ export const VI_FOLD_FROM_TO = (() => {
   const uniq = out.filter(([f]) => (seen.has(f) ? false : (seen.add(f), true)));
   return { from: uniq.map((x) => x[0]).join(''), to: uniq.map((x) => x[1]).join('') };
 })();
+
+/* ───────── Kai's cloud model: POST /api/assistant/chat, answered as a stream of events ───────── */
+
+export const assistantChatSchema = z.object({
+  /** The conversation so far, oldest first, ending with the new question. */
+  messages: z
+    .array(z.object({ role: z.enum(['user', 'assistant']), content: z.string().trim().min(1).max(4000) }))
+    .min(1)
+    .max(16)
+    .refine((m) => m[m.length - 1]!.role === 'user', 'The last message must be the question'),
+  /** The page the person is on, so "trang này" means something. */
+  path: z.string().trim().max(200).optional(),
+});
+export type AssistantChatInput = z.input<typeof assistantChatSchema>;
+
+/** What Kai looked up while answering; shown as a status line ("Đang xem môn PRM393…"). */
+export interface AssistantChatStep {
+  tool: 'search_library' | 'get_subject' | 'find_subjects' | 'my_grades';
+  label: string;
+}
+
+/** One line of the event stream (newline-delimited JSON). */
+export type AssistantChatEvent =
+  | { t: 'step'; step: AssistantChatStep }
+  | { t: 'delta'; text: string }
+  /** Materials the answer drew on, shown as cards under it. */
+  | { t: 'cards'; docs: AssistantDocHit[]; decks: AssistantDeckHit[]; subjects: AssistantSubjectHit[] }
+  | { t: 'done'; model: string; left: number }
+  | { t: 'error'; code: string; message: string };
+
+export interface AssistantConfigDto {
+  /** The cloud model is set up on the server. */
+  ai: boolean;
+  model: string | null;
+  dailyLimit: number;
+}

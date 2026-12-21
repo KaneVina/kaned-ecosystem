@@ -11,6 +11,7 @@ import {
   type AssistantLecturerHit,
   type AssistantSearchQuery,
   type AssistantSearchResult,
+  type AssistantChatEvent,
   type AssistantSubjectHit,
   type DocumentType,
   type SubjectDetailDto,
@@ -33,7 +34,8 @@ export type Block =
   | { k: 'subjects'; items: AssistantSubjectHit[] }
   | { k: 'lecturers'; items: AssistantLecturerHit[] }
   | { k: 'grade'; score10: number; letter: string; gpa4: number; label: string; pass: boolean; weak: boolean }
-  | { k: 'llm'; text: string; done: boolean; model: string; error?: string }
+  /** A model's answer as it streams; `cloud` for Kai AI on the server, `step` while it looks something up. */
+  | { k: 'llm'; text: string; done: boolean; model: string; error?: string; cloud?: boolean; step?: string }
   | { k: 'note'; md: string };
 
 export interface Reply {
@@ -66,6 +68,10 @@ export interface Deps {
   llm?: {
     model: string;
     generate: (messages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }>, onToken: (text: string) => void) => Promise<string>;
+  };
+  /** Kai AI on the server: streams events for the conversation. Absent when signed out or not set up. */
+  cloud?: {
+    chat: (messages: Array<{ role: 'user' | 'assistant'; content: string }>, onEvent: (e: AssistantChatEvent) => void) => Promise<void>;
   };
   /** Recent turns, for the model's memory. */
   history: Array<{ role: 'user' | 'assistant'; content: string }>;
@@ -232,6 +238,16 @@ export async function respond(text: string, ctx: Ctx, deps: Deps, emit: (r: Repl
         ctx,
       };
     }
+  }
+
+  // 3b. Kai AI answers everything else: features, subjects, knowledge, finding materials.
+  if (deps.cloud) {
+    const r = await cloudReply(p, deps, emit);
+    if (r.reply) return { reply: r.reply, ctx: next };
+    // Not reachable, out of questions…: the offline answer, with the reason when it matters.
+    const local = await respond(text, ctx, { ...deps, cloud: undefined }, emit);
+    if (r.note) local.reply = { ...local.reply, blocks: [...local.reply.blocks, { k: 'note', md: r.note }] };
+    return local;
   }
 
   // 4. Follow-ups reuse what we were talking about.
@@ -502,6 +518,57 @@ function fallback(p: Parsed, kb: Array<{ id: string; score: number }>): Reply {
     ],
     chips: sugg.length ? sugg : ['Kaned có những gì?', 'Tìm đề thi', 'Cách đăng tài liệu'],
   };
+}
+
+/* ───────────────────────────── Kai AI (server) ───────────────────────────── */
+
+async function cloudReply(p: Parsed, deps: Deps, emit: (r: Reply) => void): Promise<{ reply?: Reply; note?: string }> {
+  const block: Extract<Block, { k: 'llm' }> = { k: 'llm', text: '', done: false, model: 'Kai AI', cloud: true };
+  const extra: Block[] = [];
+  const codes = new Set<string>();
+  let failure: { code: string; message: string } | null = null;
+  let last = 0;
+  const show = (force = false) => {
+    const now = performance.now();
+    if (!force && now - last < 40) return;
+    last = now;
+    emit({ kind: 'llm', mood: 'talk', blocks: [{ ...block }, ...extra] });
+  };
+  show(true);
+  try {
+    await deps.cloud!.chat([...deps.history.slice(-10), { role: 'user', content: p.raw }], (e) => {
+      if (e.t === 'delta') {
+        block.text += e.text;
+        block.step = undefined;
+        show();
+      } else if (e.t === 'step') {
+        block.step = e.step.label;
+        show(true);
+      } else if (e.t === 'cards') {
+        if (e.docs.length) extra.push({ k: 'docs', items: e.docs, total: e.docs.length });
+        if (e.decks.length) extra.push({ k: 'decks', items: e.decks });
+        if (e.subjects.length && !e.docs.length && !e.decks.length) extra.push({ k: 'subjects', items: e.subjects });
+        for (const x of [...e.docs, ...e.decks]) codes.add(x.subjectCode);
+        for (const x of e.subjects) codes.add(x.code);
+      } else if (e.t === 'error') failure = e;
+    });
+  } catch (e) {
+    if ((e as Error).name === 'AbortError') {
+      block.done = true;
+      block.step = undefined;
+      return { reply: { kind: 'llm', mood: 'happy', blocks: [{ ...block }, ...extra] } };
+    }
+    failure = { code: 'NETWORK', message: (e as Error).message };
+  }
+  const failed = failure as { code: string; message: string } | null;
+  if (failed && !block.text.trim()) return { note: failed.code === 'AI_LIMIT' ? failed.message : undefined };
+  block.done = true;
+  block.step = undefined;
+  block.text = block.text.trim();
+  if (failed) block.error = failed.message;
+  const code = [...codes][0];
+  const chips = code ? [`Đề thi ${code}`, `Cách ôn ${code} hiệu quả`, `${code} có khó không?`] : [];
+  return { reply: { kind: 'llm', mood: failed ? 'sorry' : 'happy', blocks: [{ ...block }, ...extra], chips } };
 }
 
 /* ───────────────────────────── the on-device model ───────────────────────────── */

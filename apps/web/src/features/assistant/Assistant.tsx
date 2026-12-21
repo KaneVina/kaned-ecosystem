@@ -16,6 +16,7 @@ import { forks, jag, reducedMotion, rnd, strike } from './bolt';
 import { EyeRing, EyeSheet, EyeStorm } from './EyeBreak';
 import { eyeStore } from './eyeBreak';
 import { MODELS, forget, generate, interrupt, isCached, llmStore, loadModel, turnOff, webgpuSupport, type ModelChoice } from './llm';
+import { cloudChat, kaiConfig } from './cloud';
 import './assistant.css';
 
 /* ───────────────────────────── types & storage ───────────────────────────── */
@@ -70,14 +71,14 @@ function suggestionsFor(path: string): Array<{ icon: typeof FileSearch; text: st
   if (path.startsWith('/app/library')) return [{ icon: FileSearch, text: 'Đề thi PRM393' }, { icon: BookOpenText, text: 'Slide môn SWT301' }, { icon: Sparkles, text: 'Cách lọc tài liệu theo môn' }, { icon: Upload, text: 'Cách đăng tài liệu' }];
   if (path.startsWith('/app/flashcards')) return [{ icon: Layers, text: 'Thẻ đến hạn là gì?' }, { icon: Sparkles, text: 'Các chế độ học của bộ thẻ' }, { icon: Layers, text: 'Flashcard PRM393' }, { icon: FileSearch, text: 'Đề cương ôn tập SWT301' }];
   if (path.startsWith('/app/vec')) return [{ icon: MonitorCheck, text: 'Vào phòng thi thế nào?' }, { icon: Upload, text: 'Nộp bài PE thế nào?' }, { icon: Sparkles, text: 'Chuyển tab có bị khoá bài không?' }, { icon: MonitorCheck, text: 'Tạo phiên thi trắc nghiệm' }];
-  if (path.startsWith('/app/subjects') || path.startsWith('/app/tools/gpa')) return [{ icon: GraduationCap, text: '8.5 là điểm gì?' }, { icon: Sparkles, text: 'Kỳ tới học môn gì?' }, { icon: GraduationCap, text: 'Thang điểm chữ và hệ 4' }, { icon: FileSearch, text: 'Đề thi PRO192' }];
+  if (path.startsWith('/app/subjects') || path.startsWith('/app/tools/gpa')) return [{ icon: GraduationCap, text: '8.5 là điểm gì?' }, { icon: Sparkles, text: 'Kỳ tới nên học môn gì?' }, { icon: GraduationCap, text: 'Thang điểm chữ và hệ 4' }, { icon: FileSearch, text: 'Đề thi PRO192' }];
   return [
+    { icon: GraduationCap, text: 'PRO192 học những gì, có khó không?' },
+    { icon: Sparkles, text: 'Giải thích JOIN trong SQL kèm ví dụ' },
     { icon: FileSearch, text: 'Tìm đề thi PRM393' },
-    { icon: BookOpenText, text: 'Bài tập SQL có lời giải' },
     { icon: Upload, text: 'Cách đăng tài liệu' },
     { icon: MonitorCheck, text: 'Vào phòng thi thế nào?' },
-    { icon: GraduationCap, text: '8.5 là điểm gì?' },
-    { icon: Layers, text: 'Học flashcard hiệu quả' },
+    { icon: BookOpenText, text: 'GPA của mình đang xếp loại gì?' },
   ];
 }
 
@@ -124,6 +125,21 @@ export default function Assistant() {
   const [mobile, setMobile] = useState(() => matchMedia('(max-width: 640px)').matches);
   const llm = useSyncExternalStore(llmStore.subscribe, llmStore.get);
   const scroller = useRef<HTMLDivElement>(null);
+  // Kai AI on the server, for signed-in people when the server has a model set up.
+  const [cloudOn, setCloudOn] = useState(false);
+  const cloudStop = useRef<AbortController | null>(null);
+  useEffect(() => {
+    if (!user) return setCloudOn(false);
+    let live = true;
+    void kaiConfig().then((c) => live && setCloudOn(Boolean(c?.ai)));
+    return () => {
+      live = false;
+    };
+  }, [user]);
+  const stop = () => {
+    cloudStop.current?.abort();
+    interrupt();
+  };
   const field = useRef<HTMLTextAreaElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const launcherRef = useRef<HTMLButtonElement>(null);
@@ -345,7 +361,7 @@ export default function Assistant() {
   }, []);
 
   const historyFor = (list: Msg[]) =>
-    list.slice(-8).map((m) => ({ role: m.role === 'user' ? ('user' as const) : ('assistant' as const), content: m.role === 'user' ? m.text ?? '' : plainOf(m.reply).slice(0, 800) })).filter((m) => m.content);
+    list.slice(-8).map((m) => ({ role: m.role === 'user' ? ('user' as const) : ('assistant' as const), content: m.role === 'user' ? m.text ?? '' : plainOf(m.reply).slice(0, 1500) })).filter((m) => m.content);
 
   const say = (reply: Reply) => setMsgs((list) => [...list, { id: uid(), role: 'kai', reply, at: Date.now(), fresh: true }]);
 
@@ -381,7 +397,10 @@ export default function Assistant() {
     const emit = (r: Reply) => {
       setWaiting(false);
       setMood('talk');
-      setMsgs((l) => (placed ? l.map((m) => (m.id === kaiId ? { ...m, reply: r } : m)) : [...l, { id: kaiId, role: 'kai', reply: r, at: Date.now(), fresh: false }]));
+      // Decide from the list itself: React may run this later, after `placed` is already set.
+      const put = (l: Msg[], reply: Reply, extra: Partial<Msg> = {}): Msg[] =>
+        l.some((m) => m.id === kaiId) ? l.map((m) => (m.id === kaiId ? { ...m, reply, ...extra } : m)) : [...l, { id: kaiId, role: 'kai', reply, at: Date.now(), fresh: false, ...extra }];
+      setMsgs((l) => put(l, r));
       placed = true;
     };
     try {
@@ -390,13 +409,24 @@ export default function Assistant() {
         subject: async (code: string) => (await http.get<SubjectDetailDto>(`/catalog/subjects/${encodeURIComponent(code)}`)).data,
         history: historyFor(before),
         ...(llm.s === 'ready' ? { llm: { model: llm.label, generate } } : {}),
+        ...(cloudOn && user
+          ? {
+              cloud: {
+                chat: (messages: Array<{ role: 'user' | 'assistant'; content: string }>, onEvent: Parameters<typeof cloudChat>[2]) => {
+                  const c = new AbortController();
+                  cloudStop.current = c;
+                  return cloudChat(messages, loc.pathname, onEvent, c.signal);
+                },
+              },
+            }
+          : {}),
       };
       const { reply, ctx } = await respond(text, { ...ctxRef.current, path: loc.pathname, userName: user?.name, majorId: user?.majorId }, deps, emit);
       ctxRef.current = ctx;
       // A short beat so the answer feels considered rather than flashed.
       const wait = Math.max(0, 380 - (performance.now() - started));
       if (wait && !placed) await new Promise((r) => setTimeout(r, wait));
-      setMsgs((l) => (placed ? l.map((m) => (m.id === kaiId ? { ...m, reply, fresh: false } : m)) : [...l, { id: kaiId, role: 'kai', reply, at: Date.now(), fresh: true }]));
+      setMsgs((l) => (l.some((m) => m.id === kaiId) ? l.map((m) => (m.id === kaiId ? { ...m, reply, fresh: false } : m)) : [...l, { id: kaiId, role: 'kai', reply, at: Date.now(), fresh: true }]));
       flash(reply.mood ?? 'happy', reply.kind === 'fallback' ? 2200 : 2800);
       if (reply.kind !== 'fallback') {
         zapCount.current = 0;
@@ -419,7 +449,7 @@ export default function Assistant() {
   };
 
   const newChat = () => {
-    interrupt();
+    stop();
     setMsgs([]);
     ctxRef.current = { path: loc.pathname };
     flash('wave', 1800);
@@ -644,9 +674,11 @@ export default function Assistant() {
       ? 'Đang tìm câu trả lời…'
       : llm.s === 'loading'
         ? `Đang bật AI sâu ${Math.round(llm.progress * 100)}%`
-        : deepReady
-          ? `AI sâu · ${llm.label}`
-          : 'Sẵn sàng · chạy trên máy bạn';
+        : cloudOn
+          ? 'Sẵn sàng'
+          : deepReady
+            ? `AI sâu · ${llm.label}`
+            : 'Sẵn sàng · chạy trên máy bạn';
   const cmdMenu = input.startsWith('/') && !input.includes(' ') ? COMMANDS.filter((c) => c.cmd.startsWith(input.toLowerCase())) : [];
 
   const onScroll = () => {
@@ -721,7 +753,7 @@ export default function Assistant() {
             {mobile && <span className="kai-grab" onPointerDown={onGrabDown} onPointerMove={onGrabMove} onPointerUp={onGrabUp} aria-hidden />}
             <span className="kai-head-bot"><KaiBot mood={headMood} size={44} zap={open} zapKey={zapKey} onZap={onHeadZap} /></span>
             <div className="kai-head-text">
-              <b><span className="kai-name">Kai</span> <span className={cn('kai-badge', deepReady && 'is-deep')}>{deepReady ? 'AI sâu' : 'AI · local'}</span></b>
+              <b><span className="kai-name">Kai</span> <span className={cn('kai-badge', (cloudOn || deepReady) && 'is-deep')}>{cloudOn ? 'Kai AI' : deepReady ? 'AI sâu' : 'AI · local'}</span></b>
               <small><i className={cn('kai-dot', (waiting || llm.s === 'loading') && 'is-busy')} />{statusText}</small>
             </div>
             <div className="kai-head-btns">
@@ -765,7 +797,7 @@ export default function Assistant() {
                   onFb={feedback}
                   onCopy={copy}
                   onSpeak={speak}
-                  onStop={interrupt}
+                  onStop={stop}
                 />
               ))
             )}

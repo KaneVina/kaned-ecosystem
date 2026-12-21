@@ -71,6 +71,17 @@ const schema = z.object({
   VIDEO_S3_SECRET_ACCESS_KEY: z.string().trim().optional().default(''),
   /** Virtual Exam Center. Set to false to switch the whole feature off. */
   VEC_ENABLED: z.enum(['true', 'false']).default('true'),
+  /**
+   * Kai's cloud model: any OpenAI-compatible chat API. The default address is Google Gemini's
+   * (free key at https://aistudio.google.com/apikey). Without AI_API_KEY Kai keeps its offline answers.
+   */
+  AI_API_KEY: z.string().trim().optional().default(''),
+  AI_BASE_URL: z.string().trim().url().default('https://generativelanguage.googleapis.com/v1beta/openai'),
+  AI_MODEL: z.string().trim().min(1).default('gemini-flash-latest'),
+  /** OpenAI's reasoning_effort (minimal, low, medium, high); empty sends none. Low keeps replies quick. */
+  AI_REASONING: z.string().trim().optional().default('low'),
+  /** Questions one person may ask the cloud model per day. */
+  AI_DAILY_LIMIT: z.coerce.number().int().min(1).default(80),
   /** Secret for POST /api/vec/internal/tick, called by an external scheduler. Empty = endpoint off. */
   VEC_FINALIZER_SECRET: z.string().optional().default(''),
 });
@@ -93,6 +104,8 @@ export const env = {
   isProd: raw.NODE_ENV === 'production',
   isDev: raw.NODE_ENV === 'development',
   vecEnabled: raw.VEC_ENABLED === 'true',
+  aiEnabled: Boolean(raw.AI_API_KEY),
+  aiBaseUrl: trimSlash(raw.AI_BASE_URL),
   corsOrigins,
   webUrl,
   apiPublicUrl: trimSlash(raw.API_PUBLIC_URL ?? webUrl),

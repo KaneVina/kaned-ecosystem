@@ -60,6 +60,10 @@ services:
       # Bearer secret of the daily /api/vec/internal/tick call (copy it into the cron-job.org header).
       - key: CRON_SECRET
         generateValue: true
+      # Kai AI: an OpenAI-compatible model key. Gemini's is free at https://aistudio.google.com/apikey;
+      # leave it empty and Kai keeps its offline answers. AI_BASE_URL / AI_MODEL change the provider.
+      - key: AI_API_KEY
+        sync: false
       # Everything else the API has on Vercel (GITHUB_TOKEN, GOOGLE_API_KEY, RESEND_API_KEY, EMAIL_FROM,
       # CLOUDINARY_*, VIDEO_S3_*, the sign-in providers' *_CLIENT_ID / *_CLIENT_SECRET, ...) goes in after the
       # service is created: Environment → Add from .env, paste them in one go.

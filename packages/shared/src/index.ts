@@ -38,3 +38,5 @@ export * from './fileHistory.js';
 export * from './shrine.js';
 export * from './students.js';
 export * from './verification.js';
+export * from './kaiKb.js';
+export * from './kaiSite.js';

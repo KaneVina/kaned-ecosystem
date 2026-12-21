@@ -169,8 +169,14 @@ export function Blocks({ blocks, fresh, onGo, onStop, onCopyCode }: { blocks: Bl
           case 'llm':
             return (
               <div key={i} className={cn('kai-llm', !b.done && 'is-live')}>
-                <span className="kai-llm-tag"><Sparkles className="ic ic-xs" /> AI sâu · chạy trên máy bạn</span>
-                {b.text ? <Md text={b.text} onLink={onGo} /> : !b.error && <p className="kai-llm-wait">Đang suy nghĩ…</p>}
+                {!b.cloud && <span className="kai-llm-tag"><Sparkles className="ic ic-xs" /> AI sâu · chạy trên máy bạn</span>}
+                {b.text ? <Md text={b.text} onLink={onGo} /> : !b.error && !b.step && <p className="kai-llm-wait">Đang suy nghĩ…</p>}
+                {!b.done && b.step && (
+                  <p className="kai-step" role="status">
+                    <i aria-hidden />
+                    {b.step}…
+                  </p>
+                )}
                 {!b.done && <i className="kai-caret" aria-hidden />}
                 {b.error && <p className="kai-err">{b.error}</p>}
                 {!b.done && onStop && (

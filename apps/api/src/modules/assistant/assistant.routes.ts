@@ -1,10 +1,12 @@
 import { Router } from 'express';
-import { assistantSearchSchema } from '@kaned/shared';
+import { assistantChatSchema, assistantSearchSchema, type AssistantChatEvent, type AssistantConfigDto } from '@kaned/shared';
 import type { z } from 'zod';
-import { optionalAuth } from '../../middleware/auth.js';
-import { parsedQuery, validateQuery } from '../../middleware/validate.js';
+import { optionalAuth, requireAuth } from '../../middleware/auth.js';
+import { env } from '../../env.js';
+import { parsedQuery, validateBody, validateQuery } from '../../middleware/validate.js';
 import { trackEvent } from '../../lib/track.js';
 import { assistantSearch } from './assistant.service.js';
+import { chat } from './ai.service.js';
 
 export const assistantRouter = Router();
 
@@ -16,4 +18,33 @@ assistantRouter.get('/search', optionalAuth, validateQuery(assistantSearchSchema
     void trackEvent(req.user.id, 'search', { q: [query.subject, query.q].filter(Boolean).join(' '), results: result.docs.total, via: 'kai' }, req);
   }
   res.set('Cache-Control', 'private, max-age=30').json(result);
+});
+
+/** Whether Kai can use the cloud model; the chat falls back to its offline answers when not. */
+assistantRouter.get('/config', (_req, res) => {
+  const body: AssistantConfigDto = { ai: env.aiEnabled, model: env.aiEnabled ? env.AI_MODEL : null, dailyLimit: env.AI_DAILY_LIMIT };
+  res.set('Cache-Control', 'public, max-age=300').json(body);
+});
+
+/** One question to the cloud model, answered as newline-delimited JSON events while it is written. */
+assistantRouter.post('/chat', requireAuth, validateBody(assistantChatSchema), async (req, res) => {
+  const ctrl = new AbortController();
+  res.on('close', () => ctrl.abort());
+  res.status(200).set({
+    'Content-Type': 'application/x-ndjson; charset=utf-8',
+    'Cache-Control': 'no-cache, no-transform',
+    'X-Accel-Buffering': 'no',
+  });
+  res.flushHeaders();
+  const emit = (e: AssistantChatEvent) => {
+    if (res.writableEnded) return;
+    res.write(`${JSON.stringify(e)}\n`);
+    // compression() holds bytes back until flushed.
+    (res as unknown as { flush?: () => void }).flush?.();
+  };
+  await chat(req.user!.id, req.body, emit, ctrl.signal).catch((e) => {
+    console.warn('[kai] chat failed', e);
+    emit({ t: 'error', code: 'AI_FAILED', message: 'Kai gặp lỗi khi trả lời. Thử lại nhé.' });
+  });
+  res.end();
 });
