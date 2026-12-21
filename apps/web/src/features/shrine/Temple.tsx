@@ -61,7 +61,7 @@ function Couplet({ x, words, side }: { x: number; words: string[]; side: 'left' 
 /*
  * Depth on the roofs: light from above and the moon behind (bright at the ridge, shadowed at the eave), the two
  * hip ends turning away (darker towards the sides), and raised hip ridges (垂脊) running from the ridge ends down
- * to the flared corners, so each roof reads as a volume rather than a flat shape.
+ * along each roof's outline to the upturned corners, so each roof reads as a volume rather than a flat shape.
  */
 function RoofDepth({ d, hips, box }: { d: string; hips: [string, string]; box: [number, number, number, number] }) {
   // Tile courses across the roof, sagging in the middle and lifting at the ends: the concave sweep of the roof.
@@ -89,25 +89,32 @@ function RoofDepth({ d, hips, box }: { d: string; hips: [string, string]; box: [
       <path d={d} fill="url(#mq-roofSides)" />
       {hips.map((h) => (
         <g key={h}>
-          <path d={h} fill="none" stroke="#06252A" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
-          <path d={h} fill="none" stroke="#1F6F6A" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" />
-          <path d={h} fill="none" stroke="#F2C862" strokeOpacity=".55" strokeWidth="1.1" strokeLinecap="round" transform="translate(0 -1.6)" />
+          <path d={h} fill="none" stroke="#06252A" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" />
+          <path d={h} fill="none" stroke="#1F6F6A" strokeWidth="4.4" strokeLinecap="round" strokeLinejoin="round" />
+          <path d={h} fill="none" stroke="#F2C862" strokeOpacity=".6" strokeWidth="1.2" strokeLinecap="round" transform="translate(0 -1.8)" />
         </g>
       ))}
     </g>
   );
 }
 
-/** The eave's thickness seen from below: a dark soffit strip with a row of gilt-tipped rafter ends. */
-function Soffit({ a, b, y, h = 9, step = 15 }: { a: number; b: number; y: number; h?: number; step?: number }) {
-  const n = Math.floor((b - a) / step);
+/**
+ * The eave's thickness seen from below: a dark soffit strip and, under every tile row (the tile pattern repeats
+ * every 14 units from x = 0), the squared end of a rafter with a gilt cap, so they line up with the tiles above.
+ */
+function Soffit({ a, b, y, h = 9 }: { a: number; b: number; y: number; h?: number }) {
+  const ends: number[] = [];
+  for (let x = Math.ceil((a - 2) / 14) * 14 + 2; x + 5 <= b; x += 14) ends.push(x);
   return (
     <g aria-hidden>
       <rect x={a} y={y} width={b - a} height={h} fill="url(#mq-soffit)" />
-      {Array.from({ length: n + 1 }, (_, i) => (
-        <circle key={i} cx={a + (b - a - n * step) / 2 + i * step} cy={y + h * 0.55} r={h * 0.3} fill="#0B2A30" stroke="#D9AC4E" strokeOpacity=".75" strokeWidth=".9" />
+      {ends.map((x) => (
+        <g key={x}>
+          <rect x={x} y={y + 1} width="5" height={h - 2.5} rx=".8" fill="#0F3A40" />
+          <rect x={x} y={y + h - 3} width="5" height="1.6" rx=".6" fill="#D9AC4E" opacity=".85" />
+        </g>
       ))}
-      <rect x={a} y={y + h - 1.5} width={b - a} height="1.5" fill="#000" opacity=".35" />
+      <rect x={a} y={y + h - 1.2} width={b - a} height="1.2" fill="#000" opacity=".35" />
     </g>
   );
 }
@@ -130,22 +137,22 @@ function RoundWindow({ cx, cy }: { cx: number; cy: number }) {
  * heights. Smaller and a little hazier than the lotus in front, so they read as further away.
  */
 const BACK_LOTUS: Array<{ x: number; y: number; h: number; s: number; lean: number; bud?: boolean; d: number }> = [
-  { x: -572, y: 670, h: 108, s: 0.56, lean: -7, d: -0.4 },
-  { x: -520, y: 678, h: 70, s: 0.46, lean: 5, bud: true, d: 0 },
-  { x: -462, y: 666, h: 150, s: 0.66, lean: -3, d: -2.1 },
-  { x: -404, y: 680, h: 96, s: 0.52, lean: 7, d: -3.3 },
-  { x: -346, y: 668, h: 176, s: 0.62, lean: 3, d: -1.2 },
-  { x: -300, y: 682, h: 84, s: 0.5, lean: -6, bud: true, d: 0 },
-  { x: -258, y: 670, h: 196, s: 0.58, lean: 6, d: -4.1 },
+  { x: -566, y: 684, h: 46, s: 0.52, lean: -3, d: -0.4 },
+  { x: -522, y: 688, h: 30, s: 0.4, lean: 3, bud: true, d: 0 },
+  { x: -470, y: 682, h: 66, s: 0.6, lean: -2, d: -2.1 },
+  { x: -414, y: 690, h: 40, s: 0.5, lean: 3, d: -3.3 },
+  { x: -356, y: 684, h: 74, s: 0.58, lean: 2, d: -1.2 },
+  { x: -312, y: 690, h: 34, s: 0.42, lean: -3, bud: true, d: 0 },
+  { x: -268, y: 684, h: 58, s: 0.54, lean: 3, d: -4.1 },
 ];
 /** Leaves held up on their stems, seen from the side: [x, y, stem height, width, tilt]. */
 const STANDING_LEAVES: Array<[number, number, number, number, number]> = [
-  [-548, 684, 58, 34, -14],
-  [-488, 682, 92, 40, 10],
-  [-430, 686, 64, 36, -8],
-  [-372, 684, 118, 44, 12],
-  [-318, 688, 72, 34, -10],
-  [-276, 686, 128, 38, 8],
+  [-548, 692, 26, 34, -10],
+  [-492, 690, 40, 38, 8],
+  [-436, 694, 30, 36, -6],
+  [-384, 692, 48, 42, 9],
+  [-330, 694, 32, 34, -8],
+  [-284, 692, 42, 36, 6],
 ];
 const BACK_LEAVES: Array<[number, number, number, number, number]> = [
   [-540, 692, 58, 13, -3],
@@ -214,25 +221,30 @@ function Pillar({ x, w = 40 }: { x: number; w?: number }) {
   );
 }
 
-/** A cream-and-gold paper lantern on a cord, swinging a little (shrine.css). */
-function Lantern({ x, delay }: { x: number; delay: number }) {
+/**
+ * A cream-and-gold paper lantern on a cord, swinging a little (shrine.css). `s` scales it about the top of its
+ * cord and `drop` lengthens the cord, so a row of them can hang at different heights.
+ */
+function Lantern({ x, delay, s = 1, drop = 0 }: { x: number; delay: number; s?: number; drop?: number }) {
   return (
     <g className="mq-lantern" style={{ animationDelay: `${delay}s` }}>
-      <line x1={x} y1="352" x2={x} y2="384" stroke="#C99440" strokeWidth="2" />
-      <circle cx={x} cy="360" r="3" fill="url(#mq-gold)" />
-      <circle cx={x} cy="420" r="46" fill="url(#mq-lanternGlow)" />
-      <rect x={x - 13} y="382" width="26" height="8" rx="2" fill="url(#mq-gold)" />
-      <ellipse cx={x} cy="414" rx="26" ry="25" fill="url(#mq-lanternBody)" />
-      {[-15, -6, 6, 15].map((dx) => (
-        <path key={dx} d={`M${x + dx * 0.4} 390Q${x + dx * 1.35} 414 ${x + dx * 0.4} 438`} fill="none" stroke="#B97A22" strokeWidth="1.2" opacity=".7" />
-      ))}
-      <rect x={x - 11} y="437" width="22" height="7" rx="2" fill="url(#mq-gold)" />
-      <path d={`M${x - 5} 444h10l-2 22h-6z`} fill="#D4A03A" />
-      <path d={`M${x - 6} 446v26M${x - 2} 446v30M${x + 2} 446v30M${x + 6} 446v26`} stroke="#2E8C87" strokeWidth="1.4" />
+      {drop > 0 && <line x1={x} y1="352" x2={x} y2={352 + drop} stroke="#C99440" strokeWidth="2" />}
+      <g transform={`translate(${x} ${352 + drop}) scale(${s}) translate(${-x} -352)`}>
+        <line x1={x} y1="352" x2={x} y2="384" stroke="#C99440" strokeWidth="2" />
+        <circle cx={x} cy="360" r="3" fill="url(#mq-gold)" />
+        <circle cx={x} cy="420" r="46" fill="url(#mq-lanternGlow)" />
+        <rect x={x - 13} y="382" width="26" height="8" rx="2" fill="url(#mq-gold)" />
+        <ellipse cx={x} cy="414" rx="26" ry="25" fill="url(#mq-lanternBody)" />
+        {[-15, -6, 6, 15].map((dx) => (
+          <path key={dx} d={`M${x + dx * 0.4} 390Q${x + dx * 1.35} 414 ${x + dx * 0.4} 438`} fill="none" stroke="#B97A22" strokeWidth="1.2" opacity=".7" />
+        ))}
+        <rect x={x - 11} y="437" width="22" height="7" rx="2" fill="url(#mq-gold)" />
+        <path d={`M${x - 5} 444h10l-2 22h-6z`} fill="#D4A03A" />
+        <path d={`M${x - 6} 446v26M${x - 2} 446v30M${x + 2} 446v30M${x + 6} 446v26`} stroke="#2E8C87" strokeWidth="1.4" />
+      </g>
     </g>
   );
 }
-
 
 /** A slimmer pillar for the side halls, from `top` down to the plinth. */
 function SidePillar({ x, top, w = 22 }: { x: number; top: number; w?: number }) {
@@ -280,13 +292,13 @@ function SideHall({ cx, name, side }: { cx: number; name: string; side: 'left' |
       <rect x={cx - 190} y="454.5" width="380" height="3.5" fill="url(#mq-gold)" />
       <rect x={cx - 190} y="456" width="380" height="40" fill="url(#mq-eaveShade)" />
       {/* roof */}
-      <Soffit a={cx - 194} b={cx + 194} y={455} h={8} step={14} />
+      <Soffit a={cx - 194} b={cx + 194} y={455} h={8} />
       <path d={roof} fill="url(#mq-tiles)" />
       <RoofDepth
         d={roof}
         hips={[
-          `M${cx - 106} 377L${cx - 162} 428Q${cx - 188} 448 ${cx - 214} 428`,
-          `M${cx + 106} 377L${cx + 162} 428Q${cx + 188} 448 ${cx + 214} 428`,
+          `M${cx - 112} 374L${cx - 176} 430C${cx - 192} 442 ${cx - 210} 440 ${cx - 226} 418`,
+          `M${cx + 112} 374L${cx + 176} 430C${cx + 192} 442 ${cx + 210} 440 ${cx + 226} 418`,
         ]}
         box={[cx - 230, 374, cx + 230, 456]}
       />
@@ -1050,7 +1062,7 @@ const TempleView = forwardRef(function Temple({ viewBox }: TempleProps, ref: Ref
         <path d="M584 596q16-18 32 0q-16 14-32 0z" fill="#E7B44A" opacity=".75" />
         {/* the god's tablet (bài vị): a gilt cloud crown, 文昌帝君 down a cinnabar panel, a lotus pedestal.
             The letters glow once the incense is lit. */}
-        <g className="mq-tablet">
+        <g className="mq-tablet" transform="translate(600 560) scale(.8) translate(-600 -560)">
           <ellipse cx="600" cy="478" rx="58" ry="96" fill="url(#mq-tabletHalo)" className="mq-tablet-halo" />
           <path d="M562 420Q562 398 584 398Q590 386 600 384Q610 386 616 398Q638 398 638 420Z" fill="url(#mq-gold)" stroke="#7A4A0E" strokeWidth=".8" />
           <path d="M574 414q4 -9 13 -6q3 -9 13 -9q10 0 13 9q9 -3 13 6" fill="none" stroke="#8A5A12" strokeWidth="1" opacity=".7" />
@@ -1105,8 +1117,19 @@ const TempleView = forwardRef(function Temple({ viewBox }: TempleProps, ref: Ref
       {/* the eave's shadow over the beam, the doors and the couplets */}
       <rect x="186" y="350" width="828" height="56" fill="url(#mq-eaveShade)" />
 
-      <Lantern x={396} delay={0} />
-      <Lantern x={804} delay={-1.7} />
+      {/* three smaller lanterns on each side, the middle one hanging lowest */}
+      {(
+        [
+          [342, 0, -0.4],
+          [388, 18, -1.6],
+          [434, 0, -2.7],
+          [766, 0, -0.9],
+          [812, 18, -2.2],
+          [858, 0, -3.3],
+        ] as const
+      ).map(([x, drop, delay]) => (
+        <Lantern key={x} x={x} drop={drop} delay={delay} s={0.66} />
+      ))}
 
       {/* lower roof */}
       <g>
@@ -1117,7 +1140,7 @@ const TempleView = forwardRef(function Temple({ viewBox }: TempleProps, ref: Ref
         <path d="M244 318C210 334 170 330 122 286C116 312 134 342 182 350H1018C1066 342 1084 312 1078 286C1030 330 990 334 956 318Z" fill="#0B2F35" opacity=".3" />
         <RoofDepth
           d="M330 262H870L956 318C990 334 1030 330 1078 286C1084 312 1066 342 1018 350H182C134 342 116 312 122 286C170 330 210 334 244 318Z"
-          hips={['M342 265L262 318Q214 344 142 304', 'M858 265L938 318Q986 344 1058 304']}
+          hips={['M330 262L244 318C210 334 170 330 122 286', 'M870 262L956 318C990 334 1030 330 1078 286']}
           box={[118, 262, 1082, 350]}
         />
         <Soffit a={186} b={1014} y={351} h={10} />
@@ -1161,12 +1184,12 @@ const TempleView = forwardRef(function Temple({ viewBox }: TempleProps, ref: Ref
         />
         <RoofDepth
           d="M384 112H816L866 176C892 194 920 190 948 150C954 176 940 200 902 204H298C260 200 246 176 252 150C280 190 308 194 334 176Z"
-          hips={['M394 115L350 172Q318 198 268 170', 'M806 115L850 172Q882 198 932 170']}
+          hips={['M384 112L334 176C308 194 280 190 252 150', 'M816 112L866 176C892 194 920 190 948 150']}
           box={[248, 112, 952, 204]}
         />
         {/* only either side of the plaque, which hangs right under the eave */}
-        <Soffit a={302} b={402} y={205} h={9} step={14} />
-        <Soffit a={798} b={898} y={205} h={9} step={14} />
+        <Soffit a={302} b={402} y={205} h={9} />
+        <Soffit a={798} b={898} y={205} h={9} />
         <path d="M298 204H902" stroke="url(#mq-eave)" strokeWidth="6" />
         <path d="M252 150C246 176 260 200 298 204M948 150C954 176 940 200 902 204" fill="none" stroke="url(#mq-eave)" strokeWidth="6" strokeLinecap="round" />
         {[
