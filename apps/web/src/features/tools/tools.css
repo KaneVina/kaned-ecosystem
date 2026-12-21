@@ -48,6 +48,36 @@ html.amb-page .bt-field-err, [data-theme='dark'] .bt-field-err { color: #fca5a5;
 .ocr-result { display: grid; gap: 8px; }
 .ocr-result textarea { width: 100%; min-height: 260px; font-family: var(--font-mono, ui-monospace, monospace); font-size: 14px; line-height: 1.6; resize: vertical; }
 
+/* Chuyển đổi ảnh: two tabs; "Ảnh đề thành bộ đề" hands out the extension and passes it a FuExam link. */
+.cv-panel { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+.cv-panel[hidden] { display: none; }
+.xd-phone { display: none; align-items: center; gap: 8px; margin: 0; padding: 10px 14px; border-radius: var(--r-md); background: var(--amber-50); color: var(--amber-700); font-size: 13.5px; }
+.xd-phone .ic { flex: none; }
+.xd-file { display: flex; align-items: center; gap: 14px; padding: 18px 22px; }
+.xd-file-ic { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 12px; }
+.xd-file-text { flex: 1; min-width: 0; }
+.xd-file-text h2 { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
+.xd-file-text p { margin: 2px 0 0; font-size: 13.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.xd-file-acts { display: flex; align-items: center; gap: 8px; flex: none; }
+.xd-steps { counter-reset: xd; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 32px; margin: 0; padding: 20px 22px; border-top: 1px solid var(--line); list-style: none; }
+.xd-steps li { counter-increment: xd; position: relative; display: grid; gap: 3px; align-content: start; padding-left: 38px; font-size: 14px; line-height: 1.55; color: var(--ink-2); }
+.xd-steps li::before { content: counter(xd); position: absolute; left: 0; top: -1px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--brand-50); color: var(--brand); font-size: 13px; font-weight: 700; }
+.xd-steps b { color: var(--ink); font-weight: 600; }
+.xd-steps code { font-size: 13px; overflow-wrap: anywhere; }
+.xd-addr { display: inline-flex; align-items: center; gap: 6px; padding: 1px 8px; border: 1px solid var(--line-2); border-radius: var(--r-sm); background: var(--paper-2); color: var(--ink); line-height: 1.6; cursor: pointer; vertical-align: baseline; transition: border-color .15s, color .15s; }
+.xd-addr:hover { border-color: var(--brand); color: var(--brand); }
+.xd-addr:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+.xd-done { padding: 0 22px 20px 60px; }
+.xd-convert form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; margin-top: 12px; }
+.xd-convert form .btn { --h: 42px; }
+.xd-help { display: flex; align-items: center; gap: 6px; margin: 8px 0 0; font-size: 13px; line-height: 1.5; color: var(--ink-3); }
+.xd-help.is-err { color: var(--red); }
+.xd-help .ic { flex: none; }
+.xd-facts li { display: flex; align-items: flex-start; gap: 8px; }
+.xd-facts .ic { flex: none; margin-top: 3px; color: var(--green); }
+.xd-facts { display: grid; gap: 6px; list-style: none; margin: 16px 0 0; padding: 14px 0 0; border-top: 1px solid var(--line); font-size: 14px; color: var(--ink-2); }
+.xd-convert .bt-note { margin-top: 12px; }
+
 /* Citation input: one card with the icon, the growing box and "Thêm"; under it what was recognised, the
    shortcut and "Nhập thủ công", then the error. */
 .ct-card { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; grid-template-areas: "ic text go" "hint hint hint" "err err err"; column-gap: 6px; padding: 4px 8px 0 14px; border: 1px solid var(--line-2); border-radius: 14px; background: var(--paper); box-shadow: var(--sh-1); transition: border-color .15s, box-shadow .15s; }
@@ -105,6 +135,17 @@ html.amb-page .ct-err p, [data-theme='dark'] .ct-err p { color: #fca5a5; }
 .wb-save.is-err { color: #b42318; }
 .wb-canvas { flex: 1; min-height: 0; border-top: 1px solid var(--line); }
 
+@media (max-width: 760px) {
+  .xd-phone { display: flex; }
+  .xd-file { flex-wrap: wrap; padding: 16px; }
+  .xd-file-acts { width: 100%; }
+  .xd-file-acts .btn { flex: 1; justify-content: center; }
+  .xd-steps { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 16px; }
+  .xd-done { padding: 0 16px 16px 54px; }
+  .xd-convert { padding: 16px; }
+  .xd-convert form { grid-template-columns: minmax(0, 1fr); }
+  .xd-convert form .btn { justify-content: center; }
+}
 @media (max-width: 640px) {
   .pdf-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .bt-out { position: static; }

@@ -25,7 +25,7 @@ export const ROUTE_TITLES: [string, string][] = [
   ['/app/timetable', 'Thời khoá biểu'],
   ['/app/tools/pathway', 'Lộ trình tốt nghiệp'],
   ['/app/tools/pdf', 'Công cụ PDF'],
-  ['/app/tools/ocr', 'Ảnh thành chữ'],
+  ['/app/tools/ocr', 'Chuyển đổi ảnh'],
   ['/app/tools/citation', 'Trích dẫn'],
   ['/app/tools/whiteboard', 'Bảng trắng'],
   ['/app/tools/kagit', 'KaGit'],

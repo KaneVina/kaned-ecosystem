@@ -91,7 +91,7 @@ export const TRACKED_TOOLS = ['pdf', 'ocr', 'citation', 'whiteboard', 'kagit', '
 export type TrackedTool = (typeof TRACKED_TOOLS)[number];
 export const TOOL_LABELS: Record<TrackedTool, string> = {
   pdf: 'Công cụ PDF',
-  ocr: 'Ảnh thành chữ',
+  ocr: 'Chuyển đổi ảnh',
   citation: 'Trích dẫn',
   whiteboard: 'Bảng trắng',
   kagit: 'KaGit',

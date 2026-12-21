@@ -4,7 +4,7 @@ import { kagitGuides, meetEvents, votes } from '../db/schema.js';
 
 /*
  * What the tools keep on the server, and for how long (hard delete, nothing kept after):
- *  - KaGit guides: 3 days, like the other tools (PDF and Ảnh thành chữ keep nothing on the server; Trích dẫn and
+ *  - KaGit guides: 3 days, like the other tools (PDF and Chuyển đổi ảnh keep nothing on the server; Trích dẫn and
  *    Bảng trắng keep their work in the browser, which drops it after 3 days too: lib/toolStore.ts in the web app).
  *  - Biểu quyết cộng đồng: 7 days from creation, with its voters, answers and history (cascade).
  */

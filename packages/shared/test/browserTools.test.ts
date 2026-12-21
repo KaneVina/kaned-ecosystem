@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { citationInputKind, fitScale, missingCitationFields, moveItem, parseAuthors, parsePageRanges, turn } from '../src/browserTools.js';
+import { citationInputKind, examLink, fitScale, missingCitationFields, moveItem, parseAuthors, parsePageRanges, turn } from '../src/browserTools.js';
 
 test('page ranges', () => {
   assert.deepEqual(parsePageRanges('1-3, 5', 10), [0, 1, 2, 4]);
@@ -35,4 +35,15 @@ test('missing fields are reported, never guessed', () => {
   assert.deepEqual(missingCitationFields({ type: 'article-journal', title: 'T', author: [{ family: 'A' }] }), ['issued', 'container-title']);
   assert.deepEqual(missingCitationFields({ type: 'webpage', title: 'T', URL: 'https://x.y', issued: { 'date-parts': [[2024]] } }), []);
   assert.deepEqual(parseAuthors('Nguyễn, Văn A\nWHO\n'), [{ family: 'Nguyễn', given: 'Văn A' }, { literal: 'WHO' }]);
+});
+
+test('only FuExam exam and subject links go to the extension, cut to the plain address', () => {
+  assert.equal(examLink('https://fuexam.me/threads/prm393-sp26-b5-fe.474/unread'), 'https://fuexam.me/threads/prm393-sp26-b5-fe.474/');
+  assert.equal(examLink(' fuexam.me/forums/prm393.174/?prefix_id=1 '), 'https://fuexam.me/forums/prm393.174/');
+  assert.equal(examLink('https://fuexam.me/threads/x.1/page-2#post-9'), 'https://fuexam.me/threads/x.1/');
+  assert.equal(examLink('https://fuexam.me/'), null);
+  assert.equal(examLink('https://fuexam.me.evil.com/threads/x.1/'), null);
+  assert.equal(examLink('https://example.com/threads/x.1/'), null);
+  assert.equal(examLink('javascript:alert(1)'), null);
+  assert.equal(examLink(''), null);
 });

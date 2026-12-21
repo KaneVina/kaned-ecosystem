@@ -1,0 +1,37 @@
+{
+  "manifest_version": 3,
+  "name": "Kaned: Ảnh đề thành bộ đề",
+  "version": "1.1.0",
+  "description": "Đọc ảnh câu hỏi trên FuExam ngay trên máy và xuất file bộ đề .md cho Kaned. Không dùng AI trực tuyến.",
+  "minimum_chrome_version": "116",
+  "permissions": [
+    "activeTab"
+  ],
+  "host_permissions": [
+    "https://fuexam.me/*",
+    "https://s3.cloudfly.vn/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Đọc ảnh đề trên trang này"
+  },
+  "icons": {
+    "128": "icon.png"
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'none'"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://fuexam.me/*"
+      ],
+      "js": [
+        "from-kaned.js"
+      ],
+      "run_at": "document_start"
+    }
+  ]
+}

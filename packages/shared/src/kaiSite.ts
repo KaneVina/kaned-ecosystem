@@ -25,7 +25,7 @@ export const KAI_SITE: KaiPage[] = [
   { to: '/app/tools/votes', label: 'Biểu quyết cộng đồng', does: 'Bình chọn, khảo sát nhanh, chọn giờ họp chung cho nhóm' },
   { to: '/app/tools/kagit', label: 'KaGit', does: 'Hướng dẫn cài và chạy một dự án GitHub trên Windows, macOS, Linux' },
   { to: '/app/tools/pdf', label: 'Công cụ PDF', does: 'Ghép, tách, xoay, sắp xếp trang PDF, chuyển ảnh thành PDF, chạy ngay trên máy' },
-  { to: '/app/tools/ocr', label: 'Ảnh thành chữ', does: 'Lấy chữ tiếng Việt, tiếng Anh từ ảnh chụp' },
+  { to: '/app/tools/ocr', label: 'Chuyển đổi ảnh', does: 'Lấy chữ tiếng Việt, tiếng Anh từ ảnh chụp; tải tiện ích Chrome/Edge chuyển link đề trên FuExam thành file bộ đề .md' },
   { to: '/app/tools/citation', label: 'Trích dẫn', does: 'Tạo tài liệu tham khảo APA 7, IEEE từ DOI hoặc BibTeX' },
   { to: '/app/tools/whiteboard', label: 'Bảng trắng', does: 'Vẽ sơ đồ, ghi chú tay, tự lưu trên máy' },
   { to: '/app/shrine', label: 'Cầu nguyện', does: 'Thắp hương ở Miếu Qua Môn, gửi lời nguyện, xin quẻ xăm (cho vui, lấy tinh thần trước kỳ thi)' },

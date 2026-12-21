@@ -92,3 +92,21 @@ export function parseAuthors(text: string): { family?: string; given?: string; l
       return { literal: l };
     });
 }
+
+/**
+ * A FuExam link the "Ảnh đề thành bộ đề" extension can open: one exam (/threads/…) or a whole subject (/forums/…),
+ * cut down to its plain address ("/unread", "/page-2", "#post-9" removed). Null for anything else.
+ */
+export function examLink(raw: string): string | null {
+  const s = raw.trim();
+  if (!s || /\s/.test(s)) return null;
+  let u: URL;
+  try {
+    u = new URL(/^https?:\/\//i.test(s) ? s : `https://${s}`);
+  } catch {
+    return null;
+  }
+  if (!/^(www\.)?fuexam\.me$/i.test(u.hostname)) return null;
+  const m = /^\/(threads|forums)\/([^/]+\.\d+|\d+)(?:\/|$)/.exec(u.pathname);
+  return m ? `https://fuexam.me/${m[1]}/${m[2]}/` : null;
+}

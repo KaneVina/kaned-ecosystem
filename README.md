@@ -133,7 +133,7 @@ Sau khi đăng nhập, `/app` là không gian học tập:
   - *KaGit* (`/app/tools/kagit`) — dán một kho GitHub công khai, nhận hướng dẫn cài đặt cho Windows, macOS, Linux
     (đọc tệp của kho, không chạy mã nào; lưu đệm theo commit). Tài liệu dạng GitHub có thêm mục "Hướng dẫn cài đặt".
     Mã phân tích phỏng theo gitmanual (MIT), xem `THIRD_PARTY_NOTICES.md`
-  - *Công cụ PDF*, *Ảnh thành chữ* (OCR tiếng Việt / Anh), *Trích dẫn* (APA 7, IEEE), *Bảng trắng* (Excalidraw) —
+  - *Công cụ PDF*, *Chuyển đổi ảnh* (OCR tiếng Việt / Anh, và tiện ích chuyển ảnh đề thành bộ đề `.md`, xem `extension/README.md`), *Trích dẫn* (APA 7, IEEE), *Bảng trắng* (Excalidraw) —
     chạy hoàn toàn trong trình duyệt, tệp không tải lên máy chủ; mỗi công cụ là một chunk tải khi mở.
     Worker OCR, dữ liệu ngôn ngữ và font của bảng trắng được phục vụ từ `/vendor/…` (plugin trong `vite.config.ts`)
 - **Tìm kiếm** — nút tìm trên thanh trên, phím `/` hoặc Ctrl/⌘+K: trang, công cụ, thẻ, thao tác, môn học, bộ đề,

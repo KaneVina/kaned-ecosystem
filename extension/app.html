@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ảnh đề thành bộ đề · Kaned</title>
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <p class="brand"><img src="icon.png" alt="" width="28" height="28">Kaned</p>
+    <h1>Ảnh đề thành bộ đề</h1>
+    <p id="engine" role="status">Đang nạp bộ đọc chữ…</p>
+  </div>
+</header>
+<main class="wrap">
+  <section id="source" class="panel" aria-labelledby="h-src">
+    <h2 id="h-src">Chọn đề</h2>
+    <form id="open" class="row">
+      <label class="grow">Link đề hoặc link môn trên FuExam
+        <input id="url" type="url" placeholder="https://fuexam.me/threads/…" autocomplete="off">
+      </label>
+      <button type="submit">Mở</button>
+    </form>
+    <p id="srcmsg" class="msg" role="alert" hidden></p>
+    <div id="threads"></div>
+    <div class="row foot">
+      <button id="go" class="main" disabled>Đọc ảnh</button>
+      <button id="stop" hidden>Dừng</button>
+      <div id="prog" class="grow" hidden><progress id="bar" value="0" max="1" aria-label="Tiến độ"></progress><span id="ptext" role="status"></span></div>
+      <label class="file">Thêm ảnh từ máy<input id="files" type="file" accept="image/*" multiple></label>
+      <label class="file">Gộp vào file .md có sẵn<input id="bank" type="file" accept=".md,.markdown,.txt"></label>
+      <span id="bankname" class="dim"></span>
+    </div>
+  </section>
+
+  <section id="result" class="panel" hidden aria-labelledby="h-res">
+    <h2 id="h-res">File bộ đề</h2>
+    <div class="meta">
+      <label>Môn<input id="mon"></label>
+      <label>Tên<input id="ten"></label>
+      <label>Mô tả<input id="mota"></label>
+    </div>
+    <div id="report"></div>
+    <div class="row">
+      <button id="save" class="main">Tải file .md</button>
+      <button id="copy">Chép nội dung</button>
+      <span id="saved" class="dim" role="status"></span>
+    </div>
+  </section>
+
+  <section id="review" hidden aria-labelledby="h-rev">
+    <div class="row spread">
+      <h2 id="h-rev">Soát câu</h2>
+      <div class="seg" role="group" aria-label="Lọc câu">
+        <button id="f-flag" aria-pressed="true"></button><button id="f-all" aria-pressed="false"></button>
+      </div>
+    </div>
+    <p id="revmsg" class="dim"></p>
+    <div id="cards"></div>
+    <button id="more" hidden>Hiện thêm</button>
+  </section>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>

@@ -209,8 +209,8 @@ export const TOOLS: Tool[] = [
   },
   {
     to: '/app/tools/ocr',
-    label: 'Ảnh thành chữ',
-    description: 'Lấy chữ tiếng Việt, tiếng Anh từ ảnh chụp',
+    label: 'Chuyển đổi ảnh',
+    description: 'Lấy chữ từ ảnh chụp, chuyển ảnh đề thi thành bộ đề .md',
     icon: ScanText,
     tone: 'teal',
     art: 'fe',
