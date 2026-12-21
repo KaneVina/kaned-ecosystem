@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { BadgeCheck, CircleAlert, LogOut, UserRoundCheck } from 'lucide-react';
+import { ArrowLeftRight, BadgeCheck, CircleAlert, LogOut, UserRoundCheck } from 'lucide-react';
 import { INVITE_CODE_LENGTH, needsVerification, studentIdError, type CurrentUserDto } from '@kaned/shared';
 import { AuthLayout, FloatField, FloatSelect } from '@/features/auth/AuthLayout';
 import { CodeBoxes } from '@/components/auth/CodeBoxes';
@@ -32,6 +32,10 @@ export function VerifyPage() {
   const [code, setCode] = useState('');
   const [codeError, setCodeError] = useState('');
   const [busy, setBusy] = useState(false);
+  /** The student code is held by another account (masked address): move it with a code made there. */
+  const [heldBy, setHeldBy] = useState<string | null>(null);
+  const [moveCode, setMoveCode] = useState('');
+  const [moveError, setMoveError] = useState('');
   const [shake, setShake] = useState(false);
   const uniCode = universities.find((u) => u.id === universityId)?.code;
 
@@ -71,9 +75,30 @@ export function VerifyPage() {
       done(data.user);
     } catch (error) {
       const err = toApiError(error);
-      // A wrong code is said under the field; only other problems (taken, blocked, too many tries) get the banner.
+      if (err.code === 'STUDENT_TAKEN') {
+        setHeldBy(err.fields?.owner ?? 'một tài khoản khác');
+        setSidError('');
+        return;
+      }
+      // A wrong code is said under the field; only other problems (blocked, too many tries) get the banner.
       if (err.fields?.studentCode) setSidError(err.fields.studentCode);
       else setProblem(err.message);
+      fail();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const moveHere = async (value = moveCode) => {
+    if (value.length !== INVITE_CODE_LENGTH || busy) return;
+    setBusy(true);
+    setMoveError('');
+    try {
+      const { data } = await http.post<{ user: CurrentUserDto }>('/auth/verify/claim', { universityId, studentCode, code: value });
+      done(data.user);
+    } catch (error) {
+      setMoveError(toApiError(error).message);
+      setMoveCode('');
       fail();
     } finally {
       setBusy(false);
@@ -105,7 +130,7 @@ export function VerifyPage() {
       subtitle={
         v.student
           ? `Xin một mã ${INVITE_CODE_LENGTH} ký tự từ bạn bè đã dùng Kaned (trong Hồ sơ của họ) hoặc từ admin. Mỗi mã dùng được một lần, trong 5 phút.`
-          : 'Chọn trường và nhập mã số sinh viên. Kaned đối chiếu với danh sách sinh viên của trường rồi tự điền hồ sơ cho bạn.'
+          : 'Xác thực sinh viên trường, chọn đúng trường và mã số sinh viên của bạn.'
       }
       steps={{ current: v.student ? 2 : 1, total: 2, labels: ['Mã số sinh viên', 'Mã Kaned'] }}
     >
@@ -119,8 +144,19 @@ export function VerifyPage() {
               </div>
             </div>
           )}
+          {heldBy ? (
+            // Already entered: one line, with a way back to change it.
+            <div className="vf-held">
+              <span>
+                <b>{studentCode}</b> - {universities.find((u) => u.id === universityId)?.nameVi}
+              </span>
+              <button type="button" onClick={() => setHeldBy(null)}>
+                Sửa
+              </button>
+            </div>
+          ) : (
           <div className="auth-fields">
-            <FloatSelect id="vf-uni" label="Trường" required value={universityId} onChange={(e) => setUniversityId(e.target.value)}>
+            <FloatSelect id="vf-uni" label="Trường" required value={universityId} onChange={(e) => (setUniversityId(e.target.value), setHeldBy(null))}>
               <option value="" disabled>
                 Chọn trường
               </option>
@@ -143,17 +179,37 @@ export function VerifyPage() {
                 onChange={(e) => {
                   setStudentCode(e.target.value.replace(/\s+/g, '').toUpperCase());
                   setSidError('');
+                  setHeldBy(null);
                 }}
               />
               <StudentIdHint code={studentCode} universityCode={uniCode} />
             </div>
           </div>
-          <div className="auth-actions">
-            <button type="submit" className={cn('btn btn-primary btn-auth btn-block', busy && 'is-loading')} disabled={busy}>
-              Xác thực
-            </button>
-          </div>
-          <p className="auth-hint vf-help">Không có trong danh sách? Liên hệ admin Kaned để được duyệt tay.</p>
+          )}
+          {heldBy ? (
+            <div className="vf-move">
+              <p>
+                <ArrowLeftRight className="ic ic-xs" aria-hidden />
+                <span>
+                  Mã số này đang ở tài khoản <b>{heldBy}</b>. Nếu là tài khoản cũ của bạn, vào <b>Hồ sơ</b> của tài khoản đó tạo mã rồi nhập vào đây.
+                </span>
+              </p>
+              <CodeBoxes value={moveCode} onChange={(c) => (setMoveCode(c), setMoveError(''))} onComplete={(c) => void moveHere(c)} invalid={Boolean(moveError)} disabled={busy} />
+              {moveError && <p className="vf-msg is-error" role="alert">{moveError}</p>}
+              <div className="auth-actions">
+                <button type="button" className={cn('btn btn-primary btn-auth btn-block', busy && 'is-loading')} disabled={moveCode.length !== INVITE_CODE_LENGTH || busy} onClick={() => void moveHere()}>
+                  Chuyển sang tài khoản này
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="auth-actions">
+              <button type="submit" className={cn('btn btn-primary btn-auth btn-block', busy && 'is-loading')} disabled={busy}>
+                Xác thực
+              </button>
+            </div>
+          )}
+          <p className="auth-hint vf-help">{heldBy ? 'Không phải bạn? Liên hệ admin Kaned để được xử lý.' : 'Không có trong danh sách? Liên hệ admin Kaned để được duyệt tay.'}</p>
         </form>
       ) : (
         <div className={cn('step-pane', shake && 'shake')} aria-busy={busy}>

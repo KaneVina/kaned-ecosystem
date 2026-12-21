@@ -29,19 +29,22 @@ export function StudentIdHint({ code, universityCode, className }: { code: strin
   return (
     <p className={cn('sid-hint is-ok', className)}>
       <BadgeCheck className="ic ic-xs" />
-      {info.cohort != null ? (
-        <>
-          Khoá <b>K{info.cohort}</b>
-          {info.prefix ? <> · mã {info.prefix}</> : null}
-          {info.onCampusTerm ? <> · học tại trường kỳ <b>{info.onCampusTerm}</b></> : null}
-        </>
-      ) : info.entryYear ? (
-        <>
-          Nhập học năm <b>{info.entryYear}</b>
-        </>
-      ) : (
-        <>Mã hợp lệ</>
-      )}
+      {/* One span, so the flex gap does not split the words around the bold parts. */}
+      <span>
+        {info.cohort != null ? (
+          <>
+            Khóa <b>K{info.cohort}</b>
+            {info.prefix ? <> - Ngành <b>{info.prefix}</b></> : null}
+            {info.onCampusTerm ? <> - Hạn đào tạo tới kỳ <b>{info.onCampusTerm}</b></> : null}
+          </>
+        ) : info.entryYear ? (
+          <>
+            Nhập học năm <b>{info.entryYear}</b>
+          </>
+        ) : (
+          <>Mã hợp lệ</>
+        )}
+      </span>
     </p>
   );
 }

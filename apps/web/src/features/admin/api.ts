@@ -440,7 +440,7 @@ export interface AdminVerificationDto {
   studentVerifiedAt: string | null;
   record: { id: string; fullName: string; studentCode: string } | null;
   kanedVerifiedAt: string | null;
-  via: 'CODE' | 'ADMIN' | 'LEGACY' | null;
+  via: 'CODE' | 'ADMIN' | 'LEGACY' | 'MOVED' | null;
   invitedBy: { id: string; name: string; email: string } | null;
   invited: number;
 }

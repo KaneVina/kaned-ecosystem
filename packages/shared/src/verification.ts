@@ -62,7 +62,15 @@ export const verifyCodeSchema = z.object({
 });
 
 /** How an account passed step 2. */
-export const KANED_VERIFIED_VIA = ['CODE', 'ADMIN', 'LEGACY'] as const;
+/** MOVED: the student code came over from the person's older account, with a code made there. */
+/**
+ * A student code already verified on another account moves only with a code made on that account (its profile):
+ * proof that the same person holds both. Both steps then count as done here, and the older account loses the code.
+ */
+export const claimStudentSchema = verifyStudentSchema.extend({ code: verifyCodeSchema.shape.code });
+export type ClaimStudentInput = z.infer<typeof claimStudentSchema>;
+
+export const KANED_VERIFIED_VIA = ['CODE', 'ADMIN', 'LEGACY', 'MOVED'] as const;
 export type KanedVerifiedVia = (typeof KANED_VERIFIED_VIA)[number];
 
 export interface VerificationDto {

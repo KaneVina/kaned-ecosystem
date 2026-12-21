@@ -2,6 +2,7 @@ import { and, count, desc, eq, gt, isNull, ne, sql } from 'drizzle-orm';
 import {
   INVITE_CODE_TTL_SECONDS,
   makeInviteCode,
+  type ClaimStudentInput,
   type CurrentUserDto,
   type InviteCodeDto,
   type MyInviteDto,
@@ -11,7 +12,7 @@ import { randomInt } from 'node:crypto';
 import { db } from '../../db/index.js';
 import { inviteCodes, students, users } from '../../db/schema.js';
 import { ApiError } from '../../lib/errors.js';
-import { markVerified } from '../../lib/banned.js';
+import { markUnverified, markVerified } from '../../lib/banned.js';
 import { presentUser } from './auth.service.js';
 
 /*
@@ -67,16 +68,37 @@ export async function verifyStudent(userId: string, input: VerifyStudentInput): 
     });
   }
   if (record.blacklisted) throw new ApiError(403, 'STUDENT_BLOCKED', 'Hồ sơ sinh viên này đang bị khoá. Liên hệ admin Kaned.');
-  const taken = await db.query.users.findFirst({ where: and(eq(users.studentRecordId, record.id), ne(users.id, userId)), columns: { id: true } });
+  const taken = await db.query.users.findFirst({ where: and(eq(users.studentRecordId, record.id), ne(users.id, userId)), columns: { id: true, email: true } });
   if (taken) {
     failed(key);
-    throw new ApiError(409, 'STUDENT_TAKEN', 'Mã số sinh viên này đã được xác thực bởi một tài khoản khác. Nếu đó không phải bạn, liên hệ admin Kaned.', {
-      studentCode: 'Mã số sinh viên đã được tài khoản khác xác thực.',
-    });
+    // The masked address tells the owner which of their accounts holds it; nothing more about it is shown.
+    throw new ApiError(
+      409,
+      'STUDENT_TAKEN',
+      `Mã số sinh viên này đã được xác thực ở tài khoản ${maskEmail(taken.email)}. Nếu đó là tài khoản cũ của bạn, đăng nhập tài khoản đó, vào Hồ sơ tạo mã xác thực rồi nhập vào đây. Nếu không phải bạn, liên hệ admin Kaned.`,
+      { studentCode: 'Mã số sinh viên đã được tài khoản khác xác thực.', owner: maskEmail(taken.email) },
+    );
   }
 
+  await applyRecord(userId, me, record, input);
+  if (me.kanedVerifiedAt) markVerified(userId);
+  return presentUser(userId);
+}
+
+/** a.b.c@fpt.edu.vn → a***c@fpt.edu.vn */
+export function maskEmail(email: string) {
+  const [name = '', domain = ''] = email.split('@');
+  const shown = name.length <= 2 ? `${name[0] ?? ''}***` : `${name[0]}***${name[name.length - 1]}`;
+  return `${shown}@${domain}`;
+}
+
+type Me = Awaited<ReturnType<typeof account>>;
+type StudentRecord = typeof students.$inferSelect;
+
+/** Marks step 1 done with the roster record and fills the profile from it. */
+async function applyRecord(userId: string, me: Me, record: StudentRecord, input: VerifyStudentInput, extra: Partial<typeof users.$inferInsert> = {}, tx: Pick<typeof db, 'update'> = db) {
   const otherEmail = record.email && record.email.toLowerCase() !== me.email.toLowerCase() && !me.secondaryEmail ? record.email : undefined;
-  await db
+  await tx
     .update(users)
     .set({
       studentVerifiedAt: new Date(),
@@ -91,10 +113,51 @@ export async function verifyStudent(userId: string, input: VerifyStudentInput): 
       ...(record.gender ? { gender: record.gender } : {}),
       ...(record.phone ? { phone: record.phone } : {}),
       ...(otherEmail ? { secondaryEmail: otherEmail } : {}),
+      ...extra,
       updatedAt: new Date(),
     })
     .where(eq(users.id, userId));
-  if (me.kanedVerifiedAt) markVerified(userId);
+}
+
+/**
+ * The student code is verified on another account: it moves here only with a code made on that account. That
+ * proves the same person holds both; both steps then count as done here and the older account gives the code up
+ * (it asks for verification again next time). Admins can still settle it by hand.
+ */
+export async function claimStudent(userId: string, input: ClaimStudentInput): Promise<CurrentUserDto> {
+  const me = await account(userId);
+  if (me.studentVerifiedAt) return presentUser(userId);
+  const key = `c:${userId}`;
+  guard(key, MAX_CODE_TRIES);
+  const record = await db.query.students.findFirst({
+    where: and(eq(students.universityId, input.universityId), sql`upper(${students.studentCode}) = ${input.studentCode}`),
+  });
+  if (!record || record.blacklisted) throw new ApiError(404, 'STUDENT_NOT_FOUND', 'Không tìm thấy mã số sinh viên này trong danh sách của trường.');
+  const owner = await db.query.users.findFirst({
+    where: and(eq(users.studentRecordId, record.id), ne(users.id, userId)),
+    columns: { id: true, role: true, invitedById: true },
+  });
+  // Nobody holds it any more: the ordinary first step does.
+  if (!owner) return verifyStudent(userId, input);
+
+  const now = new Date();
+  const moved = await db.transaction(async (tx) => {
+    const [claimed] = await tx
+      .update(inviteCodes)
+      .set({ usedAt: now, usedById: userId })
+      .where(and(eq(inviteCodes.ownerId, owner.id), eq(inviteCodes.code, input.code), eq(inviteCodes.byAdmin, false), isNull(inviteCodes.usedAt), gt(inviteCodes.expiresAt, now)))
+      .returning({ id: inviteCodes.id });
+    if (!claimed) return false;
+    await tx.update(users).set({ studentVerifiedAt: null, studentRecordId: null, updatedAt: now }).where(eq(users.id, owner.id));
+    await applyRecord(userId, me, record, input, me.kanedVerifiedAt ? {} : { kanedVerifiedAt: now, kanedVerifiedVia: 'MOVED', invitedById: owner.invitedById ?? null }, tx);
+    return true;
+  });
+  if (!moved) {
+    failed(key);
+    throw new ApiError(400, 'CODE_INVALID', 'Mã không đúng, đã dùng hoặc đã hết hạn. Mã phải được tạo trong Hồ sơ của tài khoản đang giữ mã số sinh viên này.', { code: 'Mã không đúng hoặc đã hết hạn.' });
+  }
+  if (owner.role === 'STUDENT') markUnverified(owner.id);
+  markVerified(userId);
   return presentUser(userId);
 }
 

@@ -9,7 +9,7 @@ import { cn } from '@/lib/cn';
 import { mmss, useCountdown } from '@/features/profile/InviteCard';
 import { useApproveUser, useCreateInviteCode, useUserVerification } from './api';
 
-const VIA: Record<string, string> = { CODE: 'Nhập mã giới thiệu', ADMIN: 'Admin duyệt tay', LEGACY: 'Tài khoản cũ (trước khi có mã)' };
+const VIA: Record<string, string> = { CODE: 'Nhập mã giới thiệu', ADMIN: 'Admin duyệt tay', LEGACY: 'Tài khoản cũ (trước khi có mã)', MOVED: 'Chuyển từ tài khoản cũ của chính họ' };
 
 /** The two verification steps of one account, with manual approval. */
 export function VerificationPanel({ userId, name }: { userId: string; name: string }) {

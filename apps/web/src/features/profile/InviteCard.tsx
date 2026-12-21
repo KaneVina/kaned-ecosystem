@@ -65,14 +65,14 @@ export function InviteCard() {
           <UserPlus className="ic ic-sm" aria-hidden />
           Mời bạn vào Kaned
         </h2>
-        <p>Bạn của bạn nhập mã này ở bước xác thực cuối. Mỗi mã dùng một lần và hết hạn sau 5 phút.</p>
+        <p>Bạn của bạn nhập mã này ở bước xác thực cuối. Mỗi mã dùng một lần và hết hạn sau 5 phút. Chuyển sang tài khoản mới? Nhập mã này ở tài khoản mới để chuyển mã số sinh viên sang đó.</p>
         <p className="pfi-meta">
           {invitedBy ? (
             <>
               Bạn được <b>{invitedBy.name}</b> giới thiệu
             </>
           ) : (
-            user.verification.via === 'ADMIN' ? 'Tài khoản được admin duyệt' : 'Thành viên từ trước khi có mã giới thiệu'
+            user.verification.via === 'ADMIN' ? 'Tài khoản được admin duyệt' : user.verification.via === 'MOVED' ? 'Chuyển từ tài khoản cũ của bạn' : 'Thành viên từ trước khi có mã giới thiệu'
           )}
           {' - '}
           Đã giới thiệu <b>{data?.invited ?? 0}</b> người

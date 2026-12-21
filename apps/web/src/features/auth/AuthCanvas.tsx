@@ -15,8 +15,10 @@ const PEOPLE = [
   { name: 'Thảo Vy', color: '#FCD34D' },
 ] as const;
 
-const MOVE = 420;
-const DWELL = 140;
+/** Gliding to the next card, dragging its frame across, and filling one line of it (ms). */
+const MOVE = 650;
+const FRAME = 620;
+const INK = 330;
 
 /** Where an element sits inside `host`, by layout. */
 function offsetIn(el: HTMLElement, host: HTMLElement) {
@@ -57,20 +59,44 @@ function useDrawing(stage: React.RefObject<HTMLDivElement>) {
       timers.push(window.setTimeout(() => cursors[k]!.classList.remove('is-click'), 220));
     };
 
-    // Drawing: each cursor takes every third part, in order.
+    // Drawing, one card at a time, by turns: the cursor glides to the card's corner, drags its frame across, then
+    // goes down the card filling it line by line. The next cursor sets off just before the last one finishes.
+    const inkOf = (card: HTMLElement) => [...card.querySelectorAll<HTMLElement>(':scope > header, :scope li, :scope > p, :scope > .ac-bar-fill')];
+    const drag = (k: number, x: number, y: number, delay: number, duration: number) => {
+      const [fx, fy] = at[k]!;
+      anims.push(cursors[k]!.animate([{ transform: `translate(${fx}px, ${fy}px)` }, { transform: `translate(${x}px, ${y}px)` }], { duration, delay, easing: 'cubic-bezier(.45, 0, .25, 1)', fill: 'forwards' }));
+      at[k] = [x, y];
+    };
+    let t = 300;
     let left = parts.length;
-    parts.forEach((el, i) => {
+    parts.forEach((card, i) => {
       const k = i % cursors.length;
-      const when = 250 + Math.floor(i / cursors.length) * (MOVE + DWELL) + k * 120;
-      glide(k, el, when);
+      const inks = inkOf(card);
+      for (const el of inks) el.classList.add('ac-ink');
+      const o = offsetIn(card, host);
+      glide(k, card, t);
+      const frameAt = t + MOVE;
       timers.push(
         window.setTimeout(() => {
-          click(k, el);
-          el.classList.add('is-drawn');
-          left -= 1;
-          if (left === 0) timers.push(window.setTimeout(idle, 900));
-        }, when + MOVE),
+          click(k, card);
+          card.classList.add('is-drawn');
+        }, frameAt),
       );
+      drag(k, o.x + card.offsetWidth - 18, o.y + 14, frameAt, FRAME);
+      inks.forEach((el, j) => {
+        const e = offsetIn(el, host);
+        const when = frameAt + FRAME + j * INK;
+        drag(k, e.x + Math.min(40, el.offsetWidth * 0.3), e.y + el.offsetHeight * 0.55, when - INK * 0.6, INK * 0.6);
+        timers.push(window.setTimeout(() => el.classList.add('is-inked'), when));
+      });
+      const end = frameAt + FRAME + inks.length * INK;
+      timers.push(
+        window.setTimeout(() => {
+          left -= 1;
+          if (left === 0) timers.push(window.setTimeout(idle, 1200));
+        }, end),
+      );
+      t = end - 350;
     });
 
     // Then the cursors keep working, one move every couple of seconds, only while the tab is visible.
@@ -79,6 +105,7 @@ function useDrawing(stage: React.RefObject<HTMLDivElement>) {
     function idle() {
       host!.classList.remove('is-drawing');
       for (const p of parts) p.classList.remove('is-drawn');
+      host!.querySelectorAll('.ac-ink').forEach((el) => el.classList.remove('ac-ink', 'is-inked'));
       const step = () => {
         if (document.visibilityState === 'visible') {
           const k = tick % cursors.length;
@@ -106,6 +133,7 @@ function useDrawing(stage: React.RefObject<HTMLDivElement>) {
       anims.forEach((a) => a.cancel());
       host.classList.remove('is-drawing');
       for (const p of parts) p.classList.remove('is-drawn', 'is-poked');
+      host.querySelectorAll('.ac-ink').forEach((el) => el.classList.remove('ac-ink', 'is-inked'));
     };
   }, [stage, calm]);
   return calm;

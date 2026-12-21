@@ -1,5 +1,6 @@
 import { Router, type Response } from 'express';
-import { loginSchema, otpStartSchema, otpVerifySchema, registerSchema, setPasswordSchema, updateProfileSchema, verifyCodeSchema, verifyStudentSchema } from '@kaned/shared';
+import { loginSchema, otpStartSchema, otpVerifySchema, registerSchema, setPasswordSchema, updateProfileSchema, verifyCodeSchema,
+  claimStudentSchema, verifyStudentSchema } from '@kaned/shared';
 import { validateBody } from '../../middleware/validate.js';
 import { idempotent } from '../../middleware/idempotency.js';
 import { requireAuth } from '../../middleware/auth.js';
@@ -199,6 +200,11 @@ authRouter.patch('/me', requireAuth, idempotent(), validateBody(updateProfileSch
 /** Step 1: school and student code, checked against the school's roster. */
 authRouter.post('/verify/student', requireAuth, validateBody(verifyStudentSchema), async (req, res) => {
   res.json({ user: await verify.verifyStudent(req.user!.id, req.body) });
+});
+
+/** The student code is verified on another account: move it here with a code made on that account. */
+authRouter.post('/verify/claim', requireAuth, validateBody(claimStudentSchema), async (req, res) => {
+  res.json({ user: await verify.claimStudent(req.user!.id, req.body) });
 });
 
 /** Step 2: a 5-character Kaned code from a member or an admin. */
