@@ -53,6 +53,12 @@ function heightAt(prof: readonly P[], fx: number): number {
   return 0;
 }
 
+/** Where a crag's outline is at screen x `px` (the crag mirrored on the right, as Crag draws it). */
+function surface(x0: number, w: number, h: number, prof: readonly P[], px: number, base = B): number {
+  const p = x0 < C ? prof : mirror(prof);
+  return base - heightAt(p, (px - x0) / w) * h;
+}
+
 /** Same numbers every render. */
 function rng(seed: number) {
   let s = seed;
@@ -104,22 +110,44 @@ function Crag({ id, x, w, h, prof, tone, texture = 7, base = B }: { id: string; 
   );
 }
 
-/** A pine in the painted manner, standing upright: a trunk with a gentle sway and flat crowns tiered above it. */
+/** A pad of needles in the painted manner: a cloud-like mass, flat beneath, scalloped on top. */
+function pad(cx: number, cy: number, w: number): string {
+  const h = w * 0.52;
+  return [
+    `M${f(cx - w)} ${f(cy)}`,
+    `C${f(cx - w)} ${f(cy - h * 0.7)} ${f(cx - w * 0.6)} ${f(cy - h)} ${f(cx - w * 0.28)} ${f(cy - h * 0.8)}`,
+    `C${f(cx - w * 0.1)} ${f(cy - h * 1.15)} ${f(cx + w * 0.36)} ${f(cy - h * 1.12)} ${f(cx + w * 0.44)} ${f(cy - h * 0.74)}`,
+    `C${f(cx + w * 0.78)} ${f(cy - h * 0.82)} ${f(cx + w * 1.04)} ${f(cy - h * 0.36)} ${f(cx + w)} ${f(cy)}`,
+    `C${f(cx + w * 0.5)} ${f(cy + h * 0.3)} ${f(cx - w * 0.5)} ${f(cy + h * 0.3)} ${f(cx - w)} ${f(cy)}Z`,
+  ].join('');
+}
+const PADS: Array<[number, number, number]> = [
+  [-13, -24, 9.5],
+  [11.5, -32, 8.8],
+  [-7.5, -41, 7.6],
+  [4, -49, 6.6],
+  [0, -55.5, 4.4],
+];
+
+/**
+ * A pine in the painted manner, rooted in the rock at (x, y): roots gripping the stone, a tapered trunk that
+ * leans and rights itself, tapered boughs, and tiered cloud-like pads of needles, dark beneath and lit on top.
+ */
 function Pine({ x, y, s = 1, flip = false }: { x: number; y: number; s?: number; flip?: boolean }) {
   return (
-    <g transform={`translate(${x} ${y}) scale(${flip ? -s : s} ${s})`}>
-      <path d="M0 2C-1.6 -10 1.8 -18 0 -28C-1.4 -36 1.2 -43 0 -50" fill="none" stroke="#2A1F18" strokeWidth="2.8" strokeLinecap="round" />
-      <path d="M-0.5 -20L-11 -24M0.6 -31L10 -34M-0.4 -40L-7 -43" stroke="#2A1F18" strokeWidth="1.5" strokeLinecap="round" />
-      {[
-        [-11, -25, 10, 3.4],
-        [10, -34, 9.5, 3.3],
-        [-7, -43, 8, 3],
-        [3, -50, 7, 2.8],
-        [0, -55, 4.6, 2.2],
-      ].map(([cx, cy, rx, ry], i) => (
-        <g key={i}>
-          <ellipse cx={cx} cy={cy} rx={rx} ry={ry} fill="#12424A" />
-          <ellipse cx={cx! - 1} cy={cy! - 1.3} rx={rx! * 0.75} ry={ry! * 0.45} fill="#3E8C82" opacity=".7" />
+    <g transform={`translate(${f(x)} ${f(y)}) scale(${flip ? -s : s} ${s})`}>
+      <path d="M-7 2Q-3 0 -1.6 -3.5H1.6Q3 0 7 2Q0 3.4 -7 2Z" fill="#2A1F18" />
+      <path d="M-2.4 1C-3.6 -9 0.4 -17 -1.4 -27C-2.6 -35 0.2 -42 -0.7 -51H0.7C1.6 -42 -0.8 -35 0.7 -27C2.6 -17 -1.2 -9 2.4 1Z" fill="#2E221A" />
+      <path d="M1.4 -1C0.4 -9 -1.4 -18 0.2 -27" fill="none" stroke="#6B5040" strokeOpacity=".7" strokeWidth=".7" strokeLinecap="round" />
+      <path d="M-0.8 -19Q-7 -19.6 -13 -23.4L-12.4 -24.6Q-6.6 -21.6 -0.6 -21.4Z" fill="#2E221A" />
+      <path d="M0.6 -28Q6.4 -28.6 11.6 -31.4L11.2 -32.6Q6 -30.6 0.4 -30.4Z" fill="#2E221A" />
+      <path d="M-0.4 -37.6Q-4 -38.2 -7.4 -40.4L-6.9 -41.4Q-3.6 -39.6 -0.3 -39.6Z" fill="#2E221A" />
+      {PADS.map(([cx, cy, w]) => (
+        <g key={cy}>
+          <path d={pad(cx, cy + 1.4, w)} fill="#0B2E33" />
+          <path d={pad(cx, cy, w)} fill="#1B5A58" />
+          <path d={pad(cx - w * 0.16, cy - w * 0.2, w * 0.56)} fill="#4FA294" opacity=".75" />
+          <path d={pad(cx - w * 0.22, cy - w * 0.3, w * 0.26)} fill="#9AD9C6" opacity=".45" />
         </g>
       ))}
     </g>
@@ -138,7 +166,9 @@ function Pagoda({ x, base }: { x: number; base: number }) {
   return (
     <g className="mq-pagoda">
       <ellipse cx={x} cy={base + 32} rx="96" ry="9" fill="#FFFCEF" opacity=".35" filter="url(#mqp-soft)" />
-      <path d={`M${x - 70} ${base + 14}Q${x} ${base + 6} ${x + 70} ${base + 14}L${x + 76} ${base + 30}H${x - 76}Z`} fill="#226E6E" opacity=".95" />
+      {/* the ledge cut for the terrace, kept inside the plateau and in its own jade */}
+      <path d={`M${x - 58} ${base + 14}Q${x} ${base + 8} ${x + 58} ${base + 14}L${x + 62} ${base + 26}Q${x} ${base + 30} ${x - 62} ${base + 26}Z`} fill="#5BBBA6" />
+      <path d={`M${x - 58} ${base + 14}Q${x} ${base + 8} ${x + 58} ${base + 14}`} fill="none" stroke="#2A7F76" strokeOpacity=".5" strokeWidth="1" />
       {/* two-step terrace and the steps up its front */}
       <path d={`M${x - 56} ${base}H${x + 56}L${x + 62} ${base + 14}H${x - 62}Z`} fill="#F2E8CF" stroke="#C9B98E" strokeWidth=".8" />
       <path d={`M${x - 42} ${base - 12}H${x + 42}L${x + 46} ${base}H${x - 46}Z`} fill="#FBF3DC" stroke="#C9B98E" strokeWidth=".8" />
@@ -174,8 +204,28 @@ function Pagoda({ x, base }: { x: number; base: number }) {
       <path d={`M${x - 5} ${top - 30}q5 5 10 0q-2 4 -5 4.5q-3 -0.5 -5 -4.5z`} fill="#F2C862" />
       <circle cx={x} cy={top - 35} r="3.6" fill="#FFE7A0" className="mq-pagoda-pearl" />
       <path d={`M${x} ${top - 44}q2.6 3.4 1.2 5.4q-1.2 -1 -1.2 -1q0 0 -1.2 1q-1.4 -2 1.2 -5.4z`} fill="#FFB547" />
-      <Pine x={x - 84} y={base + 26} s={0.9} />
-      <Pine x={x + 86} y={base + 28} s={0.95} flip />
+    </g>
+  );
+}
+
+/** Rocks round a sky island: [dx, dy, size, seconds, delay] in hundredths of its width. */
+const STONES: Array<[number, number, number, number, number]> = [
+  [-70, -22, 11, 7, 0],
+  [-84, 20, 7.5, 9, -2],
+  [66, -10, 10, 8, -1],
+  [82, 28, 6.5, 10, -4],
+  [-38, 76, 9, 7.5, -3],
+  [30, 72, 7.5, 8.5, -5],
+  [4, 100, 6, 9.5, -1.5],
+];
+
+/** A loose rock: a grassy jade top and a broken underside tapering to a point, drifting and turning a little. */
+function Stone({ x, y, r, dur, delay }: { x: number; y: number; r: number; dur: number; delay: number }) {
+  return (
+    <g className="mq-stone" style={{ animationDuration: `${dur}s`, animationDelay: `${delay}s` }}>
+      <path d={`M${f(x - r)} ${f(y)}L${f(x - r * 0.62)} ${f(y + r * 0.6)}L${f(x - r * 0.12)} ${f(y + r * 1.3)}L${f(x + r * 0.42)} ${f(y + r * 0.72)}L${f(x + r)} ${f(y)}Z`} fill="url(#mqp-root)" />
+      <path d={`M${f(x - r)} ${f(y)}Q${f(x)} ${f(y - r * 0.5)} ${f(x + r)} ${f(y)}Q${f(x)} ${f(y + r * 0.32)} ${f(x - r)} ${f(y)}Z`} fill="#5BBBA6" />
+      <path d={`M${f(x - r * 0.7)} ${f(y - r * 0.1)}Q${f(x - r * 0.1)} ${f(y - r * 0.42)} ${f(x + r * 0.5)} ${f(y - r * 0.2)}`} fill="none" stroke="#A8E6D2" strokeOpacity=".6" strokeWidth=".8" strokeLinecap="round" />
     </g>
   );
 }
@@ -183,7 +233,7 @@ function Pagoda({ x, base }: { x: number; base: number }) {
 /**
  * A sky island (đảo trời) drifting above the clouds: a jade summit with a near-level top where the pavilion and
  * the pines stand upright, a craggy root of layered rock tapering underneath with roots and vines hanging from
- * it, two loose stones floating below, and soft mist wrapping its lower corner.
+ * it, small rocks drifting round it, and soft mist wrapping its lower corner.
  */
 function Isle({ id, x, y, w, pavilion = false, delay = 0, mist = 'left' }: { id: string; x: number; y: number; w: number; pavilion?: boolean; delay?: number; mist?: 'left' | 'right' }) {
   const h = w * 0.78;
@@ -223,9 +273,10 @@ function Isle({ id, x, y, w, pavilion = false, delay = 0, mist = 'left' }: { id:
       ))}
       {/* the rim where root meets summit, catching the light */}
       <path d={`M${f(x - 50 * k)} ${f(y - 3)}H${f(x + 50 * k)}`} stroke="#7FD8C0" strokeOpacity=".35" strokeWidth="1.6" />
-      {/* loose stones drifting under it */}
-      <path d={`M${f(x - 20 * k)} ${f(y + 92 * k)}l${f(5 * k)} ${f(-4 * k)}l${f(6 * k)} ${f(2 * k)}l${f(-3 * k)} ${f(7 * k)}z`} fill="url(#mqp-root)" opacity=".85" />
-      <path d={`M${f(x + 16 * k)} ${f(y + 84 * k)}l${f(4 * k)} ${f(-3 * k)}l${f(4 * k)} ${f(2 * k)}l${f(-3 * k)} ${f(5 * k)}z`} fill="url(#mqp-root)" opacity=".75" />
+      {/* small rocks drifting round it, each on its own slow course */}
+      {STONES.map(([dx, dy, r, t, d], i) => (
+        <Stone key={i} x={x + dx * k} y={y + dy * k} r={r * k} dur={t} delay={d - delay} />
+      ))}
       {/* upright pines on the summit, and the pavilion on its level top */}
       <Pine x={x + (left ? -0.24 : 0.24) * w} y={top(left ? -0.24 : 0.24) + 2} s={0.42} />
       <Pine x={x + (left ? 0.3 : -0.3) * w} y={top(left ? 0.3 : -0.3) + 3} s={0.34} flip />
@@ -462,12 +513,22 @@ function PeaksView() {
           [C - 690, 226, 400, TWIN_R, 0.2, 0.7, false],
         ] as const
       ).map(([x, w, h, prof, fx, k, flip], i) => (
-        <Pine key={i} x={x + fx * w} y={B - heightAt(prof, fx) * h + 3} s={k} flip={flip} />
+        <Pine key={i} x={x + fx * w} y={surface(x, w, h, prof, x + fx * w) + 4} s={k} flip={flip} />
       ))}
-      <Pine x={C - 990} y={B - 418} s={1} flip />
-      <Pine x={C + 935} y={B - 418} s={1} />
-      <Pine x={C + 1000} y={B - 380} s={0.85} flip />
-      <Pine x={C + 545} y={B - 338} s={0.8} flip />
+      {/* pines rooted on the crags: each one's foot set a little into the rock where the outline passes */}
+      {(
+        [
+          [C - 960, 250, 440, SPIRE, C - 990, 1, true],
+          [C - 1180, 300, 360, TWIN, C - 1236, 0.8, false],
+          [C + 950, 250, 430, SPIRE, C + 940, 1, false],
+          [C + 950, 250, 430, SPIRE, C + 1000, 0.85, true],
+          [C + 560, 190, 350, SPIRE, C + 548, 0.8, true],
+          [C + 730, 250, 370, PLATEAU, C + 652, 0.85, false],
+          [C + 730, 250, 370, PLATEAU, C + 808, 0.9, true],
+        ] as const
+      ).map(([cx, w, h, prof, px, k, flip], i) => (
+        <Pine key={`p${i}`} x={px} y={surface(cx, w, h, prof, px) + 4} s={k} flip={flip} />
+      ))}
 
       {/* two small mountains floating in the sky */}
       <Isle id="mqp-isle-l" x={C - 470} y={104} w={120} pavilion delay={0} mist="left" />

@@ -304,6 +304,24 @@
   transform-box: fill-box;
   animation: mq-bob 9s ease-in-out infinite;
 }
+/* rocks round the sky islands: each drifts up and sideways and turns a little, on its own clock */
+.mq-stone {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: mq-stone 8s ease-in-out infinite;
+}
+@keyframes mq-stone {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  33% {
+    transform: translate(2px, -5px) rotate(5deg);
+  }
+  66% {
+    transform: translate(-2px, -2px) rotate(-3deg);
+  }
+}
 .mq-pagoda-lamp {
   filter: drop-shadow(0 0 2px rgba(255, 214, 120, 0.9));
 }
@@ -351,6 +369,8 @@
   width: calc(2600px * var(--unit, 0.9));
   max-width: none;
   height: calc(520px * var(--unit, 0.9));
+  /* the sky islands bob above the top of this box: let them, instead of cutting their tops off */
+  overflow: visible;
 }
 .mq-ground {
   position: absolute;
@@ -2155,6 +2175,7 @@
   .mq-cloudsea,
   .mq-fall-flow,
   .mq-isle,
+  .mq-stone,
   .mq-rays,
   .mq-lantern,
   .mq-candle,
