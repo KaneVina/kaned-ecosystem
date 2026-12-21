@@ -132,89 +132,64 @@ function RoundWindow({ cx, cy }: { cx: number; cy: number }) {
 }
 
 /**
- * A lotus bed behind each side hall, along the line where the terrace meets the far mist, so that line is hidden
- * by foliage: a back row of tall leaves held up on their stems, blooms and buds rising among them, a lower front
- * row of leaves over the stems, leaves lying on the water, and mist at the foot. Dense rather than tall, a little
- * hazier than the lotus in front, so it reads as further away. Built for the left side; the right is its mirror.
+ * Lotus behind the temple, out along the line where the terrace meets the far mist on both sides, so that
+ * line is hidden by flowers: two low rows of blooms and buds on short stems (far away, so small and a touch
+ * hazy), only a few leaves lying on the water beneath, and mist at their foot. Built for the left side; the
+ * right is its mirror.
  */
-type Standing = [number, number, number, number, number];
-const BED_BACK: Standing[] = Array.from({ length: 17 }, (_, i) => {
-  const x = -730 + i * 34 + ((i * 17) % 3) * 6;
-  return [x, 660, 96 + ((i * 37) % 5) * 11, 30 + ((i * 13) % 4) * 4, i % 2 ? 7 + (i % 3) * 3 : -(6 + (i % 4) * 3)];
-});
-const BED_MID: Standing[] = Array.from({ length: 15 }, (_, i) => {
-  const x = -714 + i * 38 + ((i * 7) % 3) * 7;
-  return [x, 664, 62 + ((i * 23) % 4) * 10, 28 + ((i * 11) % 3) * 4, i % 2 ? -(5 + (i % 3) * 3) : 6 + (i % 4) * 2];
-});
-const BED_FRONT: Standing[] = Array.from({ length: 15 }, (_, i) => {
-  const x = -700 + i * 36 + ((i * 11) % 3) * 5;
-  return [x, 668, 22 + ((i * 17) % 4) * 8, 26 + ((i * 7) % 3) * 4, i % 2 ? -(6 + (i % 3) * 2) : 7 + (i % 4) * 2];
-});
-const BED_FLOWERS: Array<{ x: number; h: number; s: number; lean: number; bud?: boolean; d: number }> = Array.from({ length: 9 }, (_, j) => ({
-  x: -694 + j * 62 + ((j * 23) % 3) * 8,
-  h: 112 + ((j * 29) % 4) * 14,
-  s: 0.5 + ((j * 7) % 3) * 0.06,
-  lean: j % 2 ? 4 : -4,
-  bud: j % 3 === 1,
-  d: -j * 0.7,
-}));
-
-/**
- * A lotus leaf lifted on its stem, seen a little from above as it tips towards us: a broad jade pad with its
- * cupped centre, pale rim and veins, on a stem that bends a little.
- */
-function StandingLeaf({ x, y, h, w, tilt }: { x: number; y: number; h: number; w: number; tilt: number }) {
-  const top = y - h;
-  const cx = x + tilt * 0.6;
-  return (
-    <g>
-      <path d={`M${x} ${y}Q${x + tilt} ${y - h * 0.5} ${cx} ${top}`} fill="none" stroke="#2A7F76" strokeWidth="2.6" strokeLinecap="round" />
-      <g transform={`translate(${cx} ${top}) rotate(${tilt * 0.8})`}>
-        <ellipse cx="0" cy="2.4" rx={w} ry={w * 0.36} fill="#11474A" opacity=".55" />
-        <ellipse rx={w} ry={w * 0.36} fill="url(#mq-leaf)" />
-        <ellipse rx={w} ry={w * 0.36} fill="none" stroke="#CDEBD9" strokeOpacity=".6" strokeWidth="1.2" />
-        {Array.from({ length: 8 }, (_, i) => {
-          const a = (i / 8) * Math.PI * 2 + 0.4;
-          return <path key={i} d={`M0 0L${(Math.cos(a) * w * 0.9).toFixed(1)} ${(Math.sin(a) * w * 0.33).toFixed(1)}`} stroke="#1E6E66" strokeOpacity=".4" strokeWidth=".9" />;
-        })}
-        <ellipse rx={w * 0.16} ry={w * 0.07} fill="#1E6E66" opacity=".55" />
-      </g>
-    </g>
-  );
-}
+type Bloom = { x: number; y: number; h: number; s: number; lean: number; bud: boolean; d: number };
+const BED: Bloom[] = [
+  // back row: smaller, further away
+  ...Array.from({ length: 12 }, (_, i): Bloom => ({
+    x: -742 + i * 46 + ((i * 17) % 3) * 6,
+    y: 640,
+    h: 18 + ((i * 37) % 4) * 5,
+    s: 0.36 + ((i * 13) % 3) * 0.03,
+    lean: i % 2 ? 3 : -3,
+    bud: i % 4 === 2,
+    d: -i * 0.6,
+  })),
+  // middle row, filling the gaps between the other two
+  ...Array.from({ length: 12 }, (_, i): Bloom => ({
+    x: -760 + i * 46 + ((i * 29) % 3) * 7,
+    y: 646,
+    h: 14 + ((i * 19) % 4) * 5,
+    s: 0.4 + ((i * 5) % 3) * 0.03,
+    lean: i % 2 ? -2 : 2,
+    bud: i % 5 === 1,
+    d: -i * 0.7 - 0.5,
+  })),
+  // front row: a little larger, between the back ones
+  ...Array.from({ length: 11 }, (_, i): Bloom => ({
+    x: -720 + i * 48 + ((i * 11) % 3) * 5,
+    y: 652,
+    h: 12 + ((i * 23) % 4) * 5,
+    s: 0.44 + ((i * 7) % 3) * 0.04,
+    lean: i % 2 ? -3 : 3,
+    bud: i % 5 === 3,
+    d: -i * 0.8 - 0.3,
+  })),
+];
 
 function BackLotus({ flip = false }: { flip?: boolean }) {
   return (
     <g className="mq-backlotus" transform={flip ? `translate(${VB.x * 2 + VB.w} 0) scale(-1 1)` : undefined} aria-hidden>
-      <ellipse cx="-440" cy="672" rx="300" ry="24" fill="url(#mq-pondWater)" />
-      <g opacity=".88">
-        {BED_BACK.map(([x, y, h, w, t]) => (
-          <StandingLeaf key={x} x={x} y={y} h={h} w={w} tilt={t} />
-        ))}
-      </g>
-      <g opacity=".94">
-        {BED_MID.map(([x, y, h, w, t]) => (
-          <StandingLeaf key={x} x={x} y={y} h={h} w={w} tilt={t} />
-        ))}
-      </g>
-      {BED_FLOWERS.map(({ x, h, s, lean, bud, d }) =>
+      <ellipse cx="-470" cy="652" rx="320" ry="18" fill="url(#mq-pondWater)" />
+      {[-700, -560, -420, -290].map((x, i) => (
+        <Leaf key={x} x={x} y={656 + (i % 2) * 4} rx={30} ry={6.5} rot={i % 2 ? 2 : -2} />
+      ))}
+      {BED.map(({ x, y, h, s, lean, bud, d }) =>
         bud ? (
-          <Bud key={x} x={x} y={664} h={h - 20} lean={lean} />
+          <Bud key={`${x}-${y}`} x={x} y={y} h={h / (s * 0.9)} lean={lean * 2} s={s * 0.9} />
         ) : (
-          <g key={x}>
-            <path d={`M${x} 664Q${x + lean * 2} ${664 - h * 0.55} ${x + lean} ${664 - h}`} fill="none" stroke="#2A7F76" strokeWidth="3" strokeLinecap="round" />
-            <Lotus x={x + lean} y={664 - h} s={s} delay={d} />
+          <g key={`${x}-${y}`}>
+            <path d={`M${x} ${y}Q${x + lean} ${y - h * 0.5} ${x + lean * 0.6} ${y - h}`} fill="none" stroke="#2A7F76" strokeWidth="2.4" strokeLinecap="round" />
+            <Lotus x={x + lean * 0.6} y={y - h} s={s} delay={d} />
           </g>
         ),
       )}
-      {BED_FRONT.map(([x, y, h, w, t]) => (
-        <StandingLeaf key={x} x={x} y={y} h={h} w={w} tilt={t} />
-      ))}
-      {[-660, -540, -420, -300, -200].map((x, i) => (
-        <Leaf key={x} x={x} y={676 + (i % 2) * 6} rx={56} ry={12} rot={i % 2 ? 3 : -3} />
-      ))}
       {/* the bed's foot melting into the clouds */}
-      <ellipse cx="-440" cy="684" rx="320" ry="22" fill="url(#mq-baseMist)" />
+      <ellipse cx="-470" cy="664" rx="340" ry="16" fill="url(#mq-baseMist)" />
     </g>
   );
 }
@@ -398,9 +373,9 @@ export function Leaf({ x, y, rx, ry, rot = 0 }: { x: number; y: number; rx: numb
 }
 
 /** A closed lotus bud on its stem. */
-export function Bud({ x, y, h, lean = 0 }: { x: number; y: number; h: number; lean?: number }) {
+export function Bud({ x, y, h, lean = 0, s = 1 }: { x: number; y: number; h: number; lean?: number; s?: number }) {
   return (
-    <g transform={`translate(${x} ${y}) rotate(${lean})`}>
+    <g transform={`translate(${x} ${y}) rotate(${lean})${s === 1 ? '' : ` scale(${s})`}`}>
       <path d={`M0 0V${-h}`} stroke="#2A7F76" strokeWidth="3.4" strokeLinecap="round" />
       <path d={`M0 ${-h}C-12 ${-h - 10} -9 ${-h - 30} 0 ${-h - 42}C9 ${-h - 30} 12 ${-h - 10} 0 ${-h}Z`} fill="url(#mq-lotusBack)" stroke="#E2B05E" strokeOpacity=".4" />
     </g>
