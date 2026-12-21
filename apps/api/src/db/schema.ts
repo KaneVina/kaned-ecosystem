@@ -416,6 +416,16 @@ export const users = pgTable(
     consentAcceptedAt: timestamp('consent_accepted_at', { withTimezone: true }),
     /** Step 3 of onboarding seen. */
     welcomeSeenAt: timestamp('welcome_seen_at', { withTimezone: true }),
+    /** Verification step 1: the student code matched the school's roster (students), or an admin approved. */
+    studentVerifiedAt: timestamp('student_verified_at', { withTimezone: true }),
+    /** The roster record the account was matched to (one account per record). */
+    studentRecordId: text('student_record_id'),
+    /** Verification step 2: a Kaned code from someone on Kaned, an admin, or an account older than verification. */
+    kanedVerifiedAt: timestamp('kaned_verified_at', { withTimezone: true }),
+    /** CODE | ADMIN | LEGACY */
+    kanedVerifiedVia: varchar('kaned_verified_via', { length: 8 }),
+    /** Whose code brought the account in. */
+    invitedById: text('invited_by_id'),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -2218,3 +2228,29 @@ export const studentsRelations = relations(students, ({ one }) => ({
   university: one(universities, { fields: [students.universityId], references: [universities.id] }),
   blacklister: one(users, { fields: [students.blacklistedBy], references: [users.id] }),
 }));
+
+/**
+ * Kaned codes (verification step 2): five letters and digits a verified member (from their profile) or an admin
+ * makes for someone new. Each works once and only for INVITE_CODE_TTL_SECONDS; using it records who invited whom.
+ */
+export const inviteCodes = pgTable(
+  'invite_codes',
+  {
+    id: id(),
+    code: varchar('code', { length: 8 }).notNull(),
+    /** The member the new account will count as invited by (an admin's own id for codes an admin makes). */
+    ownerId: text('owner_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    /** Set when an admin made it. */
+    byAdmin: boolean('by_admin').notNull().default(false),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    usedAt: timestamp('used_at', { withTimezone: true }),
+    usedById: text('used_by_id').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: createdAt(),
+  },
+  (t) => ({
+    code: index('invite_codes_code_idx').on(t.code),
+    owner: index('invite_codes_owner_idx').on(t.ownerId, t.createdAt),
+  }),
+);

@@ -1,12 +1,14 @@
 import { useEffect, useRef } from 'react';
 import { cn } from '@/lib/cn';
+import { Crown } from 'lucide-react';
 import { CountUp } from '@/components/ui/CountUp';
+import { hueOf } from './studyTime';
 
 /*
- * The top three of today's board as a podium: the winner stands on the tall
- * middle block lifting a trophy while confetti bursts from it; second and
- * third wear silver and bronze medals. Motion is skipped for people who ask
- * for reduced motion.
+ * The top three of today's board as a podium: each person as an avatar ringed
+ * in gold, silver or bronze over a block of their height, the winner crowned in
+ * the middle with confetti bursting from them. Motion is skipped for people
+ * who ask for reduced motion.
  */
 
 export interface PodiumEntry {
@@ -36,12 +38,19 @@ export function Podium({ top }: { top: PodiumEntry[] }) {
   );
 }
 
+const RANK_NAME = { 1: 'Hạng nhất', 2: 'Hạng nhì', 3: 'Hạng ba' } as const;
+
 function Step({ e }: { e: PodiumEntry }) {
   const m = Math.floor(e.seconds / 60);
+  const rank = e.rank as 1 | 2 | 3;
   return (
-    <div className={cn('pd-col', `is-${e.rank}`, e.me && 'is-me')}>
+    <div className={cn('pd-col', `is-${rank}`, e.me && 'is-me')}>
       <div className="pd-top">
-        {e.rank === 1 ? <Champion /> : <MedalBadge rank={e.rank as 2 | 3} />}
+        <div className="pd-avatar" style={{ ['--h' as string]: hueOf(e.email) }} aria-hidden>
+          {rank === 1 && <Crown className="pd-crown" />}
+          <span className="pd-initial">{e.email.charAt(0).toUpperCase()}</span>
+          <span className="pd-rank">{rank}</span>
+        </div>
         <div className="pd-who">
           <b title={e.email}>{e.email}</b>
           {e.me && <em>Bạn</em>}
@@ -51,111 +60,16 @@ function Step({ e }: { e: PodiumEntry }) {
         </div>
       </div>
       <div className="pd-block">
-        <span className="pd-num">{e.rank}</span>
+        <span className="pd-num">{RANK_NAME[rank]}</span>
       </div>
     </div>
   );
 }
 
-/** A figure lifting a gold cup over their head. */
-function Champion() {
-  return (
-    <svg className="pd-champ" viewBox="0 0 120 150" aria-hidden>
-      <defs>
-        <linearGradient id="pd-gold" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#FFE58A" />
-          <stop offset=".45" stopColor="#FBBF24" />
-          <stop offset="1" stopColor="#D97706" />
-        </linearGradient>
-        <linearGradient id="pd-shirt" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#4F6EF7" />
-          <stop offset="1" stopColor="#2547D0" />
-        </linearGradient>
-        <radialGradient id="pd-halo">
-          <stop offset="0" stopColor="#FDE68A" stopOpacity=".85" />
-          <stop offset="1" stopColor="#FDE68A" stopOpacity="0" />
-        </radialGradient>
-        <clipPath id="pd-cup-clip">
-          <path d="M44 8h32v10c0 11-7 19-16 19s-16-8-16-19z" />
-        </clipPath>
-      </defs>
-      <circle className="pd-halo" cx="60" cy="26" r="34" fill="url(#pd-halo)" />
-      <g className="pd-body">
-        {/* legs */}
-        <path d="M52 112 L50 143" stroke="#1E2A4A" strokeWidth="9" strokeLinecap="round" />
-        <ellipse cx="47" cy="146" rx="7" ry="3.5" fill="#111827" />
-        <path d="M68 112 L70 143" stroke="#1E2A4A" strokeWidth="9" strokeLinecap="round" />
-        <ellipse cx="73" cy="146" rx="7" ry="3.5" fill="#111827" />
-        {/* torso */}
-        <path d="M42 80c0-6 5-10 11-10h14c6 0 11 4 11 10v26c0 5-4 9-9 9H51c-5 0-9-4-9-9z" fill="url(#pd-shirt)" />
-        <path d="M54 70l6 8 6-8" fill="none" stroke="#fff" strokeOpacity=".7" strokeWidth="2" strokeLinejoin="round" />
-        {/* arms up to the cup */}
-        <g className="pd-arms">
-          <path d="M45 78 Q36 60 45 40" fill="none" stroke="url(#pd-shirt)" strokeWidth="8" strokeLinecap="round" />
-          <path d="M75 78 Q84 60 75 40" fill="none" stroke="url(#pd-shirt)" strokeWidth="8" strokeLinecap="round" />
-          <circle cx="45" cy="38" r="5" fill="#F4C9A3" />
-          <circle cx="75" cy="38" r="5" fill="#F4C9A3" />
-          {/* the cup */}
-          <g className="pd-cup">
-            <path d="M44 12c-8 0-10 12 0 15" fill="none" stroke="url(#pd-gold)" strokeWidth="3.5" strokeLinecap="round" />
-            <path d="M76 12c8 0 10 12 0 15" fill="none" stroke="url(#pd-gold)" strokeWidth="3.5" strokeLinecap="round" />
-            <path d="M44 8h32v10c0 11-7 19-16 19s-16-8-16-19z" fill="url(#pd-gold)" />
-            <g clipPath="url(#pd-cup-clip)">
-              <rect className="pd-glint" x="30" y="0" width="7" height="44" fill="#fff" opacity=".55" transform="rotate(20 33 22)" />
-            </g>
-            <rect x="57" y="36" width="6" height="6" fill="#D97706" />
-            <rect x="51" y="41" width="18" height="5" rx="1.5" fill="url(#pd-gold)" />
-            <path d="M60 15l2 4 4.4.6-3.2 3 .8 4.4L60 25l-4 2 .8-4.4-3.2-3 4.4-.6z" fill="#fff" fillOpacity=".85" />
-          </g>
-        </g>
-        {/* head */}
-        <circle cx="60" cy="58" r="11" fill="#F4C9A3" />
-        <path d="M49 56c0-8 5-12 11-12s11 4 11 12c-3-4-7-5-11-5s-8 1-11 5z" fill="#1E2A4A" />
-        <path d="M55 61q5 4 10 0" fill="none" stroke="#7A4B2A" strokeWidth="1.6" strokeLinecap="round" />
-      </g>
-    </svg>
-  );
-}
-
-/** A silver or bronze medal on a ribbon. */
-function MedalBadge({ rank }: { rank: 2 | 3 }) {
-  const id = `pd-m${rank}`;
-  const [a, b, c, rib1, rib2] =
-    rank === 2 ? ['#F8FAFC', '#CBD5E1', '#94A3B8', '#4F6EF7', '#2547D0'] : ['#FBE1C6', '#E0A46F', '#B5652F', '#EF4444', '#B91C1C'];
-  return (
-    <svg className="pd-medal" viewBox="0 0 80 100" aria-hidden>
-      <defs>
-        <linearGradient id={`${id}-face`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor={a} />
-          <stop offset=".5" stopColor={b} />
-          <stop offset="1" stopColor={c} />
-        </linearGradient>
-        <linearGradient id={`${id}-rim`} x1="1" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor={a} />
-          <stop offset="1" stopColor={c} />
-        </linearGradient>
-        <clipPath id={`${id}-clip`}>
-          <circle cx="40" cy="64" r="24" />
-        </clipPath>
-      </defs>
-      <path d="M22 0h14l10 36H32z" fill={rib2} />
-      <path d="M44 0h14L48 36H34z" fill={rib1} />
-      <circle cx="40" cy="64" r="28" fill={`url(#${id}-rim)`} />
-      <circle cx="40" cy="64" r="24" fill={`url(#${id}-face)`} />
-      <circle cx="40" cy="64" r="19" fill="none" stroke="#fff" strokeOpacity=".55" strokeWidth="1.5" strokeDasharray="2 3" />
-      <g clipPath={`url(#${id}-clip)`}>
-        <rect className="pd-glint" x="10" y="30" width="8" height="70" fill="#fff" opacity=".6" transform="rotate(25 14 64)" />
-      </g>
-      <text x="40" y="72" textAnchor="middle" fontSize="22" fontWeight="800" fill={c} style={{ fontFamily: 'inherit' }}>
-        {rank}
-      </text>
-    </svg>
-  );
-}
-
 /* ───────────────────────────── confetti ───────────────────────────── */
 
-const COLORS = ['#FBBF24', '#F59E0B', '#4F6EF7', '#2547D0', '#22C55E', '#EF4444', '#EC4899', '#06B6D4'];
+// A restrained palette: gold, the brand blues and white.
+const COLORS = ['#F5C451', '#E0A93A', '#FBE7B0', '#4F6EF7', '#2448D8', '#A9B9FF', '#FFFFFF'];
 
 interface Bit {
   x: number;
@@ -222,7 +136,7 @@ function useConfetti(stage: React.RefObject<HTMLDivElement>, canvas: React.RefOb
       if (!raf) raf = requestAnimationFrame(tick);
     };
     const cup = (): [number, number] => {
-      const c = st.querySelector('.pd-cup')?.getBoundingClientRect();
+      const c = st.querySelector('.pd-col.is-1 .pd-avatar')?.getBoundingClientRect();
       const s = st.getBoundingClientRect();
       return c && c.width ? [c.left - s.left + c.width / 2 + (Math.random() - 0.5) * 12, c.top - s.top + 6] : [W / 2, H * 0.2];
     };

@@ -17,10 +17,14 @@ import { toCurrentUser, userWith } from '../../lib/dto.js';
 const HASH_ROUNDS = 10;
 
 async function findUser(userId: string) {
-  return db.query.users.findFirst({
+  const user = await db.query.users.findFirst({
     where: eq(users.id, userId),
     with: { ...userWith, identities: { columns: { provider: true } } },
   });
+  if (!user) return user;
+  // Who brought the account in (verification step 2), shown in the profile.
+  const inviter = user.invitedById ? await db.query.users.findFirst({ where: eq(users.id, user.invitedById), columns: { id: true, name: true } }) : null;
+  return { ...user, inviter: inviter ?? null };
 }
 
 async function statsFor(userId: string): Promise<CurrentUserDto['stats']> {

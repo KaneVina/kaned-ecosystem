@@ -1,3 +1,4 @@
+import type { VerificationDto } from './verification.js';
 import type { LinkProviderId } from './links.js';
 import type { PassCriteriaValues, PassCriterion } from './passCriteria.js';
 import type { AssessmentItem } from './assessment.js';
@@ -169,6 +170,8 @@ export interface CurrentUserDto extends UserSummaryDto {
   consentAcceptedAt: string | null;
   /** The welcome step (step 3) was seen. */
   welcomeSeenAt: string | null;
+  /** Two-step verification: school + student code, then a Kaned code (see verification.ts). */
+  verification: VerificationDto;
   stats?: {
     uploads: number;
     bookmarks: number;

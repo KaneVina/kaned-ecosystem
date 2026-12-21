@@ -20,8 +20,9 @@ test('GET /activity/online: window respected, banned excluded, masked, capped at
     const me = randomUUID();
     const add = async (email: string, seenSecondsAgo: number | null, seconds: number, banned = false, id = randomUUID()) => {
       const seen = seenSecondsAgo === null ? null : new Date(Date.now() - seenSecondsAgo * 1000).toISOString();
-      await db.sql`insert into users (id, email, name, consent_version, last_seen_at, banned_at)
-        values (${id}, ${email}, ${email}, ${CONSENT_VERSION}, ${seen}, ${banned ? new Date().toISOString() : null})`;
+      // verified accounts (both steps), so the verification gate lets them through
+      await db.sql`insert into users (id, email, name, consent_version, last_seen_at, banned_at, student_verified_at, kaned_verified_at)
+        values (${id}, ${email}, ${email}, ${CONSENT_VERSION}, ${seen}, ${banned ? new Date().toISOString() : null}, now(), now())`;
       if (seconds) {
         const [s] = await db.sql<{ id: string }[]>`insert into activity_sessions (id, user_id, client_id) values (${randomUUID()}, ${id}, ${'c' + id.slice(0, 12)}) returning id`;
         await db.sql`insert into page_views (id, session_id, user_id, path, kind, seconds) values (${randomUUID()}, ${s!.id}, ${id}, '/app', 'page', ${seconds})`;

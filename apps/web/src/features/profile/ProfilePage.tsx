@@ -8,6 +8,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Award, BadgeCheck, Bookmark, Building2, CloudUpload, Compass, FileText, IdCard, Pencil, Settings, X } from 'lucide-react';
 import { StudentIdHint } from '@/components/profile/StudentId';
+import { InviteCard } from './InviteCard';
 import { ageFrom, parseStudentId, STUDY_YEARS, updateProfileSchema, type DocumentSummaryDto, type UpdateProfileInput } from '@kaned/shared';
 import { Avatar } from '@/components/ui/Avatar';
 import { RibbonPin } from '@/features/certificates/Ribbons';
@@ -352,6 +353,7 @@ export function ProfilePage({ defaultTab = 'settings' }: { defaultTab?: Tab }) {
         </section>
 
         <PersonalInfo onEdit={() => setEditing(true)} />
+        <InviteCard />
       </div>
 
       <div className="container">

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { InviteCodeButton } from './AdminVerify';
 import { useOnChange, usePageParams } from '@/lib/usePageParams';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ACTIVITY_FILTERS, ACTIVITY_FILTER_LABELS, OAUTH_PROVIDER_LABELS, ROLES, ROLE_LABELS, type ActivityFilter, type AdminUserDto, type Role } from '@kaned/shared';
@@ -70,7 +71,7 @@ export function UsersPage() {
 
   return (
     <>
-      <AdminHead title="Người dùng" count={data?.total} description="Quản trị viên sửa được mọi thứ; kiểm duyệt viên chỉ duyệt, sửa và gỡ tài liệu." />
+      <AdminHead title="Người dùng" count={data?.total} description="Quản trị viên sửa được mọi thứ; kiểm duyệt viên chỉ duyệt, sửa và gỡ tài liệu." actions={me?.role === 'ADMIN' ? <InviteCodeButton /> : undefined} />
       <section className="adm-panel">
         <div className="adm-tabs" role="tablist" aria-label="Hoạt động">
           {([undefined, ...ACTIVITY_FILTERS] as const).map((a) => (

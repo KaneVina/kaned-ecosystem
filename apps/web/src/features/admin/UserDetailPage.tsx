@@ -17,6 +17,7 @@ import {
   type UserEventType,
 } from '@kaned/shared';
 import { Avatar } from '@/components/ui/Avatar';
+import { VerificationPanel } from './AdminVerify';
 import { useAuth } from '@/providers/AuthProvider';
 import { useToast } from '@/providers/ToastProvider';
 import { toApiError } from '@/lib/api';
@@ -727,6 +728,7 @@ export function UserDetailPage() {
       </div>
 
       {u && <ProfilePanel u={u} />}
+      {u && <VerificationPanel userId={u.id} name={u.name} />}
 
       <div className="ud-grid">
         <section className="adm-panel">

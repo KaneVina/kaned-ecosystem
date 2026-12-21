@@ -1972,6 +1972,23 @@ legend.label { padding: 0; margin-bottom: 8px; }
 .pf-card-facts dt { font-size: 11px; opacity: .7; }
 .pf-card-facts dd { margin: 1px 0 0; font-size: 14px; font-weight: 700; overflow-wrap: anywhere; }
 
+.pf-invite { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 24px; margin-top: 16px; padding: 18px 22px; border-radius: var(--r-lg); background: var(--paper); border: 1px solid var(--line); box-shadow: var(--sh-1); }
+.pf-invite h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; font-size: 16px; }
+.pf-invite h2 .ic { color: var(--brand); }
+.pfi-text p { margin: 0; font-size: 13.5px; line-height: 1.55; color: var(--ink-3); }
+.pfi-text .pfi-meta { margin-top: 8px; font-size: 12.5px; }
+.pfi-meta b { color: var(--ink); font-weight: 600; }
+.pfi-code { display: grid; gap: 8px; justify-items: end; }
+.pfi-chars { display: flex; gap: 6px; padding: 0; border: 0; background: none; cursor: copy; }
+.pfi-chars span { display: grid; place-items: center; width: 40px; height: 48px; border-radius: 10px; border: 1px solid var(--line); background: var(--sunk); font: 600 22px/1 ui-monospace, 'SFMono-Regular', Menlo, monospace; color: var(--ink); }
+.pfi-chars:hover span { border-color: color-mix(in srgb, var(--brand) 40%, var(--line)); }
+.pfi-chars:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; border-radius: 12px; }
+.pfi-row { display: flex; align-items: center; gap: 4px; }
+.pfi-timer { position: relative; overflow: hidden; display: inline-flex; align-items: center; height: 28px; padding: 0 10px; margin-right: 4px; border-radius: 8px; background: var(--sunk); font-size: 12.5px; font-weight: 600; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.pfi-timer i { position: absolute; left: 0; bottom: 0; height: 2px; background: var(--brand); transition: width 1s linear; }
+.pfi-timer.is-low { color: var(--red); }
+.pfi-timer.is-low i { background: var(--red); }
+@media (max-width: 720px) { .pf-invite { grid-template-columns: 1fr; } .pfi-code { justify-items: start; } }
 .pf-info { padding: 18px 22px; border-radius: var(--r-lg); background: var(--paper); border: 1px solid var(--line); box-shadow: var(--sh-1); }
 .pf-info header { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
 .pf-info h2 { margin: 0; font-size: 16px; }

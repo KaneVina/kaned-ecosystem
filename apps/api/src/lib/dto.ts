@@ -176,6 +176,10 @@ export function toCurrentUser(
     consentVersion?: string | null;
     consentAcceptedAt?: Date | null;
     welcomeSeenAt?: Date | null;
+    studentVerifiedAt?: Date | null;
+    kanedVerifiedAt?: Date | null;
+    kanedVerifiedVia?: string | null;
+    inviter?: { id: string; name: string } | null;
   },
   stats?: CurrentUserDto['stats'],
 ): CurrentUserDto {
@@ -199,6 +203,14 @@ export function toCurrentUser(
     consentVersion: row.consentVersion ?? null,
     consentAcceptedAt: row.consentAcceptedAt?.toISOString() ?? null,
     welcomeSeenAt: row.welcomeSeenAt?.toISOString() ?? null,
+    verification: {
+      // Admins and moderators are not asked to verify.
+      required: row.role === 'STUDENT',
+      student: Boolean(row.studentVerifiedAt),
+      kaned: Boolean(row.kanedVerifiedAt),
+      via: (row.kanedVerifiedVia as CurrentUserDto['verification']['via']) ?? null,
+      invitedBy: row.inviter ?? null,
+    },
     stats,
   };
 }

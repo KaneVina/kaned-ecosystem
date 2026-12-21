@@ -28,6 +28,9 @@ function readToken(req: Request): string | null {
 /** Only /api/auth/* (session, profile, the consent itself) is open to an account that has not accepted the terms. */
 const consentFree = (req: Request) => /^\/api\/auth(\/|$|\?)/.test(req.originalUrl);
 const consentRequired = () => new ApiError(403, 'CONSENT_REQUIRED', 'Hãy đọc và đồng ý với các lưu ý trước khi dùng Kaned.');
+/** A student still verifying may call /auth/* (verification is /auth/verify) and read the list of schools. */
+const verifyFree = (req: Request) => consentFree(req) || /^\/api\/catalog\/universities(\/?$|\?)/.test(req.originalUrl);
+const verifyRequired = () => new ApiError(403, 'VERIFY_REQUIRED', 'Hãy xác thực tài khoản (mã số sinh viên và mã Kaned) trước khi dùng Kaned.');
 
 /** Attaches req.user when a valid token is present, but never rejects (except an account still in onboarding). */
 export const optionalAuth: RequestHandler = async (req, _res, next) => {
@@ -38,6 +41,7 @@ export const optionalAuth: RequestHandler = async (req, _res, next) => {
     const flags = await accountFlags();
     if (!flags.banned.has(payload.sub)) {
       if (flags.unconsented.has(payload.sub) && !consentFree(req)) return next(consentRequired());
+      if (flags.unverified.has(payload.sub) && !verifyFree(req)) return next(verifyRequired());
       req.user = { id: payload.sub, email: payload.email, role: payload.role };
     }
   } catch {
@@ -60,6 +64,7 @@ export const requireAuth: RequestHandler = (req, _res, next) => {
     (flags) => {
       if (flags.banned.has(req.user!.id)) return next(new ApiError(403, 'ACCOUNT_BANNED', 'Tài khoản này đã bị khoá.'));
       if (flags.unconsented.has(req.user!.id) && !consentFree(req)) return next(consentRequired());
+      if (flags.unverified.has(req.user!.id) && !verifyFree(req)) return next(verifyRequired());
       next();
     },
     // Fail closed for onboarding: a lookup error does not let an unknown account through to the app.

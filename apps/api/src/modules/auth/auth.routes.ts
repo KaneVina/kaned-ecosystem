@@ -1,5 +1,5 @@
 import { Router, type Response } from 'express';
-import { loginSchema, otpStartSchema, otpVerifySchema, registerSchema, setPasswordSchema, updateProfileSchema } from '@kaned/shared';
+import { loginSchema, otpStartSchema, otpVerifySchema, registerSchema, setPasswordSchema, updateProfileSchema, verifyCodeSchema, verifyStudentSchema } from '@kaned/shared';
 import { validateBody } from '../../middleware/validate.js';
 import { idempotent } from '../../middleware/idempotency.js';
 import { requireAuth } from '../../middleware/auth.js';
@@ -12,8 +12,9 @@ import { ApiError } from '../../lib/errors.js';
 import * as oauth from './oauth/oauth.service.js';
 import { updateProfile } from '../users/users.service.js';
 import { trackEvent } from '../../lib/track.js';
-import { markUnconsented } from '../../lib/banned.js';
+import { markUnconsented, markUnverified } from '../../lib/banned.js';
 import * as consent from './consent.service.js';
+import * as verify from './verify.service.js';
 import { z } from 'zod';
 
 export const authRouter = Router();
@@ -56,6 +57,7 @@ authRouter.post('/register', authLimiter, validateBody(registerSchema), async (r
   const session = await service.register(req.body, req.headers['user-agent']);
   // A new account starts in onboarding: gated until it accepts the terms.
   markUnconsented(session.user.id);
+  markUnverified(session.user.id);
   setRefreshCookie(res, session.refreshToken, session.refreshExpiresAt);
   void trackEvent(session.user.id, 'sign_up', { method: 'password' }, req);
   res.status(201).json({ user: session.user, accessToken: session.accessToken });
@@ -96,7 +98,10 @@ authRouter.get('/oauth/:provider/callback', oauthLimiter, async (req, res) => {
   try {
     const result = await oauth.completeFlow(req.params.provider, req.query, req.cookies?.[oauth.STATE_COOKIE]);
     if (result.signInUserId) {
-      if (result.created) markUnconsented(result.signInUserId);
+      if (result.created) {
+        markUnconsented(result.signInUserId);
+        markUnverified(result.signInUserId);
+      }
       const session = await service.issueSession(result.signInUserId, req.headers['user-agent']);
       setRefreshCookie(res, session.refreshToken, session.refreshExpiresAt);
       void trackEvent(result.signInUserId, result.created ? 'sign_up' : 'sign_in', { method: result.provider }, req);
@@ -187,4 +192,26 @@ authRouter.get('/me', requireAuth, async (req, res) => {
 
 authRouter.patch('/me', requireAuth, idempotent(), validateBody(updateProfileSchema), async (req, res) => {
   res.json(await updateProfile(req.user!.id, req.body));
+});
+
+/* ─────────────────────────────── two-step verification ─────────────────────────────── */
+
+/** Step 1: school and student code, checked against the school's roster. */
+authRouter.post('/verify/student', requireAuth, validateBody(verifyStudentSchema), async (req, res) => {
+  res.json({ user: await verify.verifyStudent(req.user!.id, req.body) });
+});
+
+/** Step 2: a 5-character Kaned code from a member or an admin. */
+authRouter.post('/verify/code', requireAuth, validateBody(verifyCodeSchema), async (req, res) => {
+  res.json({ user: await verify.useCode(req.user!.id, req.body.code) });
+});
+
+/** The member's own code (profile): the one still open, and how many joined with their codes. */
+authRouter.get('/verify/invite', requireAuth, async (req, res) => {
+  res.json(await verify.myInvite(req.user!.id));
+});
+
+/** A new code for a friend, valid 5 minutes; the previous one stops working. */
+authRouter.post('/verify/invite', requireAuth, async (req, res) => {
+  res.status(201).json(await verify.myCode(req.user!.id));
 });

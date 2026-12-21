@@ -73,6 +73,8 @@ import {
   type AdminGradesQuery,
 } from '@kaned/shared';
 import { requireAuth, requireRole } from '../../middleware/auth.js';
+import * as verify from '../auth/verify.service.js';
+import * as verifyAdmin from './verification.service.js';
 import { idempotentWrites } from '../../middleware/idempotency.js';
 import { parsedQuery, validateBody, validateQuery } from '../../middleware/validate.js';
 import * as institutions from './institutions.service.js';
@@ -482,6 +484,14 @@ adminRouter.get('/users/:id/top-documents', adminOnly, async (req, res) =>
 adminRouter.post('/users/:id/ban', adminOnly, validateBody(userBanSchema), async (req, res) =>
   res.json(await monitoring.setBanned(req.user?.id, req.params.id, true, req.body.reason)),
 );
+/** Verification of one account: where it stands, who invited it, and an approval by hand. */
+adminRouter.get('/users/:id/verification', adminOnly, async (req, res) => res.json(await verifyAdmin.status(req.params.id)));
+adminRouter.post('/users/:id/verify', adminOnly, async (req, res) => {
+  await verify.approve(req.params.id);
+  res.json(await verifyAdmin.status(req.params.id));
+});
+/** A Kaned code an admin hands to someone new (5 minutes, one use; the account counts as invited by this admin). */
+adminRouter.post('/invite-codes', adminOnly, async (req, res) => res.status(201).json(await verify.createCode(req.user!.id, true)));
 adminRouter.post('/users/:id/unban', adminOnly, async (req, res) => res.json(await monitoring.setBanned(req.user?.id, req.params.id, false)));
 adminRouter.delete('/users/:id', adminOnly, async (req, res) => res.json(await monitoring.deleteUser(req.user?.id, req.params.id)));
 adminRouter.post('/users/:id/clear-history', adminOnly, validateBody(userHistoryClearSchema), async (req, res) =>

@@ -133,7 +133,8 @@ http.interceptors.response.use(
     }
 
     // Signed in but the notes are not accepted (a new account, or a new version of them).
-    if (status === 403 && error.response?.data?.error?.code === 'CONSENT_REQUIRED') {
+    // Or the account has verification left (school + student code, a Kaned code): the same refresh sends it to /verify.
+    if (status === 403 && ['CONSENT_REQUIRED', 'VERIFY_REQUIRED'].includes(error.response?.data?.error?.code ?? '')) {
       onConsentNeeded?.();
       return Promise.reject(toApiError(error));
     }

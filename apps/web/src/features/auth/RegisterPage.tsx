@@ -139,7 +139,7 @@ export function RegisterPage() {
       eyebrow="Tạo tài khoản"
       title="Tham gia Kaned"
       subtitle="Miễn phí cho sinh viên. Dùng chung cho thư viện và mọi công cụ."
-      steps={{ current: step, total: 4 }}
+      steps={{ current: step, total: 4, labels: ['Email', 'Mã xác minh', 'Mật khẩu', 'Trường'] }}
     >
       <form onSubmit={onSubmit} noValidate className={cn(shake && 'shake')}>
         {step === 1 ? (
@@ -222,7 +222,9 @@ export function RegisterPage() {
                 error={errors.universityId?.message}
                 {...form.register('universityId', { onChange: () => form.setValue('majorId', null) })}
               >
-                <option value="" disabled />
+                <option value="" disabled>
+                  Chọn trường
+                </option>
                 {universities.map((u) => (
                   <option key={u.id} value={u.id}>
                     {u.name}
@@ -230,7 +232,9 @@ export function RegisterPage() {
                 ))}
               </FloatSelect>
               <FloatSelect id="majorId" label="Ngành" required disabled={!universityId} error={errors.majorId?.message} {...form.register('majorId')}>
-                <option value="" disabled />
+                <option value="" disabled>
+                  {universityId ? 'Chọn ngành' : 'Chọn trường trước'}
+                </option>
                 {majors.map((m) => (
                   <option key={m.id} value={m.id}>
                     {m.nameVi} — {m.name}
@@ -257,20 +261,7 @@ export function RegisterPage() {
                   </label>
                 ))}
               </div>
-              <details className="sid-more">
-                <summary>Thông tin thêm</summary>
-                <div className="auth-fields">
-                  <FloatField id="secondaryEmail" type="email" label="Email phụ" autoComplete="email" error={errors.secondaryEmail?.message} {...form.register('secondaryEmail')} />
-                  <FloatField id="birthDate" type="date" label="Ngày sinh" error={errors.birthDate?.message} {...form.register('birthDate')} />
-                  <FloatSelect id="gender" label="Giới tính" error={errors.gender?.message} {...form.register('gender')}>
-                    <option value="" />
-                    <option value="MALE">Nam</option>
-                    <option value="FEMALE">Nữ</option>
-                    <option value="OTHER">Khác</option>
-                  </FloatSelect>
-                  <FloatField id="phone" type="tel" label="Số điện thoại" autoComplete="tel" error={errors.phone?.message} {...form.register('phone')} />
-                </div>
-              </details>
+              <p className="auth-hint">Sau khi tạo tài khoản, Kaned đối chiếu mã số sinh viên với danh sách của trường và tự điền hồ sơ của bạn.</p>
             </div>
             <div className="auth-actions">
               <button

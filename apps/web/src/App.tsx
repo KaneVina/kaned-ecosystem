@@ -26,6 +26,7 @@ import { ProfilePage } from '@/features/profile/ProfilePage';
 import { useAuth } from '@/providers/AuthProvider';
 import { STAFF_ROLES } from '@kaned/shared';
 import { needsOnboarding } from '@/features/onboarding/guard';
+import { needsVerification } from '@kaned/shared';
 
 // The admin area is its own chunk: students never download it.
 const vecPage = <T extends string>(name: T) => lazy(() => import('@/features/vec').then((m) => ({ default: (m as unknown as Record<T, () => ReactNode>)[name] as () => ReactNode })));
@@ -41,6 +42,7 @@ const VecRoom = vecPage('RoomPage');
 const VecCreatePe = vecPage('CreatePePage');
 const VecPaper = vecPage('CandidatePaperWindow');
 const VecHostPaper = vecPage('HostPaperWindow');
+const VerifyPage = lazy(() => import('@/features/verify/VerifyPage'));
 const OnboardingPage = lazy(() => import('@/features/onboarding/OnboardingPage').then((m) => ({ default: m.OnboardingPage })));
 const PdfToolPage = lazy(() => import('@/features/tools/PdfToolPage'));
 const OcrPage = lazy(() => import('@/features/tools/OcrPage'));
@@ -99,6 +101,8 @@ function RequireAuth({ children }: { children: ReactNode }) {
   if (!user) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
   // New accounts read the notes first; nothing signed-in opens until they agree.
   if (needsOnboarding(user)) return <Navigate to="/onboarding" replace state={{ next: location.pathname + location.search }} />;
+  // Then the two verification steps (school + student code, a Kaned code): nothing else opens until both are done.
+  if (needsVerification(user.verification)) return <Navigate to="/verify" replace state={{ next: location.pathname + location.search }} />;
   return <>{children}</>;
 }
 
@@ -139,6 +143,7 @@ export default function App() {
       <Route path="/m/:slug" element={<Suspense fallback={<Booting />}><VotePage /></Suspense>} />
       {/* Miếu Qua Môn: open to everyone, signed in or not. */}
       <Route path="/mieu" element={<Suspense fallback={<Booting />}><ShrinePage /></Suspense>} />
+      <Route path="/verify" element={<RequireSession><Suspense fallback={<Booting />}><VerifyPage /></Suspense></RequireSession>} />
       <Route path="/onboarding" element={<RequireSession><Suspense fallback={<Booting />}><OnboardingPage /></Suspense></RequireSession>} />
       <Route path="/welcome" element={<RequireAuth><WelcomePage /></RequireAuth>} />
 

@@ -30,6 +30,8 @@ test('onboarding consent: gate, allowlist, accept, stale, decline fresh vs old, 
     await db.sql`insert into subjects (id, code, name, name_vi, university_id) values (${subj}, 'ABC101', 'A', 'A', ${uni})`;
     await db.sql`insert into grades (user_id, subject_id, score_10) values (${busy}, ${subj}, 8)`;
 
+    // This test is about consent; the two verification steps are taken as done (see verification.test.ts).
+    await db.sql`update users set student_verified_at = now(), kaned_verified_at = now(), kaned_verified_via = 'ADMIN'`;
     Object.assign(process.env, env, { DATABASE_URL: db.url, NODE_ENV: 'test' });
     await import('express-async-errors');
     const { createApp } = await import('../src/app.js');

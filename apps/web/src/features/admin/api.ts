@@ -433,3 +433,23 @@ export const useStudentCodeHits = (codes: string[]) =>
     staleTime: 5_000,
   });
 export const useImportStudents = () => useWrite((input: StudentImportInput, key) => send<StudentImportResult>('post', '/students/import', key, input));
+
+/** An account's two verification steps, as GET /admin/users/:id/verification gives them. */
+export interface AdminVerificationDto {
+  required: boolean;
+  studentVerifiedAt: string | null;
+  record: { id: string; fullName: string; studentCode: string } | null;
+  kanedVerifiedAt: string | null;
+  via: 'CODE' | 'ADMIN' | 'LEGACY' | null;
+  invitedBy: { id: string; name: string; email: string } | null;
+  invited: number;
+}
+export const useUserVerification = (id: string) =>
+  useQuery({
+    queryKey: [...adminKeys.all, 'verification', id],
+    queryFn: async () => (await http.get<AdminVerificationDto>(`/admin/users/${id}/verification`)).data,
+    enabled: Boolean(id),
+  });
+export const useApproveUser = () => useWrite((id: string, key) => send<AdminVerificationDto>('post', `/users/${id}/verify`, key));
+/** A one-use Kaned code for someone new; it expires in 5 minutes and counts them as invited by this admin. */
+export const useCreateInviteCode = () => useWrite((_: void, key) => send<{ code: string; expiresAt: string }>('post', '/invite-codes', key));

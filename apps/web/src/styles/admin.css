@@ -1391,3 +1391,20 @@ p.pce-sub { margin: 0; }
 .stu-linkicons a:hover, .stu-linkicons a:focus-visible { color: var(--a-accent); outline: none; box-shadow: var(--a-ring); }
 .stu-linkicons .ic { width: 12px; height: 12px; }
 @media (max-width: 640px) { .stu-link-row { grid-template-columns: minmax(0, 1fr) 40px; } .stu-link-label { grid-column: 1; } }
+
+/* Verification (user page) and the admin's Kaned code */
+.av-steps { list-style: none; margin: 0; padding: 6px 16px; display: grid; gap: 0; }
+.av-step { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--a-border); }
+.av-step:last-child { border-bottom: 0; }
+.av-step > .ic { margin-top: 2px; color: var(--a-ink-4); flex: none; }
+.av-step.is-ok > .ic { color: #15803D; }
+.av-step b { display: block; font-size: 13px; font-weight: 600; color: var(--a-ink); }
+.av-step span { display: block; font-size: 12.5px; color: var(--a-ink-3); margin-top: 1px; }
+.av-step a { color: var(--a-accent); }
+.av-foot { margin: 0; padding: 10px 16px; border-top: 1px solid var(--a-border); font-size: 12.5px; color: var(--a-ink-3); background: var(--a-subtle); }
+.av-code { display: grid; justify-items: center; gap: 12px; padding: 8px 0 4px; }
+.av-code .pfi-chars { display: flex; gap: 8px; }
+.av-code .pfi-chars span { display: grid; place-items: center; width: 46px; height: 56px; border-radius: 10px; border: 1px solid var(--a-border); background: var(--a-subtle); font: 600 26px/1 ui-monospace, 'SFMono-Regular', Menlo, monospace; color: var(--a-ink); user-select: all; }
+.av-code.is-expired .pfi-chars span { color: var(--a-ink-4); text-decoration: line-through; }
+.av-left { margin: 0; font-size: 12.5px; color: var(--a-ink-3); font-variant-numeric: tabular-nums; }
+.av-left.is-low { color: #B42318; }
