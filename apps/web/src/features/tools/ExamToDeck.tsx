@@ -86,7 +86,7 @@ export function ExamToDeck() {
   };
 
   const download = (
-    <a className={`btn ${installed && !outdated ? 'btn-secondary' : 'btn-primary'}`} href={ext.file} download={ext.file.split('/').pop()} onClick={() => logTool('ocr', 'extension_download', { version: ext.version })}>
+    <a className={`btn ${installed && !outdated ? 'btn-secondary' : 'btn-primary'}`} href={ext.file} download="kaned-anh-de.zip" onClick={() => logTool('ocr', 'extension_download', { version: ext.version })}>
       <Download className="ic ic-sm" /> Tải tiện ích
     </a>
   );
@@ -121,7 +121,9 @@ export function ExamToDeck() {
           <ol className="xd-steps">
             <li>
               <b>Giải nén file vừa tải</b>
-              <span>Để thư mục <code>anh-de-sang-md</code> ở chỗ cố định. Xoá thư mục thì tiện ích cũng mất.</span>
+              <span>
+                Bấm chuột phải, chọn “Giải nén tất cả” (Extract All). Để thư mục <code>kaned-anh-de</code> ở chỗ cố định, xoá thư mục thì tiện ích cũng mất.
+              </span>
             </li>
             <li>
               <b>Mở trang tiện ích</b>
@@ -142,7 +144,7 @@ export function ExamToDeck() {
                   </>
                 ) : (
                   <>
-                    Bấm nút cùng tên rồi chọn thư mục <code>anh-de-sang-md</code>.
+                    Bấm nút cùng tên rồi chọn thư mục <code>kaned-anh-de</code>. Chrome báo thiếu tệp kê khai thì mở thư mục đó và chọn thư mục con chứa <code>manifest.json</code>.
                   </>
                 )}
               </span>

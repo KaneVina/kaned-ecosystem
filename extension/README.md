@@ -17,4 +17,4 @@ Trang phát tiện ích: **Công cụ → Chuyển đổi ảnh → Ảnh đề 
 python3 scripts/pack-extension.py
 ```
 
-Lệnh này ghi `apps/web/public/downloads/kaned-anh-de-<phiên bản>.zip` và `apps/web/src/features/tools/deckExtension.json`. Mô hình đọc chữ và WASM (22 MB) chỉ nằm trong file zip; lệnh lấy lại chúng từ bản zip trước. `kaned-check.js` trong zip là `parseDeck` của `packages/shared/src/deck.ts`, nên **đổi luật bộ đề thì tăng `version` trong `manifest.json` rồi đóng gói lại**.
+Lệnh này ghi `apps/web/public/downloads/kaned-anh-de.zip` và `apps/web/src/features/tools/deckExtension.json`. Mô hình đọc chữ và WASM (22 MB) chỉ nằm trong file zip; lệnh lấy lại chúng từ bản zip trước. `kaned-check.js` trong zip là `parseDeck` của `packages/shared/src/deck.ts`, nên **đổi luật bộ đề thì tăng `version` trong `manifest.json` rồi đóng gói lại**.

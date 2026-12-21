@@ -106,9 +106,10 @@ const addAlt = (q, t) => { const n = q.notes.find((x) => x[0] === 'Đề khác')
 
 /**
  * items: các câu theo thứ tự. existing: nội dung .md có sẵn hoặc ''.
- * Câu chưa có đáp án không được ghi vào file (Kaned từ chối câu như vậy), trừ khi trùng câu khác đã có đáp án.
+ * Câu chưa có đáp án không được ghi vào file (Kaned từ chối câu như vậy), trừ khi trùng câu khác đã có đáp án,
+ * hoặc khi keepOpen: file để người dùng điền đáp án sau.
  */
-export function buildBank(items, { mon = '', ten = '', mota = '' } = {}, existing = '') {
+export function buildBank(items, { mon = '', ten = '', mota = '' } = {}, existing = '', keepOpen = false) {
   const base = existing ? parseBank(existing) : { front: '', segs: [] };
   const old = base.segs.filter((s) => s.q);
   const all = old.map((s) => ({ no: s.cau, q: copy(s.q), was: s.q, seg: s }));
@@ -130,14 +131,14 @@ export function buildBank(items, { mon = '', ten = '', mota = '' } = {}, existin
 
   const done = (e) => !e.fresh || (e.q.options.length > 1 && e.q.options.some((o) => o.ok));
   const open = new Set([...owner].filter(([, e]) => !done(e)).map(([src]) => src));
-  const kept = all.filter(done);
+  const kept = all.filter((e) => done(e) || (keepOpen && e.q.options.length > 1));
   let next = Math.max(0, ...old.map((s) => parseInt(s.cau, 10))) + 1;
   for (const e of kept) if (e.fresh) e.no = String(next++);
 
   // Các câu chỉ khác nhau một chữ mà khác đáp án: một mẹo cho cả nhóm, các câu ghi "Dễ nhầm" cho nhau
   const W = new Map(kept.map((e) => [e, words(e.q.text)])), groups = new Map(), pairs = [], tips = [];
   for (const e of kept) {
-    const w = W.get(e); if (w.length < 4 || e.q.options.length < 2) continue;
+    const w = W.get(e); if (w.length < 4 || e.q.options.length < 2 || !ansKey(e.q)) continue;
     w.forEach((_, j) => { const m = `${w.length}|${w.slice(0, j).join(' ')}|*|${w.slice(j + 1).join(' ')}`; groups.set(m, [...(groups.get(m) || []), [e, j]]); });
   }
   let meoNo = Math.max(0, ...base.segs.map((s) => s.meoNo || 0)) + 1;

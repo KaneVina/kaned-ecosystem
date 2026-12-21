@@ -10,13 +10,15 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC = ROOT / 'extension'
 OUT = ROOT / 'apps/web/public/downloads'
 INFO = ROOT / 'apps/web/src/features/tools/deckExtension.json'
-TOP = 'anh-de-sang-md'
+# Files sit at the top of the zip: "Extract all" then makes one folder, and that folder is the one Chrome asks for.
+# The name has no version, so a newer zip unpacks over the same folder.
+NAME = 'kaned-anh-de.zip'
 HEAVY = ('models/', 'ort/')
 STAMP = (2026, 1, 1, 0, 0, 0)  # fixed, so packing twice gives the same file
 
 version = json.loads((SRC / 'manifest.json').read_text('utf-8'))['version']
 OUT.mkdir(parents=True, exist_ok=True)
-previous = sorted(OUT.glob('kaned-anh-de-*.zip'))
+previous = sorted(OUT.glob('kaned-anh-de*.zip'))
 
 files: dict[str, bytes] = {}
 if '--assets' in sys.argv:
@@ -28,7 +30,7 @@ if '--assets' in sys.argv:
 elif previous:
     with zipfile.ZipFile(previous[-1]) as z:
         for n in z.namelist():
-            name = n.removeprefix(TOP + '/')
+            name = n
             if name.startswith(HEAVY) and not n.endswith('/'):
                 files[name] = z.read(n)
 if not any(n.startswith('models/') for n in files) or not any(n.startswith('ort/') for n in files):
@@ -48,15 +50,15 @@ with tempfile.TemporaryDirectory() as tmp:
     )
     files['kaned-check.js'] = out.read_bytes()
 
-target = OUT / f'kaned-anh-de-{version}.zip'
+target = OUT / NAME
 for old in previous:
     old.unlink()
 with zipfile.ZipFile(target, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
     for name in sorted(files):
-        info = zipfile.ZipInfo(f'{TOP}/{name}', STAMP)
+        info = zipfile.ZipInfo(name, STAMP)
         info.compress_type = zipfile.ZIP_DEFLATED
         info.external_attr = 0o644 << 16
         z.writestr(info, files[name], compresslevel=9)
 
-INFO.write_text(json.dumps({'version': version, 'file': f'/downloads/{target.name}', 'size': target.stat().st_size}, indent=2) + '\n', 'utf-8')
+INFO.write_text(json.dumps({'version': version, 'file': f'/downloads/{target.name}?v={version}', 'size': target.stat().st_size}, indent=2) + '\n', 'utf-8')
 print(f'{target.relative_to(ROOT)}: {target.stat().st_size / 1e6:.1f} MB, {len(files)} files')

@@ -198,26 +198,28 @@ last = build(); onlyFlag = items.some(needs); drawReport(); drawCards();
 }
 let last = null;
 const needs = (x) => x.flags.length > 0 || (x.use && last.report.open.has(x.src));
-function build() {
+function build(keepOpen = false) {
   const list = items.filter((x) => x.use).map((x) => ({ ...parseBlock(x.block), src: x.src }));
-  return buildBank(list, { mon: $('mon').value.trim(), ten: $('ten').value.trim(), mota: $('mota').value.trim() }, existing);
+  return buildBank(list, { mon: $('mon').value.trim(), ten: $('ten').value.trim(), mota: $('mota').value.trim() }, existing, keepOpen);
 }
 function drawReport() {
   last = build();
   const { report: r, total, md } = last, box = $('report');
-  if (!existing) $('mota').value = $('mota').value.replace(/^\d+(?= câu)/, total);
+  if (!existing) $('mota').value = $('mota').value.replace(/^\d+(?= câu)/, total || r.open.size);
   const issues = total ? parseDeck(md).issues : [], bad = issues.filter((x) => x.level === 'error'), warn = issues.filter((x) => x.level !== 'error');
   const list = (title, a) => (a.length ? [el('details', {}, el('summary', { textContent: `${title}: ${a.length}` }), el('ul', {}, ...a.map((t) => el('li', { textContent: t }))))] : []);
   const at = (x) => `dòng ${x.line}: ${x.message}`;
   const open = r.open.size;
   box.replaceChildren(
-    el('p', { textContent: existing ? `File sẽ có ${total} câu, trong đó ${r.added} câu mới.` : `File sẽ có ${total} câu.` }),
-    ...(open ? [el('p', { className: 'msg', textContent: `${open} câu chưa có đáp án nên chưa đưa vào file, vì Kaned không nhận câu thiếu đáp án. ${existing ? 'Bộ đề cũ cũng không có các câu này: bấm chữ cái đáp án ở từng câu bên dưới để thêm vào.' : 'Bấm chữ cái đáp án ở từng câu bên dưới, hoặc bấm “Gộp vào file .md có sẵn” để lấy đáp án từ bộ đề cũ của môn này.'}` })] : []),
+    el('p', { textContent: existing ? `File sẽ có ${total} câu, trong đó ${r.added} câu mới.` : total ? `File sẽ có ${total} câu.` : `Đọc được ${open} câu, chưa câu nào có đáp án.` }),
+    ...(open ? [el('p', { className: 'msg', textContent: `${total ? `Còn ${open} câu chưa có đáp án. ` : ''}Bạn có thể tải về rồi điền sau (đổi “- [ ]” thành “- [x]”), bấm chữ cái đáp án ở từng câu bên dưới${existing ? '' : ', hoặc bấm “Gộp vào file .md có sẵn” để lấy đáp án từ bộ đề cũ'}. Kaned chỉ nhận câu đã có đáp án.` })] : []),
     ...(total ? [el('p', { className: bad.length ? 'msg' : 'good', textContent: bad.length ? `Kaned sẽ báo ${bad.length} lỗi khi nhập file này.` : 'Đã kiểm tra bằng bộ đọc của Kaned: không có lỗi.' })] : []),
     ...list('Lỗi cần sửa', bad.map(at)), ...list('Kaned nhắc xem lại', warn.map(at)),
     ...list('Câu trùng đã gộp mã kỳ', r.merged), ...list('Cùng câu hỏi nhưng khác đáp án, đã ghi “Đề khác”', r.conflict),
     ...list('Nhóm câu khác một chữ, đã tạo mẹo', r.pairs));
-  $('save').disabled = $('copy').disabled = !total;
+  $('save').disabled = $('copy').disabled = !total; $('save').hidden = $('copy').hidden = !total && open > 0;
+  $('saveall').hidden = !open; $('saveall').className = total ? '' : 'main';
+  $('saveall').textContent = total ? `Tải kèm ${open} câu chưa có đáp án` : `Tải file .md (${open} câu chưa có đáp án)`;
   $('f-flag').textContent = `Cần xem (${items.filter(needs).length})`; $('f-all').textContent = `Tất cả (${items.length})`;
 }
 function drawCards() {
@@ -275,13 +277,15 @@ $('bank').onchange = async (e) => {
   $('bankname').textContent = `${f.name}: ${parseBank(existing).segs.filter((s) => s.q).length} câu`;
   if (items.length) results();
 };
-$('save').onclick = () => {
-  drawReport(); const { md, total } = last;
-  const name = existingName || ($('ten').value.trim() || 'bo-de').replace(/[^\p{L}\p{N}_ .-]+/gu, ' ').replace(/\s+/g, ' ').trim() + '.md';
-  const a = el('a', { href: URL.createObjectURL(new Blob([md], { type: 'text/markdown;charset=utf-8' })), download: name }); a.click();
+function saveFile(all) {
+  drawReport(); const { md, total } = all ? build(true) : last;
+  const name = existingName || ($('ten').value.trim() || 'bo-de').replace(/[^\p{L}\p{N}_ .-]+/gu, ' ').replace(/\s+/g, ' ').trim() + '.md', file = all ? name.replace(/(\.\w+)?$/, '-thieu-dap-an.md') : name;
+  const a = el('a', { href: URL.createObjectURL(new Blob([md], { type: 'text/markdown;charset=utf-8' })), download: file }); a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-  $('saved').textContent = `Đã tải ${name}, ${total} câu`;
-};
+  $('saved').textContent = `Đã tải ${file}, ${total} câu`;
+}
+$('save').onclick = () => saveFile(false);
+$('saveall').onclick = () => saveFile(true);
 $('copy').onclick = async () => { await navigator.clipboard.writeText(last.md); $('saved').textContent = 'Đã chép'; };
 addEventListener('beforeunload', (e) => { if (running) e.preventDefault(); });
 

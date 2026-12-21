@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Kaned: Ảnh đề thành bộ đề",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Đọc ảnh câu hỏi trên FuExam ngay trên máy và xuất file bộ đề .md cho Kaned. Không dùng AI trực tuyến.",
   "minimum_chrome_version": "116",
   "permissions": [
