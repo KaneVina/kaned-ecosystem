@@ -45,7 +45,7 @@ These run entirely in the browser and are loaded only on their own pages. Full l
 | @citation-js/core, plugin-doi, plugin-bibtex, plugin-csl (Lars Willighagen) | Reading DOI / BibTeX, formatting references (APA via citeproc-js, CPAL-1.0 / AGPL-3.0 dual-licensed, used under CPAL) | MIT |
 | IEEE style, `apps/web/src/features/tools/ieee.csl` (Citation Style Language project, Michael Berkowitz and contributors) | IEEE reference format | CC BY-SA 3.0 (http://creativecommons.org/licenses/by-sa/3.0/) |
 | @excalidraw/excalidraw (Excalidraw) | Whiteboard; fonts served from `/vendor/excalidraw` (each font under its own OFL / MIT license in the package) | MIT |
-| PP-OCRv6 small (PaddlePaddle, ONNX files from RapidOCR) | Reading exam images in the Chrome/Edge extension `extension/`; the recognition model is cut down to Latin characters | Apache-2.0 |
+| PP-OCRv6 small (PaddlePaddle, ONNX files from RapidOCR) | Reading exam images in the Chrome/Edge extension `extension/`; the recognition model is cut down to Latin characters and has an added Vietnamese output trained for Kaned | Apache-2.0 |
 | onnxruntime-web (Microsoft) | Running those models in the extension | MIT |
 | Be Vietnam Pro (The Be Vietnam Pro Project Authors) | The extension's font | OFL-1.1 |
 | DOMPurify (Cure53) | Sanitizing HTML from GitHub and citation data | MPL-2.0 or Apache-2.0 |

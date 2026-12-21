@@ -29,14 +29,14 @@ const ocr = (w, blob) => new Promise((resolve, reject) => { const id = ++seq; wa
 
 /* ---------- Nhớ kết quả ảnh đã đọc ---------- */
 const db = new Promise((res) => {
-  const r = indexedDB.open('anh-de', 1);
-  r.onupgradeneeded = () => r.result.createObjectStore('ocr1');
+  const r = indexedDB.open('anh-de', 2);
+  r.onupgradeneeded = () => { const d = r.result; if (d.objectStoreNames.contains('ocr1')) d.deleteObjectStore('ocr1'); d.createObjectStore('ocr2'); };
   r.onsuccess = () => res(r.result); r.onerror = () => res(null);
 });
 async function cache(key, value) {
   const d = await db; if (!d || !key) return null;
   return new Promise((res) => {
-    const s = d.transaction('ocr1', value ? 'readwrite' : 'readonly').objectStore('ocr1');
+    const s = d.transaction('ocr2', value ? 'readwrite' : 'readonly').objectStore('ocr2');
     const r = value ? s.put(value, key) : s.get(key);
     r.onsuccess = () => res(value || r.result || null); r.onerror = () => res(null);
   });

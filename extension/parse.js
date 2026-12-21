@@ -1,6 +1,7 @@
 // Ghép các dòng chữ đã nhận dạng thành câu hỏi có cấu trúc.
 const HEAD = /(?:choice\s*question|^\s*question|\|\s*question|^\s*câu(?:\s*hỏi)?)\s*[:#]?\s*(\d{1,4})\s*[:.]?\s*$/i;
-const CHOOSE = /^\(?\s*choose\s*(\d+|[lI|])\s*answers?\s*\)?\.?$/i;
+const CHOOSE_RE = /^\(?choose(\d+|[lI|])answers?\)?\.?$/i; // so khi đã bỏ hết dấu cách
+const CHOOSE = { exec: (t) => CHOOSE_RE.exec(t.replace(/\s+/g, '')), test: (t) => CHOOSE_RE.test(t.replace(/\s+/g, '')) };
 const ANSWER = /^[ĐDÐBPđ]\s*[aáàạảâă]\s*p\s*[aáàạảâă]\s*n(?:\s*tham\s*kh\S{1,3})?\s*[:：;.]?\s*(.*)$/i;
 // Logo, watermark, nhãn và chân trang của các mẫu đề trên FuExam
 const NOISE = [
@@ -11,10 +12,22 @@ const EXAM = /[A-Z]{2,4}\d{3}[a-z]?[_\s-]+(?:SP|SU|FA)\d{2}[A-Z0-9_\s-]*/;
 const CONFUSE = { 8: 'B', 0: 'D', O: 'D', G: 'C', '€': 'C', '4': 'A' };
 const CODEY = /[{};]\s*$|=>|<\/?[A-Za-z][^>]*>|^\s*(?:const|let|var|import|export|return|def|class|public|private|int|void|String|final|for|if|else)\b.*[=({;:]|^[\w.]+\(.*\)[;,]?$/;
 
+// Chữ chỉ tiếng Việt mới có. Bộ đọc trả về hai bản: text (tiếng Anh, code) và vi (tiếng Việt).
+const VIET = /[ăđơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/giu;
+const vietIn = (s) => (s.match(VIET) || []).length;
+/** Chọn bản tiếng Việt cho ảnh tiếng Việt, hoặc cho riêng dòng có chữ tiếng Việt trong đề tiếng Anh. */
+export function pickText(boxes) {
+  const body = boxes.filter((b) => b.vi && !ANSWER.test(b.text) && !CHOOSE.test(b.text) && !HEAD.test(b.text) && !NOISE.some((r) => r.test(b.text.trim())));
+  const all = body.map((b) => b.vi).join(''), viet = vietIn(all) >= 3 && vietIn(all) / all.length > 0.03;
+  return boxes.map((b) => (body.includes(b) && (viet || (vietIn(b.vi) > 1 && b.viScore > 0.93)) ? { ...b, text: b.vi, score: b.viScore } : b));
+}
+
 // Lỗi hay gặp: chữ I hoa bị đọc thành l thường (và ngược lại)
 export function fixText(s) {
+  s = s.normalize('NFC').replace(/[‘’`´]/g, "'").replace(/[“”]/g, '"').replace(/：/g, ':').replace(/，/g, ', ');
+  s = s.replace(/(?<![\p{L}])([XVI]+)l+(?![\p{L}])/gu, (m, r) => r + 'I'.repeat(m.length - r.length)); // XVIIl -> XVIII
+  if (vietIn(s)) return s.replace(/ -(?=\p{L})/gu, ' - ').replace(/\s+([,;?!])(?=\s|$)/g, '$1').replace(/ {2,}/g, ' ').trim();
   return s
-    .replace(/[‘’`´]/g, "'").replace(/[“”]/g, '"').replace(/：/g, ':').replace(/，/g, ', ')
     .replace(/([a-z])ltem/g, '$1Item').replace(/\bltem/g, 'Item')
     .replace(/([a-z])lnput/g, '$1Input').replace(/\blnput/g, 'Input')
     .replace(/([a-z])lmage/g, '$1Image').replace(/\blmage/g, 'Image')
@@ -31,10 +44,10 @@ export function fixText(s) {
 
 // Chỗ trống luôn là 5 dấu gạch dưới
 export function fixBlank(s) {
-  return s.replace(/_{2,}(?:\s+_{2,})*/g, '_____')
+  return s.replace(/_{2,}(?:\s+_{2,})*/g, '_____').replace(/\s*(?:\.{4,}|…{2,})\s*/g, ' _____ ').replace(/_____ (?=["'”’).,;:?!]|$)/g, '_____').trimStart()
     .replace(/(^|[\s"'])(?:\.{2,}|…+)(?=\s|$|[.,?!"'])/g, '$1_____')
     .replace(/(^|\s)[([]\s+[)\]](?=\s|$|[.,?!])/g, '$1_____')
-    .replace(/([^\s_"'(])_____/g, '$1 _____').replace(/_____([A-Za-z0-9])/g, '_____ $1');
+    .replace(/([^\s_"'(])_____/g, '$1 _____').replace(/_____([\p{L}0-9])/gu, '_____ $1');
 }
 
 const hOf = (b) => b.y1 - b.y0;
@@ -172,7 +185,8 @@ function parseOne(all, lines, head, num) {
     }
     boxes.push(b);
   }
-  boxes = dropBubbles(boxes.filter((b) => !b.skip && b.y0 >= startY));
+  // có mẫu đặt tiêu đề ở cột trái, câu hỏi ở cột phải cùng hàng
+  boxes = dropBubbles(boxes.filter((b) => !b.skip && (b.y0 >= startY || (b.x0 > head.x1 + hOf(head) * 2 && b.y1 > head.y0 - hOf(head) * 2))));
   const rest = toRows(boxes);
   for (const r of rest) r.text = rowText(r, lines);
   const letters = q.letters;
@@ -209,7 +223,7 @@ function parseOne(all, lines, head, num) {
 }
 
 export function parseImage(res, fallbackNum) {
-  const boxes = res.boxes.filter((b) => !NOISE.some((r) => r.test(b.text.trim()))
+  const boxes = pickText(res.boxes).filter((b) => !NOISE.some((r) => r.test(b.text.trim()))
     && !(b.text.length <= 2 && !/^\d/.test(b.text) && Math.abs((b.x0 + b.x1) / 2 - res.w / 2) < res.w * 0.04) // logo giữa ảnh
     && !(b.score < 0.75 && b.text.length <= 2)
     && !(b.x0 > res.w * 0.88 && b.y0 > res.h * 0.8 && b.text.length < 9))
@@ -230,7 +244,7 @@ export function parseImage(res, fallbackNum) {
 
 // "MMA301 - FA26 - FE - RE" -> { mon: 'MMA301', code: 'FA26_B10_RE' }: đề FE không ghi block là block 10 tuần
 export function examOf(title) {
-  const t = title.toUpperCase().split(/[^A-Z0-9]+/).filter(Boolean);
+  const t = title.toUpperCase().replace(/\b([BC]\d{1,2})(FE|PE)\b/g, '$1 $2').replace(/_([BC]\d{1,2})(FE|PE)(?=_|\b)/g, '_$1_$2').split(/[^A-Z0-9]+/).filter(Boolean);
   const mon = t.find((x) => /^[A-Z]{2,4}\d{3}[A-Z]?$/.test(x)) || '';
   const term = t.find((x) => /^(?:SP|SU|FA)\d{2}$/.test(x));
   if (!term) return { mon, code: '' };
