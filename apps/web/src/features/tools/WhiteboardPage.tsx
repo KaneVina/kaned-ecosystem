@@ -7,6 +7,8 @@ import { Modal } from '@/components/ui/Modal';
 import { useToast } from '@/providers/ToastProvider';
 import { saveBlob } from './DropZone';
 import './tools.css';
+import { isExpired } from '@/lib/toolStore';
+import { logTool } from '@/lib/track';
 import { Picker } from '@/components/ui/Picker';
 
 // Excalidraw lists only languages it counts as 85% translated; its Vietnamese is about half done, so it is added
@@ -24,10 +26,23 @@ interface Board {
 const LIST = 'kaned.boards';
 const sceneKey = (id: string) => `kaned.board.${id}`;
 
+/** When a board was made: its id is `b` + the time in base 36. */
+export const boardMadeAt = (b: Board) => {
+  const t = parseInt(b.id.slice(1), 36);
+  return Number.isFinite(t) && t > 1e12 ? t : b.updatedAt;
+};
+
+/** The boards in this browser; any older than 3 days is deleted for good on the way (lib/toolStore). */
 function readList(): Board[] {
   try {
     const v = JSON.parse(localStorage.getItem(LIST) ?? '[]') as Board[];
-    return Array.isArray(v) ? v : [];
+    const all = Array.isArray(v) ? v : [];
+    const keep = all.filter((b) => !isExpired(boardMadeAt(b)));
+    if (keep.length !== all.length) {
+      for (const b of all) if (!keep.includes(b)) localStorage.removeItem(sceneKey(b.id));
+      localStorage.setItem(LIST, JSON.stringify(keep));
+    }
+    return keep;
   } catch {
     return [];
   }
@@ -101,16 +116,19 @@ export function WhiteboardPage() {
     if (!api) return;
     const blob = await exportToBlob({ elements: api.getSceneElements(), appState: { ...api.getAppState(), exportBackground: true }, files: api.getFiles(), mimeType: 'image/png' });
     saveBlob(blob, `${boards.find((b) => b.id === current)?.name ?? 'bang'}.png`);
+    logTool('whiteboard', 'export_png', { board: boards.find((b) => b.id === current)?.name ?? null, shapes: api.getSceneElements().length });
   };
   const exportSvg = async () => {
     if (!api) return;
     const svg = await exportToSvg({ elements: api.getSceneElements(), appState: { ...api.getAppState(), exportBackground: true }, files: api.getFiles() });
     saveBlob(new Blob([svg.outerHTML], { type: 'image/svg+xml' }), `${boards.find((b) => b.id === current)?.name ?? 'bang'}.svg`);
+    logTool('whiteboard', 'export_svg', { board: boards.find((b) => b.id === current)?.name ?? null, shapes: api.getSceneElements().length });
   };
   const exportFile = () => {
     if (!api) return;
     const json = serializeAsJSON(api.getSceneElements(), api.getAppState(), api.getFiles(), 'local');
     saveBlob(new Blob([json], { type: 'application/json' }), `${boards.find((b) => b.id === current)?.name ?? 'bang'}.excalidraw`);
+    logTool('whiteboard', 'export_file', { board: boards.find((b) => b.id === current)?.name ?? null, shapes: api.getSceneElements().length });
   };
   const rename = () => {
     const b = boards.find((x) => x.id === current);
@@ -129,6 +147,7 @@ export function WhiteboardPage() {
     setCurrent(next[0]!.id);
     setConfirmDelete(false);
     toast.info('Đã xoá bảng');
+    logTool('whiteboard', 'delete', { board: boards.find((b) => b.id === current)?.name ?? null });
   };
 
   return (
@@ -155,6 +174,7 @@ export function WhiteboardPage() {
           title="Bảng mới"
           onClick={() => {
             const b = newBoard(boards.length + 1);
+            logTool('whiteboard', 'new', { board: b.name });
             setBoards((bs) => [b, ...bs]);
             setCurrent(b.id);
           }}
@@ -170,7 +190,7 @@ export function WhiteboardPage() {
             Bộ nhớ trình duyệt đầy, chưa lưu được. Hãy tải tệp về.
           </span>
         ) : (
-          <span className="wb-save">Tự lưu trên trình duyệt này</span>
+          <span className="wb-save">Tự lưu trên trình duyệt này, xóa sau 3 ngày</span>
         )}
         <button type="button" className="btn btn-secondary btn-sm" onClick={() => void exportPng()} disabled={!api}>
           <ImageDown className="ic ic-sm" /> PNG

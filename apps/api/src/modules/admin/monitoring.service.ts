@@ -1,10 +1,11 @@
-import { and, count, desc, eq, gt, inArray, isNull, sql } from 'drizzle-orm';
+import { and, count, desc, eq, gt, gte, ilike, inArray, isNull, lte, or, sql } from 'drizzle-orm';
 import {
   USER_HISTORY_LABELS,
   type UserHistoryKind,
   OAUTH_PROVIDERS,
   ONLINE_WINDOW_SECONDS,
   type ActivitySessionDto,
+  type AdminEventsQuery,
   type AdminUserDetailDto,
   type CurrentViewDto,
   type OAuthProviderId,
@@ -271,8 +272,21 @@ export async function userTopDocuments(userId: string): Promise<TopDocumentDto[]
     }));
 }
 
+/** Filters shared by one person's events and the log of everyone's. */
+function eventFilters(q: { type?: string; tool?: string; q?: string; userId?: string; from?: string; to?: string }) {
+  const words = (q.q ?? '').split(/\s+/).filter(Boolean).slice(0, 6);
+  return and(
+    q.userId ? eq(userEvents.userId, q.userId) : undefined,
+    q.type ? eq(userEvents.type, q.type) : undefined,
+    q.tool ? sql`${userEvents.data}->>'tool' = ${q.tool}` : undefined,
+    ...words.map((w) => sql`${userEvents.data}::text ilike ${`%${w.replace(/[%_\\]/g, (c) => `\\${c}`)}%`}`),
+    q.from ? gte(userEvents.createdAt, new Date(q.from)) : undefined,
+    q.to ? lte(userEvents.createdAt, new Date(q.to)) : undefined,
+  );
+}
+
 export async function userEventList(userId: string, query: UserEventsQuery): Promise<Paginated<UserEventDto>> {
-  const where = and(eq(userEvents.userId, userId), query.type ? eq(userEvents.type, query.type) : undefined);
+  const where = eventFilters({ ...query, userId });
   const [[total], rows] = await Promise.all([
     db.select({ n: count() }).from(userEvents).where(where),
     db.query.userEvents.findMany({
@@ -284,6 +298,32 @@ export async function userEventList(userId: string, query: UserEventsQuery): Pro
   ]);
   return paginate(
     rows.map((e) => ({ id: e.id, type: e.type as UserEventType, data: e.data, ip: e.ip, createdAt: iso(e.createdAt) })),
+    num(total?.n),
+    query.page,
+    query.pageSize,
+  );
+}
+
+/** Everyone's activity, newest first: what was searched, asked, opened with which tool, signed in from where. */
+export async function allEvents(query: AdminEventsQuery): Promise<Paginated<UserEventDto>> {
+  const who = query.user?.trim();
+  const where = and(
+    eventFilters(query),
+    who ? or(ilike(users.name, `%${who}%`), ilike(users.email, `%${who}%`), ilike(users.studentCode, `%${who}%`)) : undefined,
+  );
+  const [[total], rows] = await Promise.all([
+    db.select({ n: count() }).from(userEvents).innerJoin(users, eq(users.id, userEvents.userId)).where(where),
+    db
+      .select({ e: userEvents, name: users.name, email: users.email })
+      .from(userEvents)
+      .innerJoin(users, eq(users.id, userEvents.userId))
+      .where(where)
+      .orderBy(desc(userEvents.createdAt))
+      .limit(query.pageSize)
+      .offset((query.page - 1) * query.pageSize),
+  ]);
+  return paginate(
+    rows.map(({ e, name, email }) => ({ id: e.id, type: e.type as UserEventType, data: e.data, ip: e.ip, createdAt: iso(e.createdAt), user: { id: e.userId, name, email } })),
     num(total?.n),
     query.page,
     query.pageSize,

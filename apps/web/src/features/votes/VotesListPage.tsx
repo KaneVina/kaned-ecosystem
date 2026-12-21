@@ -44,7 +44,7 @@ export default function VotesListPage() {
       <PageHead
         crumbs={[{ label: 'Công cụ' }, { label: 'Biểu quyết cộng đồng' }]}
         title="Biểu quyết cộng đồng"
-        description="Bình chọn, khảo sát nhanh và chọn giờ họp. Gửi liên kết cho nhóm: ai cũng bình chọn được, không cần tài khoản."
+        description="Bình chọn, khảo sát nhanh và chọn giờ họp. Gửi liên kết cho nhóm: ai cũng bình chọn được, không cần tài khoản. Mỗi biểu quyết tự xóa sau 7 ngày kể từ khi tạo."
         actions={
           <Link className="btn btn-primary" to="/app/tools/votes/new">
             <Plus className="ic ic-sm" />

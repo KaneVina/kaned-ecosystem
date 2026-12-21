@@ -10,6 +10,7 @@ import { backfillLatestTerms } from './modules/decks/decks.service.js';
 import { tick as voteTick } from './modules/votes/votes.service.js';
 import { sweepNotifications } from './modules/notifications/notifications.service.js';
 import { keepAwake } from './lib/keepAwake.js';
+import { sweepToolData } from './lib/retention.js';
 
 const app = createApp();
 
@@ -39,6 +40,14 @@ const votesJob = () => voteTick().catch((e: Error) => console.warn(`  [votes] ti
 setTimeout(votesJob, 15_000).unref();
 setInterval(votesJob, 2 * 60_000).unref();
 setInterval(() => void sweepNotifications().catch(() => undefined), 24 * 3600_000).unref();
+
+// Tool results (KaGit: 3 days) and votes (7 days) are deleted for good once they are older: checked every hour.
+const toolSweep = () =>
+  sweepToolData()
+    .then((n) => (n.kagitGuides || n.votes || n.meetEvents) && console.log(`  [retention] deleted ${n.votes} vote(s), ${n.meetEvents} old meeting(s), ${n.kagitGuides} KaGit guide(s)`))
+    .catch((e: Error) => console.warn(`  [retention] sweep failed: ${e.message}`));
+setTimeout(toolSweep, 30_000).unref();
+setInterval(toolSweep, 3600_000).unref();
 
 // Old activity history is dropped a minute after start, then every six hours.
 const sweep = () =>

@@ -193,7 +193,7 @@ function Editor({ existing, locked }: { existing?: VoteDto; locked: boolean }) {
       <PageHead
         crumbs={[{ label: 'Công cụ' }, { label: 'Biểu quyết cộng đồng', to: '/app/tools/votes' }, { label: existing ? 'Sửa biểu quyết' : 'Tạo biểu quyết' }]}
         title={existing ? 'Sửa biểu quyết' : 'Tạo biểu quyết'}
-        description="Thêm câu hỏi như Google Forms: một hay nhiều lựa chọn, trả lời ngắn, đánh giá sao, chọn thời gian họp hoặc “Bạn là ai”."
+        description="Thêm câu hỏi như Google Forms: một hay nhiều lựa chọn, trả lời ngắn, đánh giá sao, chọn thời gian họp hoặc “Bạn là ai”. Biểu quyết tự xóa vĩnh viễn sau 7 ngày kể từ khi tạo."
       />
       <div className="container vt-ed">
         {restored && (

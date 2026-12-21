@@ -6,7 +6,8 @@ import type { SignInMethod } from './oauth.js';
  * who is online, when someone was last here and what they used.
  *
  * Only pages inside the app are counted, and only while the tab is visible and
- * the person is not idle. No keystrokes, form contents or screen recordings.
+ * the person is not idle. Besides pages: what was searched in any search box, questions to Kai, and how the tools
+ * were used (operation, file names and sizes, settings), never the contents of files, text or drawings.
  */
 
 /** "Online" = the app checked in within this many seconds. */
@@ -55,6 +56,11 @@ export const USER_EVENT_TYPES = [
   'signed_out_by_admin',
   'consent_accepted',
   'consent_declined',
+  'tool',
+  'kai',
+  'grades_save',
+  'profile_update',
+  'verify',
 ] as const;
 export type UserEventType = (typeof USER_EVENT_TYPES)[number];
 
@@ -73,7 +79,53 @@ export const USER_EVENT_LABELS: Record<UserEventType, string> = {
   signed_out_by_admin: 'Bị quản trị viên đăng xuất',
   consent_accepted: 'Đồng ý lưu ý khi tạo tài khoản',
   consent_declined: 'Không đồng ý lưu ý khi tạo tài khoản',
+  tool: 'Dùng công cụ',
+  kai: 'Hỏi Kai',
+  grades_save: 'Lưu điểm',
+  profile_update: 'Sửa hồ sơ',
+  verify: 'Xác thực tài khoản',
 };
+
+/** The tools whose use is logged (data.tool on a 'tool' event). */
+export const TRACKED_TOOLS = ['pdf', 'ocr', 'citation', 'whiteboard', 'kagit', 'vote'] as const;
+export type TrackedTool = (typeof TRACKED_TOOLS)[number];
+export const TOOL_LABELS: Record<TrackedTool, string> = {
+  pdf: 'Công cụ PDF',
+  ocr: 'Ảnh thành chữ',
+  citation: 'Trích dẫn',
+  whiteboard: 'Bảng trắng',
+  kagit: 'KaGit',
+  vote: 'Biểu quyết cộng đồng',
+};
+
+const eventValue = z.union([z.string().max(500), z.number(), z.boolean(), z.null(), z.array(z.string().max(200)).max(30)]);
+/**
+ * What the web app reports itself (things done in the browser: PDF, OCR, citations, the whiteboard, and every
+ * search box as the person types). Flat values only, a few KB at most.
+ */
+export const clientEventSchema = z.object({
+  type: z.enum(['tool', 'search']),
+  data: z
+    .record(z.string().max(40), eventValue)
+    .refine((d) => Object.keys(d).length <= 24 && JSON.stringify(d).length <= 4000, 'Quá nhiều dữ liệu'),
+});
+export type ClientEventInput = z.infer<typeof clientEventSchema>;
+
+/** The admin's log of everyone's activity (GET /admin/events). */
+export const adminEventsQuerySchema = z.object({
+  type: z.enum(USER_EVENT_TYPES).optional(),
+  tool: z.enum(TRACKED_TOOLS).optional(),
+  /** Words in the event's details (search terms, file names, questions…). */
+  q: z.string().trim().max(120).optional(),
+  /** A person: name or email. */
+  user: z.string().trim().max(120).optional(),
+  userId: z.string().max(64).optional(),
+  from: z.string().datetime().optional(),
+  to: z.string().datetime().optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(200).default(50),
+});
+export type AdminEventsQuery = z.infer<typeof adminEventsQuerySchema>;
 
 export const ACTIVITY_FILTERS = ['online', 'today', 'week', 'idle30', 'never'] as const;
 export type ActivityFilter = (typeof ACTIVITY_FILTERS)[number];
@@ -94,6 +146,8 @@ export type UserViewsQuery = z.infer<typeof userViewsQuerySchema>;
 
 export const userEventsQuerySchema = z.object({
   type: z.enum(USER_EVENT_TYPES).optional(),
+  tool: z.enum(TRACKED_TOOLS).optional(),
+  q: z.string().trim().max(120).optional(),
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(30),
 });
@@ -153,6 +207,8 @@ export interface UserEventDto {
   data: Record<string, unknown>;
   ip: string | null;
   createdAt: string;
+  /** In the all-users log only. */
+  user?: { id: string; name: string; email: string };
 }
 
 export interface OnlineUserDto {

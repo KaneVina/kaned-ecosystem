@@ -1,4 +1,4 @@
-import { Router, type Response } from 'express';
+import { Router, type Request, type Response } from 'express';
 import { loginSchema, otpStartSchema, otpVerifySchema, registerSchema, setPasswordSchema, updateProfileSchema, verifyCodeSchema,
   claimStudentSchema, verifyStudentSchema } from '@kaned/shared';
 import { validateBody } from '../../middleware/validate.js';
@@ -192,24 +192,38 @@ authRouter.get('/me', requireAuth, async (req, res) => {
 });
 
 authRouter.patch('/me', requireAuth, idempotent(), validateBody(updateProfileSchema), async (req, res) => {
-  res.json(await updateProfile(req.user!.id, req.body));
+  const out = await updateProfile(req.user!.id, req.body);
+  void trackEvent(req.user!.id, 'profile_update', { fields: Object.keys(req.body).slice(0, 30) }, req);
+  res.json(out);
 });
 
 /* ─────────────────────────────── two-step verification ─────────────────────────────── */
 
+/** Every verification attempt goes to the activity log, failed ones too (who tried which student code). */
+async function logged<T>(req: Request, step: string, extra: Record<string, unknown>, run: () => Promise<T>): Promise<T> {
+  try {
+    const out = await run();
+    void trackEvent(req.user!.id, 'verify', { step, ok: true, ...extra }, req);
+    return out;
+  } catch (e) {
+    void trackEvent(req.user!.id, 'verify', { step, ok: false, error: (e as { code?: string }).code ?? 'ERROR', ...extra }, req);
+    throw e;
+  }
+}
+
 /** Step 1: school and student code, checked against the school's roster. */
 authRouter.post('/verify/student', requireAuth, validateBody(verifyStudentSchema), async (req, res) => {
-  res.json({ user: await verify.verifyStudent(req.user!.id, req.body) });
+  res.json({ user: await logged(req, 'student', { studentCode: req.body.studentCode }, () => verify.verifyStudent(req.user!.id, req.body)) });
 });
 
 /** The student code is verified on another account: move it here with a code made on that account. */
 authRouter.post('/verify/claim', requireAuth, validateBody(claimStudentSchema), async (req, res) => {
-  res.json({ user: await verify.claimStudent(req.user!.id, req.body) });
+  res.json({ user: await logged(req, 'claim', { studentCode: req.body.studentCode, code: req.body.code }, () => verify.claimStudent(req.user!.id, req.body)) });
 });
 
 /** Step 2: a 5-character Kaned code from a member or an admin. */
 authRouter.post('/verify/code', requireAuth, validateBody(verifyCodeSchema), async (req, res) => {
-  res.json({ user: await verify.useCode(req.user!.id, req.body.code) });
+  res.json({ user: await logged(req, 'code', { code: req.body.code }, () => verify.useCode(req.user!.id, req.body.code)) });
 });
 
 /** The member's own code (profile): the one still open, and how many joined with their codes. */
@@ -219,5 +233,5 @@ authRouter.get('/verify/invite', requireAuth, async (req, res) => {
 
 /** A new code for a friend, valid 5 minutes; the previous one stops working. */
 authRouter.post('/verify/invite', requireAuth, async (req, res) => {
-  res.status(201).json(await verify.myCode(req.user!.id));
+  res.status(201).json(await logged(req, 'invite_code', {}, () => verify.myCode(req.user!.id)));
 });

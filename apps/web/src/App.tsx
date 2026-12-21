@@ -68,6 +68,7 @@ const UsersPage = lazy(() => admin().then((m) => ({ default: m.UsersPage })));
 const UserDetailPage = lazy(() => admin().then((m) => ({ default: m.UserDetailPage })));
 const GradesPage = lazy(() => admin().then((m) => ({ default: m.GradesPage })));
 const ActivityPage = lazy(() => admin().then((m) => ({ default: m.ActivityPage })));
+const UserLogPage = lazy(() => admin().then((m) => ({ default: m.UserLogPage })));
 const AdminDecksPage = lazy(() => admin().then((m) => ({ default: m.DecksPage })));
 const AdminLecturersPage = lazy(() => admin().then((m) => ({ default: m.LecturersPage })));
 const AdminNoticesPage = lazy(() => admin().then((m) => ({ default: m.NoticesPage })));
@@ -232,6 +233,7 @@ export default function App() {
         <Route path="grades" element={<RequireStaff adminOnly><GradesPage /></RequireStaff>} />
         <Route path="shrine" element={<RequireStaff adminOnly><AdminShrinePage /></RequireStaff>} />
         <Route path="activity" element={<ActivityPage />} />
+        <Route path="user-log" element={<UserLogPage />} />
         <Route path="decks" element={<AdminDecksPage />} />
         <Route path="lecturers" element={<AdminLecturersPage />} />
         <Route path="notices" element={<AdminNoticesPage />} />

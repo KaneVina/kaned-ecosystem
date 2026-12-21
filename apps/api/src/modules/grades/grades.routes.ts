@@ -4,6 +4,7 @@ import { idempotentWrites } from '../../middleware/idempotency.js';
 import { requireAuth } from '../../middleware/auth.js';
 import { parsedQuery, validateBody, validateQuery } from '../../middleware/validate.js';
 import * as service from './grades.service.js';
+import { trackEvent } from '../../lib/track.js';
 
 export const gradesRouter = Router();
 
@@ -14,7 +15,10 @@ gradesRouter.get('/', async (req, res) => {
 });
 
 gradesRouter.put('/', validateBody(saveGradesSchema), async (req, res) => {
-  res.json(await service.saveGrades(req.user!.id, req.body));
+  const out = await service.saveGrades(req.user!.id, req.body);
+  const rows = Array.isArray((req.body as { grades?: unknown[] }).grades) ? (req.body as { grades: unknown[] }).grades.length : null;
+  void trackEvent(req.user!.id, 'grades_save', { rows }, req);
+  res.json(out);
 });
 
 gradesRouter.get('/summary', async (req, res) => {

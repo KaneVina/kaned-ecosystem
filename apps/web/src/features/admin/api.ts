@@ -144,7 +144,7 @@ export const useUserLibrary = (id: string) =>
   useQuery({ queryKey: adminKeys.userLibrary(id), queryFn: () => get<AdminUserLibraryDto>(`/users/${id}/library`) });
 export const useUserDeck = (id: string, deckId: string | null) =>
   useQuery({ queryKey: adminKeys.userDeck(id, deckId ?? ''), queryFn: () => get<AdminUserDeckDto>(`/users/${id}/decks/${deckId}`), enabled: Boolean(deckId) });
-export const useUserEvents = (id: string, p: { type?: UserEventType; page: number; pageSize?: number }) =>
+export const useUserEvents = (id: string, p: { type?: UserEventType; tool?: string; q?: string; page: number; pageSize?: number }) =>
   useQuery({
     queryKey: adminKeys.userEvents(id, p),
     queryFn: () => get<Paginated<UserEventDto>>(`/users/${id}/events`, { pageSize: 25, ...p }),
@@ -453,3 +453,11 @@ export const useUserVerification = (id: string) =>
 export const useApproveUser = () => useWrite((id: string, key) => send<AdminVerificationDto>('post', `/users/${id}/verify`, key));
 /** A one-use Kaned code for someone new; it expires in 5 minutes and counts them as invited by this admin. */
 export const useCreateInviteCode = () => useWrite((_: void, key) => send<{ code: string; expiresAt: string }>('post', '/invite-codes', key));
+
+/** Everyone's activity (Nhật ký người dùng). */
+export const useAllEvents = (p: { type?: UserEventType; tool?: string; q?: string; user?: string; from?: string; page: number; pageSize?: number }) =>
+  useQuery({
+    queryKey: ['admin', 'all-events', p] as const,
+    queryFn: () => get<Paginated<UserEventDto>>('/events', p),
+    placeholderData: keepPreviousData,
+  });

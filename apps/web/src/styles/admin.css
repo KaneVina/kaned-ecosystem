@@ -1408,3 +1408,13 @@ p.pce-sub { margin: 0; }
 .av-code.is-expired .pfi-chars span { color: var(--a-ink-4); text-decoration: line-through; }
 .av-left { margin: 0; font-size: 12.5px; color: var(--a-ink-3); font-variant-numeric: tabular-nums; }
 .av-left.is-low { color: #B42318; }
+
+/* Activity filters and the log of everyone (events.tsx, UserLogPage) */
+.adm .ev-filters { flex-wrap: wrap; gap: 8px; }
+.adm .ev-filters .ev-q { width: 260px; max-width: 100%; height: 32px; font-size: 13px; }
+.ev-list .ev-who { margin-right: 6px; font-weight: 650; color: var(--a-ink); text-decoration: none; }
+.ev-list .ev-who:hover { color: var(--a-accent); }
+.ev-list .ev-text { min-width: 0; overflow-wrap: anywhere; }
+.ev-list.has-user time { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ev-list .ev-text { white-space: normal; line-height: 1.5; }
+.ev-list.has-user li { grid-template-columns: 30px minmax(0, 1fr) 120px 140px; }

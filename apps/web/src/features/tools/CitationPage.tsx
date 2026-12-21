@@ -12,6 +12,8 @@ import { saveBlob } from './DropZone';
 import { enterAction, inputKindLabel, shortcutHint } from './citeInput';
 import { wordDocument } from './wordExport';
 import './tools.css';
+import { isExpired } from '@/lib/toolStore';
+import { logTool } from '@/lib/track';
 import { Picker } from '@/components/ui/Picker';
 
 /** A reference in CSL-JSON, the format citation-js reads and writes. */
@@ -44,10 +46,19 @@ const TYPES: { id: string; label: string }[] = [
 ];
 const FIELD_VI: Record<string, string> = { title: 'Tiêu đề', author: 'Tác giả', issued: 'Năm', 'container-title': 'Tạp chí / trang', publisher: 'Nhà xuất bản', URL: 'Đường dẫn' };
 
+/** When a reference was added: its id is `c` + the time in base 36 + four random characters. */
+const madeAt = (c: Csl) => {
+  const id = String((c as { id?: unknown }).id ?? '');
+  const t = parseInt(id.slice(1, -4), 36);
+  return Number.isFinite(t) && t > 1e12 ? t : 0;
+};
+
+/** The list in this browser; references older than 3 days are deleted for good (lib/toolStore). */
 function load(): { items: Csl[]; style: Style } {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) ?? 'null') as { items?: Csl[]; style?: Style } | null;
-    return { items: Array.isArray(v?.items) ? v!.items : [], style: v?.style === 'ieee' ? 'ieee' : 'apa' };
+    const items = (Array.isArray(v?.items) ? v!.items : []).filter((c) => !isExpired(madeAt(c)));
+    return { items, style: v?.style === 'ieee' ? 'ieee' : 'apa' };
   } catch {
     return { items: [], style: 'apa' };
   }
@@ -211,6 +222,7 @@ export function CitationPage() {
     const { kind, value } = citationInputKind(input);
     setError(null);
     if (!value) return;
+    logTool('citation', 'add', { kind, input: value.slice(0, 300), style });
     if (kind === 'url' || kind === 'text') {
       setEditing({ id: uid(), type: kind === 'url' ? 'webpage' : 'article-journal', ...(kind === 'url' ? { URL: value } : { title: value }) });
       setInput('');
@@ -242,16 +254,19 @@ export function CitationPage() {
     try {
       if ('ClipboardItem' in window) await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([text], { type: 'text/plain' }) })]);
       else await navigator.clipboard.writeText(text);
+      logTool('citation', 'copy', { items: items.length, style });
       toast.success('Đã sao chép', 'Dán vào Word sẽ giữ định dạng (chữ nghiêng, thụt dòng).');
     } catch {
       toast.error('Trình duyệt chặn sao chép');
     }
   };
   const exportBib = async () => {
+    logTool('citation', 'export_bibtex', { items: items.length });
     const { Cite } = await citeLib();
     saveBlob(new Blob([String(new Cite(items).format('bibtex'))], { type: 'application/x-bibtex' }), 'tai-lieu-tham-khao.bib');
   };
   const exportWord = () => {
+    logTool('citation', 'export_word', { items: items.length, style });
     // HTML in Word's own markup, saved as .doc: Word opens it as a document (UTF-8, BOM for older versions).
     saveBlob(new Blob(['\ufeff', wordDocument(rendered?.html ?? [], style)], { type: 'application/msword' }), 'tai-lieu-tham-khao.doc');
   };
@@ -261,7 +276,7 @@ export function CitationPage() {
       <PageHead
         crumbs={[{ label: 'Công cụ' }, { label: 'Trích dẫn' }]}
         title="Trích dẫn"
-        description="Tạo danh mục tài liệu tham khảo theo APA 7 hoặc IEEE từ DOI, BibTeX hay nhập tay. Danh sách lưu trên trình duyệt này."
+        description="Tạo danh mục tài liệu tham khảo theo APA 7 hoặc IEEE từ DOI, BibTeX hay nhập tay. Danh sách lưu trên trình duyệt này và tự xóa sau 3 ngày."
       />
       <form ref={formRef} className={cn('ct-card', tall && 'is-tall', busy && 'is-busy')} onSubmit={add} aria-busy={busy}>
         <label htmlFor="ct-in" className="sr-only">

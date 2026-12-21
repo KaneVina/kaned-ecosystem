@@ -33,6 +33,7 @@ export const STEP2 = {
       paragraphs: [
         'Nhằm không ngừng phát triển nền tảng, nâng cao chất lượng dịch vụ và cải thiện trải nghiệm người dùng, chúng tôi có thể thu thập và sử dụng một số thông tin do bạn cung cấp để phục vụ quá trình phát triển website, nghiên cứu và cải tiến các tính năng AI.',
         'Bạn có thể chủ động cung cấp thêm thông tin cá nhân và học tập, bao gồm: trường đại học, địa chỉ email, mã số sinh viên, kết quả học tập và các dữ liệu liên quan khác.',
+        'Để bảo đảm an toàn và hỗ trợ khi có sự cố, Kaned ghi lại hoạt động của bạn trên website: trang đã xem, từ khoá đã tìm, câu hỏi gửi Kai và cách bạn dùng các công cụ (thao tác, tên và dung lượng tệp), không ghi nội dung tệp, văn bản hay bản vẽ. Kết quả của các công cụ chỉ lưu tối đa 3 ngày, biểu quyết lưu 7 ngày, sau đó bị xoá vĩnh viễn.',
         'Những thông tin này sẽ giúp hệ thống hiểu rõ hơn về nhu cầu, bối cảnh học tập của bạn, từ đó đưa ra những nội dung hỗ trợ và đề xuất phù hợp hơn.',
         'Lưu ý: Bạn chỉ nên cung cấp những thông tin mà bạn cảm thấy thoải mái khi chia sẻ.',
       ],

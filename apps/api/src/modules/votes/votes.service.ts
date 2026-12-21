@@ -30,6 +30,7 @@ import type { z } from 'zod';
 import { db } from '../../db/index.js';
 import { taskGroupMembers, taskGroups, users, voteActivity, voteClaims, voteResponses, voteVoters, votes } from '../../db/schema.js';
 import { ApiError } from '../../lib/errors.js';
+import { VOTE_KEEP_DAYS } from '../../lib/retention.js';
 import { notify } from '../notifications/notifications.service.js';
 
 type VoteRow = typeof votes.$inferSelect;
@@ -71,6 +72,13 @@ async function communityOf(id: string | null) {
 async function ownerNameOf(id: string) {
   const [u] = await db.select({ name: users.name }).from(users).where(eq(users.id, id)).limit(1);
   return u?.name ?? 'Người tạo';
+}
+
+/** A vote is deleted 7 days after it was made (lib/retention.ts): its deadline cannot be later than that. */
+function checkLifetime(deadline: string | null | undefined, createdAt: Date) {
+  const end = createdAt.getTime() + VOTE_KEEP_DAYS * 86_400_000;
+  if (deadline && new Date(deadline).getTime() > end)
+    throw ApiError.badRequest(`Biểu quyết tự xóa sau ${VOTE_KEEP_DAYS} ngày kể từ khi tạo, nên hạn chót phải trước đó.`, { deadline: `Chọn trước ${new Date(end).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}` });
 }
 
 /** A vote past its deadline is closed the moment anyone looks at it (and by the background job). */
@@ -239,6 +247,7 @@ export async function create(viewer: Viewer, input: VoteInputOut): Promise<VoteD
   const userId = viewer.userId!;
   const communityId = await assertCommunity(userId, viewer.role, input.communityId);
   if (input.deadline && new Date(input.deadline).getTime() <= Date.now()) throw ApiError.badRequest('Hạn chót phải ở tương lai.', { deadline: 'Chọn thời điểm sau bây giờ' });
+  checkLifetime(input.deadline, new Date());
   for (let tries = 0; tries < 5; tries++) {
     try {
       const [row] = await db
@@ -288,6 +297,7 @@ export async function update(id: string, viewer: Viewer, input: VoteInputOut): P
     if (problem) throw ApiError.conflict(problem);
   }
   if (input.deadline && input.deadline !== iso(v.deadline) && new Date(input.deadline).getTime() <= Date.now()) throw ApiError.badRequest('Hạn chót phải ở tương lai.', { deadline: 'Chọn thời điểm sau bây giờ' });
+  checkLifetime(input.deadline, v.createdAt);
   // Drafts open with "Đăng"; an open or closed vote keeps its status (closing has its own button).
   const status = v.status === 'draft' ? input.status : v.status;
   // A confirmed time that no longer fits the grid is dropped.

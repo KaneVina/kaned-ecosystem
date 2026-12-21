@@ -64,6 +64,8 @@ import {
   universityUpdateSchema,
   userRoleSchema,
   userEventsQuerySchema,
+  adminEventsQuerySchema,
+  type AdminEventsQuery,
   userViewsQuerySchema,
   type UserEventsQuery,
   type UserViewsQuery,
@@ -499,6 +501,10 @@ adminRouter.post('/users/:id/clear-history', adminOnly, validateBody(userHistory
 );
 adminRouter.get('/users/:id/library', adminOnly, async (req, res) => res.json(await library.userLibrary(req.params.id)));
 adminRouter.get('/users/:id/decks/:deckId', adminOnly, async (req, res) => res.json(await library.userDeck(req.params.id, req.params.deckId)));
+/** Everyone's activity in one log, filterable by person, kind, tool, words and time. */
+adminRouter.get('/events', adminOnly, validateQuery(adminEventsQuerySchema), async (req, res) =>
+  res.json(await monitoring.allEvents(parsedQuery<AdminEventsQuery>(res))),
+);
 adminRouter.get('/users/:id/events', adminOnly, validateQuery(userEventsQuerySchema), async (req, res) =>
   res.json(await monitoring.userEventList(req.params.id, parsedQuery<UserEventsQuery>(res))),
 );

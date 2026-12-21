@@ -5,6 +5,7 @@ import { voteAddOptionSchema, voteClaimSchema, voteFinalSchema, voteInputSchema,
 import { optionalAuth, requireAuth } from '../../middleware/auth.js';
 import { validateBody } from '../../middleware/validate.js';
 import * as votes from './votes.service.js';
+import { toolLog } from '../../lib/toolLog.js';
 
 /** /api/votes — Biểu quyết cộng đồng. */
 export const votesRouter = Router();
@@ -28,6 +29,37 @@ const voteByIp = rateLimit({ windowMs: 60_000, limit: 120, keyGenerator: (r) => 
 const voteByToken = rateLimit({ windowMs: 60_000, limit: 20, keyGenerator: (r) => `vote-t:${r.user?.id ?? token(r) ?? r.ip}`, ...limited });
 const remindLimiter = rateLimit({ windowMs: 60 * 60_000, limit: 10, keyGenerator: (r) => `remind:${r.user?.id ?? r.ip}`, ...limited });
 const pinSchema = z.object({ pin: z.string().regex(/^\d{4}$/, 'Mã PIN gồm 4 số.') });
+
+/* What a person did with a vote, for the admin's activity log (signed-in people only). */
+const ACTIONS: Array<[string, RegExp, string]> = [
+  ['PUT', /^\/s\/[^/]+\/response$/, 'answer'],
+  ['DELETE', /^\/s\/[^/]+\/response$/, 'withdraw'],
+  ['POST', /^\/s\/[^/]+\/join$/, 'join'],
+  ['POST', /^\/s\/[^/]+\/options$/, 'add_option'],
+  ['POST', /^\/s\/[^/]+\/claim$/, 'claim'],
+  ['POST', /^\/$/, 'create'],
+  ['PUT', /^\/[^/]+$/, 'edit'],
+  ['DELETE', /^\/[^/]+$/, 'delete'],
+  ['POST', /^\/[^/]+\/duplicate$/, 'duplicate'],
+  ['POST', /^\/[^/]+\/close$/, 'close'],
+  ['POST', /^\/[^/]+\/reopen$/, 'reopen'],
+  ['POST', /^\/[^/]+\/final$/, 'confirm_time'],
+  ['POST', /^\/[^/]+\/remind$/, 'remind'],
+];
+votesRouter.use(
+  toolLog('vote', (req, b) => {
+    const hit = ACTIONS.find(([m, re]) => m === req.method && re.test(req.path));
+    if (!hit) return null;
+    const vote = b && typeof b.vote === 'object' && b.vote ? (b.vote as Record<string, unknown>) : b;
+    return {
+      action: hit[2],
+      slug: req.path.startsWith('/s/') ? req.path.split('/')[2] : (vote?.slug ?? null),
+      title: (typeof req.body?.title === 'string' ? req.body.title : vote?.title) ?? null,
+      questions: Array.isArray(req.body?.questions) ? req.body.questions.length : null,
+      answers: req.body?.answers && typeof req.body.answers === 'object' ? Object.keys(req.body.answers).length : null,
+    };
+  }),
+);
 
 /* ── everyone with the link, signed in or not ── */
 votesRouter.get('/s/:slug', optionalAuth, wrap((r) => votes.publicState(slug(r), viewer(r))));

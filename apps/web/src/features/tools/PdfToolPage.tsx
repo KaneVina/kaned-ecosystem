@@ -9,6 +9,7 @@ import { PageHead } from '@/components/ui/Panel';
 import { EmptyState } from '@/components/ui/Feedback';
 import { cn } from '@/lib/cn';
 import { DropZone, fmtMB, saveBlob } from './DropZone';
+import { filesInfo, logTool } from '@/lib/track';
 import './tools.css';
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
@@ -209,6 +210,7 @@ export function PdfToolPage() {
     setErrors([]);
     try {
       await fn();
+      logTool('pdf', label.replace(/^Đang |…$/g, ''), { ...filesInfo(Object.values(sources).map((s) => ({ name: s.name, size: s.bytes?.byteLength }))), pages: pages.length, chosen: selected.size });
     } catch (e) {
       if ((e as Error).message !== 'cancelled') setErrors([`Không tạo được tệp: ${(e as Error).message}`]);
     } finally {

@@ -1,20 +1,15 @@
 import { Fragment, useMemo, useRef, useState } from 'react';
 import { useEntityTitle } from '@/lib/pageTitle';
-import { useOnChange, usePageParams } from '@/lib/usePageParams';
+import { usePageParams } from '@/lib/usePageParams';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Activity, CalendarClock, EyeOff, ChevronRight, Clock, Download, Eye, FileText, History, KeyRound, Link2, LogIn, LogOut, Ban, Eraser, Trash2, UnlockKeyhole, MonitorSmartphone, Search, ShieldOff, Star, Bookmark, Upload, UserPlus, type LucideIcon, ShieldCheck, ShieldX, GraduationCap, FolderOpen, MapPin } from 'lucide-react';
+import { CalendarClock, EyeOff, ChevronRight, Clock, Eye, FileText, History, LogIn, LogOut, Ban, Eraser, Trash2, UnlockKeyhole, MonitorSmartphone, ShieldOff, type LucideIcon, GraduationCap, FolderOpen, MapPin } from 'lucide-react';
 import {
   OAUTH_PROVIDER_LABELS,
   ROLE_LABELS,
-  USER_EVENT_LABELS,
-  USER_EVENT_TYPES,
   type ActivitySessionDto,
   type AdminUserDetailDto,
-  type OAuthProviderId,
   type PageViewDto,
   type TrackedKind,
-  type UserEventDto,
-  type UserEventType,
 } from '@kaned/shared';
 import { Avatar } from '@/components/ui/Avatar';
 import { VerificationPanel } from './AdminVerify';
@@ -26,13 +21,14 @@ import { fmtClock, fmtDate, fmtDateTime, fmtDuration, fmtInt, fmtRelative } from
 import { useBanUser, useClearUserHistory, useDeleteUser, useSessionViews, useSignOutEverywhere, useUserActivity, useUserEvents, useUserSessions, useUserTopDocuments, useUserViews } from './api';
 import { useAdminCrumbs } from './AdminShell';
 import { ActionMenu, ConfirmDialog, EmptyBlock, EmptyRow, Pager, RoleBadge, TableSkeleton, type ConfirmState } from './ui';
-import { DeviceLine, KIND_LABEL, KindIcon, methodLabel, Presence } from './presence';
+import { DeviceLine, KIND_LABEL, KindIcon, Presence } from './presence';
+import { EventFilters, EventList, type EventFilterState } from './events';
 import { UserGradesTab } from './UserGradesTab';
 import { UserLibraryTab } from './UserLibraryTab';
 import { UserEyeTab } from './UserEyeTab';
 import { USER_HISTORY_KINDS, USER_HISTORY_LABELS, ageFrom, parseStudentId, type UserHistoryKind } from '@kaned/shared';
 import type { ReactNode } from 'react';
-import { Picker } from '@/components/ui/Picker';
+
 
 type Tab = 'library' | 'grades' | 'sessions' | 'views' | 'documents' | 'events' | 'eye';
 const TABS: Array<{ id: Tab; label: string; icon: LucideIcon }> = [
@@ -402,117 +398,23 @@ function DocumentsTab({ userId }: { userId: string }) {
 
 /* ──────────────────────────────── events ──────────────────────────────── */
 
-const EVENT_ICON: Record<UserEventType, LucideIcon> = {
-  sign_up: UserPlus,
-  consent_accepted: ShieldCheck,
-  consent_declined: ShieldX,
-  sign_in: LogIn,
-  sign_out: LogOut,
-  password_change: KeyRound,
-  provider_link: Link2,
-  provider_unlink: Link2,
-  search: Search,
-  download: Download,
-  upload: Upload,
-  bookmark: Bookmark,
-  review: Star,
-  signed_out_by_admin: ShieldOff,
-};
-
-function eventText(e: UserEventDto) {
-  const d = e.data;
-  const doc = (verb: string) =>
-    d.documentId ? (
-      <>
-        {verb}{' '}
-        <Link to={`/admin/documents?open=${String(d.documentId)}`} className="ev-link">
-          {d.title ? `“${String(d.title)}”` : 'một tài liệu'}
-        </Link>
-      </>
-    ) : (
-      verb
-    );
-  switch (e.type) {
-    case 'sign_in':
-      return `Đăng nhập bằng ${methodLabel(d.method)}`;
-    case 'sign_up':
-      return `Tạo tài khoản bằng ${methodLabel(d.method)}`;
-    case 'sign_out':
-      return 'Đăng xuất';
-    case 'password_change':
-      return d.first ? 'Đặt mật khẩu lần đầu' : 'Đổi mật khẩu';
-    case 'provider_link':
-      return `Liên kết ${OAUTH_PROVIDER_LABELS[d.provider as OAuthProviderId] ?? 'tài khoản'}`;
-    case 'provider_unlink':
-      return `Bỏ liên kết ${OAUTH_PROVIDER_LABELS[d.provider as OAuthProviderId] ?? 'tài khoản'}`;
-    case 'search':
-      return (
-        <>
-          Tìm <b>“{String(d.q ?? '')}”</b>
-          {typeof d.results === 'number' && <span className="ev-meta"> · {fmtInt(d.results)} kết quả</span>}
-        </>
-      );
-    case 'download':
-      return doc('Tải');
-    case 'upload':
-      return doc('Đăng');
-    case 'bookmark':
-      return doc(d.saved ? 'Lưu' : 'Bỏ lưu');
-    case 'review':
-      return doc(`Đánh giá ${String(d.score ?? '')} sao cho`);
-    case 'signed_out_by_admin':
-      return `Bị quản trị viên đăng xuất khỏi ${String(d.sessions ?? 0)} phiên`;
-  }
-}
-
 function EventsTab({ userId }: { userId: string }) {
-  const [type, setType] = useState<UserEventType | ''>('');
+  const [filters, setFilters] = useState<EventFilterState>({ type: '', tool: '', q: '' });
   const { page, size, setPage, setSize } = usePageParams('admin-user-events', SIZES, 25, 'e');
-  const { data, isLoading } = useUserEvents(userId, { type: type || undefined, page, pageSize: size });
+  const { data, isLoading } = useUserEvents(userId, { type: filters.type || undefined, tool: filters.tool || undefined, q: filters.q || undefined, page, pageSize: size });
   const items = data?.items ?? [];
 
   return (
     <>
-      <div className="adm-toolbar">
-        <Picker
-          className={cn('select', type && 'is-on')}
-          value={type}
-          onChange={(e) => {
-            setType(e.target.value as UserEventType | '');
-            setPage(1);
-          }}
-          aria-label="Loại hoạt động"
-        >
-          <option value="">Mọi hoạt động</option>
-          {USER_EVENT_TYPES.map((t) => (
-            <option key={t} value={t}>
-              {USER_EVENT_LABELS[t]}
-            </option>
-          ))}
-        </Picker>
-      </div>
+      <EventFilters value={filters} onChange={(f) => (setFilters(f), setPage(1))} />
       {isLoading ? (
         <div className="adm-panel-body">
           <div className="skel" style={{ height: 180, borderRadius: 8 }} />
         </div>
       ) : !items.length ? (
-        <EmptyBlock icon={History} title="Chưa có hoạt động" text="Đăng nhập, tìm kiếm, tải, đăng, lưu và đánh giá tài liệu được ghi lại ở đây." />
+        <EmptyBlock icon={History} title="Chưa có hoạt động" text="Đăng nhập, tìm kiếm ở mọi ô tìm kiếm, câu hỏi cho Kai, dùng công cụ, tải, đăng, lưu tài liệu và xác thực được ghi lại ở đây." />
       ) : (
-        <ul className="ev-list">
-          {items.map((e) => {
-            const Icon = EVENT_ICON[e.type] ?? Activity;
-            return (
-              <li key={e.id}>
-                <span className={cn('ev-ic', `ev-${e.type}`)}>
-                  <Icon className="ic" />
-                </span>
-                <span className="ev-text">{eventText(e)}</span>
-                {e.ip && <span className="ev-ip ip-text">{e.ip}</span>}
-                <time title={fmtDateTime(e.createdAt)}>{fmtRelative(e.createdAt)}</time>
-              </li>
-            );
-          })}
-        </ul>
+        <EventList items={items} />
       )}
       {data && <Pager page={page} total={data.total} size={size} sizes={SIZES} onPage={setPage} onSize={setSize} unit="hoạt động" />}
     </>

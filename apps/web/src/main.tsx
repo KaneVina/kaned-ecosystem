@@ -13,6 +13,7 @@ import { queryClient } from '@/lib/queryClient';
 import { AuthProvider } from '@/providers/AuthProvider';
 import { ToastProvider } from '@/providers/ToastProvider';
 import '@/styles/kaned.css';
+import { SearchTracker } from '@/components/layout/SearchTracker';
 import '@/styles/app.css';
 
 const container = document.getElementById('root');
@@ -29,6 +30,7 @@ createRoot(container).render(
             <SlideIndicators />
             <BackToTop />
             <AnnouncementBar />
+            <SearchTracker />
             <UpdateManager />
             <App />
           </AuthProvider>

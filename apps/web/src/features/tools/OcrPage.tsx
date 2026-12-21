@@ -6,6 +6,7 @@ import { PageHead } from '@/components/ui/Panel';
 import { EmptyState } from '@/components/ui/Feedback';
 import { useToast } from '@/providers/ToastProvider';
 import { DropZone, fmtMB, saveBlob } from './DropZone';
+import { filesInfo, logTool } from '@/lib/track';
 import './tools.css';
 
 type Lang = 'vie' | 'eng' | 'vie+eng';
@@ -73,6 +74,7 @@ export function OcrPage() {
   }, []);
 
   const run = async () => {
+    logTool('ocr', 'read', { lang, ...filesInfo(images.map((i) => ({ name: i.name, size: i.file.size }))) });
     stopped.current = false;
     setError(null);
     setProgress({ label: 'Đang tải dữ liệu ngôn ngữ…', value: 0 });

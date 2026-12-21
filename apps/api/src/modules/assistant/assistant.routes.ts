@@ -36,7 +36,14 @@ assistantRouter.post('/chat', requireAuth, validateBody(assistantChatSchema), as
     'X-Accel-Buffering': 'no',
   });
   res.flushHeaders();
+  // For the admin's activity log: the question, what Kai looked up, how it ended.
+  const steps: string[] = [];
+  let chars = 0;
+  let outcome = 'answered';
   const emit = (e: AssistantChatEvent) => {
+    if (e.t === 'step') steps.push(e.step.label);
+    else if (e.t === 'delta') chars += e.text.length;
+    else if (e.t === 'error') outcome = e.code;
     if (res.writableEnded) return;
     res.write(`${JSON.stringify(e)}\n`);
     // compression() holds bytes back until flushed.
@@ -47,4 +54,6 @@ assistantRouter.post('/chat', requireAuth, validateBody(assistantChatSchema), as
     emit({ t: 'error', code: 'AI_FAILED', message: 'Kai gặp lỗi khi trả lời. Thử lại nhé.' });
   });
   res.end();
+  const question = req.body.messages[req.body.messages.length - 1]?.content ?? '';
+  void trackEvent(req.user!.id, 'kai', { q: question.slice(0, 500), path: req.body.path ?? null, steps, chars, outcome: ctrl.signal.aborted && outcome === 'answered' ? 'stopped' : outcome }, req);
 });
