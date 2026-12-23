@@ -22,6 +22,7 @@ import { usersRouter } from './modules/users/users.routes.js';
 import { vecRouter } from './modules/vec/vec.routes.js';
 import { shrineRouter } from './modules/shrine/shrine.routes.js';
 import { timetableRouter } from './modules/timetable/timetable.routes.js';
+import { transcriptsRouter } from './modules/transcripts/transcripts.routes.js';
 import { tasksRouter } from './modules/tasks/tasks.routes.js';
 
 /**
@@ -51,6 +52,7 @@ api.use('/links', linksRouter);
 api.use('/announcement', announcementRouter);
 api.use('/lecturers', lecturersRouter);
 api.use('/uploads', uploadsRouter);
+api.use('/transcripts', transcriptsRouter);
 api.use('/translate', translateRouter);
 api.use('/users', usersRouter);
 api.use('/vec', vecRouter);

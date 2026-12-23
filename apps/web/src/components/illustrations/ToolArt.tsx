@@ -25,7 +25,7 @@ const C = {
   line: '#D4DDF3',
 };
 
-export type ToolArtName = 'library' | 'gpa' | 'subjects' | 'roadmap' | 'flashcards' | 'lecturers' | 'vec' | 'timetable' | 'meet' | 'shrine' | 'empty' | 'error' | 'student' | 'lecturer' | 'fe' | 'pe';
+export type ToolArtName = 'library' | 'gpa' | 'subjects' | 'roadmap' | 'flashcards' | 'lecturers' | 'vec' | 'timetable' | 'meet' | 'shrine' | 'empty' | 'error' | 'student' | 'lecturer' | 'fe' | 'pe' | 'transcript';
 
 /* ── shared pieces ─────────────────────────────────────────────── */
 
@@ -635,6 +635,45 @@ const SCENES: Record<ToolArtName, { title: string; draw: () => ReactNode }> = {
         </g>
         <Leaf x={364} y={274} s={0.9} r={16} dark />
         <Sparks x={300} y={56} r={20} />
+      </>
+    ),
+  },
+  transcript: {
+    title: 'Video thành lời thoại',
+    draw: () => (
+      <>
+        <Ribbon d="M-10 90C70 30 120 170 200 130S320 30 410 120" />
+        <circle cx="50" cy="42" r="12" fill={C.leaf} />
+        <circle cx="360" cy="238" r="12" fill={C.coral} />
+        <g transform="rotate(-4 140 120)">
+          <rect x="46" y="50" width="200" height="136" rx="14" fill={C.navy} opacity=".14" />
+          <rect x="42" y="44" width="200" height="136" rx="14" fill={C.ink} />
+          <circle cx="142" cy="104" r="28" fill={C.cobalt} />
+          <path d="M134 90v28l24-14z" fill={C.paper} stroke={C.paper} strokeWidth="3" strokeLinejoin="round" />
+          <rect x="60" y="158" width="164" height="6" rx="3" fill={C.paper} opacity=".25" />
+          <rect x="60" y="158" width="74" height="6" rx="3" fill={C.amber} />
+          <circle cx="134" cy="161" r="6" fill={C.paper} />
+        </g>
+        <Window x={196} y={112} w={160} h={122} tilt={4}>
+          {[
+            [C.cobalt, 92],
+            [C.amber, 74],
+            [C.coral, 98],
+            [C.leaf, 58],
+          ].map(([c, w], i) => (
+            <g key={i}>
+              <rect x="14" y={12 + i * 20} width="22" height="9" rx="4.5" fill={c as string} />
+              <rect x="44" y={12 + i * 20} width={w as number} height="9" rx="4.5" fill={C.mist} />
+            </g>
+          ))}
+        </Window>
+        <g stroke={C.cobalt} strokeWidth="7" strokeLinecap="round">
+          {[16, 34, 52, 28, 44, 20].map((h, i) => (
+            <path key={i} d={`M${62 + i * 16} ${232 - h / 2}v${h}`} />
+          ))}
+        </g>
+        <Leaf x={368} y={104} s={0.8} r={14} />
+        <Sparks x={286} y={62} r={16} />
       </>
     ),
   },

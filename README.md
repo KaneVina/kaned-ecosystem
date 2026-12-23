@@ -135,7 +135,13 @@ Sau khi đăng nhập, `/app` là không gian học tập:
     Mã phân tích phỏng theo gitmanual (MIT), xem `THIRD_PARTY_NOTICES.md`
   - *Công cụ PDF*, *Chuyển đổi ảnh* (OCR tiếng Việt / Anh, và tiện ích chuyển ảnh đề thành bộ đề `.md`, xem `extension/README.md`), *Trích dẫn* (APA 7, IEEE), *Bảng trắng* (Excalidraw) —
     chạy hoàn toàn trong trình duyệt, tệp không tải lên máy chủ; mỗi công cụ là một chunk tải khi mở.
-    Worker OCR, dữ liệu ngôn ngữ và font của bảng trắng được phục vụ từ `/vendor/…` (plugin trong `vite.config.ts`)
+  - *Video thành lời thoại* (`/app/tools/transcript`) — chọn video hoặc tệp tiếng (mp4, mov, webm, mkv, mp3, m4a, wav…),
+    nhận lời thoại tiếng Việt / tiếng Anh có mốc thời gian, tải về `.md` hoặc `.txt`, dịch Anh – Việt.
+    Nhận dạng chạy trong trình duyệt (`features/transcript/engine`), không dùng dịch vụ AI hay khoá API nào và không tải
+    tệp lên: tiếng Việt dùng viet-asr, tiếng Anh dùng Whisper base, mỗi bộ khoảng 80 MB tải một lần từ Hugging Face
+    (khoá theo phiên bản và SHA-256). Máy chủ chỉ giữ phần chữ (bảng `transcripts`) đúng 1 ngày rồi xoá cứng; người
+    dùng xoá được bất cứ lúc nào
+  - Với các công cụ chạy trong trình duyệt, worker OCR, dữ liệu ngôn ngữ và font của bảng trắng được phục vụ từ `/vendor/…` (plugin trong `vite.config.ts`)
 - **Tìm kiếm** — nút tìm trên thanh trên, phím `/` hoặc Ctrl/⌘+K: trang, công cụ, thẻ, thao tác, môn học, bộ đề,
   tài liệu, giảng viên; gõ không dấu, viết tắt (`tkb`, `gpa`) đều được
 - **Lần đầu đăng nhập** — tài khoản mới đi qua 3 bước ở `/onboarding` (lời chào, lưu ý và quyền riêng tư, chào mừng).

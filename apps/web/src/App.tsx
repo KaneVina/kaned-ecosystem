@@ -46,6 +46,7 @@ const VerifyPage = lazy(() => import('@/features/verify/VerifyPage'));
 const OnboardingPage = lazy(() => import('@/features/onboarding/OnboardingPage').then((m) => ({ default: m.OnboardingPage })));
 const PdfToolPage = lazy(() => import('@/features/tools/PdfToolPage'));
 const OcrPage = lazy(() => import('@/features/tools/OcrPage'));
+const TranscriptPage = lazy(() => import('@/features/transcript/TranscriptPage'));
 const CitationPage = lazy(() => import('@/features/tools/CitationPage'));
 const WhiteboardPage = lazy(() => import('@/features/tools/WhiteboardPage'));
 const KagitPage = lazy(() => import('@/features/kagit/KagitPage'));
@@ -165,6 +166,7 @@ export default function App() {
           <Route path="tools/pathway" element={<PathwayPage />} />
           <Route path="tools/pdf" element={<Suspense fallback={null}><PdfToolPage /></Suspense>} />
           <Route path="tools/ocr" element={<Suspense fallback={null}><OcrPage /></Suspense>} />
+          <Route path="tools/transcript" element={<Suspense fallback={null}><TranscriptPage /></Suspense>} />
           <Route path="tools/citation" element={<Suspense fallback={null}><CitationPage /></Suspense>} />
           <Route path="tools/whiteboard" element={<Suspense fallback={null}><WhiteboardPage /></Suspense>} />
           <Route path="tools/kagit" element={<Suspense fallback={null}><KagitPage /></Suspense>} />

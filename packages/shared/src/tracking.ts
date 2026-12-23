@@ -87,7 +87,7 @@ export const USER_EVENT_LABELS: Record<UserEventType, string> = {
 };
 
 /** The tools whose use is logged (data.tool on a 'tool' event). */
-export const TRACKED_TOOLS = ['pdf', 'ocr', 'citation', 'whiteboard', 'kagit', 'vote'] as const;
+export const TRACKED_TOOLS = ['pdf', 'ocr', 'citation', 'whiteboard', 'kagit', 'vote', 'transcript'] as const;
 export type TrackedTool = (typeof TRACKED_TOOLS)[number];
 export const TOOL_LABELS: Record<TrackedTool, string> = {
   pdf: 'Công cụ PDF',
@@ -96,6 +96,7 @@ export const TOOL_LABELS: Record<TrackedTool, string> = {
   whiteboard: 'Bảng trắng',
   kagit: 'KaGit',
   vote: 'Biểu quyết cộng đồng',
+  transcript: 'Video thành lời thoại',
 };
 
 const eventValue = z.union([z.string().max(500), z.number(), z.boolean(), z.null(), z.array(z.string().max(200)).max(30)]);

@@ -10,7 +10,7 @@ import { backfillLatestTerms } from './modules/decks/decks.service.js';
 import { tick as voteTick } from './modules/votes/votes.service.js';
 import { sweepNotifications } from './modules/notifications/notifications.service.js';
 import { keepAwake } from './lib/keepAwake.js';
-import { sweepToolData } from './lib/retention.js';
+import { sweepToolData, sweepTranscripts } from './lib/retention.js';
 
 const app = createApp();
 
@@ -48,6 +48,14 @@ const toolSweep = () =>
     .catch((e: Error) => console.warn(`  [retention] sweep failed: ${e.message}`));
 setTimeout(toolSweep, 30_000).unref();
 setInterval(toolSweep, 3600_000).unref();
+
+// Transcripts live one day: checked at start, then every five minutes.
+const transcriptSweep = () =>
+  sweepTranscripts()
+    .then((n) => n && console.log(`  [retention] deleted ${n} transcript(s)`))
+    .catch((e: Error) => console.warn(`  [retention] transcript sweep failed: ${e.message}`));
+setTimeout(transcriptSweep, 10_000).unref();
+setInterval(transcriptSweep, 5 * 60_000).unref();
 
 // Old activity history is dropped a minute after start, then every six hours.
 const sweep = () =>

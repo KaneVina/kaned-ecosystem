@@ -30,6 +30,7 @@ import {
   USER_EVENT_TYPES,
   type OAuthProviderId,
   type TrackedTool,
+  clockOf,
   type UserEventDto,
   type UserEventType,
 } from '@kaned/shared';
@@ -87,6 +88,9 @@ const TOOL_ACTIONS: Record<string, string> = {
   reopen: 'mở lại',
   confirm_time: 'chốt giờ họp',
   remind: 'nhắc mọi người',
+  transcribe: 'chuyển thành lời thoại',
+  export_md: 'tải .md',
+  export_txt: 'tải .txt',
 };
 const VERIFY_STEPS: Record<string, string> = {
   student: 'nhập mã số sinh viên',
@@ -201,6 +205,7 @@ export function eventText(e: UserEventDto): ReactNode {
           {typeof d.pages === 'number' && <Meta>{d.pages} trang</Meta>}
           {typeof d.items === 'number' && <Meta>{d.items} mục</Meta>}
           {typeof d.shapes === 'number' && <Meta>{d.shapes} hình</Meta>}
+          {typeof d.seconds === 'number' && <Meta>dài {clockOf(d.seconds)}</Meta>}
           {d.lang ? <Meta>ngôn ngữ {str(d.lang)}</Meta> : null}
           {typeof d.answers === 'number' && d.answers > 0 && <Meta>{d.answers} câu trả lời</Meta>}
           {d.slug ? <Meta>/v/{str(d.slug)}</Meta> : null}

@@ -8,7 +8,7 @@
  * is a new table pointing at users and subjects; nothing here has to change.
  */
 import { relations, sql } from 'drizzle-orm';
-import type { KagitGuideDto, VoteAnswers, VoteFinal, VoteQuestion, VoteSettings } from '@kaned/shared';
+import type { KagitGuideDto, TranscriptLine, VoteAnswers, VoteFinal, VoteQuestion, VoteSettings } from '@kaned/shared';
 import type { AssessmentItem, DeckContent, DeckProgress, MeetDay, MeetSlots, PassCriteriaValues, PassCriterion, PeStoredConfig, Requirement, TimetableSettings, VecSettings } from '@kaned/shared';
 import {
   type AnyPgColumn,
@@ -2252,5 +2252,31 @@ export const inviteCodes = pgTable(
   (t) => ({
     code: index('invite_codes_code_idx').on(t.code),
     owner: index('invite_codes_owner_idx').on(t.ownerId, t.createdAt),
+  }),
+);
+
+/**
+ * "Video thành lời thoại": the finished text of a video or sound file (never the file itself, which stays in the
+ * browser). Deleted for good at expires_at, one day after it was made, or when its owner deletes it.
+ */
+export const transcripts = pgTable(
+  'transcripts',
+  {
+    id: id(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    title: varchar('title', { length: 160 }).notNull(),
+    seconds: real('seconds').notNull(),
+    lang: varchar('lang', { length: 8 }).notNull(),
+    lines: jsonb('lines').$type<TranscriptLine[]>().notNull(),
+    /** Set once every line has its translation. */
+    translated: boolean('translated').notNull().default(false),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => ({
+    owner: index('transcripts_user_idx').on(t.userId, t.createdAt),
+    expires: index('transcripts_expires_idx').on(t.expiresAt),
   }),
 );

@@ -55,6 +55,7 @@ const TOOL_WORDS: Record<string, string[]> = {
   '/mieu': ['miếu', 'qua môn', 'xin xăm', 'thắp hương'],
   '/app/tools/pdf': ['ghép pdf', 'tách pdf', 'merge', 'split', 'xoay trang'],
   '/app/tools/ocr': ['Ảnh thành chữ', 'ocr', 'nhận dạng chữ', 'scan', 'quét chữ', 'ảnh đề', 'bộ đề md', 'fuexam', 'tiện ích', 'extension'],
+  '/app/tools/transcript': ['lời thoại', 'phụ đề', 'transcript', 'speech to text', 'chuyển giọng nói', 'gỡ băng', 'ghi âm', 'mp3', 'm4a', 'mp4', 'video thành chữ', 'dịch video'],
   '/app/tools/citation': ['APA', 'IEEE', 'tài liệu tham khảo', 'bibtex', 'DOI', 'cite'],
   '/app/tools/whiteboard': ['vẽ', 'sơ đồ', 'excalidraw', 'draw'],
 };
