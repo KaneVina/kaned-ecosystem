@@ -67,6 +67,26 @@ test('transcripts: private, translated in steps, gone after a day or when delete
       assert.equal(full.translated, true);
       assert.ok(full.lines.every((l) => l.v === l.t.toUpperCase()));
 
+      // Corrections: kept, private, never overwritten by the translator; an emptied line is out and can come back.
+      const edit = (edits: unknown, who = me) => call(`/${made.id}/lines`, who, 'PATCH', { edits });
+      assert.equal((await edit([{ n: 0, t: 'x' }], other)).status, 404);
+      assert.equal((await edit([{ n: 5000, t: 'x' }])).status, 400);
+      assert.equal((await edit([])).status, 400);
+      assert.equal((await edit([{ n: 0, t: ' Câu đã\n sửa ' }, { n: 1, v: 'my own words' }, { n: 2, t: '' }])).status, 204);
+      const read = async () => (await (await call(`/${made.id}`, me)).json()) as TranscriptDto;
+      let now = await read();
+      assert.deepEqual([now.lines[0]!.t, now.lines[1]!.v, now.lines[2]!.t, now.lines.length], ['Câu đã sửa', 'my own words', '', 300]);
+      assert.equal((await call(`/${made.id}/lines/0/translate`, other, 'POST', {})).status, 404);
+      assert.deepEqual(await (await call(`/${made.id}/lines/0/translate`, me, 'POST', {})).json(), { v: 'CÂU ĐÃ SỬA' });
+      assert.equal((await call(`/${made.id}/lines/2/translate`, me, 'POST', {})).status, 404);
+      await db.sql`update transcripts set translated = false, lines = jsonb_set(jsonb_set(lines, '{4}', (lines->4) - 'v'), '{7}', (lines->7) - 'v')`;
+      // Line 7 is corrected by hand while the translator works on 4 and 7.
+      const working = call(`/${made.id}/translate`, me, 'POST', {});
+      const [, r] = await Promise.all([edit([{ n: 7, v: 'by hand' }]), working]);
+      assert.equal(((await r.json()) as { left: number }).left, 0);
+      now = await read();
+      assert.deepEqual([now.translated, now.lines[1]!.v, now.lines[4]!.v, now.lines[7]!.v], [true, 'my own words', now.lines[4]!.t.toUpperCase(), 'by hand']);
+
       // One day over: not served any more, even before the sweep, and the sweep removes the row.
       await db.sql`update transcripts set expires_at = now() - interval '1 second'`;
       assert.equal((await call(`/${made.id}`, me)).status, 404);

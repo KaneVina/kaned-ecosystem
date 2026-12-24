@@ -35,6 +35,11 @@ test('without times, lines become paragraphs broken at long pauses', () => {
   assert.equal(tr.lines[0]!.t, 'Xin chào các bạn.', 'the lines themselves are not changed');
 });
 
+test('a removed line is in neither file, with or without times', () => {
+  const cut = { ...tr, lines: tr.lines.map((l, i) => (i === 1 ? { ...l, t: '' } : l)) };
+  for (const times of [true, false]) assert.ok(!transcriptText(cut, { format: 'txt', times, view: 'both' }).includes('5 * 3'));
+});
+
 test('file names every system accepts', () => {
   assert.equal(transcriptFileName('Bài 1: Mở/đầu?', 'md'), 'Bài 1 Mở đầu.md');
   assert.equal(transcriptFileName('...', 'txt'), 'loi-thoai.txt');

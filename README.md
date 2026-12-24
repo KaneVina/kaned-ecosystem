@@ -137,6 +137,7 @@ Sau khi đăng nhập, `/app` là không gian học tập:
     chạy hoàn toàn trong trình duyệt, tệp không tải lên máy chủ; mỗi công cụ là một chunk tải khi mở.
   - *Video thành lời thoại* (`/app/tools/transcript`) — chọn video hoặc tệp tiếng (mp4, mov, webm, mkv, mp3, m4a, wav…),
     nhận lời thoại tiếng Việt / tiếng Anh có mốc thời gian, tải về `.md` hoặc `.txt`, dịch Anh – Việt.
+    Bấm vào câu bất kỳ để sửa lời gốc hoặc bản dịch ngay theo mốc thời gian (tự lưu); tệp tải về là bản đã sửa.
     Nhận dạng chạy trong trình duyệt (`features/transcript/engine`), không dùng dịch vụ AI hay khoá API nào và không tải
     tệp lên: tiếng Việt dùng viet-asr, tiếng Anh dùng Whisper base, mỗi bộ khoảng 80 MB tải một lần từ Hugging Face
     (khoá theo phiên bản và SHA-256). Máy chủ chỉ giữ phần chữ (bảng `transcripts`) đúng 1 ngày rồi xoá cứng; người

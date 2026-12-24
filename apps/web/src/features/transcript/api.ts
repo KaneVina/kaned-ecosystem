@@ -1,18 +1,23 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { TranscriptCreateInput, TranscriptDto, TranscriptLine, TranscriptSummaryDto } from '@kaned/shared';
+import type { TranscriptCreateInput, TranscriptDto, TranscriptEdit, TranscriptLine, TranscriptSummaryDto } from '@kaned/shared';
 import { http, withKey } from '@/lib/api';
 
 const KEY = ['transcripts'] as const;
+
+export const oneKey = (id: string | null) => [...KEY, 'one', id];
 
 /** The person's transcripts that have not expired yet, newest first. */
 export const useTranscripts = () =>
   useQuery({ queryKey: [...KEY, 'list'], queryFn: async () => (await http.get<{ items: TranscriptSummaryDto[] }>('/transcripts')).data.items });
 
+/** Fetched once: from then on this page is where it changes, and a refetch would undo corrections not sent yet. */
 export const useTranscript = (id: string | null) =>
-  useQuery({ queryKey: [...KEY, 'one', id], enabled: Boolean(id), retry: false, queryFn: async () => (await http.get<TranscriptDto>(`/transcripts/${id}`)).data });
+  useQuery({ queryKey: oneKey(id), enabled: Boolean(id), retry: false, staleTime: Infinity, refetchOnWindowFocus: false, queryFn: async () => (await http.get<TranscriptDto>(`/transcripts/${id}`)).data });
 
 export const saveTranscript = async (input: TranscriptCreateInput, key: string) => (await http.post<{ id: string; createdAt: string; expiresAt: string }>('/transcripts', input, withKey(key))).data;
 export const translateNext = async (id: string) => (await http.post<{ from: number; lines: TranscriptLine[]; left: number }>(`/transcripts/${id}/translate`, {}, { timeout: 30_000 })).data;
+export const sendEdits = async (id: string, edits: TranscriptEdit[]) => void (await http.patch(`/transcripts/${id}/lines`, { edits }));
+export const translateLine = async (id: string, n: number) => (await http.post<{ v: string }>(`/transcripts/${id}/lines/${n}/translate`, {}, { timeout: 30_000 })).data.v;
 export const getTranscript = async (id: string) => (await http.get<TranscriptDto>(`/transcripts/${id}`)).data;
 
 export function useDeleteTranscript() {

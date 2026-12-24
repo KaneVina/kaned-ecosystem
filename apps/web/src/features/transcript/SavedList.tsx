@@ -5,6 +5,7 @@ import { ErrorState, Skeleton } from '@/components/ui/Feedback';
 import { useToast } from '@/providers/ToastProvider';
 import { toApiError } from '@/lib/api';
 import { getTranscript, useTranscripts } from './api';
+import { settled } from './edits';
 import { TimeLeft, download } from './Result';
 import { readTimes } from './prefs';
 
@@ -18,6 +19,7 @@ export function SavedList({ onOpen, onDelete }: { onOpen: (id: string) => void; 
   const save = async (id: string, format: 'md' | 'txt') => {
     setBusy(id);
     try {
+      await settled(id); // corrections still on their way
       const tr = await getTranscript(id);
       download(tr, format, readTimes(), tr.lines.some((l) => l.v) ? 'both' : 'source');
     } catch (e) {

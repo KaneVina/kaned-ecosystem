@@ -24,7 +24,20 @@ export const transcriptCreateSchema = z.object({
 });
 export type TranscriptCreateInput = z.infer<typeof transcriptCreateSchema>;
 
-/** One line; `v` is its translation once there is one. */
+/**
+ * Corrections, by line number (which never changes). An emptied `t` takes the line out of the transcript; it can be
+ * put back by giving it its text again.
+ */
+const words = (max: number) => z.string().max(max).transform((x) => x.replace(/\s+/g, ' ').trim());
+export const transcriptEditSchema = z.object({
+  edits: z
+    .array(z.object({ n: z.number().int().min(0).max(TRANSCRIPT_LIMITS.lines), t: words(2000).optional(), v: words(4000).optional() }))
+    .min(1)
+    .max(200),
+});
+export type TranscriptEdit = z.infer<typeof transcriptEditSchema>['edits'][number];
+
+/** One line; `v` is its translation once there is one. A line with no `t` has been removed. */
 export interface TranscriptLine {
   s: number;
   e: number;
@@ -68,6 +81,7 @@ export function transcriptParagraphs(lines: TranscriptLine[]): TranscriptLine[] 
   const out: TranscriptLine[] = [];
   let cur: TranscriptLine | null = null;
   for (const l of lines) {
+    if (!l.t) continue;
     const full: boolean = cur !== null && (l.s - cur.e > 2.5 || (cur.t.length > 320 && /[.?!…]["”)]?$/.test(cur.t)));
     if (!cur || full) {
       cur = { ...l };
@@ -93,7 +107,7 @@ export function transcriptText(tr: TranscriptText, { format, times, view }: Tran
   const langs = view === 'both' ? `${TRANSCRIPT_LANG_LABELS[tr.lang]} và bản dịch ${inSentence[transcriptTarget(tr.lang)]}` : view === 'translation' ? `Bản dịch ${inSentence[transcriptTarget(tr.lang)]}` : TRANSCRIPT_LANG_LABELS[tr.lang];
   const facts = `Thời lượng ${clockOf(tr.seconds)} · ${langs}`;
   const head = md ? `# ${esc(tr.title)}\n\n${facts}` : `${tr.title}\n${facts}`;
-  const body = (times ? tr.lines : transcriptParagraphs(tr.lines)).map((l) => {
+  const body = (times ? tr.lines.filter((l) => l.t) : transcriptParagraphs(tr.lines)).map((l) => {
     const time = times ? (md ? `**${clockOf(l.s)}** ` : `[${clockOf(l.s)}] `) : '';
     const o = other(l);
     return `${time}${main(l)}${o ? (md ? `  \n*${o}*` : `\n${times ? ' '.repeat(time.length) : ''}${o}`) : ''}`;

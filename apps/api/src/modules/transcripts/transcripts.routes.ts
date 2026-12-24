@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
-import { transcriptCreateSchema } from '@kaned/shared';
+import { transcriptCreateSchema, transcriptEditSchema } from '@kaned/shared';
 import { requireAuth } from '../../middleware/auth.js';
 import { idempotent } from '../../middleware/idempotency.js';
 import { validateBody } from '../../middleware/validate.js';
@@ -31,6 +31,15 @@ transcriptsRouter.post(
 
 transcriptsRouter.get('/:id', async (req, res) => {
   res.json(await service.get(req.user!.id, req.params.id!));
+});
+
+transcriptsRouter.patch('/:id/lines', perUser('transcript-edit', 120), validateBody(transcriptEditSchema), async (req, res) => {
+  await service.correct(req.user!.id, req.params.id!, req.body.edits);
+  res.status(204).end();
+});
+
+transcriptsRouter.post('/:id/lines/:n/translate', perUser('transcript-tr', 60), async (req, res) => {
+  res.json(await service.translateLine(req.user!.id, req.params.id!, Number(req.params.n)));
 });
 
 transcriptsRouter.post('/:id/translate', perUser('transcript-tr', 60), async (req, res) => {
