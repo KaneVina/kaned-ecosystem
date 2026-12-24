@@ -71,6 +71,7 @@ export function SiteFooter({ columns, compact = false }: { columns?: Array<{ tit
   const { data: universities = [] } = useUniversities();
   const docs = universities.reduce((n, u) => n + (u.documentCount ?? 0), 0);
   const year = new Date().getFullYear();
+  const years = year > 2026 ? `2026 - ${year}` : '2026';
 
   return (
     <footer className={cn('sf', compact && 'sf-compact')} ref={ref}>
@@ -141,7 +142,7 @@ export function SiteFooter({ columns, compact = false }: { columns?: Array<{ tit
         </div>
 
         <div className="sf-bottom">
-          <p>© {year} Kaned. Tài liệu thuộc về sinh viên đã viết ra chúng.</p>
+          <p>© {years} Kaned Ecosystem</p>
           <p className="sf-note">Điểm và lộ trình chỉ mang tính tham khảo. Vui lòng đối chiếu với phòng đào tạo.</p>
         </div>
       </div>
