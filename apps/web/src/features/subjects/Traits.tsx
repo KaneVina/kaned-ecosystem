@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CalendarRange, Award, BadgeCheck, CalendarX2, Flame, Info, Shuffle, TriangleAlert, ExternalLink } from 'lucide-react';
+import { Award, CalendarRange, CalendarX2, ExternalLink, Flame, Shuffle } from 'lucide-react';
 import { parseStudentId, type CurriculumSubjectDto, PassCriteriaValues, SubjectSummaryDto } from '@kaned/shared';
 import { cn } from '@/lib/cn';
 
@@ -65,68 +65,49 @@ export function CourseraPanel({ s, values, onChange }: { s: CurriculumSubjectDto
   const first = values[FIRST_TRY_KEY] !== false;
   const bonus = s.coursera === 'bonus' && has && onTime && first;
   const set = (k: string, v: boolean) => onChange({ ...values, [k]: v });
+  const isBonus = s.coursera === 'bonus';
   return (
-    <section className={cn('st-cert', !has && 'is-missing')} aria-label="Chứng chỉ Coursera">
-      <h3>
-        <Award className="ic ic-sm" />
-        Chứng chỉ Coursera
-        <span className={cn('st-chip', s.coursera === 'bonus' ? 'is-bonus' : 'is-cert')}>{s.coursera === 'bonus' ? 'Có +1 điểm thưởng' : 'Không có điểm thưởng'}</span>
+    <section className={cn('tk', has ? 'is-done' : 'is-todo')} aria-label="Chứng chỉ Coursera">
+      <div className="tk-about">
+        <h3>
+          <Award className="ic" aria-hidden />
+          {has ? 'Đã có chứng chỉ Coursera' : 'Cần chứng chỉ Coursera'}
+        </h3>
+        <p>
+          {!has ? 'Chưa có thì không được thi cuối kỳ và kết quả môn bị huỷ.' : !isBonus ? 'Bạn đủ điều kiện chứng chỉ để thi cuối kỳ.' : bonus ? 'Bạn được cộng 1 điểm vào điểm tổng.' : 'Bạn được thi cuối kỳ, nhưng không có điểm cộng.'}
+          {!has && isBonus && ' Học lần đầu và xong trước hạn thì được cộng 1 điểm.'}
+        </p>
         {s.courseraUrl && (
-          <a className="st-cert-link" href={s.courseraUrl} target="_blank" rel="noopener noreferrer">
-            <ExternalLink className="ic ic-xs" />
-            Truy cập khoá học
+          <a className="btn btn-primary btn-sm" href={s.courseraUrl} target="_blank" rel="noopener noreferrer">
+            Mở khoá học
+            <ExternalLink className="ic ic-sm" />
           </a>
         )}
-      </h3>
-      {!has ? (
-        <p className="st-cert-warn" role="alert">
-          <TriangleAlert className="ic ic-sm" />
-          <span>
-            Chưa có chứng chỉ thì <b>không được thi cuối kỳ</b> và kết quả môn bị huỷ.
-          </span>
-        </p>
-      ) : (
-        <p className="st-cert-ok">
-          <BadgeCheck className="ic ic-sm" />
-          Đã đủ điều kiện chứng chỉ để thi cuối kỳ.
-          {s.coursera === 'bonus' && (bonus ? <b> Được cộng 1 điểm vào điểm tổng.</b> : <> Không được cộng điểm thưởng.</>)}
-        </p>
-      )}
-      <div className="st-cert-ticks">
+      </div>
+      <div className="tk-ticks">
         <label>
           <input type="checkbox" checked={has} onChange={(e) => set(CERT_KEY, e.target.checked)} />
-          Tôi đã có chứng chỉ Coursera
+          Tôi đã có chứng chỉ
         </label>
-        {s.coursera === 'bonus' && (
+        {isBonus && (
           <>
             <label>
               <input type="checkbox" checked={first} onChange={(e) => set(FIRST_TRY_KEY, e.target.checked)} />
-              Đây là lần học đầu tiên
+              Tôi học môn này lần đầu
             </label>
-            <label>
+            <label className={cn(!has && 'is-off')}>
               <input type="checkbox" checked={onTime} disabled={!has} onChange={(e) => set(CERT_ONTIME_KEY, e.target.checked)} />
-              Hoàn thành chứng chỉ trước hạn
+              Có chứng chỉ trước hạn
             </label>
           </>
         )}
       </div>
-      <details className="st-rules">
-        <summary>
-          <Info className="ic ic-xs" />
-          Luật Coursera
-        </summary>
-        <ul>
-          <li>Bắt buộc có chứng chỉ Coursera, nếu không kết quả môn bị huỷ.</li>
-          {s.coursera === 'bonus' ? (
-            <>
-              <li>Học lần đầu và có chứng chỉ trước hạn: được cộng 1 điểm vào điểm tổng.</li>
-              <li>Trượt lần đầu: chỉ cần đăng ký thi lại, vẫn bắt buộc có chứng chỉ, không còn điểm thưởng.</li>
-            </>
-          ) : (
-            <li>Chứng chỉ chỉ là điều kiện được thi cuối kỳ, không cộng điểm.</li>
-          )}
-        </ul>
-      </details>
+      {isBonus && (
+        <details className="tk-more">
+          <summary>Trượt lần đầu thì sao?</summary>
+          <p>Bạn chỉ cần đăng ký thi lại. Vẫn bắt buộc có chứng chỉ, nhưng không còn điểm cộng.</p>
+        </details>
+      )}
     </section>
   );
 }
@@ -137,17 +118,19 @@ export function AlternativesPanel({ s, takenAs, onChange }: { s: CurriculumSubje
   const options = [s.code, ...s.alternatives];
   const current = takenAs && s.alternatives.includes(takenAs) ? takenAs : s.code;
   return (
-    <section className="st-alt" aria-label="Môn thay thế">
-      <h3>
-        <Shuffle className="ic ic-sm" />
-        Môn thay thế
-      </h3>
-      <p>Chỉ được học <b>một</b>: môn chính hoặc một môn thay thế, không học cả hai. Chọn môn bạn học để điểm tính đúng chỗ.</p>
-      <div className="st-alt-opts" role="radiogroup" aria-label="Môn bạn học">
+    <section className="sd-sec" aria-label="Môn thay thế">
+      <div className="sd-h">
+        <h3>
+          <Shuffle className="ic" aria-hidden />
+          Bạn học môn nào trong nhóm này?
+        </h3>
+      </div>
+      <p className="sd-sub">Chỉ học một môn: môn chính hoặc một môn thay thế. Chọn đúng để điểm tính vào đúng chỗ.</p>
+      <div className="al" role="radiogroup" aria-label="Môn bạn học">
         {options.map((c) => (
           <label key={c} className={cn(c === current && 'is-on')}>
             <input type="radio" name={`alt-${s.id}`} checked={c === current} onChange={() => onChange(c === s.code ? null : c)} />
-            <span>{c}</span>
+            {c}
             {c === s.code && <small>môn chính</small>}
           </label>
         ))}

@@ -4,7 +4,7 @@ import type { RequirementCheck } from '@kaned/shared';
 import { cn } from '@/lib/cn';
 
 /** Turns known subject codes inside a sentence into buttons that select that subject. */
-function linkCodes(text: string, codes: string[], known: Set<string>, onPick: (code: string) => void): ReactNode {
+export function linkCodes(text: string, codes: string[], known: Set<string>, onPick: (code: string) => void): ReactNode {
   const pickable = codes.filter((c) => known.has(c));
   if (!pickable.length) return text;
   const pattern = new RegExp(`(${pickable.map((c) => c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`, 'g');

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useEntityTitle } from '@/lib/pageTitle';
 import { useScrollLock } from '@/lib/scrollLock';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -62,6 +62,33 @@ function ViewSwitch({ view, onChange }: { view: View; onChange: (v: View) => voi
 
 const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase();
 
+
+/** Brings the selected row to the middle of whatever scrolls the list. False while the row is not there yet. */
+function revealRow(glide: boolean) {
+  const row = document.querySelector<HTMLElement>('.sw-list .sw-row.on');
+  if (!row) return false;
+  const pane = row.closest<HTMLElement>('.sw-scroll')!;
+  const own = getComputedStyle(pane).overflowY === 'auto';
+  const r = row.getBoundingClientRect();
+  const nav = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')) || 64;
+  const [top, height] = own ? [pane.getBoundingClientRect().top, pane.clientHeight] : [nav, window.innerHeight - nav];
+  if (r.top >= top + 34 && r.bottom <= top + height - 8) return true;
+  // On a phone the page is the list, and the first subject is chosen by Kaned, not by the person: stay at the top.
+  if (!own && !glide && !/\/subjects\/.+/.test(window.location.pathname)) return true;
+  const target: Element = own ? pane : document.scrollingElement!;
+  const from = target.scrollTop;
+  const to = Math.max(0, from + r.top - top - (height - r.height) / 2);
+  const still = !glide || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Quick and the same length however far: the browser's own smooth scroll drags on over eight terms.
+  const start = performance.now();
+  const step = (now: number) => {
+    const k = still ? 1 : Math.min(1, (now - start) / 220);
+    target.scrollTo({ top: from + (to - from) * (1 - (1 - k) ** 3), behavior: 'instant' });
+    if (k < 1) requestAnimationFrame(step);
+  };
+  step(start);
+  return true;
+}
 
 const SUBJECT_TITLES = ['Môn học', 'Điều kiện', 'Điểm thành phần', 'Tư vấn lộ trình tốt nghiệp'];
 export function SubjectsWorkspace() {
@@ -148,37 +175,19 @@ export function SubjectsWorkspace() {
     subjects[0];
   useEntityTitle(codeParam && selected ? `${selected.code} ${selected.nameVi}` : null);
 
-  // Bring the selected subject into view in the list: on opening the page it
-  // may sit far down (a later term), and the list keeps its own scroll.
-  const scrolledFor = useRef<string | null>(null);
-  useEffect(() => {
-    const id = selected?.id;
-    if (!id || scrolledFor.current === id) return;
-    const t = window.setTimeout(() => {
-      const row = document.querySelector<HTMLElement>('.sw-list .sw-row.on');
-      if (!row) return;
-      scrolledFor.current = id;
-      let box: HTMLElement | null = row.parentElement;
-      while (box && !(box.scrollHeight > box.clientHeight + 4 && /(auto|scroll)/.test(getComputedStyle(box).overflowY))) box = box.parentElement;
-      const r = row.getBoundingClientRect();
-      const top = box ? box.getBoundingClientRect().top : 0;
-      const h = box ? box.clientHeight : window.innerHeight;
-      const navH = box ? 0 : parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')) || 64;
-      if (r.top >= top + navH + 40 && r.bottom <= top + h - 8) return;
-      // The page itself scrolls the list: only follow a subject named in the address.
-      if (!box && !codeParam) return;
-      const delta = r.top - top - navH - (h - navH - r.height) / 2;
-      const behavior = first.current ? 'auto' : 'smooth';
-      if (box) box.scrollTo({ top: box.scrollTop + delta, behavior });
-      else window.scrollTo({ top: window.scrollY + delta, behavior });
-      first.current = false;
-    }, 60);
-    return () => window.clearTimeout(t);
+  // The list follows the detail: whatever is open there, its row is on screen here, at once.
+  const shownRow = useRef<string | null>(null);
+  const selectedId = selected?.id;
+  const listReady = !isLoading && grades.ready && view !== 'kanban';
+  useLayoutEffect(() => {
+    if (!listReady) shownRow.current = null;
+    else if (selectedId && shownRow.current !== selectedId && revealRow(shownRow.current !== null)) shownRow.current = selectedId;
   });
-  const first = useRef(true);
 
   const pick = (code: string) => {
-    if (!byCode.has(code.toUpperCase())) return;
+    const s = byCode.get(code.toUpperCase());
+    if (!s) return;
+    if (!matches(s)) resetAll(); // hidden by the search or a filter: its row has to show
     navigate(`/app/subjects/${code}`, { replace: Boolean(codeParam) });
     setMobileOpen(true);
     setWantScore(false);
@@ -445,6 +454,7 @@ export function SubjectsWorkspace() {
                 entry={selectedEntry}
                 passMark={passMark}
                 statusByCode={statusByCode}
+                subjectOf={(c) => byCode.get(c.toUpperCase())}
                 softUnlocks={softUnlocks(selected.code, parseScore(selectedEntry?.score ?? ''))}
                 onScore={(v) => grades.setEntry(selected.id, { score: v, termNo: selected.termNo })}
                 onInProgress={(v) => grades.setEntry(selected.id, { inProgress: v, termNo: selected.termNo })}
@@ -452,7 +462,7 @@ export function SubjectsWorkspace() {
                 onTakenAs={(takenAs) => grades.setEntry(selected.id, { takenAs, termNo: selected.termNo })}
                 onPick={pick}
                 onClose={() => setMobileOpen(false)}
-                startTab={wantScore ? 'detail' : 'main'}
+                startTab={wantScore ? 'score' : 'overview'}
               />
             )}
           </div>
@@ -488,6 +498,7 @@ export function SubjectsWorkspace() {
             <SubjectFilterChips value={adv} onChange={setAdv} status={statusFilter} terms={termOptions} />
           </div>
 
+          <div className="sw-scroll">
           {suggestion.length > 0 && filter === 'all' && !query && !advOn && (
             <div className="sw-suggest">
               <p>
@@ -617,6 +628,7 @@ export function SubjectsWorkspace() {
             <Info className="ic ic-xs" />
             Điểm đạt của chương trình là {passMark.toFixed(1)}. Kết quả chỉ để tham khảo — hãy đối chiếu với phòng đào tạo trước khi đăng ký.
           </p>
+          </div>
         </section>
 
         {/* ───────────── detail ───────────── */}
@@ -629,6 +641,7 @@ export function SubjectsWorkspace() {
               entry={selectedEntry}
               passMark={passMark}
               statusByCode={statusByCode}
+              subjectOf={(c) => byCode.get(c.toUpperCase())}
               softUnlocks={softUnlocks(selected.code, parseScore(selectedEntry?.score ?? ''))}
               onScore={(v) => grades.setEntry(selected.id, { score: v, termNo: selected.termNo })}
               onInProgress={(v) => grades.setEntry(selected.id, { inProgress: v, termNo: selected.termNo })}
