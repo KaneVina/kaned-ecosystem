@@ -20,7 +20,7 @@ import { useAuth } from '@/providers/AuthProvider';
 import { useToast } from '@/providers/ToastProvider';
 import { toApiError } from '@/lib/api';
 import { cn } from '@/lib/cn';
-import { Difficulty, studyYear, useHideScores } from './Traits';
+import { Difficulty, LateChip, studyYear, useHideScores } from './Traits';
 import { SubjectsOverview } from './SubjectsOverview';
 import { useOutlook } from './outlook';
 import { SubjectDetail } from './SubjectDetail';
@@ -567,6 +567,7 @@ export function SubjectsWorkspace() {
                                   <b>{s.code}</b>
                                   <span className="sw-cr">{s.credits} TC</span>
                                   <Difficulty level={s.difficulty} compact />
+                                  {r.late && <LateChip />}
                                   {s.coursera && <span className={cn('st-chip', s.coursera === 'bonus' ? 'is-bonus' : 'is-cert')} title={s.coursera === 'bonus' ? 'Cần chứng chỉ Coursera, có +1 điểm' : 'Cần chứng chỉ Coursera để thi'}>{s.coursera === 'bonus' ? 'Coursera +1' : 'Coursera'}</span>}
                                   {s.alternatives?.length > 0 && <span className="sw-tag" title={`Môn thay thế: ${s.alternatives.join(', ')}`}>+{s.alternatives.length} thay thế</span>}
                                   {s.choiceGroup && <span className="sw-tag">chọn 1</span>}

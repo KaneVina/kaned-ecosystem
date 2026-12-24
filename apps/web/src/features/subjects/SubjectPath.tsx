@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, Clock, History, LockOpen, X } from 'lucide-react';
+import { Check, Clock, DoorOpen, Flag, History, LockOpen, X, type LucideIcon } from 'lucide-react';
 import type { CurriculumSubjectDto, RequirementCheck, SubjectStatus } from '@kaned/shared';
 import { cn } from '@/lib/cn';
 import { linkCodes } from './RequirementList';
@@ -37,6 +37,19 @@ function Need({ check, known, onPick }: { check: RequirementCheck; known: Set<st
   );
 }
 
+/** Nothing on this side of the path, said as plainly as something. */
+function End({ icon: Icon, title, text }: { icon: LucideIcon; title: string; text: string }) {
+  return (
+    <div className="pt-node">
+      <Icon className="ic pt-end" aria-hidden />
+      <div>
+        <p className="pt-main">{title}</p>
+        <p className="pt-sub">{text}</p>
+      </div>
+    </div>
+  );
+}
+
 /**
  * Where the subject sits on the way to graduation: what has to come first, the subject, what it opens.
  * Side by side with joining lines where there is room; one line running down on a phone.
@@ -59,7 +72,6 @@ export function SubjectPath({
   const [all, setAll] = useState(false);
   const known = new Set(statusByCode.keys());
   const opens = all || unlocks.length <= OPENS_SHOWN + 1 ? unlocks : unlocks.slice(0, OPENS_SHOWN);
-  if (!checks.length && !unlocks.length) return <p className="pt-free">Môn này đứng riêng: không cần học trước môn nào, và không môn nào phải chờ nó.</p>;
   return (
     <div className="pt">
       <h4 className="pt-h pt-h-need">
@@ -75,9 +87,7 @@ export function SubjectPath({
           ))
         ) : (
           <li className="is-none">
-            <div className="pt-node">
-              <p className="pt-sub">Không cần học trước môn nào</p>
-            </div>
+            <End icon={DoorOpen} title="Không có điều kiện" text="Không cần học trước môn nào" />
           </li>
         )}
       </ul>
@@ -112,9 +122,7 @@ export function SubjectPath({
         )}
         {!unlocks.length && (
           <li className="is-none">
-            <div className="pt-node">
-              <p className="pt-sub">Không môn nào phải chờ môn này</p>
-            </div>
+            <End icon={Flag} title="Cuối nhánh" text="Không môn nào phải chờ môn này" />
           </li>
         )}
       </ul>

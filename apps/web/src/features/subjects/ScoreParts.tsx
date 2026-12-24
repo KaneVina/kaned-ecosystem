@@ -1,4 +1,5 @@
 import { GRADE_SCALE, gradeBandFor } from '@kaned/shared';
+import { partMeaning } from './assessmentText';
 
 export interface Part {
   name: string;
@@ -19,7 +20,9 @@ export function PartsStrip({ parts }: { parts: Part[] }) {
             {p.weight}%
           </span>
           <span className="ps-n">
-            {p.name}
+            <b>{p.name}</b>
+            {partMeaning(p.name) && <span>{partMeaning(p.name)}</span>}
+            <span>tối đa {String(Math.round(p.weight) / 10).replace('.', ',')} điểm</span>
             {p.rule && <small>phải đạt {p.rule}</small>}
           </span>
         </li>

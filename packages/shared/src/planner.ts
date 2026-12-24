@@ -85,6 +85,8 @@ export interface PlannerResult {
   checks: RequirementCheck[];
   /** Codes of subjects that list this one among their requirements. */
   unlocks: string[];
+  /** Behind schedule: no score yet, while a subject of a later term already has one (passed or not). */
+  late: boolean;
 }
 
 export interface PlannerOptions {
@@ -327,6 +329,12 @@ export function evaluatePlan(
     subjects.filter((s) => s.choiceGroup && standingOf(ctx, s.code).passed).map((s) => s.choiceGroup!),
   );
 
+  // How far the student has got: the latest term with a score in it. Whatever is before it without a score is late.
+  const scored = (s: PlannerSubject) => standingOf(ctx, s.code).score !== null;
+  const reached = Math.max(0, ...subjects.filter((s) => !s.outside && scored(s)).map((s) => s.termNo ?? 0));
+  // One option of a choice group is enough; the others are nobody's debt.
+  const chosenGroups = new Set(subjects.filter((s) => s.choiceGroup && scored(s)).map((s) => s.choiceGroup!));
+
   const results: PlannerResult[] = subjects.map((subject) => {
     const own = standingOf(ctx, subject.code);
     const checks = (subject.requirements ?? []).map((r) => check(ctx, r));
@@ -354,6 +362,12 @@ export function evaluatePlan(
       score10: own.score,
       checks,
       unlocks: unlocks.get(subject.code) ?? [],
+      late:
+        status !== 'passed' &&
+        own.score === null &&
+        !subject.outside &&
+        Boolean(subject.termNo && subject.termNo < reached) &&
+        (subject.choiceGroup ? !chosenGroups.has(subject.choiceGroup) : subject.isRequired !== false),
     };
   });
 

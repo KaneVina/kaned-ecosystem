@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Award, CalendarRange, CalendarX2, ExternalLink, Flame, Shuffle } from 'lucide-react';
+import { Award, CalendarClock, CalendarRange, CalendarX2, ExternalLink, Flame, Gauge, Shuffle, type LucideIcon } from 'lucide-react';
 import { parseStudentId, type CurriculumSubjectDto, PassCriteriaValues, SubjectSummaryDto } from '@kaned/shared';
 import { cn } from '@/lib/cn';
 
@@ -43,6 +43,38 @@ export function TraitChips({ s, compact }: { s: SubjectSummaryDto; compact?: boo
         </span>
       )}
     </>
+  );
+}
+
+export interface SubjectTag {
+  id: 'difficulty' | 'late' | 'hard' | 'block3' | 'coursera';
+  label: string;
+  icon: LucideIcon;
+  /** What the label means for the student, for the notes at the end of the page. */
+  help: string;
+  /** The label in full, where there is room for it. */
+  full?: string;
+}
+
+const DIFFICULTY_HELP = ['', 'Môn nhẹ, xếp chung với môn nào cũng được.', 'Vừa sức, học đều là theo kịp.', 'Cần học đều mỗi tuần, đừng để dồn cuối kỳ.', 'Nên xếp chung với các môn nhẹ hơn trong kỳ.', 'Rất nặng. Nên dành phần lớn thời gian của kỳ đó cho môn này.'];
+
+/** Everything worth knowing about a subject before enrolling, one tag each, with its meaning. */
+export function subjectTags(s: SubjectSummaryDto, late: boolean): SubjectTag[] {
+  const tags: SubjectTag[] = [];
+  if (s.difficulty) tags.push({ id: 'difficulty', label: DIFFICULTY_LABEL[s.difficulty]!, full: `${DIFFICULTY_LABEL[s.difficulty]} (độ khó ${s.difficulty} trên 5)`, icon: Gauge, help: DIFFICULTY_HELP[s.difficulty]! });
+  if (late) tags.push({ id: 'late', label: 'Chậm kỳ', icon: CalendarClock, help: 'Bạn đã có điểm môn ở kỳ sau nhưng môn này chưa có điểm. Nên học sớm để không chặn các môn phía sau.' });
+  if (s.hardPass) tags.push({ id: 'hard', label: 'Khó qua', full: 'Môn khó qua', icon: Flame, help: 'Dễ trượt nếu học dồn. Nên xếp vào kỳ nhẹ và ôn đề sớm.' });
+  if (s.block3Rare) tags.push({ id: 'block3', label: 'Ít/không lớp block 3', full: 'Ít hoặc không có lớp block 3', icon: CalendarX2, help: 'Cần tập trung để qua ngay ở kỳ chính. Nếu trượt, bạn phải đợi đến kỳ sau mới có lớp học lại.' });
+  if (s.coursera === 'bonus') tags.push({ id: 'coursera', label: 'Coursera +1', icon: Award, help: 'Phải có chứng chỉ Coursera mới được thi cuối kỳ. Học lần đầu và xong trước hạn thì được cộng 1 điểm vào điểm tổng.' });
+  else if (s.coursera) tags.push({ id: 'coursera', label: 'Coursera', icon: Award, help: 'Phải có chứng chỉ Coursera mới được thi cuối kỳ. Môn này không có điểm cộng.' });
+  return tags;
+}
+
+export function LateChip() {
+  return (
+    <span className="st-chip is-late" title="Chậm kỳ: đã có điểm môn ở kỳ sau nhưng môn này chưa có điểm">
+      Chậm kỳ
+    </span>
   );
 }
 
@@ -197,25 +229,4 @@ export function studyYear(termNo: number | null | undefined, universityCode?: st
   if (!termNo) return null;
   const y = Math.ceil(termNo / 3);
   return universityCode === 'FPTU' ? y + 1 : y;
-}
-
-/**
- * "Bài tập (Assignment): 20% Thi thực hành (Practical Exam): 25% …" pasted as
- * one line, read back as rows of name and weight. Null when it is not a list.
- */
-export function parseAssessmentText(text: string): Array<{ name: string; weight: number }> | null {
-  const re = /([^:%\n;·|]+?)\s*[:：-]\s*(\d+(?:[.,]\d+)?)\s*%/g;
-  const out: Array<{ name: string; weight: number }> = [];
-  for (const m of text.matchAll(re)) {
-    const name = m[1].replace(/^[\s,.;·+-]+|[\s,.;·+-]+$/g, '').trim();
-    if (name) out.push({ name, weight: Number(m[2].replace(',', '.')) });
-  }
-  if (out.length >= 2) return out;
-  // "Workshop 10% · Progress test 20% · Final exam 30%"
-  const alt = text
-    .split(/[·;\n|]+/)
-    .map((x) => /^\s*(.+?)\s+(\d+(?:[.,]\d+)?)\s*%\s*$/.exec(x))
-    .filter((m): m is RegExpExecArray => Boolean(m))
-    .map((m) => ({ name: m[1].trim(), weight: Number(m[2].replace(',', '.')) }));
-  return alt.length >= 2 ? alt : null;
 }

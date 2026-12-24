@@ -232,7 +232,7 @@ export function PassCriteriaPanel({
         {result.checks.map((check) => {
           const k = check.criterion;
           return (
-            <li key={k.id} className={cn('pc-item', `is-${check.state}`)}>
+            <li key={k.id} data-crit={k.id} className={cn('pc-item', `is-${check.state}`)}>
               <Mark state={check.state} />
               <div className="pc-body">
                 {k.kind === 'component' && <ComponentItem check={check} set={set} />}

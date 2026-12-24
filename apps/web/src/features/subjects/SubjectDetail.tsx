@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, BookOpen, Calculator, CalendarX2, ChevronDown, Circle, CircleCheckBig, ClipboardCheck, Clock, FileText, Flame, Gauge, GraduationCap, Info, Layers, Lightbulb, ListChecks, ListTree, Lock, Route, Table2, Target, Timer, TrendingUp, X } from 'lucide-react';
+import { ArrowUpRight, BadgeCheck, BookOpen, Calculator, CalendarDays, ChartPie, Check, ChevronDown, ChevronRight, CircleCheckBig, ClipboardCheck, Clock, FileText, Gauge, GraduationCap, Hash, Info, Layers, Lightbulb, ListChecks, ListTree, Lock, Pencil, RotateCcw, Route, School, Table2, Tags, Timer, TrendingUp, X } from 'lucide-react';
 import { describeCompletion, evaluatePassCriteria, gradeBandFor, type CurriculumSubjectDto, type PassCriteriaValues, type PlannerResult, type SubjectStatus } from '@kaned/shared';
 import { Skeleton } from '@/components/ui/Feedback';
 import { useSubject } from '@/features/catalog/queries';
@@ -16,7 +16,8 @@ import { AssessmentPanel } from './AssessmentPanel';
 import { RichText } from '@/components/ui/RichText';
 import { STATUS } from './status';
 import { SubjectDocuments } from './SubjectDocuments';
-import { AlternativesPanel, CourseraPanel, courseraBonus, DIFFICULTY_LABEL, Difficulty, parseAssessmentText, studyYear } from './Traits';
+import { AlternativesPanel, CourseraPanel, courseraBonus, Difficulty, studyYear, subjectTags, type SubjectTag } from './Traits';
+import { isFinalPart, parseAssessmentText } from './assessmentText';
 import { SubjectPath } from './SubjectPath';
 import { GradeRuler, PartsStrip, type Part } from './ScoreParts';
 import { useSheetDrag } from './sheetDrag';
@@ -104,6 +105,23 @@ export function SubjectDetail({
     if (el && cover) el.scrollTop = Math.min(el.scrollTop, cover.offsetHeight);
   };
 
+  // Straight to one line of either tab: the condition or the note that was pressed, marked for a moment.
+  const [goal, setGoal] = useState<{ find: string } | null>(null);
+  const goTo = (t: Tab, find: string) => {
+    setTab(t);
+    setGoal({ find });
+  };
+  useLayoutEffect(() => {
+    const el = scroller.current;
+    const at = goal && el?.querySelector<HTMLElement>(goal.find);
+    if (!el || !at) return;
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.scrollTo({ top: el.scrollTop + at.getBoundingClientRect().top - el.getBoundingClientRect().top - 160, behavior: still ? 'instant' : 'smooth' });
+    at.animate([{ backgroundColor: 'var(--brand-100)' }, { backgroundColor: 'var(--brand-100)', offset: 0.6 }, { backgroundColor: 'transparent' }], { duration: 1600 });
+    // On a phone this would throw the keyboard over what was just brought up.
+    if (window.matchMedia('(hover: hover)').matches) at.querySelector<HTMLElement>('input')?.focus({ preventScroll: true });
+  }, [goal]);
+
   const missing = result.checks.filter((c) => !c.ok);
   const answer: { title: string; why: string } =
     result.status === 'passed'
@@ -121,7 +139,8 @@ export function SubjectDetail({
   // What the score is made of: the assessment table when there is one, else the syllabus text.
   const parts: Part[] = scheme.length
     ? scheme.filter((i) => !i.group || !scheme.some((x) => x.id === i.group)).map((i) => ({ name: i.name, weight: i.weight, final: i.type === 'final', rule: describeCompletion(i) }))
-    : (detail?.assessment ? (parseAssessmentText(detail.assessment) ?? []) : []).map((r) => ({ ...r, final: /final|cuối kỳ|FE\b/i.test(r.name) }));
+    : (detail?.assessment ? (parseAssessmentText(detail.assessment) ?? []) : []).map((r) => ({ ...r, final: isFinalPart(r.name) }));
+  const tags = subjectTags(subject, result.late);
   const docCount = detail?.documentCount ?? subject.documentCount ?? 0;
   const TABS: { id: Tab; label: string }[] = [
     { id: 'overview', label: 'Tổng quan' },
@@ -133,8 +152,10 @@ export function SubjectDetail({
       <div className={cn('sd-bar', away && 'is-away')} ref={bar}>
         <span className="sd-grab" aria-hidden />
         <p className="sd-bar-title" aria-hidden>
-          <b>{subject.code}</b> {subject.nameVi}
+          <b>{subject.code}</b>
+          <span>{subject.nameVi}</span>
         </p>
+        <TagRow tags={tags} difficulty={subject.difficulty} />
         {onClose && (
           <button type="button" className="sd-close" onClick={onClose} aria-label="Đóng chi tiết">
             <X className="ic" />
@@ -159,20 +180,17 @@ export function SubjectDetail({
               </p>
             )}
           </div>
-          <ul className="sd-facts">
-            <li>{subject.credits} tín chỉ</li>
-            <li>
-              {subject.termNo ? `Kỳ ${subject.termNo}` : 'Kỳ tự chọn'}
-              {year ? `, năm ${year}` : ''}
-            </li>
-            <li>{subject.outside ? 'Ngoài chương trình, cần qua để tốt nghiệp' : subject.choiceGroup ? 'Chọn 1 trong nhóm' : subject.isRequired ? 'Bắt buộc' : 'Tự chọn'}</li>
-            {subject.difficulty ? (
-              <li>
-                {DIFFICULTY_LABEL[subject.difficulty]}
-                <Difficulty level={subject.difficulty} compact />
-              </li>
-            ) : null}
-          </ul>
+          <div className="sd-tagline">
+            <TagRow tags={tags} difficulty={subject.difficulty} onPick={(id) => goTo('overview', `[data-tag="${id}"]`)} />
+            {updatedAt && (
+              <p className="sd-updated">
+                <Clock className="ic" aria-hidden />
+                <span>
+                  Cập nhật <time title={new Date(updatedAt).toLocaleString('vi-VN')}>{fmtRelative(updatedAt)}</time>
+                </span>
+              </p>
+            )}
+          </div>
           <div className="sd-answer">
             <status.icon className="ic" aria-hidden />
             <p>
@@ -199,6 +217,30 @@ export function SubjectDetail({
                     Giới thiệu
                   </h3>
                 </div>
+                <dl className="sd-facts">
+                  <div>
+                    <Hash className="ic" aria-hidden />
+                    <dt>Tín chỉ</dt>
+                    <dd>{subject.credits}</dd>
+                  </div>
+                  <div>
+                    <CalendarDays className="ic" aria-hidden />
+                    <dt>Kỳ</dt>
+                    <dd>{subject.termNo ?? 'Tự chọn'}</dd>
+                  </div>
+                  {year && (
+                    <div>
+                      <School className="ic" aria-hidden />
+                      <dt>Năm học</dt>
+                      <dd>{year}</dd>
+                    </div>
+                  )}
+                  <div>
+                    <BadgeCheck className="ic" aria-hidden />
+                    <dt>Loại môn</dt>
+                    <dd>{subject.outside ? 'Cần để tốt nghiệp' : subject.choiceGroup ? 'Chọn 1' : subject.isRequired ? 'Bắt buộc' : 'Tự chọn'}</dd>
+                  </div>
+                </dl>
                 {isLoading ? (
                   <>
                     <Skeleton style={{ height: 14, width: '95%' }} />
@@ -219,50 +261,61 @@ export function SubjectDetail({
                 </div>
                 <SubjectPath key={subject.id} code={subject.code} checks={result.checks} unlocks={result.unlocks} statusByCode={statusByCode} subjectOf={subjectOf} onPick={onPick} />
               </section>
-              {(subject.hardPass || subject.block3Rare) && (
-                <ul className="sd-heads">
-                  {subject.hardPass && (
-                    <li>
-                      <Flame className="ic" aria-hidden />
-                      <span>
-                        <b>Môn khó qua.</b> Nên xếp kỳ nhẹ và ôn đề sớm.
-                      </span>
-                    </li>
-                  )}
-                  {subject.block3Rare && (
-                    <li>
-                      <CalendarX2 className="ic" aria-hidden />
-                      <span>
-                        <b>Ít hoặc không có lớp block 3.</b> Nên đăng ký vào block 10.
-                      </span>
-                    </li>
-                  )}
-                </ul>
-              )}
               <CourseraPanel s={subject} values={entry?.criteria ?? {}} onChange={onCriteria} />
               {onTakenAs && <AlternativesPanel s={subject} takenAs={entry?.takenAs} onChange={onTakenAs} />}
               <section className="sd-sec">
                 <div className="sd-h">
                   <h3>
-                    <Target className="ic" aria-hidden />
-                    Để qua môn
+                    <ChartPie className="ic" aria-hidden />
+                    Cách đánh giá
                   </h3>
                   <button type="button" className="btn btn-secondary btn-sm" onClick={() => open('score')}>
                     <Calculator className="ic ic-sm" />
                     {band ? 'Xem bảng điểm' : 'Tính điểm'}
                   </button>
                 </div>
-                {parts.length > 0 ? <PartsStrip parts={parts} /> : isLoading ? <Skeleton style={{ height: 84 }} /> : <p className="sd-empty">Chưa có cơ cấu điểm. Điểm tổng cần từ {passMark.toFixed(1)}.</p>}
-                {criteria.length > 0 && (
-                  <ul className="sd-rules">
-                    {crit.checks.map((c, i) => (
-                      <li key={i} className={cn(c.state === 'ok' && 'is-ok')}>
-                        {c.state === 'ok' ? <CircleCheckBig className="ic" aria-label="Đã đạt:" /> : <Circle className="ic" aria-hidden />}
-                        {c.text}
-                      </li>
-                    ))}
-                  </ul>
+                {parts.length > 0 ? (
+                  <PartsStrip parts={parts} />
+                ) : detail?.assessment ? (
+                  <p className="sd-say">{detail.assessment}</p>
+                ) : isLoading ? (
+                  <Skeleton style={{ height: 84 }} />
+                ) : (
+                  <p className="sd-empty">Chưa có cơ cấu điểm của môn này.</p>
                 )}
+              </section>
+              <section className="sd-sec">
+                <div className="sd-h">
+                  <h3>
+                    <ListChecks className="ic" aria-hidden />
+                    Điều kiện qua môn
+                  </h3>
+                  {criteria.length > 0 && (
+                    <small className={cn(crit.met && 'is-ok')}>
+                      đạt {crit.checks.filter((c) => c.state === 'ok').length} trên {crit.checks.length}
+                    </small>
+                  )}
+                </div>
+                <ul className="cr">
+                  {(criteria.length > 0
+                    ? crit.checks.map((c) => ({ id: c.criterion.id, text: c.text, state: c.state, find: c.criterion.kind === 'total' ? '.sd-grade' : `[data-crit="${c.criterion.id}"]` }))
+                    : [{ id: 'total', text: `Điểm tổng từ ${passMark.toFixed(1)}`, state: !band ? ('wait' as const) : score! >= passMark ? ('ok' as const) : ('bad' as const), find: '.sd-grade' }]
+                  ).map((c) => {
+                    const S = CRITERION[c.state];
+                    return (
+                      <li key={c.id} className={`is-${c.state}`}>
+                        <button type="button" onClick={() => goTo('score', c.find)}>
+                          <span className="cr-ic" aria-hidden>
+                            <S.icon className="ic" />
+                          </span>
+                          <span className="cr-text">{c.text}</span>
+                          <span className="cr-do">{S.label}</span>
+                          <ChevronRight className="ic" aria-hidden />
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
               </section>
               {detail?.topics && detail.topics.length > 0 && (
                 <section className="sd-sec">
@@ -292,17 +345,6 @@ export function SubjectDetail({
                       </li>
                     ))}
                   </ul>
-                </section>
-              )}
-              {detail?.assessment && !parts.length && (
-                <section className="sd-sec">
-                  <div className="sd-h">
-                    <h3>
-                    <ClipboardCheck className="ic" aria-hidden />
-                    Cách đánh giá
-                  </h3>
-                  </div>
-                  <p className="sd-pre">{detail.assessment}</p>
                 </section>
               )}
               {decks.length > 0 && (
@@ -340,14 +382,29 @@ export function SubjectDetail({
                 </div>
               </section>
               {decks[0] && <DeckTrend deckId={decks[0].id} />}
-              <p className="sd-foot">
-                {[detail?.university?.nameVi ?? subject.university?.nameVi, detail?.majors?.length ? `Ngành ${detail.majors.map((m) => m.major.nameVi ?? m.major.name).join(', ')}` : null].filter(Boolean).join('. ')}
-                {updatedAt && (
-                  <>
-                    . Cập nhật <time title={new Date(updatedAt).toLocaleString('vi-VN')}>{fmtRelative(updatedAt)}</time>
-                  </>
-                )}
-              </p>
+              {tags.length > 0 && (
+                <section className="sd-sec">
+                  <div className="sd-h">
+                    <h3>
+                      <Tags className="ic" aria-hidden />
+                      Chú thích các nhãn
+                    </h3>
+                  </div>
+                  <ul className="tn">
+                    {tags.map((t) => (
+                      <li key={t.id} data-tag={t.id} className={cn(`tn-${t.id}`, t.id === 'difficulty' && `d${subject.difficulty}`)}>
+                        <span className="tn-ic" aria-hidden>
+                          <t.icon className="ic" />
+                        </span>
+                        <div>
+                          <b>{t.full ?? t.label}</b>
+                          <p>{t.help}</p>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
             </>
           )}
 
@@ -461,6 +518,42 @@ export function SubjectDetail({
         </div>
       </div>
     </article>
+  );
+}
+
+/** How each state of a pass condition looks, and what pressing it is for. */
+const CRITERION = {
+  ok: { icon: Check, label: 'Đã đạt' },
+  bad: { icon: X, label: 'Chưa đạt' },
+  retake: { icon: RotateCcw, label: 'Chờ thi lại' },
+  wait: { icon: Pencil, label: 'Cập nhật' },
+} as const;
+
+/** The subject's tags on its cover (each leads to its note) and, once that has scrolled away, in the bar. */
+function TagRow({ tags, difficulty, onPick }: { tags: SubjectTag[]; difficulty?: number | null; onPick?: (id: SubjectTag['id']) => void }) {
+  if (!tags.length) return null;
+  return (
+    <ul className="sd-tags" aria-hidden={!onPick || undefined}>
+      {tags.map((t) => {
+        const inside = (
+          <>
+            {t.id === 'difficulty' ? <Difficulty level={difficulty} compact /> : <t.icon className="ic" aria-hidden />}
+            <span className="sd-tag-l">{t.label}</span>
+          </>
+        );
+        return (
+          <li key={t.id}>
+            {onPick ? (
+              <button type="button" title={t.help} onClick={() => onPick(t.id)}>
+                {inside}
+              </button>
+            ) : (
+              <span title={t.full ?? t.label}>{inside}</span>
+            )}
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
