@@ -15,6 +15,7 @@ import { ToastProvider } from '@/providers/ToastProvider';
 import '@/styles/kaned.css';
 import { SearchTracker } from '@/components/layout/SearchTracker';
 import '@/styles/app.css';
+import '@/features/subjects/subject-detail.css';
 
 const container = document.getElementById('root');
 if (!container) throw new Error('Missing #root element in index.html');

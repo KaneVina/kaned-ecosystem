@@ -86,6 +86,7 @@ export function SubjectsWorkspace() {
     return m;
   }, [allDecks]);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [wantScore, setWantScore] = useState(false);
   const [view, setViewState] = useState<View>(readView);
   const setView = (v: View) => {
     setViewState(v);
@@ -180,7 +181,8 @@ export function SubjectsWorkspace() {
     if (!byCode.has(code.toUpperCase())) return;
     navigate(`/app/subjects/${code}`, { replace: Boolean(codeParam) });
     setMobileOpen(true);
-    detailRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+    setWantScore(false);
+    detailRef.current?.querySelector('.sd-scroll')?.scrollTo({ top: 0 });
   };
 
   useEffect(() => {
@@ -425,6 +427,7 @@ export function SubjectsWorkspace() {
               onNeedScore={(s) => {
                 grades.setEntry(s.id, { inProgress: false, termNo: s.termNo });
                 pick(s.code);
+                setWantScore(true);
                 window.setTimeout(() => document.getElementById('sd-score')?.focus(), 380);
               }}
             />
@@ -449,6 +452,7 @@ export function SubjectsWorkspace() {
                 onTakenAs={(takenAs) => grades.setEntry(selected.id, { takenAs, termNo: selected.termNo })}
                 onPick={pick}
                 onClose={() => setMobileOpen(false)}
+                startTab={wantScore ? 'detail' : 'main'}
               />
             )}
           </div>
