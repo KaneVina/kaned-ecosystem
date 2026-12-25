@@ -1,26 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import { Link } from 'react-router-dom';
-import {
-  AlertTriangle,
-  BadgeCheck,
-  Briefcase,
-  CalendarClock,
-  Clock3,
-  Columns3,
-  Flame,
-  Gauge,
-  GitBranch,
-  Hourglass,
-  Info,
-  Pin,
-  PinOff,
-  Plus,
-  Sparkles,
-  RotateCcw,
-  Wand2,
-} from 'lucide-react';
+import { AlertTriangle, Award, Briefcase, CalendarX2, Clock3, Columns3, Flame, Gauge, GitBranch, GraduationCap, Hourglass, Info, Lock, PinOff, Plus, RotateCcw, Shuffle, Sparkles, Wand2, type LucideIcon } from 'lucide-react';
 import {
   bestPathway,
+  evaluatePlan,
   nextNvqsCall,
   nvqsCallsFor,
   nvqsLeaveTerm,
@@ -35,7 +18,10 @@ import {
   type PathPins,
   type PathTerm,
   type PathwayResult,
+  type PlannerGrade,
+  type PlannerSubject,
   type Requirement,
+  type RequirementCheck,
 } from '@kaned/shared';
 import { PageHead } from '@/components/ui/Panel';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/Feedback';
@@ -44,6 +30,7 @@ import { useGradeDraft } from '@/features/grades/queries';
 import { useAuth } from '@/providers/AuthProvider';
 import { cn } from '@/lib/cn';
 import { Picker } from '@/components/ui/Picker';
+import { Difficulty } from './Traits';
 
 /*
  * Lộ trình tốt nghiệp: the planner's term-by-term plan as a board the
@@ -52,7 +39,6 @@ import { Picker } from '@/components/ui/Picker';
  * prerequisite lines between subjects.
  */
 
-const DIFF = ['', 'Dễ', 'Vừa', 'Khá khó', 'Khó', 'Rất khó'];
 type View = 'board' | 'map';
 /** Goals the plan is checked against, like filters: the on-campus deadline, NVQS, or both. */
 interface Goals {
@@ -69,6 +55,8 @@ interface Saved {
   view?: View;
 }
 const keyFor = (userId: string, majorId: string) => `kaned:pathway:${userId}:${majorId}`;
+/** "SU27" as a season anyone reads: Hè 2027. */
+const seasonOf = (term: string) => `${{ SP: 'Xuân', SU: 'Hè', FA: 'Thu' }[term.slice(0, 2)] ?? term.slice(0, 2)} 20${term.slice(2)}`;
 const load = (k: string): Saved => {
   try {
     return JSON.parse(localStorage.getItem(k) ?? '{}') as Saved;
@@ -76,6 +64,43 @@ const load = (k: string): Saved => {
     return {};
   }
 };
+
+/** What a subject still waits for: the prerequisites not met yet, as codes, and in words for the tooltip. */
+interface Wait {
+  codes: string[];
+  /** Shown in full: each a subject (or "a/b", any of them), then conditions that are not a subject. */
+  subjects: string[];
+  other: string[];
+  why: string;
+}
+const unmetCodes = (c: RequirementCheck): string[] => (c.ok ? [] : c.children ? c.children.flatMap(unmetCodes) : [c.codes.join('/')]);
+
+/** Every subject locked by its prerequisites today, from the same checks as the Môn học page. */
+function waitsOf(subjects: PlannerSubject[], grades: PlannerGrade[], passMark: number): Map<string, Wait> {
+  const out = new Map<string, Wait>();
+  const reqs = new Map(subjects.map((s) => [s.code, s.requirements ?? []]));
+  for (const r of evaluatePlan(subjects, grades, { passMark }).results) {
+    if (r.status !== 'blocked') continue;
+    const codes: string[] = [];
+    const other: string[] = [];
+    r.checks.forEach((c, i) => {
+      if (c.ok) return;
+      const kind = reqs.get(r.code)?.[i]?.kind;
+      if (kind === 'maxDebt') other.push('trả bớt môn nợ');
+      else if (kind === 'avgScore') other.push('đủ điểm trung bình');
+      else codes.push(...unmetCodes(c));
+    });
+    const all = [...new Set(codes)];
+    if (!all.length && !other.length) continue;
+    out.set(r.code, {
+      codes: all.flatMap((c) => c.split('/')),
+      subjects: all,
+      other,
+      why: r.checks.filter((c) => !c.ok).map((c) => `${c.text} (${c.detail})`).join('\n'),
+    });
+  }
+  return out;
+}
 
 export function PathwayPage() {
   const { user } = useAuth();
@@ -156,6 +181,7 @@ export function PathwayPage() {
       return null;
     }
   }, [planInput, deadline, pace]);
+  const waits = useMemo(() => (planInput ? waitsOf(planInput.subjects, planInput.grades, passMark) : new Map<string, Wait>()), [planInput, passMark]);
   // When the plan misses the deadline or the next NVQS call: the earliest any plan can finish
   // (fastest, học vượt as much as fits), to tell "late with this goal" from "late whatever you do".
   const earliest = useMemo<PathwayResult | null>(() => {
@@ -282,10 +308,10 @@ export function PathwayPage() {
             </div>
             {id?.cohort && id.cohort !== cohort && <p className="pw-hint">Mã số sinh viên {id.code} thuộc K{id.cohort}; bạn đang xem thử K{cohort}.</p>}
 
-            <PlanHeader plan={plan} earliest={earliest} cohort={cohort} issueCount={issueCount} start={start} campus={campus} nvqs={nvqs} byNvqs={byNvqs} showDeadline={showDeadline} />
+            <PlanHeader plan={plan} blocked={plan.terms.reduce((n, t) => n + [...t.block10, ...t.block3].filter((x) => waits.has(x.code)).length, 0)} earliest={earliest} cohort={cohort} issueCount={issueCount} start={start} campus={campus} nvqs={nvqs} byNvqs={byNvqs} showDeadline={showDeadline} />
 
             {view === 'board' ? (
-              <Board columns={columns} deadline={deadline} campus={campus} nvqs={nvqsNext} main={plan.mode === 'main'} onMove={move} onUnpin={unpin} />
+              <Board columns={columns} waits={waits} deadline={deadline} campus={campus} nvqs={nvqsNext} main={plan.mode === 'main'} onMove={move} onUnpin={unpin} />
             ) : (
               <MapView columns={columns} deadline={deadline} subjects={subjects} />
             )}
@@ -326,6 +352,7 @@ export function PathwayPage() {
  */
 function PlanHeader({
   plan,
+  blocked,
   earliest,
   cohort,
   issueCount,
@@ -336,6 +363,7 @@ function PlanHeader({
   showDeadline,
 }: {
   plan: PathwayResult;
+  blocked: number;
   earliest: PathwayResult | null;
   cohort: number;
   issueCount: number;
@@ -408,11 +436,11 @@ function PlanHeader({
             </div>
           </div>
           <dl className="pwh-stats">
-            <div>
+            <div className="pwh-left">
               <dt>Còn lại</dt>
               <dd>
                 {plan.owed}
-                <small> môn · {plan.owedCredits} TC</small>
+                <small> môn, {plan.owedCredits} TC</small>
               </dd>
             </div>
             <div>
@@ -436,6 +464,10 @@ function PlanHeader({
                 <dd>{plan.pace === 'fast' ? 'Tối đa' : `~${plan.load}`}<small>{plan.pace === 'fast' ? '' : ' môn/kỳ'}</small></dd>
               </div>
             )}
+            <div title="Môn chưa học được vì chưa qua môn tiên quyết">
+              <dt>Bị chặn</dt>
+              <dd className={blocked ? 'is-lock' : ''}>{blocked}</dd>
+            </div>
             <div>
               <dt>Lỗi xếp</dt>
               <dd className={issueCount ? 'is-red' : ''}>{issueCount}</dd>
@@ -450,7 +482,7 @@ function PlanHeader({
               className={cn(r.planned && 'is-planned', r.over && 'is-over', r.marks.length > 0 && 'is-key', i === 0 && 'is-first', r.marks.includes('NVQS') && 'is-nvqs', r.call && 'is-call', r.idx === tgt && 'is-target')}
               title={r.call ? `Kỳ gọi NVQS: đậu thì đi từ ${nvqsLeaveTerm(r.term)}` : undefined}
             >
-              <span className="pwh-mark">{r.marks.join(' · ')}</span>
+              <span className="pwh-mark">{r.marks.join(', ')}</span>
               <span className="pwh-bar" />
               <span className="pwh-term">{r.term}</span>
             </li>
@@ -540,6 +572,7 @@ function PlanHeader({
 
 function Board({
   columns,
+  waits,
   deadline,
   campus,
   nvqs,
@@ -548,6 +581,7 @@ function Board({
   onUnpin,
 }: {
   columns: PathTerm[];
+  waits: Map<string, Wait>;
   deadline: string;
   campus: string;
   nvqs: string | null;
@@ -558,6 +592,18 @@ function Board({
   const [over, setOver] = useState<string | null>(null);
   const [dragging, setDragging] = useState<string | null>(null);
   const dl = termIndex(deadline)!;
+  // The pressed subject and what it waits for, lit up while the rest steps back.
+  const [asked, setAsked] = useState<string | null>(null);
+  const board = useRef<HTMLDivElement>(null);
+  const kindOf = useMemo(() => new Map(columns.flatMap((c) => [...c.block10, ...c.block3]).map((x) => [x.code, x.kind])), [columns]);
+  const lit = asked ? new Set([asked, ...(waits.get(asked)?.codes ?? [])]) : null;
+  const ask = (code: string) => {
+    const next = asked === code ? null : code;
+    setAsked(next);
+    const first = next && waits.get(next)?.codes.map((c) => board.current?.querySelector(`[data-code="${c}"]`)).find(Boolean);
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (first) first.scrollIntoView({ behavior: still ? 'instant' : 'smooth', block: 'nearest', inline: 'nearest' });
+  };
   const targets = columns.flatMap((c) => [
     { term: c.term, block: 'b10' as const },
     { term: c.term, block: 'b3' as const },
@@ -590,7 +636,7 @@ function Board({
           </span>
         </h4>
         {items.map((x) => (
-          <Card key={x.code} x={x} targets={targets} onMove={onMove} onUnpin={onUnpin} onDrag={setDragging} />
+          <Card key={x.code} x={x} wait={waits.get(x.code)} kindOf={kindOf} lit={lit ? lit.has(x.code) : null} asked={asked === x.code} onAsk={ask} targets={targets} onMove={onMove} onUnpin={onUnpin} onDrag={setDragging} />
         ))}
         {block === 'b3' && c.reserved3?.length ? (
           <div className="pwk-reserved" title="Chừa chỗ để học lại nếu trượt môn khó ở Block 10">
@@ -600,7 +646,7 @@ function Board({
             </span>
           </div>
         ) : null}
-        {!items.length && !(block === 'b3' && c.reserved3?.length) && !(block === 'b3' && c.options3?.length) && <p className="pwk-empty">{dragging ? 'Thả vào đây' : '—'}</p>}
+        {!items.length && !(block === 'b3' && c.reserved3?.length) && !(block === 'b3' && c.options3?.length) && <p className="pwk-empty">{dragging ? 'Thả vào đây' : 'Trống'}</p>}
         {block === 'b3' && c.options3?.length ? (
           <div className="pwk-opts">
             <p>
@@ -614,7 +660,7 @@ function Board({
                     <b>{o.code}</b> {o.name}
                     <small>
                       {o.why[0]}
-                      {o.block3Rare ? ' · ít lớp B3' : ''}
+                      {o.block3Rare ? ', ít lớp B3' : ''}
                     </small>
                   </span>
                   <button type="button" className="pwk-add" onClick={() => onMove(o.code, c.term, 'b3')} aria-label={`Học ${o.code} ở Block 3 ${c.term}`}>
@@ -630,72 +676,119 @@ function Board({
     );
   };
   return (
-    <div className="pwk" role="list" aria-label="Các kỳ">
+    <>
+    <ul className="pwk-key" aria-label="Chú thích">
+      <li className="is-red">
+        <RotateCcw className="ic" aria-hidden />
+        Học lại
+      </li>
+      <li className="is-amber">
+        <Hourglass className="ic" aria-hidden />
+        Chậm kỳ
+      </li>
+      <li className="is-lock">
+        <i className="pwk-key-lock">
+          <Lock className="ic" aria-hidden />
+        </i>
+        <span>
+          <b>Bị chặn do tiên quyết.</b> Bấm “Chờ…” để thấy môn cần qua trước
+        </span>
+      </li>
+    </ul>
+    <div className="pwk" role="list" aria-label="Các kỳ" ref={board}>
       {columns.map((c) => {
         const idx = termIndex(c.term)!;
+        const count = c.block10.length + c.block3.length;
+        const spare = !c.block10.length && !c.block3.length && !c.reserved3?.length;
         return (
           <section
             key={c.term}
             role="listitem"
-            className={cn('pwk-col', idx > dl && (c.block10.length > 0 || c.block3.length > 0) && (idx > termIndex(campus)! ? 'is-late' : 'is-past-goal'), c.term === campus && 'is-campus', c.term === nvqs && 'is-nvqs')}
+            className={cn('pwk-col', spare && 'is-spare', idx > dl && (c.block10.length > 0 || c.block3.length > 0) && (idx > termIndex(campus)! ? 'is-late' : 'is-past-goal'), c.term === campus && 'is-campus', c.term === nvqs && 'is-nvqs')}
           >
             <header>
-              <b>{c.term}</b>
-              {main ? (
-                c.mainKy != null ? (
-                  <span className="pwk-ky" title={c.mainNow ? 'Kỳ chính đang học' : `Kỳ chính: đủ các môn kỳ ${c.mainKy} theo chương trình`}>
-                    Kỳ {c.mainKy}
-                    {c.mainNow ? ' · đang học' : ''}
+              <div className="pwk-h">
+                <b>{c.term}</b>
+                {c.term === campus && <span className="pwk-tag is-campus">Hạn chót</span>}
+                {c.term === deadline && c.term !== campus && c.term !== nvqs && <span className="pwk-tag is-goal">Mục tiêu</span>}
+                {c.term === nvqs && (
+                  <span className="pwk-tag is-nvqs" title="Mốc gọi nghĩa vụ quân sự của khoá">
+                    NVQS
                   </span>
-                ) : c.mainKy === null ? (
-                  <span className="pwk-ky is-catch" title="Chỉ học môn nợ">
-                    Học bù
-                  </span>
-                ) : (
-                  <span>Dự phòng</span>
-                )
-              ) : (
-                <span>Kỳ {c.n}</span>
-              )}
-              {c.term === campus && <span className="pw-flag is-campus">Hạn chót</span>}
-              {c.term === deadline && c.term !== campus && c.term !== nvqs && <span className="pw-flag">Mục tiêu</span>}
-              {c.term === nvqs && (
-                <span className="pw-flag is-nvqs" title="Mốc gọi nghĩa vụ quân sự của khoá">
-                  NVQS
+                )}
+                {!spare &&
+                  (main ? (
+                    c.mainKy != null ? (
+                      <span className="pwk-tag is-ky" title={c.mainNow ? 'Kỳ chính đang học' : `Kỳ chính: đủ các môn kỳ ${c.mainKy} theo chương trình`}>
+                        Kỳ {c.mainKy}
+                      </span>
+                    ) : c.mainKy === null ? (
+                      <span className="pwk-tag is-catch" title="Chỉ học môn nợ">
+                        Học bù
+                      </span>
+                    ) : null
+                  ) : (
+                    <span className="pwk-tag is-ky">Kỳ {c.n}</span>
+                  ))}
+              </div>
+              <p className="pwk-sub">
+                <span>
+                  {seasonOf(c.term)}
+                  {c.mainNow ? ', đang học' : ''}
                 </span>
-              )}
-              <span className="pw-cr">{c.credits} TC</span>
-            </header>
-            {c.issues.map((i) => (
-              <p key={i} className="pwk-issue">
-                <AlertTriangle className="ic ic-xs" />
-                {i}
+                {spare ? null : (
+                  <span>
+                    <b>{count}</b> môn, <b>{c.credits}</b> TC
+                  </span>
+                )}
               </p>
-            ))}
+            </header>
+            <div className="pwk-slot">
+              {c.issues.map((i) => (
+                <p key={i} className="pwk-issue">
+                  <AlertTriangle className="ic ic-xs" />
+                  {i}
+                </p>
+              ))}
+            </div>
             {lane(c, 'b10')}
             {lane(c, 'b3')}
-            {c.notes.filter((n) => !(c.reserved3?.length && n.startsWith('Nếu trượt'))).map((n) => (
-              <p key={n} className="pwk-note">
-                <Info className="ic ic-xs" />
-                {n}
-              </p>
-            ))}
+            <div className="pwk-slot">
+              {c.notes.filter((n) => !(c.reserved3?.length && n.startsWith('Nếu trượt'))).map((n) => (
+                <p key={n} className="pwk-note">
+                  <Info className="ic ic-xs" />
+                  <span>{n}</span>
+                </p>
+              ))}
+            </div>
           </section>
         );
       })}
     </div>
+    </>
   );
 }
 
 function Card({
   x,
+  wait,
+  kindOf,
+  lit,
+  asked,
   targets,
+  onAsk,
   onMove,
   onUnpin,
   onDrag,
 }: {
   x: PathItem;
+  wait?: Wait;
+  kindOf: Map<string, PathItem['kind']>;
+  /** Null when no subject is pressed. */
+  lit: boolean | null;
+  asked: boolean;
   targets: Array<{ term: string; block: BlockName }>;
+  onAsk: (code: string) => void;
   onMove: (code: string, term: string, block: BlockName) => void;
   onUnpin: (code: string) => void;
   onDrag: (code: string | null) => void;
@@ -703,7 +796,8 @@ function Card({
   const fixed = x.kind === 'in_progress';
   return (
     <article
-      className={cn('pwk-card', `is-${x.kind}`, x.issues.length && 'is-bad', x.pinned && 'is-pinned')}
+      data-code={x.code}
+      className={cn('pwk-card', `is-${x.kind}`, x.issues.length && 'is-bad', x.pinned && 'is-pinned', wait && 'is-blocked', lit === true && 'is-lit', lit === false && 'is-dim')}
       draggable={!fixed}
       onDragStart={(e) => {
         e.dataTransfer.setData('text/plain', x.code);
@@ -714,100 +808,99 @@ function Card({
       title={[x.name, ...x.why, ...x.issues].join('\n')}
     >
       <div className="pwk-card-top">
-        <b>{x.code}</b>
+        <b className={`pwk-code is-${x.kind}`}>{x.code}</b>
+        <Difficulty level={x.difficulty} compact />
         <span className="pw-tc">{x.credits} TC</span>
         {x.pinned && (
-          <button type="button" className="pwk-pin" onClick={() => onUnpin(x.code)} aria-label={`Bỏ ghim ${x.code}`} title="Bỏ ghim để tự xếp">
+          <button type="button" className="pwk-pin" onClick={() => onUnpin(x.code)} aria-label={`Bỏ ghim ${x.code}`} title="Bạn tự xếp. Bấm để máy xếp lại">
             <PinOff className="ic ic-xs" />
           </button>
         )}
+        {!fixed && (
+          <Picker
+            className="pwk-move"
+            value=""
+            title="Dời sang kỳ khác"
+            aria-label={`Dời ${x.code} sang`}
+            onChange={(e) => {
+              const [term, block] = e.target.value.split(':');
+              if (term) onMove(x.code, term, block as BlockName);
+            }}
+          >
+            <option value="">Dời sang…</option>
+            {targets.map((t) => (
+              <option key={`${t.term}:${t.block}`} value={`${t.term}:${t.block}`}>
+                {t.term}, {t.block === 'b10' ? 'Block 10' : 'Block 3'}
+              </option>
+            ))}
+          </Picker>
+        )}
       </div>
       <p className="pwk-name">{x.name}</p>
-      <Badges x={x} />
+      <CardFacts x={x} wait={wait} kindOf={kindOf} asked={asked} onAsk={onAsk} />
       {x.issues.map((i) => (
         <p key={i} className="pwk-card-issue">
           {i}
         </p>
       ))}
-      {!fixed && (
-        <Picker
-          className="pwk-move"
-          value=""
-          aria-label={`Dời ${x.code} sang`}
-          onChange={(e) => {
-            const [term, block] = e.target.value.split(':');
-            if (term) onMove(x.code, term, block as BlockName);
-          }}
-        >
-          <option value="">Dời sang…</option>
-          {targets.map((t) => (
-            <option key={`${t.term}:${t.block}`} value={`${t.term}:${t.block}`}>
-              {t.term} · {t.block === 'b10' ? 'Block 10' : 'Block 3'}
-            </option>
-          ))}
-        </Picker>
-      )}
     </article>
   );
 }
 
-function Badges({ x }: { x: PathItem }) {
+/** What to know about a subject here, one per line and always in this order, so every card reads alike. */
+function CardFacts({ x, wait, kindOf, asked, onAsk }: { x: PathItem; wait?: Wait; kindOf: Map<string, PathItem['kind']>; asked: boolean; onAsk: (code: string) => void }) {
+  const lines: { key: string; tone?: string; icon: LucideIcon; text: string }[] = [];
+  if (x.kind === 'retake') lines.push({ key: 'retake', tone: 'is-red', icon: RotateCcw, text: 'Học lại' });
+  if (x.kind === 'late') lines.push({ key: 'late', tone: 'is-amber', icon: Hourglass, text: x.termNo ? `Chậm từ kỳ ${x.termNo}` : 'Chậm kỳ' });
+  if (x.kind === 'coursera_exam') lines.push({ key: 'exam', tone: 'is-amber', icon: RotateCcw, text: 'Thi lại Coursera' });
+  if (x.kind === 'in_progress') lines.push({ key: 'now', icon: Clock3, text: 'Đang học' });
+  if (x.kind === 'ojt') lines.push({ key: 'ojt', tone: 'is-blue', icon: Briefcase, text: 'Thực tập (OJT)' });
+  if (x.project) lines.push({ key: 'project', tone: 'is-blue', icon: GraduationCap, text: 'Đồ án, chỉ học Block 10' });
+  if (x.alternatives.length) lines.push({ key: 'or', icon: Shuffle, text: `${x.chooseOne ? 'Chọn 1 với' : 'Hoặc'} ${x.alternatives.join(', ')}` });
+  const traits = [x.coursera && x.kind !== 'coursera_exam' && { icon: Award, text: 'Coursera' }, x.block3Rare && { icon: CalendarX2, text: 'Ít/không B3' }].filter(Boolean) as { icon: LucideIcon; text: string }[];
+  if (!lines.length && !wait && !traits.length) return null;
   return (
-    <div className="pw-badges">
-      {x.pinned && (
-        <span className="pw-b is-blue">
-          <Pin className="ic ic-xs" />
-          Tự xếp
-        </span>
+    <ul className="pwk-facts">
+      {lines.map((l) => (
+        <li key={l.key} className={l.tone}>
+          <l.icon className="ic" aria-hidden />
+          {l.text}
+        </li>
+      ))}
+      {wait && (
+        <li className="is-wait">
+          <button type="button" aria-pressed={asked} title={`Chưa học được, cần:\n${wait.why}`} onClick={() => onAsk(x.code)}>
+            <Lock className="ic" aria-hidden />
+            <span>
+              Chờ{' '}
+              {wait.subjects.slice(0, 2).map((group, i) => (
+                <Fragment key={group}>
+                  {i > 0 && ', '}
+                  {group.split('/').map((c, j) => (
+                    <Fragment key={c}>
+                      {j > 0 && '/'}
+                      <b className={`pwk-code is-${kindOf.get(c) ?? 'new'}`}>{c}</b>
+                    </Fragment>
+                  ))}
+                </Fragment>
+              ))}
+              {wait.subjects.length > 2 && ` +${wait.subjects.length - 2}`}
+              {wait.other.length > 0 && `${wait.subjects.length ? ', ' : ''}${wait.other.join(', ')}`}
+            </span>
+          </button>
+        </li>
       )}
-      {x.kind === 'retake' && (
-        <span className="pw-b is-red">
-          <RotateCcw className="ic ic-xs" />
-          Học lại
-        </span>
+      {traits.length > 0 && (
+        <li className="pwk-traits">
+          {traits.map((t) => (
+            <span key={t.text}>
+              <t.icon className="ic" aria-hidden />
+              {t.text}
+            </span>
+          ))}
+        </li>
       )}
-      {x.kind === 'late' && (
-        <span className="pw-b is-amber" title={x.termNo ? `Môn kỳ ${x.termNo} chưa học` : undefined}>
-          <Hourglass className="ic ic-xs" />
-          Chậm kỳ{x.termNo ? ` · kỳ ${x.termNo}` : ''}
-        </span>
-      )}
-      {x.kind === 'coursera_exam' && <span className="pw-b is-amber">Thi lại Coursera</span>}
-      {x.kind === 'in_progress' && (
-        <span className="pw-b">
-          <Clock3 className="ic ic-xs" />
-          Đang học
-        </span>
-      )}
-      {x.kind === 'ojt' && (
-        <span className="pw-b is-blue">
-          <Briefcase className="ic ic-xs" />
-          OJT
-        </span>
-      )}
-      {(x.difficulty ?? 0) >= 4 && <span className="pw-b is-red">{DIFF[x.difficulty!]}</span>}
-      {x.coursera && x.kind !== 'coursera_exam' && (
-        <span className="pw-b is-blue">
-          <BadgeCheck className="ic ic-xs" />
-          Coursera
-        </span>
-      )}
-      {x.block3Rare && (
-        <span className="pw-b">
-          <CalendarClock className="ic ic-xs" />
-          Ít/không B3
-        </span>
-      )}
-      {x.project && <span className="pw-b is-amber">Đồ án · chỉ Block 10</span>}
-      {x.alternatives.length > 0 &&
-        (x.chooseOne ? (
-          <span className="pw-b pw-choose" title={`Chọn 1 trong: ${[x.code, ...x.alternatives].join(', ')}`}>
-            Chọn 1: {x.alternatives.join(', ')}
-          </span>
-        ) : (
-          <span className="pw-b">hoặc {x.alternatives.join(', ')}</span>
-        ))}
-    </div>
+    </ul>
   );
 }
 
@@ -958,9 +1051,11 @@ function MapView({ columns, deadline, subjects }: { columns: PathTerm[]; deadlin
               onClick={() => setHover((h) => (h === n.item.code ? null : n.item.code))}
               title={[n.item.name, ...n.item.why, ...n.item.issues].join('\n')}
             >
-              <b>{n.item.code}</b>
+              <b>
+                {n.item.code}
+                {(n.item.difficulty ?? 0) >= 4 && <i className="pwm-hard" aria-label="Khó" />}
+              </b>
               <span>{n.item.name}</span>
-              {(n.item.difficulty ?? 0) >= 4 && <i className="pwm-hard" aria-label="Khó" />}
               {n.afterOjt && <em className="pwm-ojt">Sau OJT</em>}
             </button>
           ))}
