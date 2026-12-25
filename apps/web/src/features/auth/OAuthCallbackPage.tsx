@@ -52,7 +52,7 @@ export function OAuthCallbackPage() {
   return (
     <div className="booting">
       <div>
-        <Wordmark />
+        <Wordmark loading />
         <p>{error ? 'Đang quay lại…' : `Đang hoàn tất đăng nhập bằng ${providerLabel(provider)}…`}</p>
       </div>
     </div>

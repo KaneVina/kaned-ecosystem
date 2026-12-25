@@ -1,214 +1,172 @@
-import { useCallback, useEffect, useId, useRef, type CSSProperties } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { cn } from '@/lib/cn';
 
 const KANED = ['K', 'A', 'N', 'E', 'D'];
 const ECOSYSTEM = 'ECOSYSTEM'.split('');
 
-const RUN = 900; // ms for the bolt to cross the word
-const FIRST = 1200; // ms after the page opens
-const EVERY = 6000; // ms between strikes
+const RUN = 1700; // ms for the bolt to cross the word and cool down
+const FIRST = 900; // ms after the page opens
+const EVERY = 30_000; // ms between strikes
+const EVERY_LOADING = 2600; // the same, on a waiting screen
 
 const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 
+// Both masks are three words wide and slide left to right. The front edge is sharp; what trails behind it fades.
+const MASK_LIT = 'linear-gradient(96deg, transparent 12%, rgba(0,0,0,.45) 27%, #000 38%, #000 49.5%, transparent 50.5%)';
+const MASK_BOLT = 'linear-gradient(96deg, transparent 33%, #000 42%, #000 49.5%, transparent 50.5%)';
+
 /**
- * KANED with ECOSYSTEM underneath, spread to the same width. On hover the
- * letters change colour one after another (kaned.css).
+ * KANED with ECOSYSTEM underneath, spread to the same width.
  *
- * A bolt of lightning runs through KANED from left to right: in front of K, N
- * and D, behind A and E, so it threads the letters. Each letter flashes as the
- * bolt reaches it, and the line under ECOSYSTEM sparks after it. It runs by
- * itself: shortly after the page opens, then every EVERY ms while the logo is on
- * screen and the tab is in front. The path is drawn fresh each time, so no two
- * strikes look alike. Off with reduced motion.
+ * Lightning runs inside the letters, from K to D: two copies of the word lie on
+ * top of it, painted only within the glyphs. One turns the letters blue and
+ * cools back to ink, the other carries the bolt at the head of it. ECOSYSTEM
+ * lights up after it, and a line draws under the name and leaves. At rest both
+ * copies are invisible, so the logo is just its letters.
+ *
+ * It runs once when the page opens, when the pointer comes in, and then every
+ * EVERY ms while the logo is on screen and the tab is in front; on a waiting
+ * screen (`loading`) it keeps going. The path is drawn fresh each time. Off with
+ * reduced motion.
  */
-export function Wordmark({ className }: { className?: string }) {
-  const id = useId().replace(/:/g, '');
+export function Wordmark({ className, loading }: { className?: string; loading?: boolean }) {
   const root = useRef<HTMLSpanElement>(null);
   const word = useRef<HTMLSpanElement>(null);
-  const back = useRef<SVGSVGElement>(null);
-  const front = useRef<SVGSVGElement>(null);
+  const lit = useRef<HTMLSpanElement>(null);
+  const bolt = useRef<HTMLSpanElement>(null);
+  const small = useRef<HTMLSpanElement>(null);
+  const line = useRef<HTMLElement>(null);
   const busy = useRef(false);
 
   const strike = useCallback(() => {
     const k = word.current;
-    const b = back.current;
-    const f = front.current;
-    if (!k || !b || !f || busy.current || reduced()) return;
-    const box = k.getBoundingClientRect();
-    const W = box.width;
-    const H = box.height;
+    const l = lit.current;
+    const b = bolt.current;
+    const e = small.current;
+    if (!k || !l || !b || !e || !k.animate || busy.current || reduced()) return;
+    const W = k.offsetWidth;
+    const H = b.offsetHeight;
     if (W < 10) return;
     busy.current = true;
+    const cs = getComputedStyle(k);
+    const col = (name: string) => cs.getPropertyValue(name).trim();
+    const s = parseFloat(cs.fontSize) / 20;
 
-    const letters = [...k.querySelectorAll<HTMLElement>(':scope > i')];
-    const rs = letters.map((l) => {
-      const r = l.getBoundingClientRect();
-      return { x: r.left - box.left, w: r.width };
+    // A zigzag through every letter: down through one, up through the next.
+    const x0 = k.getBoundingClientRect().left;
+    const pts: Array<[number, number]> = [[-4, H * 0.5]];
+    k.querySelectorAll<HTMLElement>(':scope > i').forEach((letter, i) => {
+      const r = letter.getBoundingClientRect();
+      const at = (f: number) => r.left - x0 + r.width * f;
+      const high = () => rnd(0.2, 0.32);
+      const low = () => rnd(0.66, 0.78);
+      const down = i % 2 === 0;
+      pts.push(
+        [at(rnd(0.12, 0.28)), H * (down ? high() : low())],
+        [at(rnd(0.42, 0.52)), H * rnd(0.45, 0.58)],
+        [at(rnd(0.6, 0.7)), H * rnd(0.38, 0.5)],
+        [at(rnd(0.82, 0.95)), H * (down ? low() : high())],
+      );
     });
+    pts.push([W + 4, H * 0.5]);
+    const d = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join('');
+    const path = (stroke: string, width: number, extra = '') => `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${width * s}" stroke-linejoin="round"${extra}/>`;
+    const svg =
+      `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">` +
+      `<defs><filter id="g" x="-10%" y="-50%" width="120%" height="200%"><feGaussianBlur stdDeviation="${1.7 * s}"/></filter></defs>` +
+      path(col('--wm-halo'), 3.2, ' filter="url(#g)"') +
+      path(col('--wm-core'), 0.85) +
+      '</svg>';
+    b.style.backgroundImage = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 
-    // A zigzag that crosses every letter: down through one, up through the next, with jags in the gaps.
-    const pts: Array<[number, number]> = [[-6, H * rnd(0.4, 0.6)]];
-    rs.forEach((r, i) => {
-      const hi = i % 2 === 0;
-      pts.push([r.x + r.w * rnd(0.15, 0.3), H * (hi ? rnd(0.1, 0.28) : rnd(0.72, 0.9))]);
-      pts.push([r.x + r.w * rnd(0.55, 0.8), H * (hi ? rnd(0.62, 0.85) : rnd(0.15, 0.38))]);
-      const next = rs[i + 1];
-      if (next) pts.push([(r.x + r.w + next.x) / 2, H * rnd(0.35, 0.65)]);
-    });
-    pts.push([W + 6, H * rnd(0.4, 0.6)]);
-    const d = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join(' ');
-
-    // In front of K, N, D; behind A and E (the letters paint over the back layer).
-    const clip = f.querySelector('clipPath');
-    if (clip) {
-      clip.innerHTML = rs
-        .filter((_, i) => i % 2 === 0)
-        .map((r) => `<rect x="${(r.x - 1).toFixed(1)}" y="${-H}" width="${(r.w + 2).toFixed(1)}" height="${H * 3}" />`)
-        .join('');
-    }
-
-    const paths = [...b.querySelectorAll<SVGPathElement>('path'), ...f.querySelectorAll<SVGPathElement>('path')];
-    paths.forEach((p) => p.setAttribute('d', d));
-    const probe = paths[0];
-    const L = probe.getTotalLength();
-    const seg = Math.max(28, L * 0.32);
     const anims: Animation[] = [];
-    for (const p of paths) {
-      if (p.classList.contains('b-trace')) {
-        // Afterglow: the whole path shows faintly for an instant, like a flash on the eye.
-        p.style.strokeDasharray = 'none';
-        anims.push(p.animate([{ opacity: 0 }, { opacity: 0, offset: 0.55 }, { opacity: 0.28, offset: 0.7 }, { opacity: 0 }], { duration: RUN + 260, easing: 'ease-out' }));
-        continue;
-      }
-      p.style.strokeDasharray = `${seg} ${L + seg}`;
+    for (const [layer, mask] of [[l, MASK_LIT], [b, MASK_BOLT]] as const) {
+      layer.style.setProperty('-webkit-mask-image', mask);
+      layer.style.setProperty('mask-image', mask);
       anims.push(
-        p.animate(
+        layer.animate(
           [
-            { strokeDashoffset: seg, opacity: 0 },
-            { opacity: 1, offset: 0.08 },
-            { opacity: 1, offset: 0.9 },
-            { strokeDashoffset: -L, opacity: 0 },
-          ],
-          { duration: RUN, easing: 'linear', fill: 'both' },
+            { opacity: 1, maskPosition: '100% 0', webkitMaskPosition: '100% 0' },
+            { opacity: 1, maskPosition: '0% 0', webkitMaskPosition: '0% 0' },
+          ] as Keyframe[],
+          { duration: RUN, easing: 'cubic-bezier(.35,.1,.45,1)' },
         ),
       );
     }
 
-    // Each letter lights up as the bolt crosses it: the colour sweeps in from the left exactly where
-    // the bolt is, glows for a beat, then fades back to the letter's own ink.
-    const steps = 120;
-    const at: number[] = [];
-    for (let s = 0; s <= steps; s++) at.push(probe.getPointAtLength((L * s) / steps).x);
-    const timeAtX = (x: number) => {
-      const s = at.findIndex((v) => v >= x);
-      const len = (L * (s < 0 ? steps : s)) / steps;
-      return (RUN * (len + seg * 0.15)) / (L + seg);
-    };
-    letters.forEach((l, i) => {
-      const lit = l.querySelector<HTMLElement>('.wm-lit');
-      const t0 = timeAtX(rs[i].x);
-      const t1 = timeAtX(rs[i].x + rs[i].w);
-      const sweep = Math.max(70, t1 - t0);
-      const hold = 220;
-      const fade = 900;
-      const total = sweep + hold + fade;
-      if (lit) {
-        anims.push(
-          lit.animate(
-            [
-              { clipPath: 'inset(-150% 100% -150% -150%)', opacity: 1, easing: 'linear' },
-              { clipPath: 'inset(-150% -150% -150% -150%)', opacity: 1, offset: sweep / total },
-              { clipPath: 'inset(-150% -150% -150% -150%)', opacity: 1, offset: (sweep + hold) / total, easing: 'cubic-bezier(.25,.6,.3,1)' },
-              { clipPath: 'inset(-150% -150% -150% -150%)', opacity: 0 },
-            ],
-            { duration: total, delay: t0 },
-          ),
-        );
-      }
-      // The letter itself lifts a hair while it is lit.
+    const rest = getComputedStyle(e).color;
+    const on = col('--wm-lit');
+    e.querySelectorAll<HTMLElement>('i').forEach((c, i) => {
+      anims.push(c.animate([{ color: rest }, { color: on, offset: 0.3 }, { color: rest }], { duration: 760, delay: 620 + i * 55, easing: 'ease-out' }));
+    });
+    if (line.current) {
       anims.push(
-        l.animate(
+        line.current.animate(
           [
-            { transform: 'translateY(0)' },
-            { transform: 'translateY(-1.5px)', offset: 0.18 },
-            { transform: 'translateY(-1.5px)', offset: 0.4 },
-            { transform: 'translateY(0)' },
+            { transform: 'scaleX(0)', transformOrigin: '0 50%', easing: 'cubic-bezier(.4,0,.1,1)' },
+            { transform: 'scaleX(1)', transformOrigin: '0 50%', offset: 0.48 },
+            { transform: 'scaleX(1)', transformOrigin: '100% 50%', offset: 0.56, easing: 'cubic-bezier(.6,0,.2,1)' },
+            { transform: 'scaleX(0)', transformOrigin: '100% 50%' },
           ],
-          { duration: sweep + hold + 420, delay: t0, easing: 'cubic-bezier(.3,.7,.3,1)' },
+          { duration: 1300, delay: 620 },
         ),
       );
-    });
+    }
 
-    // The line under ECOSYSTEM sparks across once the bolt leaves the word.
-    const line = root.current?.querySelector<HTMLElement>('.wm-spark');
-    if (line) anims.push(line.animate([{ transform: 'scaleX(0)', opacity: 1 }, { transform: 'scaleX(1)', opacity: 1, offset: 0.6 }, { transform: 'scaleX(1)', opacity: 0 }], { duration: 560, delay: RUN * 0.55, easing: 'cubic-bezier(.3,.7,.2,1)' }));
-
-    Promise.allSettled(anims.map((a) => a.finished)).then(() => {
+    void Promise.allSettled(anims.map((a) => a.finished)).then(() => {
       busy.current = false;
     });
   }, []);
 
-  // Shortly after the page opens, then on a steady beat while the logo is visible.
+  // Once the page has opened, then on a slow beat while the logo is visible. The pointer may be on the
+  // link around the logo (padding included), so listen there.
   useEffect(() => {
-    if (reduced()) return;
+    const el = root.current;
+    if (!el || reduced()) return;
     let seen = false;
     let timer = 0;
-    const io = new IntersectionObserver(([e]) => {
-      seen = e.isIntersecting;
+    const io = new IntersectionObserver(([entry]) => {
+      seen = entry.isIntersecting;
     });
-    if (root.current) io.observe(root.current);
+    io.observe(el);
     const loop = (wait: number) => {
       timer = window.setTimeout(() => {
         if (seen && !document.hidden) strike();
-        loop(EVERY);
+        loop(loading ? EVERY_LOADING : EVERY);
       }, wait);
     };
-    loop(FIRST);
+    loop(loading ? 200 : FIRST);
+    const target = el.closest('a, button') ?? el;
+    target.addEventListener('pointerenter', strike);
+    target.addEventListener('focus', strike);
     return () => {
       window.clearTimeout(timer);
       io.disconnect();
+      target.removeEventListener('pointerenter', strike);
+      target.removeEventListener('focus', strike);
     };
-  }, [strike]);
+  }, [strike, loading]);
 
+  const letters = KANED.map((c, i) => <i key={i}>{c}</i>);
   return (
-    <span ref={root} className={cn('brand', className)} aria-label="Kaned Ecosystem">
+    <span ref={root} className={cn('brand', className)} role="img" aria-label="Kaned Ecosystem">
       <span ref={word} className="wm-k" aria-hidden>
-        {KANED.map((c, i) => (
-          <i key={i}>
-            {c}
-            <b className="wm-lit">{c}</b>
-          </i>
-        ))}
-        <svg ref={back} className="wm-bolt wm-bolt-back" aria-hidden>
-          <defs>
-            <filter id={`${id}-g`} x="-20%" y="-60%" width="140%" height="220%">
-              <feGaussianBlur stdDeviation="1.8" />
-            </filter>
-          </defs>
-          <path className="b-trace" />
-          <path className="b-glow" filter={`url(#${id}-g)`} />
-          <path className="b-core" />
-          <path className="b-hot" />
-        </svg>
-        <svg ref={front} className="wm-bolt wm-bolt-front" aria-hidden>
-          <defs>
-            <clipPath id={`${id}-c`} />
-          </defs>
-          <g clipPath={`url(#${id}-c)`}>
-            <path className="b-glow" filter={`url(#${id}-g)`} />
-            <path className="b-core" />
-            <path className="b-hot" />
-          </g>
-        </svg>
+        {letters}
+        <span className="wm-fx">
+          <span ref={lit} className="wm-lit">
+            {letters}
+          </span>
+          <span ref={bolt} className="wm-bolt">
+            {letters}
+          </span>
+        </span>
       </span>
-      <span className="wm-e" aria-hidden>
+      <span ref={small} className="wm-e" aria-hidden>
         {ECOSYSTEM.map((c, i) => (
-          <i key={i} style={{ '--d': i } as CSSProperties}>
-            {c}
-          </i>
+          <i key={i}>{c}</i>
         ))}
-        <b className="wm-spark" />
+        <b ref={line} className="wm-line" />
       </span>
     </span>
   );

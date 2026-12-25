@@ -399,36 +399,21 @@ kbd { font-family: var(--font); font-size: 11px; font-weight: 600; color: var(--
 /* Lockup: ECOSYSTEM sets the width, KANED spreads its letters to match it exactly. */
 .brand { display: inline-flex; flex-direction: column; align-items: stretch; gap: 5px; border-radius: 8px; flex: none; padding: 2px 2px 3px; white-space: nowrap; }
 .wm-k { font-family: "Syne", var(--font); font-weight: 800; font-size: 20px; text-transform: uppercase; display: flex; gap: .02em; color: var(--ink); line-height: .86; }
-.wm-k i { font-style: normal; transition: color .3s var(--ease), transform .4s var(--ease-out); }
+.wm-k i { font-style: normal; }
 /* ECOSYSTEM is spread letter by letter across exactly the width of KANED. */
 .wm-e { display: flex; justify-content: space-between; font-size: 9px; font-weight: 600; line-height: 1; color: var(--ink-4); text-transform: uppercase; position: relative; padding-bottom: 1px; }
-.wm-e i { font-style: normal; transition: color .3s var(--ease); }
-.wm-e::after { content: ""; position: absolute; left: 0; right: 0; bottom: -4px; height: 1.5px; background: var(--brand); transform: scaleX(0); transform-origin: left; transition: transform .45s var(--ease-out); }
-.brand:hover .wm-k i, .brand:focus-visible .wm-k i { color: var(--brand); }
-.brand:hover .wm-k i { transform: translateY(-2px); }
-.brand:hover .wm-e i { color: var(--brand-600); }
-.brand:hover .wm-e::after { transform: scaleX(1); }
-.wm-k i:nth-child(1) { transition-delay: 0ms; } .wm-k i:nth-child(2) { transition-delay: 40ms; }
-.wm-k i:nth-child(3) { transition-delay: 80ms; } .wm-k i:nth-child(4) { transition-delay: 120ms; }
-.wm-k i:nth-child(5) { transition-delay: 160ms; }
-/* Lightning through the wordmark (components/ui/Wordmark.tsx) */
-.wm-k { position: relative; --bolt: #2F6BFF; --bolt-glow: rgba(76, 125, 245, .55); --bolt-hot: #FFFFFF;
-  --lit: #2F63F0; --lit-glow: rgba(60, 110, 245, .55); --lit-glow-2: rgba(60, 110, 245, .22); }
-/* The lit copy of each letter, revealed left to right as the bolt crosses it, then faded back to ink. */
-.wm-lit { position: absolute; left: 0; top: 0; font: inherit; color: var(--lit); text-shadow: 0 0 6px var(--lit-glow), 0 0 14px var(--lit-glow-2);
-  opacity: 0; pointer-events: none; user-select: none; clip-path: inset(-150% 100% -150% -150%); }
-.wm-k > i { position: relative; z-index: 1; }
-.wm-bolt { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.wm-bolt-back { z-index: 0; }
-.wm-bolt-front { z-index: 2; }
-.wm-bolt path { fill: none; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
-.wm-bolt .b-glow { stroke: var(--bolt-glow); stroke-width: 5; }
-.wm-bolt .b-core { stroke: var(--bolt); stroke-width: 1.8; }
-.wm-bolt .b-hot { stroke: var(--bolt-hot); stroke-width: .7; }
-.wm-bolt .b-trace { stroke: var(--bolt); stroke-width: .8; }
-.wm-spark { position: absolute; left: 0; right: 0; bottom: -4px; height: 1.5px; border-radius: 2px; background: linear-gradient(90deg, transparent, var(--bolt, #2F6BFF) 40%, #9DB6FF); transform: scaleX(0); transform-origin: left; opacity: 0; pointer-events: none; }
-@media (prefers-reduced-motion: reduce) { .wm-bolt, .wm-spark, .wm-lit { display: none; } }
-.wm-e i:nth-child(n) { transition-delay: calc(var(--d, 0) * 22ms + 120ms); }
+.wm-e i { font-style: normal; }
+/* Lightning inside the letters (components/ui/Wordmark.tsx): two copies of the word painted only within its glyphs. */
+.brand { --wm-lit: #2448D8; --wm-halo: #7FA4FF; --wm-core: #E4ECFF; --wm-glow: rgba(36, 72, 216, .24); }
+:is(html.amb-page, [data-theme='dark'], .auth-canvas, .sf) .brand { --wm-lit: #5B84FF; --wm-halo: #BFD0FF; --wm-core: #FFFFFF; --wm-glow: rgba(91, 132, 255, .5); }
+.wm-k { position: relative; }
+.wm-fx { position: absolute; inset: -.12em 0; pointer-events: none; user-select: none; filter: drop-shadow(0 0 .15em var(--wm-glow)); }
+.wm-lit, .wm-bolt { position: absolute; inset: 0; display: flex; gap: .02em; padding: .12em 0; color: transparent; opacity: 0;
+  -webkit-background-clip: text; background-clip: text; background-size: 100% 100%;
+  -webkit-mask-size: 300% 100%; mask-size: 300% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
+.wm-lit { background-image: linear-gradient(var(--wm-lit), var(--wm-lit)); }
+.wm-line { position: absolute; left: 0; right: 0; bottom: -4px; height: 1.5px; border-radius: 2px; background: var(--wm-lit); transform: scaleX(0); pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .wm-fx, .wm-line { display: none; } }
 .footer .brand .wm-k { font-size: 22px; }
 .footer .brand .wm-e { font-size: 10.5px; }
 .nav-links { display: flex; gap: 2px; margin-left: 10px; }

@@ -87,7 +87,7 @@ function Booting() {
   return (
     <div className="booting">
       <div>
-        <Wordmark />
+        <Wordmark loading />
         <p role="status" aria-live="polite">
           {slow ? 'Máy chủ đang khởi động, chờ chút nhé. Kaned sẽ tự thử lại…' : 'Đang mở không gian học tập…'}
         </p>
