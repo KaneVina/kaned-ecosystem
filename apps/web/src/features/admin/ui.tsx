@@ -3,9 +3,10 @@ import { Pagination } from '@/components/ui/Pagination';
 import { useScrollLock } from '@/lib/scrollLock';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
-import { AlertTriangle, ChevronDown, MoreHorizontal, Search, X, type LucideIcon } from 'lucide-react';
+import { AlertTriangle, Check, ChevronDown, Copy, MoreHorizontal, Search, X, type LucideIcon } from 'lucide-react';
 import { DOCUMENT_STATUS_LABELS, ROLE_LABELS, type DocumentStatus, type Role } from '@kaned/shared';
 import { cn } from '@/lib/cn';
+import { useToast } from '@/providers/ToastProvider';
 import { fmtInt } from '@/lib/format';
 
 const reduceMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -106,7 +107,32 @@ export function CountUp({ value }: { value: number }) {
   return <>{fmtInt(shown)}</>;
 }
 
-export function StatCard({ icon: Icon, label, value, sub, to, attention }: { icon: LucideIcon; label: string; value: number | undefined; sub?: ReactNode; to?: string; attention?: boolean }) {
+/** Copies one value, so nobody has to press into a field to select it. Shows a tick for a moment. */
+export function CopyButton({ value, label }: { value: string; label: string }) {
+  const [done, setDone] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout>>();
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const toast = useToast();
+  const copy = async (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    try {
+      await navigator.clipboard.writeText(value);
+      setDone(true);
+      clearTimeout(timer.current);
+      timer.current = setTimeout(() => setDone(false), 1500);
+    } catch {
+      toast.error('Không chép được', 'Trình duyệt chặn bộ nhớ tạm.');
+    }
+  };
+  return (
+    <button type="button" className={cn('copy-btn', done && 'is-done')} onClick={copy} title={done ? 'Đã chép' : `Chép ${label}`} aria-label={done ? `Đã chép ${label}` : `Chép ${label}`}>
+      {done ? <Check className="ic" /> : <Copy className="ic" />}
+    </button>
+  );
+}
+
+export function StatCard({ icon: Icon, label, value, sub, to, attention, onClick, active }: { icon: LucideIcon; label: string; value: number | undefined; sub?: ReactNode; to?: string; attention?: boolean; /** Makes the card a filter button; `active` while its filter is on. */ onClick?: () => void; active?: boolean }) {
   const body = (
     <>
       <span className="adm-stat-top">
@@ -117,7 +143,13 @@ export function StatCard({ icon: Icon, label, value, sub, to, attention }: { ico
       {sub && <small>{sub}</small>}
     </>
   );
-  const cls = cn('adm-stat', attention && 'is-attention');
+  const cls = cn('adm-stat', attention && 'is-attention', active && 'is-active');
+  if (onClick)
+    return (
+      <button type="button" className={cls} onClick={onClick} aria-pressed={Boolean(active)}>
+        {body}
+      </button>
+    );
   return to ? (
     <Link to={to} className={cls}>
       {body}

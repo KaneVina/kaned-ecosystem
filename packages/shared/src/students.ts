@@ -102,12 +102,20 @@ export const studentQuerySchema = z.object({
   gender: z.enum(STUDENT_GENDERS).optional(),
   /** Records missing this: no school, no email or no phone. */
   missing: z.enum(['school', 'email', 'phone']).optional(),
+  /**
+   * Kaned accounts behind the records. has / none: with or without one; multi: one person with two or more accounts;
+   * shared: one email on two or more records.
+   */
+  account: z.enum(['has', 'none', 'multi', 'shared']).optional(),
   /** Khoá: the two digits after the two-letter prefix of the code (CE18578 → 18). */
   cohort: z.string().regex(/^\d{2}$/).optional(),
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(25),
 });
 export type StudentQuery = z.input<typeof studentQuerySchema>;
+
+/** What ties a Kaned account to a student record. */
+export type StudentAccountVia = 'email' | 'secondary' | 'code';
 
 export interface StudentDto {
   id: string;
@@ -129,6 +137,10 @@ export interface StudentDto {
   blacklistedBy: { id: string; name: string } | null;
   /** The Kaned account with the same email, or the same code at the same school. */
   account: { id: string; name: string; email: string; avatarUrl: string | null } | null;
+  /** Every Kaned account tied to the record: by email, by a second email, or by student code at the same school. */
+  accounts: Array<{ id: string; name: string; email: string; avatarUrl: string | null; via: StudentAccountVia }>;
+  /** Other records holding the same email. */
+  sameEmail: Array<{ id: string; fullName: string; studentCode: string | null }>;
   createdAt: string;
   updatedAt: string;
 }
@@ -139,6 +151,10 @@ export interface StudentStatsDto {
   blacklisted: number;
   /** Records with a matching Kaned account. */
   withAccount: number;
+  /** Records of one person with two or more Kaned accounts. */
+  multiAccount: number;
+  /** Records whose email is on another record too. */
+  sharedEmail: number;
   /** Khoá found in the codes (two digits, newest first), with how many students each. */
   cohorts: Array<{ cohort: string; n: number }>;
 }
@@ -149,10 +165,10 @@ export function cohortOf(code: string | null | undefined): string | null {
   return m ? m[1]! : null;
 }
 
-/** "Kỳ 5 · Đang học", or what there is of it. */
+/** "Kỳ 5, Đang học", or what there is of it. */
 export function studyLine(s: { studyStatus: StudyStatus | null; term: number | null }): string | null {
   const parts = [s.term ? `Kỳ ${s.term}` : null, s.studyStatus ? STUDY_STATUS_LABELS[s.studyStatus] : null].filter(Boolean);
-  return parts.length ? parts.join(' · ') : null;
+  return parts.length ? parts.join(', ') : null;
 }
 
 /* ───────────────────────────── paste import ───────────────────────────── */

@@ -20,7 +20,7 @@ import { cn } from '@/lib/cn';
 import { fmtClock, fmtDate, fmtDateTime, fmtDuration, fmtInt, fmtRelative } from '@/lib/format';
 import { useBanUser, useClearUserHistory, useDeleteUser, useSessionViews, useSignOutEverywhere, useUserActivity, useUserEvents, useUserSessions, useUserTopDocuments, useUserViews } from './api';
 import { useAdminCrumbs } from './AdminShell';
-import { ActionMenu, ConfirmDialog, EmptyBlock, EmptyRow, Pager, RoleBadge, TableSkeleton, type ConfirmState } from './ui';
+import { ActionMenu, ConfirmDialog, EmptyBlock, EmptyRow, Pager, RoleBadge, TableSkeleton, type ConfirmState, CopyButton } from './ui';
 import { DeviceLine, KIND_LABEL, KindIcon, Presence } from './presence';
 import { EventFilters, EventList, type EventFilterState } from './events';
 import { UserGradesTab } from './UserGradesTab';
@@ -729,10 +729,13 @@ function ProfilePanel({ u }: { u: NonNullable<ReturnType<typeof useUserActivity>
   const items = [p.studentCode, u.university, u.major, p.birthDate, p.gender, p.phone, p.secondaryEmail];
   const filled = items.filter(Boolean).length;
   const missing = [!p.studentCode && 'mã số sinh viên', !u.university && 'trường', !u.major && 'ngành'].filter(Boolean) as string[];
-  const field = (label: string, value: ReactNode, wide = false) => (
+  const field = (label: string, value: ReactNode, wide = false, copy?: string | null) => (
     <div className={cn('pp-field', wide && 'is-wide', !value && 'is-empty')}>
       <dt>{label}</dt>
-      <dd>{value || 'Chưa nhập'}</dd>
+      <dd className={cn(copy && 'has-copy')}>
+        {value || 'Chưa nhập'}
+        {copy && <CopyButton value={copy} label={label.toLowerCase()} />}
+      </dd>
     </div>
   );
   return (
@@ -753,7 +756,10 @@ function ProfilePanel({ u }: { u: NonNullable<ReturnType<typeof useUserActivity>
       <div className="pp-body">
         <div className={cn('pp-card', !p.studentCode && 'is-empty')}>
           <span className="pp-card-label">Mã số sinh viên</span>
-          <b className="pp-sid">{p.studentCode ?? 'Chưa nhập'}</b>
+          <span className="pp-sid-row">
+            <b className="pp-sid">{p.studentCode ?? 'Chưa nhập'}</b>
+            {p.studentCode && <CopyButton value={p.studentCode} label="mã số sinh viên" />}
+          </span>
           {id?.cohort ? (
             <div className="pp-chips">
               {id.prefix && <span>Mã ngành {id.prefix}</span>}
@@ -768,10 +774,10 @@ function ProfilePanel({ u }: { u: NonNullable<ReturnType<typeof useUserActivity>
           </dl>
         </div>
         <dl className="pp-grid">
-          {field('Ngày sinh', p.birthDate && `${fmtDate(p.birthDate)}${age != null ? ` · ${age} tuổi` : ''}`)}
+          {field('Ngày sinh', p.birthDate && `${fmtDate(p.birthDate)}${age != null ? ` (${age} tuổi)` : ''}`, false, p.birthDate && fmtDate(p.birthDate))}
           {field('Giới tính', p.gender ? (GENDER[p.gender] ?? p.gender) : null)}
-          {field('Số điện thoại', p.phone)}
-          {field('Email phụ', p.secondaryEmail)}
+          {field('Số điện thoại', p.phone, false, p.phone)}
+          {field('Email phụ', p.secondaryEmail, false, p.secondaryEmail)}
           {field(
             'Email chính',
             <span className="pp-email">
@@ -779,6 +785,7 @@ function ProfilePanel({ u }: { u: NonNullable<ReturnType<typeof useUserActivity>
               <em className={p.emailVerified ? 'is-ok' : 'is-bad'}>{p.emailVerified ? 'Đã xác minh' : 'Chưa xác minh'}</em>
             </span>,
             true,
+            u.email,
           )}
         </dl>
       </div>

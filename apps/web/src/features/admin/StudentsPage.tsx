@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertTriangle, Ban, ExternalLink, Github, X as XIcon, CalendarDays, CheckCircle2, ClipboardPaste, Copy, Download, GraduationCap, IdCard, Link2, Mail, Pencil, Plus, SearchX, ShieldBan, ShieldCheck, Trash2, UserRound, UsersRound } from 'lucide-react';
+import { AlertTriangle, Ban, CalendarDays, CheckCircle2, ClipboardPaste, Copy, Download, ExternalLink, Github, GraduationCap, IdCard, Link2, Mail, MailWarning, MapPin, Pencil, Phone, Plus, School, SearchX, ShieldBan, ShieldCheck, StickyNote, Trash2, UserRound, UsersRound, X as XIcon, type LucideIcon } from 'lucide-react';
 import {
   STUDENT_GENDERS,
   STUDENT_GENDER_LABELS,
@@ -14,6 +14,7 @@ import {
   studentBlacklistSchema,
   studentInputSchema,
   studyLine,
+  type StudentAccountVia,
   type StudentDto,
   type StudentImportResult,
   type StudentGender,
@@ -26,17 +27,20 @@ import { cn } from '@/lib/cn';
 import { fmtDateTime, fmtInt, fmtRelative } from '@/lib/format';
 import { useOnChange, usePageParams } from '@/lib/usePageParams';
 import { useBlacklistStudent, useDeleteStudent, useImportStudents, useSaveStudent, useStudentCodeHits, useStudentStats, useStudents, useUniversitiesAdmin } from './api';
-import { ActionMenu, AdminHead, ConfirmDialog, Dialog, EmptyBlock, EmptyRow, Pager, SearchBox, Sheet, StatCard, TableSkeleton, useDebounced, type ConfirmState } from './ui';
+import { ActionMenu, AdminHead, ConfirmDialog, CopyButton, Dialog, EmptyBlock, EmptyRow, Pager, SearchBox, Sheet, StatCard, TableSkeleton, useDebounced, type ConfirmState } from './ui';
 import { useAdminCrumbs } from './AdminShell';
 import { Picker } from '@/components/ui/Picker';
 
 const SIZES = [25, 50, 100] as const;
 type List = '' | 'only' | 'clean';
+type AccountFilter = '' | 'has' | 'none' | 'multi' | 'shared';
+const VIA_LABELS: Record<StudentAccountVia, string> = { email: 'Cùng email', code: 'Cùng MSSV', secondary: 'Cùng email phụ' };
 
 const initials = (name: string) =>
   name
     .trim()
     .split(/\s+/)
+    .filter((w) => /^\p{L}/u.test(w))
     .slice(-2)
     .map((w) => w[0]?.toUpperCase() ?? '')
     .join('');
@@ -52,20 +56,25 @@ export function StudentsPage() {
   const [gender, setGender] = useState<StudentGender | ''>('');
   const [missing, setMissing] = useState<'' | 'school' | 'email' | 'phone'>('');
   const [cohort, setCohort] = useState('');
+  const [account, setAccount] = useState<AccountFilter>('');
   const { page, size, setPage, setSize } = usePageParams('admin-students', SIZES, 25);
   const dq = useDebounced(q);
-  const { data, isLoading, isError, refetch } = useStudents({ q: dq || undefined, universityId: uni || undefined, status: status || undefined, list: list || undefined, gender: gender || undefined, missing: missing || undefined, cohort: cohort || undefined, page, pageSize: size });
+  const { data, isLoading, isError, refetch } = useStudents({ q: dq || undefined, universityId: uni || undefined, status: status || undefined, list: list || undefined, gender: gender || undefined, missing: missing || undefined, cohort: cohort || undefined, account: account || undefined, page, pageSize: size });
   const stats = useStudentStats(uni || undefined);
   const remove = useDeleteStudent();
   const unlist = useBlacklistStudent();
   const [editing, setEditing] = useState<StudentDto | null>(null);
+  // Pressing a row opens the record to read; it turns into a form only from "Sửa hồ sơ".
+  const [startEdit, setStartEdit] = useState(false);
+  const openRecord = (st: StudentDto, edit = false) => (setStartEdit(edit), setEditing(st));
   const [creating, setCreating] = useState(false);
   const [banning, setBanning] = useState<StudentDto | null>(null);
   const [importing, setImporting] = useState(false);
   const [confirm, setConfirm] = useState<ConfirmState | null>(null);
   useAdminCrumbs([{ label: 'Sinh viên' }]);
-  useOnChange(() => setPage(1), [dq, uni, status, list, gender, missing, cohort]);
-  const filtered = Boolean(dq || uni || status || list || gender || missing || cohort);
+  useOnChange(() => setPage(1), [dq, uni, status, list, gender, missing, cohort, account]);
+  const filtered = Boolean(dq || uni || status || list || gender || missing || cohort || account);
+  const clear = () => (setQ(''), setUni(''), setStatus(''), setList(''), setGender(''), setMissing(''), setCohort(''), setAccount(''));
   const s = stats.data;
 
   const askDelete = (st: StudentDto) =>
@@ -118,23 +127,25 @@ export function StudentsPage() {
         }
       />
       <div className="adm-stats stu-stats">
-        <StatCard icon={UsersRound} label="Tổng hồ sơ" value={s?.total} sub={s && `${s.withAccount} có tài khoản Kaned`} />
-        <StatCard icon={GraduationCap} label="Đang học" value={s?.byStatus.STUDYING} sub={s && `${s.byStatus.RESERVED} bảo lưu · ${s.byStatus.GRADUATED} tốt nghiệp`} />
-        <StatCard icon={CalendarDays} label="Đình chỉ / thôi học" value={s ? s.byStatus.SUSPENDED + s.byStatus.DROPPED : undefined} />
-        <StatCard icon={ShieldBan} label="Blacklist" value={s?.blacklisted} attention={Boolean(s?.blacklisted)} sub={s?.blacklisted ? 'Bấm lọc “Blacklist” để xem' : 'Chưa có ai'} />
+        <StatCard icon={UsersRound} label="Tổng hồ sơ" value={s?.total} sub="Bấm để xem tất cả" onClick={clear} active={!filtered} />
+        <StatCard icon={GraduationCap} label="Đang học" value={s?.byStatus.STUDYING} sub={s && `${fmtInt(s.byStatus.RESERVED)} bảo lưu, ${fmtInt(s.byStatus.GRADUATED)} tốt nghiệp`} onClick={() => setStatus(status === 'STUDYING' ? '' : 'STUDYING')} active={status === 'STUDYING'} />
+        <StatCard icon={CalendarDays} label="Đình chỉ / thôi học" value={s ? s.byStatus.SUSPENDED + s.byStatus.DROPPED : undefined} sub={s && `${fmtInt(s.byStatus.SUSPENDED)} đình chỉ, ${fmtInt(s.byStatus.DROPPED)} thôi học`} />
+        <StatCard icon={Link2} label="Có tài khoản Kaned" value={s?.withAccount} sub={s && `${fmtInt(s.total - s.withAccount)} chưa có tài khoản`} onClick={() => setAccount(account === 'has' ? '' : 'has')} active={account === 'has'} />
+        <StatCard icon={MailWarning} label="Trùng email" value={s?.sharedEmail} sub={s && (s.multiAccount ? `${fmtInt(s.multiAccount)} người có 2 tài khoản` : 'Một email, nhiều hồ sơ')} onClick={() => setAccount(account === 'shared' ? '' : 'shared')} active={account === 'shared'} />
+        <StatCard icon={ShieldBan} label="Blacklist" value={s?.blacklisted} attention={Boolean(s?.blacklisted)} sub={s?.blacklisted ? 'Bấm để xem danh sách' : 'Chưa có ai'} onClick={() => setList(list === 'only' ? '' : 'only')} active={list === 'only'} />
       </div>
       <section className="adm-panel">
-        <div className="adm-toolbar">
+        <div className="adm-toolbar stu-filters">
           <SearchBox value={q} onChange={setQ} placeholder="Tìm tên, MSSV, email, số điện thoại…" />
-          <Picker className="select" style={{ maxWidth: 240 }} value={uni} onChange={(e) => setUni(e.target.value)} aria-label="Lọc theo trường">
+          <Picker className={cn('select', uni && 'is-on')} style={{ maxWidth: 240 }} value={uni} onChange={(e) => setUni(e.target.value)} aria-label="Lọc theo trường">
             <option value="">Tất cả trường</option>
             {universities.map((u) => (
               <option key={u.id} value={u.id}>
-                {u.code} · {u.nameVi}
+                {u.code}, {u.nameVi}
               </option>
             ))}
           </Picker>
-          <Picker className="select" style={{ maxWidth: 190 }} value={status} onChange={(e) => setStatus(e.target.value as StudyStatus | '')} aria-label="Lọc theo tình trạng học tập">
+          <Picker className={cn('select', status && 'is-on')} style={{ maxWidth: 190 }} value={status} onChange={(e) => setStatus(e.target.value as StudyStatus | '')} aria-label="Lọc theo tình trạng học tập">
             <option value="">Mọi tình trạng</option>
             {STUDY_STATUSES.map((x) => (
               <option key={x} value={x}>
@@ -142,7 +153,7 @@ export function StudentsPage() {
               </option>
             ))}
           </Picker>
-          <Picker className="select" style={{ maxWidth: 150 }} value={cohort} onChange={(e) => setCohort(e.target.value)} aria-label="Lọc theo khoá">
+          <Picker className={cn('select', cohort && 'is-on')} style={{ maxWidth: 150 }} value={cohort} onChange={(e) => setCohort(e.target.value)} aria-label="Lọc theo khoá">
             <option value="">Mọi khoá</option>
             {(s?.cohorts ?? []).map((c) => (
               <option key={c.cohort} value={c.cohort}>
@@ -150,7 +161,7 @@ export function StudentsPage() {
               </option>
             ))}
           </Picker>
-          <Picker className="select" style={{ maxWidth: 150 }} value={gender} onChange={(e) => setGender(e.target.value as StudentGender | '')} aria-label="Lọc theo giới tính">
+          <Picker className={cn('select', gender && 'is-on')} style={{ maxWidth: 150 }} value={gender} onChange={(e) => setGender(e.target.value as StudentGender | '')} aria-label="Lọc theo giới tính">
             <option value="">Mọi giới tính</option>
             {STUDENT_GENDERS.map((g) => (
               <option key={g} value={g}>
@@ -158,29 +169,54 @@ export function StudentsPage() {
               </option>
             ))}
           </Picker>
-          <Picker className="select" style={{ maxWidth: 200 }} value={missing} onChange={(e) => setMissing(e.target.value as typeof missing)} aria-label="Lọc hồ sơ còn thiếu">
+          <Picker className={cn('select', missing && 'is-on')} style={{ maxWidth: 200 }} value={missing} onChange={(e) => setMissing(e.target.value as typeof missing)} aria-label="Lọc hồ sơ còn thiếu">
             <option value="">Đủ hay thiếu đều được</option>
             <option value="school">Chưa có trường</option>
             <option value="email">Chưa có email</option>
             <option value="phone">Chưa có số điện thoại</option>
           </Picker>
           {filtered && (
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => (setQ(''), setUni(''), setStatus(''), setList(''), setGender(''), setMissing(''), setCohort(''))}>
-              Bỏ lọc
+            <button type="button" className="btn btn-secondary btn-sm stu-clear" onClick={clear} title="Bỏ mọi bộ lọc" aria-label="Bỏ mọi bộ lọc">
+              <XIcon className="ic" />
+              <span>Bỏ lọc</span>
             </button>
           )}
-          <div className="seg" role="group" aria-label="Blacklist">
-            {(
-              [
-                ['', 'Tất cả'],
-                ['only', 'Blacklist'],
-                ['clean', 'Không blacklist'],
-              ] as const
-            ).map(([k, l]) => (
-              <button key={k || 'all'} type="button" aria-pressed={list === k} onClick={() => setList(k)}>
-                {l}
-              </button>
-            ))}
+        </div>
+        <div className="adm-toolbar stu-quick">
+          <div className="stu-pick">
+            <span id="stu-f-acc">Tài khoản</span>
+            <div className="seg" role="group" aria-labelledby="stu-f-acc">
+              {(
+                [
+                  ['', 'Tất cả', undefined, undefined],
+                  ['has', 'Có trên Kaned', s?.withAccount, 'Hồ sơ có tài khoản Kaned: cùng email, cùng email phụ hoặc cùng MSSV'],
+                  ['none', 'Chưa có', undefined, 'Hồ sơ chưa có tài khoản Kaned nào'],
+                  ['shared', 'Trùng email', s?.sharedEmail, 'Một email nằm trên hai hồ sơ trở lên'],
+                  ['multi', '2 tài khoản', s?.multiAccount, 'Một người có từ hai tài khoản Kaned'],
+                ] as const
+              ).map(([k, l, n, hint]) => (
+                <button key={k || 'all'} type="button" aria-pressed={account === k} onClick={() => setAccount(k)} title={hint}>
+                  {l}
+                  {n !== undefined && <em>{fmtInt(n)}</em>}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="stu-pick">
+            <span id="stu-f-list">Blacklist</span>
+            <div className="seg" role="group" aria-labelledby="stu-f-list">
+              {(
+                [
+                  ['', 'Tất cả'],
+                  ['only', 'Blacklist'],
+                  ['clean', 'Không blacklist'],
+                ] as const
+              ).map(([k, l]) => (
+                <button key={k || 'all'} type="button" aria-pressed={list === k} onClick={() => setList(k)}>
+                  {l}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
         <div className="adm-table-wrap">
@@ -234,7 +270,7 @@ export function StudentsPage() {
                   const age = ageFrom(st.birthDate);
                   const line = studyLine(st);
                   return (
-                    <tr key={st.id} className={cn(st.blacklisted && 'is-black')} onClick={() => setEditing(st)}>
+                    <tr key={st.id} className={cn(st.blacklisted && 'is-black')} onClick={() => openRecord(st)}>
                       <td style={{ maxWidth: 0, width: '34%' }}>
                         <div className="cell">
                           <span className={cn('stu-av', st.gender === 'FEMALE' && 'is-f', st.gender === 'MALE' && 'is-m')} aria-hidden>
@@ -250,19 +286,24 @@ export function StudentsPage() {
                                 </span>
                               )}
                             </span>
-                            <span className="cell-sub">
-                              {st.studentCode ? <b>{st.studentCode}</b> : 'Chưa có MSSV'}
-                              {st.university ? ` · ${st.university.code}` : ''}
-                              {st.gender ? ` · ${STUDENT_GENDER_LABELS[st.gender]}` : ''}
-                              {age != null ? ` · ${age} tuổi` : ''}
-                              {st.hometown ? ` · ${st.hometown}` : ''}
+                            <span className="cell-sub stu-facts">
+                              {st.studentCode ? <b>{st.studentCode}</b> : <span>Chưa có MSSV</span>}
+                              {st.university && <span>{st.university.code}</span>}
+                              {st.gender && <span>{STUDENT_GENDER_LABELS[st.gender]}</span>}
+                              {age != null && <span>{age} tuổi</span>}
+                              {st.hometown && <span>{st.hometown}</span>}
                             </span>
                           </div>
                         </div>
                       </td>
                       <td className="stu-contact">
-                        <span className="cell-title" style={{ fontWeight: 500 }}>
-                          {st.email ?? '—'}
+                        <span className="stu-mail">
+                          <span className="cell-title" style={{ fontWeight: 500 }} title={st.email ?? undefined}>
+                            {st.email ?? '—'}
+                          </span>
+                          {st.email && (
+                            <CopyButton value={st.email} label="email" />
+                          )}
                         </span>
                         <span className="cell-sub">
                           {st.phone ?? 'Chưa có SĐT'}
@@ -275,16 +316,28 @@ export function StudentsPage() {
                               ))}
                             </span>
                           )}
-                          {st.account && (
-                            <>
-                              {' · '}
-                              <Link to={`/admin/users/${st.account.id}`} className="stu-acc" onClick={(e) => e.stopPropagation()}>
-                                <Link2 className="ic" />
-                                Tài khoản Kaned
-                              </Link>
-                            </>
-                          )}
                         </span>
+                        {(st.accounts.length > 0 || st.sameEmail.length > 0) && (
+                          <span className="stu-tags">
+                            {st.accounts.map((a, i) => (
+                              <Link key={a.id} to={`/admin/users/${a.id}`} className="stu-tag" title={`${a.name} (${a.email}). ${VIA_LABELS[a.via]}`} onClick={(e) => e.stopPropagation()}>
+                                <Link2 className="ic" />
+                                Tài khoản Kaned{st.accounts.length > 1 ? ` ${i + 1}` : ''}
+                              </Link>
+                            ))}
+                            {st.sameEmail.length > 0 && (
+                              <button
+                                type="button"
+                                className="stu-tag is-warn"
+                                title={`Cùng email với ${st.sameEmail.map((x) => (x.studentCode ? `${x.fullName} (${x.studentCode})` : x.fullName)).join(', ')}. Bấm để xem cạnh nhau`}
+                                onClick={(e) => (e.stopPropagation(), clear(), setQ(st.email!))}
+                              >
+                                <MailWarning className="ic" />
+                                Trùng email với {st.sameEmail.length === 1 ? (st.sameEmail[0]!.studentCode ?? st.sameEmail[0]!.fullName) : `${st.sameEmail.length} hồ sơ`}
+                              </button>
+                            )}
+                          </span>
+                        )}
                       </td>
                       <td>
                         {line ? (
@@ -303,7 +356,8 @@ export function StudentsPage() {
                         <ActionMenu
                           label={`Thao tác cho ${st.fullName}`}
                           items={[
-                            { label: 'Sửa hồ sơ', icon: Pencil, onSelect: () => setEditing(st) },
+                            { label: 'Xem hồ sơ', icon: IdCard, onSelect: () => openRecord(st) },
+                            { label: 'Sửa hồ sơ', icon: Pencil, onSelect: () => openRecord(st, true) },
                             st.blacklisted
                               ? { label: 'Sửa lý do blacklist', icon: ShieldBan, onSelect: () => setBanning(st) }
                               : { label: 'Đưa vào blacklist', icon: ShieldBan, onSelect: () => setBanning(st) },
@@ -326,6 +380,7 @@ export function StudentsPage() {
       <StudentForm
         open={creating || Boolean(editing)}
         student={editing}
+        startEdit={startEdit}
         universities={universities}
         defaultUniversity={uni}
         onClose={() => (setCreating(false), setEditing(null))}
@@ -373,6 +428,7 @@ function StudentForm({
   open,
   onClose,
   student,
+  startEdit,
   universities,
   defaultUniversity,
   onBlacklist,
@@ -381,6 +437,7 @@ function StudentForm({
   open: boolean;
   onClose: () => void;
   student: StudentDto | null;
+  startEdit: boolean;
   universities: Uni[];
   defaultUniversity: string;
   onBlacklist: (s: StudentDto) => void;
@@ -390,16 +447,18 @@ function StudentForm({
   const save = useSaveStudent();
   const [d, setD] = useState<Draft>(() => toDraft(null, defaultUniversity));
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [edit, setEdit] = useState(false);
   useEffect(() => {
     if (!open) return;
     setD(toDraft(student, defaultUniversity));
     setErrors({});
-  }, [open, student, defaultUniversity]);
+    setEdit(!student || startEdit);
+  }, [open, student, startEdit, defaultUniversity]);
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD((x) => ({ ...x, [k]: v }));
   const age = ageFrom(d.birthDate);
   // A student code belongs to one record only: say so while typing, before saving.
   const code = useDebounced(d.studentCode.replace(/\s+/g, '').toUpperCase(), 350);
-  const hits = useStudentCodeHits(open && code ? [code] : []);
+  const hits = useStudentCodeHits(open && edit && code ? [code] : []);
   const taken = (hits.data ?? []).find((h) => h.studentCode === code && h.id !== student?.id) ?? null;
   const codeError = errors.studentCode ?? (taken ? `MSSV này đã có hồ sơ: ${taken.fullName}. Mỗi MSSV chỉ một hồ sơ.` : undefined);
 
@@ -427,32 +486,14 @@ function StudentForm({
     }
   };
 
-  return (
-    <Sheet
-      open={open}
-      onClose={onClose}
-      title={student ? `Hồ sơ ${student.fullName}` : 'Thêm sinh viên'}
-      description={student ? `Cập nhật lần cuối ${fmtRelative(student.updatedAt)} (${fmtDateTime(student.updatedAt)}). Chỉ quản trị viên xem được.` : 'Chỉ quản trị viên xem được. Họ và tên là bắt buộc, các mục khác điền khi có.'}
-      footer={
-        <>
-          <button type="button" className="btn btn-secondary" onClick={onClose} disabled={save.isPending}>
-            Huỷ
-          </button>
-          <button type="submit" form="stu-form" className={cn('btn btn-primary', save.isPending && 'is-loading')} disabled={save.isPending || Boolean(taken)}>
-            {student ? 'Lưu thay đổi' : 'Thêm sinh viên'}
-          </button>
-        </>
-      }
-    >
-      <form id="stu-form" className="sheet-section stu-form" onSubmit={submit} noValidate>
-        {student?.blacklisted && (
-          <div className="stu-banner" role="note">
+  const banner = student?.blacklisted ? (
+    <div className="stu-banner" role="note">
             <ShieldBan className="ic" />
             <div>
               <b>Đang trong blacklist</b>
               <p>{student.blacklistReason}</p>
               <small>
-                {student.blacklistedBy ? `${student.blacklistedBy.name} · ` : ''}
+                {student.blacklistedBy ? `${student.blacklistedBy.name}, ` : ''}
                 {student.blacklistedAt ? fmtRelative(student.blacklistedAt) : ''}
               </small>
             </div>
@@ -465,7 +506,62 @@ function StudentForm({
               </button>
             </div>
           </div>
+  ) : null;
+  const linkNotes = (
+    <>
+        {student?.accounts.map((a) => (
+          <p key={a.id} className="stu-acc-note">
+            <Link2 className="ic" />
+            Tài khoản Kaned {VIA_LABELS[a.via].toLowerCase()}
+            <Link to={`/admin/users/${a.id}`} onClick={onClose}>
+              {a.name} ({a.email})
+            </Link>
+          </p>
+        ))}
+        {student && student.sameEmail.length > 0 && (
+          <p className="stu-acc-note is-warn">
+            <MailWarning className="ic" />
+            Email này còn nằm trên hồ sơ {student.sameEmail.map((x) => (x.studentCode ? `${x.fullName} (${x.studentCode})` : x.fullName)).join(', ')}
+          </p>
         )}
+    </>
+  );
+
+  return (
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title={student ? `Hồ sơ ${student.fullName}` : 'Thêm sinh viên'}
+      description={student ? `Cập nhật lần cuối ${fmtRelative(student.updatedAt)} (${fmtDateTime(student.updatedAt)}). Chỉ quản trị viên xem được.` : 'Chỉ quản trị viên xem được. Họ và tên là bắt buộc, các mục khác điền khi có.'}
+      footer={
+        // Keyed, so "Sửa hồ sơ" never turns into the submit button under the same press.
+        edit ? (
+          <Fragment key="form">
+            <button type="button" className="btn btn-secondary" onClick={() => (student && !startEdit ? (setD(toDraft(student, defaultUniversity)), setErrors({}), setEdit(false)) : onClose())} disabled={save.isPending}>
+              Huỷ
+            </button>
+            <button key="save" type="submit" form="stu-form" className={cn('btn btn-primary', save.isPending && 'is-loading')} disabled={save.isPending || Boolean(taken)}>
+              {student ? 'Lưu thay đổi' : 'Thêm sinh viên'}
+            </button>
+          </Fragment>
+        ) : (
+          <Fragment key="view">
+            <button type="button" className="btn btn-secondary" onClick={onClose}>
+              Đóng
+            </button>
+            <button key="edit" type="button" className="btn btn-primary" onClick={() => setEdit(true)}>
+              <Pencil className="ic" />
+              Sửa hồ sơ
+            </button>
+          </Fragment>
+        )
+      }
+    >
+      {!edit && student ? (
+        <StudentCard s={student} banner={banner} notes={linkNotes} onBlacklist={() => onBlacklist(student)} />
+      ) : (
+      <form id="stu-form" className="sheet-section stu-form" onSubmit={submit} noValidate>
+        {banner}
 
         <h3 className="stu-h">
           <UserRound className="ic" />
@@ -483,7 +579,7 @@ function StudentForm({
               <option value="">Không ghi</option>
               {universities.map((u) => (
                 <option key={u.id} value={u.id}>
-                  {u.code} · {u.nameVi}
+                  {u.code}, {u.nameVi}
                 </option>
               ))}
             </Picker>
@@ -518,15 +614,7 @@ function StudentForm({
             <input id="sf-phone" className="input" type="tel" inputMode="tel" maxLength={32} placeholder="0912 345 678" value={d.phone} onChange={(e) => set('phone', e.target.value)} />
           </Field>
         </div>
-        {student?.account && (
-          <p className="stu-acc-note">
-            <Link2 className="ic" />
-            Trùng với tài khoản Kaned{' '}
-            <Link to={`/admin/users/${student.account.id}`} onClick={onClose}>
-              {student.account.name} ({student.account.email})
-            </Link>
-          </p>
-        )}
+        {linkNotes}
 
         <h3 className="stu-h">
           <GraduationCap className="ic" />
@@ -584,7 +672,90 @@ function StudentForm({
           </button>
         )}
       </form>
+      )}
     </Sheet>
+  );
+}
+
+/** A record to read: every value has its own copy button, and nothing here can be changed by a stray press. */
+function StudentCard({ s, banner, notes, onBlacklist }: { s: StudentDto; banner: ReactNode; notes: ReactNode; onBlacklist: () => void }) {
+  const age = ageFrom(s.birthDate);
+  const line = studyLine(s);
+  const row = (Icon: LucideIcon, label: string, value: string | null | undefined, opts: { copy?: string; show?: ReactNode } = {}) => (
+    <div className="stu-row">
+      <dt>
+        <Icon className="ic" />
+        {label}
+      </dt>
+      <dd className={cn(!value && 'is-empty')}>
+        <span>{value ? (opts.show ?? value) : 'Chưa có'}</span>
+        {value && <CopyButton value={opts.copy ?? value} label={label.toLowerCase()} />}
+      </dd>
+    </div>
+  );
+  const birth = s.birthDate ? s.birthDate.split('-').reverse().join('/') : null;
+  return (
+    <div className="sheet-section stu-form">
+      {banner}
+      <h3 className="stu-h">
+        <UserRound className="ic" />
+        Thông tin cá nhân
+      </h3>
+      <dl className="stu-rows">
+        {row(UserRound, 'Họ và tên', s.fullName)}
+        {row(IdCard, 'Mã số sinh viên', s.studentCode, { show: <b className="stu-mono">{s.studentCode}</b> })}
+        {row(School, 'Trường', s.university ? `${s.university.code}, ${s.university.nameVi}` : null, { copy: s.university?.nameVi })}
+        {row(CalendarDays, 'Ngày sinh', birth, { show: `${birth}${age != null ? ` (${age} tuổi)` : ''}` })}
+        {row(MapPin, 'Quê quán', s.hometown)}
+        {row(UsersRound, 'Giới tính', s.gender ? STUDENT_GENDER_LABELS[s.gender] : null)}
+      </dl>
+      <h3 className="stu-h">
+        <Mail className="ic" />
+        Liên hệ
+      </h3>
+      <dl className="stu-rows">
+        {row(Mail, 'Email', s.email)}
+        {row(Phone, 'Số điện thoại', s.phone)}
+        {s.links.map((l) => (
+          <div key={l.url} className="stu-row">
+            <dt>
+              {/github\.com/i.test(l.url) ? <Github className="ic" /> : <ExternalLink className="ic" />}
+              {l.label ?? 'Liên kết'}
+            </dt>
+            <dd>
+              <a href={l.url} target="_blank" rel="noopener noreferrer nofollow">
+                {l.url.replace(/^https?:\/\/(www\.)?/i, '')}
+              </a>
+              <CopyButton value={l.url} label="liên kết" />
+            </dd>
+          </div>
+        ))}
+      </dl>
+      {notes}
+      <h3 className="stu-h">
+        <GraduationCap className="ic" />
+        Học tập gần nhất
+      </h3>
+      <p className="stu-plain">{line ? <span className={cn('badge', `badge-${s.studyStatus ? STATUS_TONE[s.studyStatus] : 'gray'}`)}>{line}</span> : <span className="is-empty">Chưa cập nhật</span>}</p>
+      {s.note && (
+        <>
+          <h3 className="stu-h">
+            <StickyNote className="ic" />
+            Thông tin thêm
+          </h3>
+          <div className="stu-plain stu-longnote">
+            <p>{s.note}</p>
+            <CopyButton value={s.note} label="thông tin thêm" />
+          </div>
+        </>
+      )}
+      {!s.blacklisted && (
+        <button type="button" className="btn btn-secondary stu-ban-btn" onClick={onBlacklist}>
+          <ShieldBan className="ic" />
+          Đưa vào blacklist…
+        </button>
+      )}
+    </div>
   );
 }
 

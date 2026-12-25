@@ -25,7 +25,9 @@ type Row = typeof students.$inferSelect & {
   university: { id: string; code: string; nameVi: string; color: string } | null;
   blacklister: { id: string; name: string } | null;
 };
-type Account = NonNullable<StudentDto['account']>;
+type Account = StudentDto['accounts'][number];
+type Extras = Pick<StudentDto, 'accounts' | 'sameEmail'>;
+const NONE: Extras = { accounts: [], sameEmail: [] };
 
 const withRefs = {
   university: { columns: { id: true, code: true, nameVi: true, color: true } },
@@ -35,7 +37,8 @@ const withRefs = {
 const searchText = (v: { fullName: string; studentCode: string | null; email: string | null; phone: string | null }) =>
   foldVi([v.fullName, v.studentCode, v.email, v.phone?.replace(/\D/g, '')].filter(Boolean).join(' '));
 
-function toDto(r: Row, account: Account | null): StudentDto {
+function toDto(r: Row, x: Extras = NONE): StudentDto {
+  const first = x.accounts[0];
   return {
     id: r.id,
     fullName: r.fullName,
@@ -54,33 +57,75 @@ function toDto(r: Row, account: Account | null): StudentDto {
     blacklistReason: r.blacklistReason,
     blacklistedAt: r.blacklistedAt?.toISOString() ?? null,
     blacklistedBy: r.blacklister,
-    account,
+    account: first ? { id: first.id, name: first.name, email: first.email, avatarUrl: first.avatarUrl } : null,
+    accounts: x.accounts,
+    sameEmail: x.sameEmail,
     createdAt: r.createdAt.toISOString(),
     updatedAt: r.updatedAt.toISOString(),
   };
 }
 
-/** Kaned accounts for these records: same email, or same student code at the same school. */
-async function accountsFor(rows: Row[]): Promise<Map<string, Account>> {
-  const out = new Map<string, Account>();
+/**
+ * Which account belongs to which record (sid, uid): same email, same second email, or same student code at the same
+ * school. Three plain equality joins, so the database can hash them however long the lists get.
+ */
+const LINKS = sql`(
+  select s.id as sid, u.id as uid from students s join users u on lower(u.email) = lower(s.email) where s.email <> ''
+  union
+  select s.id, u.id from students s join users u on lower(u.secondary_email) = lower(s.email) where s.email <> ''
+  union
+  select s.id, u.id from students s join users u on upper(u.student_code) = s.student_code and (s.university_id is null or u.university_id = s.university_id) where s.student_code <> ''
+)`;
+const HAS_ACCOUNT = sql`select l.sid from ${LINKS} l`;
+const MULTI_ACCOUNT = sql`select l.sid from ${LINKS} l group by l.sid having count(*) > 1`;
+const SHARED_EMAIL = sql`select lower(e.email) from students e where e.email <> '' group by 1 having count(*) > 1`;
+
+const VIA_ORDER = { email: 0, code: 1, secondary: 2 } as const;
+
+/** The Kaned accounts tied to these records, and the other records with the same email. */
+async function extrasFor(rows: Row[]): Promise<Map<string, Extras>> {
+  const out = new Map<string, Extras>();
   const emails = [...new Set(rows.map((r) => r.email?.toLowerCase()).filter((v): v is string => Boolean(v)))];
   const codes = [...new Set(rows.map((r) => r.studentCode).filter((v): v is string => Boolean(v)))];
   if (!emails.length && !codes.length) return out;
-  const found = await db
-    .select({ id: users.id, name: users.name, email: users.email, avatarUrl: users.avatarUrl, studentCode: users.studentCode, universityId: users.universityId })
-    .from(users)
-    .where(
-      or(
-        emails.length ? inArray(sql`lower(${users.email})`, emails) : undefined,
-        codes.length ? and(isNotNull(users.studentCode), inArray(sql`upper(${users.studentCode})`, codes)) : undefined,
-      ),
-    )
-    .limit(500);
+  const [found, twins] = await Promise.all([
+    db
+      .select({ id: users.id, name: users.name, email: users.email, secondaryEmail: users.secondaryEmail, avatarUrl: users.avatarUrl, studentCode: users.studentCode, universityId: users.universityId })
+      .from(users)
+      .where(
+        or(
+          emails.length ? inArray(sql`lower(${users.email})`, emails) : undefined,
+          emails.length ? inArray(sql`lower(${users.secondaryEmail})`, emails) : undefined,
+          codes.length ? and(isNotNull(users.studentCode), inArray(sql`upper(${users.studentCode})`, codes)) : undefined,
+        ),
+      )
+      .limit(1000),
+    emails.length
+      ? db
+          .select({ id: students.id, fullName: students.fullName, studentCode: students.studentCode, email: students.email })
+          .from(students)
+          .where(inArray(sql`lower(${students.email})`, emails))
+          .orderBy(asc(students.fullName))
+          .limit(1000)
+      : [],
+  ]);
   for (const r of rows) {
-    const byEmail = r.email ? found.find((u) => u.email.toLowerCase() === r.email!.toLowerCase()) : undefined;
-    const byCode = r.studentCode ? found.find((u) => u.studentCode?.toUpperCase() === r.studentCode && (!r.universityId || u.universityId === r.universityId)) : undefined;
-    const u = byEmail ?? byCode;
-    if (u) out.set(r.id, { id: u.id, name: u.name, email: u.email, avatarUrl: u.avatarUrl });
+    const mail = r.email?.toLowerCase();
+    const accounts: Account[] = [];
+    for (const u of found) {
+      const via =
+        mail && u.email.toLowerCase() === mail
+          ? 'email'
+          : r.studentCode && u.studentCode?.toUpperCase() === r.studentCode && (!r.universityId || u.universityId === r.universityId)
+            ? 'code'
+            : mail && u.secondaryEmail?.toLowerCase() === mail
+              ? 'secondary'
+              : null;
+      if (via) accounts.push({ id: u.id, name: u.name, email: u.email, avatarUrl: u.avatarUrl, via });
+    }
+    accounts.sort((a, b) => VIA_ORDER[a.via] - VIA_ORDER[b.via]);
+    const sameEmail = mail ? twins.filter((t) => t.id !== r.id && t.email?.toLowerCase() === mail).map((t) => ({ id: t.id, fullName: t.fullName, studentCode: t.studentCode })) : [];
+    if (accounts.length || sameEmail.length) out.set(r.id, { accounts, sameEmail });
   }
   return out;
 }
@@ -95,6 +140,10 @@ function filters(q: StudentQuery): SQL | undefined {
   if (q.missing === 'school') where.push(sql`${students.universityId} is null`);
   if (q.missing === 'email') where.push(sql`coalesce(${students.email}, '') = ''`);
   if (q.missing === 'phone') where.push(sql`coalesce(${students.phone}, '') = ''`);
+  if (q.account === 'has') where.push(sql`${students.id} in (${HAS_ACCOUNT})`);
+  if (q.account === 'none') where.push(sql`${students.id} not in (${HAS_ACCOUNT})`);
+  if (q.account === 'multi') where.push(sql`${students.id} in (${MULTI_ACCOUNT})`);
+  if (q.account === 'shared') where.push(sql`lower(${students.email}) in (${SHARED_EMAIL})`);
   if (q.cohort) where.push(sql`${students.studentCode} ~ ${`^[A-Z]{2}${q.cohort}[0-9]`}`);
   // Every word must appear somewhere: "an ce18" finds Nguyễn Văn An (CE181515).
   for (const word of foldVi(q.q ?? '').split(/\s+/).filter(Boolean).slice(0, 6)) {
@@ -109,14 +158,14 @@ export async function listStudents(q: StudentQuery & { page: number; pageSize: n
   const rows = (await db.query.students.findMany({
     where: cond,
     with: withRefs,
-    // The blacklist first when it is shown with everyone else, then by name.
-    orderBy: [desc(students.blacklisted), asc(students.fullName)],
+    // The blacklist first when it is shown with everyone else, then by name; records sharing an email stay side by side.
+    orderBy: q.account === 'shared' ? [asc(sql`lower(${students.email})`), asc(students.fullName)] : [desc(students.blacklisted), asc(students.fullName)],
     limit: q.pageSize,
     offset: (q.page - 1) * q.pageSize,
   })) as Row[];
-  const accounts = await accountsFor(rows);
+  const extras = await extrasFor(rows);
   return {
-    items: rows.map((r) => toDto(r, accounts.get(r.id) ?? null)),
+    items: rows.map((r) => toDto(r, extras.get(r.id))),
     total,
     page: q.page,
     pageSize: q.pageSize,
@@ -133,15 +182,12 @@ export async function studentStats(universityId?: string): Promise<StudentStatsD
       .where(scope),
     db.select({ status: students.studyStatus, n: count() }).from(students).where(scope).groupBy(students.studyStatus),
     db
-      .select({ n: sql<number>`count(distinct ${students.id})` })
+      .select({
+        withAccount: sql<number>`count(*) filter (where ${students.id} in (${HAS_ACCOUNT}))`,
+        multi: sql<number>`count(*) filter (where ${students.id} in (${MULTI_ACCOUNT}))`,
+        shared: sql<number>`count(*) filter (where lower(${students.email}) in (${SHARED_EMAIL}))`,
+      })
       .from(students)
-      .innerJoin(
-        users,
-        or(
-          and(isNotNull(students.email), sql`lower(${users.email}) = lower(${students.email})`),
-          and(isNotNull(students.studentCode), sql`upper(${users.studentCode}) = ${students.studentCode}`, or(sql`${students.universityId} is null`, eq(users.universityId, students.universityId))),
-        ),
-      )
       .where(scope),
     db
       .select({ cohort: sql<string>`substring(${students.studentCode} from 3 for 2)`, n: count() })
@@ -152,7 +198,7 @@ export async function studentStats(universityId?: string): Promise<StudentStatsD
   ]);
   const counts = Object.fromEntries(STUDY_STATUSES.map((s) => [s, 0])) as Record<StudyStatus, number>;
   for (const r of byStatus) if (r.status && r.status in counts) counts[r.status as StudyStatus] = Number(r.n);
-  return { total: Number(all[0]?.total ?? 0), byStatus: counts, blacklisted: Number(all[0]?.blacklisted ?? 0), withAccount: Number(linked[0]?.n ?? 0), cohorts: cohorts.map((c) => ({ cohort: c.cohort, n: Number(c.n) })) };
+  return { total: Number(all[0]?.total ?? 0), byStatus: counts, blacklisted: Number(all[0]?.blacklisted ?? 0), withAccount: Number(linked[0]?.withAccount ?? 0), multiAccount: Number(linked[0]?.multi ?? 0), sharedEmail: Number(linked[0]?.shared ?? 0), cohorts: cohorts.map((c) => ({ cohort: c.cohort, n: Number(c.n) })) };
 }
 
 async function findRow(id: string): Promise<Row> {
@@ -163,7 +209,7 @@ async function findRow(id: string): Promise<Row> {
 
 export async function getStudent(id: string): Promise<StudentDto> {
   const row = await findRow(id);
-  return toDto(row, (await accountsFor([row])).get(row.id) ?? null);
+  return toDto(row, (await extrasFor([row])).get(row.id));
 }
 
 async function assertUniversity(id: string | null) {
