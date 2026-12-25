@@ -110,7 +110,7 @@ test('rooms: building, floor, number, online', () => {
   assert.equal(a.building?.name, 'Alpha');
   assert.equal(a.floor, 5);
   assert.equal(a.number, '03');
-  assert.equal(roomLongLabel(a), 'Toà Alpha · Tầng 5 · Phòng 03');
+  assert.equal(roomLongLabel(a), 'Toà Alpha, Tầng 5, Phòng 03');
   assert.equal(parseRoom('R.G406')!.code, 'G406');
   assert.equal(parseRoom('ON13')!.online, true);
   assert.equal(parseRoom('-'), null);

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { AlertTriangle, CalendarClock, Check, ClipboardList, ExternalLink, Flag, Plus, Trash2, UserPlus, Users } from 'lucide-react';
+import { AlertTriangle, AlignLeft, CalendarClock, Check, CircleDot, ClipboardList, ExternalLink, Flag, Plus, Trash2, UserPlus, Users } from 'lucide-react';
 import { TASK_STATUSES, TASK_STATUS_LABELS, WEEKDAY_LONG, WEEKDAY_SHORT, canManageGroup, fmtDate, isOverdue, vnNow, weekdayIndex, type TaskDetailDto, type TaskDto, type TaskStatus } from '@kaned/shared';
 import { Avatar } from '@/components/ui/Avatar';
 import { cn } from '@/lib/cn';
@@ -9,19 +9,19 @@ import { useToast } from '@/providers/ToastProvider';
 import { useAddWork, useDeleteWork, useSetAssignees, useTaskDetail, useTaskGroups, useToggleWork, useUpdateTask } from './api';
 import { Picker } from '@/components/ui/Picker';
 
-/** "Thứ 5, 10/12/2026 · 13:00" in Vietnam time. */
+/** "Thứ 5, 10/12/2026, 13:00" in Vietnam time. */
 export function fmtWhen(iso: string | null) {
   if (!iso) return null;
   const n = vnNow(Date.parse(iso));
-  return `${WEEKDAY_LONG[weekdayIndex(n.date)]}, ${fmtDate(n.date)} · ${String(Math.floor(n.min / 60)).padStart(2, '0')}:${String(n.min % 60).padStart(2, '0')}`;
+  return `${WEEKDAY_LONG[weekdayIndex(n.date)]}, ${fmtDate(n.date)}, ${String(Math.floor(n.min / 60)).padStart(2, '0')}:${String(n.min % 60).padStart(2, '0')}`;
 }
 
-/** "T5 10/12 · 13:00", for tables. */
+/** "T5 10/12, 13:00", for tables. */
 export function fmtWhenShort(iso: string | null) {
   if (!iso) return null;
   const n = vnNow(Date.parse(iso));
   const [, m, d] = n.date.split('-');
-  return `${WEEKDAY_SHORT[weekdayIndex(n.date)]} ${d}/${m} · ${String(Math.floor(n.min / 60)).padStart(2, '0')}:${String(n.min % 60).padStart(2, '0')}`;
+  return `${WEEKDAY_SHORT[weekdayIndex(n.date)]} ${d}/${m}, ${String(Math.floor(n.min / 60)).padStart(2, '0')}:${String(n.min % 60).padStart(2, '0')}`;
 }
 
 /** "còn 2 ngày", "quá hạn 3 giờ". */
@@ -33,14 +33,16 @@ export function dueText(iso: string | null, now = Date.now()) {
   return min >= 0 ? `còn ${span}` : `quá hạn ${span}`;
 }
 
-export function TaskStatusBadge({ task }: { task: Pick<TaskDto, 'status' | 'deadlineAt'> }) {
+export function TaskStatusBadge({ task, hideStatus }: { task: Pick<TaskDto, 'status' | 'deadlineAt'>; hideStatus?: boolean }) {
   const over = isOverdue(task);
   return (
     <span className="tk-status-wrap">
-      <span className={cn('tk-status', `is-${task.status.toLowerCase()}`)}>
-        <span className="tk-status-dot" aria-hidden />
-        {TASK_STATUS_LABELS[task.status]}
-      </span>
+      {!hideStatus && (
+        <span className={cn('tk-status', `is-${task.status.toLowerCase()}`)}>
+          <span className="tk-status-dot" aria-hidden />
+          {TASK_STATUS_LABELS[task.status]}
+        </span>
+      )}
       {over && (
         <span className="tk-overdue">
           <AlertTriangle className="ic ic-xs" aria-hidden />
@@ -81,38 +83,58 @@ export function TaskDetail({ id }: { id: string }) {
     );
   const manage = canManageGroup(t.myRole);
   const assigned = t.assignees.some((a) => a.person.id === user?.id);
+  // Whoever can change the status sees it once, in its own row; the others see the badge.
+  const canPick = manage || assigned;
+  // The tile shows the day it happens, or else the day it is due; a task with neither has no tile.
+  const at = t.eventAt ?? t.deadlineAt;
+  const day = at ? vnNow(Date.parse(at)).date : null;
   return (
     <article className="tt-detail is-task">
-      <header className="tt-detail-head">
-        <span className="tt-detail-kind tk-kind">
-          <ClipboardList className="ic ic-sm" aria-hidden />
-          Nhiệm vụ · {t.type.name}
-        </span>
-        <h2 className="tk-code">{t.code}</h2>
-        <p className="tk-content">{t.content}</p>
-        <div className="tk-head-row">
-          <TaskStatusBadge task={t} />
-          {(manage || assigned) && (
-            <label className="tk-status-pick">
-              <span className="sr-only">Đổi trạng thái</span>
-              <Picker
-                className="select select-sm"
-                value={t.status}
-                onChange={(e) =>
-                  update.mutate({ id: t.id, input: { status: e.target.value as TaskStatus } }, { onError: (er) => toast.error('Chưa đổi được trạng thái', toApiError(er).message) })
-                }
-              >
-                {TASK_STATUSES.map((s) => (
-                  <option key={s} value={s}>
-                    {TASK_STATUS_LABELS[s]}
-                  </option>
-                ))}
-              </Picker>
-            </label>
-          )}
+      <header className={cn('tt-detail-head', !day && 'is-plain')}>
+        {day && (
+          <span className="tt-detail-tile" aria-hidden>
+            <small>{WEEKDAY_SHORT[weekdayIndex(day)]}</small>
+            <b>{Number(day.slice(8))}</b>
+            <small>Th{Number(day.slice(5, 7))}</small>
+          </span>
+        )}
+        <div className="tt-detail-title">
+          <span className="tt-detail-kind">
+            <ClipboardList className="ic ic-sm" aria-hidden />
+            {t.type.name}
+          </span>
+          <h2>{t.code}</h2>
+          <p>{t.content}</p>
+          {(!canPick || isOverdue(t)) && <TaskStatusBadge task={t} hideStatus={canPick} />}
         </div>
       </header>
       <dl className="tt-rows">
+        {canPick && (
+          <div className="tt-row tk-row-pick">
+            <dt>
+              <CircleDot className="ic ic-sm" aria-hidden />
+              Trạng thái
+            </dt>
+            <dd>
+              <label className="tk-status-pick">
+                <span className="sr-only">Đổi trạng thái</span>
+                <Picker
+                  className="select select-sm"
+                  value={t.status}
+                  onChange={(e) =>
+                    update.mutate({ id: t.id, input: { status: e.target.value as TaskStatus } }, { onError: (er) => toast.error('Chưa đổi được trạng thái', toApiError(er).message) })
+                  }
+                >
+                  {TASK_STATUSES.map((s) => (
+                    <option key={s} value={s}>
+                      {TASK_STATUS_LABELS[s]}
+                    </option>
+                  ))}
+                </Picker>
+              </label>
+            </dd>
+          </div>
+        )}
         <div className="tt-row">
           <dt>
             <Users className="ic ic-sm" aria-hidden />
@@ -135,7 +157,7 @@ export function TaskDetail({ id }: { id: string }) {
           <dd>
             {t.deadlineAt ? (
               <>
-                {fmtWhen(t.deadlineAt)} <span className={cn('tt-muted', isOverdue(t) && 'tk-late')}>· {dueText(t.deadlineAt)}</span>
+                {fmtWhen(t.deadlineAt)} <span className={cn('tt-muted', isOverdue(t) && 'tk-late')}> ({dueText(t.deadlineAt)})</span>
               </>
             ) : (
               <span className="tt-muted">Không có</span>
@@ -144,7 +166,10 @@ export function TaskDetail({ id }: { id: string }) {
         </div>
         {t.details && (
           <div className="tt-row">
-            <dt>Chi tiết</dt>
+            <dt>
+              <AlignLeft className="ic ic-sm" aria-hidden />
+              Chi tiết
+            </dt>
             <dd className="tk-details">{t.details}</dd>
           </div>
         )}

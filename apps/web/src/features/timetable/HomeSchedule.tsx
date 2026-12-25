@@ -5,7 +5,7 @@ import { WEEKDAY_LONG, WEEKDAY_SHORT, addDays, holidayOn, fmtClock, fmtDayMonth,
 import { cn } from '@/lib/cn';
 import { useMyClasses, useTimetableRange } from './api';
 import { useTasksRange } from './tasks/api';
-import { RoomCode } from './ItemCard';
+import { RoomCode, dayTone } from './ItemCard';
 import { HolidayNote } from './Calendar';
 import { toItems, useNow, type CalItem } from './model';
 import './timetable.css';
@@ -133,7 +133,7 @@ export function HomeSchedule() {
 
 function DayRow({ it, now }: { it: CalItem; now: ReturnType<typeof useNow> }) {
   const t = timeState(it.date, it.start, it.end, now);
-  const tone = it.task ? (t.state === 'past' ? 'past' : 'task') : t.live ? 'live' : t.state === 'past' ? 'past' : it.kind;
+  const tone = it.task ? (t.state === 'past' ? 'past' : 'task') : dayTone(it, now) === 'today' ? 'live' : dayTone(it, now);
   const link = it.kind === 'class' && it.online && t.state !== 'past' ? it.session?.link : null;
   return (
     <li className={cn('hs2-item', `tone-${tone}`)}>
@@ -150,7 +150,6 @@ function DayRow({ it, now }: { it: CalItem; now: ReturnType<typeof useNow> }) {
             <span>{it.title}</span>
           </span>
           <span className="hs2-card-meta">
-            {t.live && <span className="hs-live">{it.kind === 'exam' ? 'Đang thi' : 'Đang học'}</span>}
             {it.session?.lecturer && (
               <span>
                 <User className="ic ic-xs" aria-hidden />

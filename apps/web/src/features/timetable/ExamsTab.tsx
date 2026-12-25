@@ -154,7 +154,7 @@ export function ExamsTab({ now, onOpen, narrow }: { now: Now; onOpen: (it: CalIt
                             <span className={cn('tt-count', `is-${c.tone}`)}>{c.text}</span>
                           </span>
                           <span className="tt-exam-card-when">
-                            {WEEKDAY_LONG[weekdayIndex(it.date)]}, {fmtDate(it.date)} · {fmtRange(it.start, it.end)}
+                            {WEEKDAY_LONG[weekdayIndex(it.date)]}, {fmtDate(it.date)}, {fmtRange(it.start, it.end)}
                           </span>
                           <span className="tt-exam-card-meta">
                             <MyExamRoom it={it} compact />
@@ -163,7 +163,7 @@ export function ExamsTab({ now, onOpen, narrow }: { now: Now; onOpen: (it: CalIt
                           </span>
                           {it.exam!.gradeDate && (
                             <span className="tt-muted">
-                              Công bố điểm {fmtDate(it.exam!.gradeDate)} · {gradeIn(it.exam!.gradeDate, now.date)}
+                              Công bố điểm {fmtDate(it.exam!.gradeDate)}, {gradeIn(it.exam!.gradeDate, now.date)}
                             </span>
                           )}
                         </button>
@@ -234,7 +234,7 @@ export function ExamsTab({ now, onOpen, narrow }: { now: Now; onOpen: (it: CalIt
                                 <span className="tt-muted">—</span>
                               )}
                             </td>
-                            <td className="tt-exam-note">{[e.attendanceNote, e.note].filter(Boolean).join(' · ') || <span className="tt-muted">—</span>}</td>
+                            <td className="tt-exam-note">{[e.attendanceNote, e.note].filter(Boolean).join(', ') || <span className="tt-muted">—</span>}</td>
                             <td>
                               <button
                                 type="button"
@@ -273,11 +273,11 @@ function NextExam({ it, now, onOpen }: { it: CalItem; now: Now; onOpen: (it: Cal
       <span className="tt-next-body">
         <small>Buổi thi gần nhất</small>
         <b>
-          {it.code} · {examFormLabel(it.exam!.form)}
-          {it.exam!.examType ? ` · ${it.exam!.examType}` : ''}
+          {it.code}, {examFormLabel(it.exam!.form)}
+          {it.exam!.examType ? `, ${it.exam!.examType}` : ''}
         </b>
         <span>
-          {WEEKDAY_LONG[weekdayIndex(it.date)]}, {fmtDate(it.date)} · {fmtRange(it.start, it.end)} · {it.room ? it.room.code : 'chưa có phòng'}
+          {WEEKDAY_LONG[weekdayIndex(it.date)]}, {fmtDate(it.date)}, {fmtRange(it.start, it.end)}, {it.room ? it.room.code : 'chưa có phòng'}
         </span>
       </span>
       <span className="tt-next-count">{st.live ? 'Đang thi' : st.state === 'today' ? 'Hôm nay' : fmtCountdown(st.startsInMin)}</span>

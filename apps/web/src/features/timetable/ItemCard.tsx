@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { CheckCircle2, Clock, ExternalLink, FileCheck2, Flag, MapPin, Radio, User, Users, Wifi } from 'lucide-react';
+import { CheckCircle2, Clock, FileCheck2, Flag, MapPin, User, Users, Video, Wifi } from 'lucide-react';
 import type { RoomInfo } from '@kaned/shared';
 import { TASK_STATUS_LABELS, TIME_STATE_LABELS, examFormLabel, fmtClock, fmtCountdown, fmtRange, isOverdue, roomLongLabel, timeState } from '@kaned/shared';
 import { cn } from '@/lib/cn';
@@ -13,31 +13,24 @@ export function itemLabel(it: CalItem, now: Now) {
   const t = timeState(it.date, it.start, it.end, now);
   const what = it.kind === 'exam' ? `Lịch thi ${it.code}` : `Buổi học ${it.code}${it.classCode ? ` lớp ${it.classCode}` : ''}`;
   const where = it.room ? roomLongLabel(it.room) : 'chưa có phòng';
-  const state = t.live ? (it.kind === 'exam' ? 'đang thi' : 'đang học') : TIME_STATE_LABELS[t.state];
+  const state = TIME_STATE_LABELS[t.state];
   return `${what}, ${fmtRange(it.start, it.end)}, ${where}, ${state}${t.state === 'soon' ? `, ${fmtCountdown(t.startsInMin)}` : ''}`;
 }
 
 export function StateChip({ it, now, size = 'md', showLater }: { it: CalItem; now: Now; size?: 'sm' | 'md'; showLater?: boolean }) {
   const t = timeState(it.date, it.start, it.end, now);
-  if (t.live)
-    return (
-      <span className={cn('tt-state is-live', size === 'sm' && 'is-sm')}>
-        <Radio className="ic ic-xs" aria-hidden />
-        {it.kind === 'exam' ? 'Đang thi' : 'Đang học'}
-      </span>
-    );
   if (t.state === 'soon')
     return (
       <span className={cn('tt-state is-soon', size === 'sm' && 'is-sm')}>
         <Clock className="ic ic-xs" aria-hidden />
-        Sắp tới{size === 'md' ? ` · ${fmtCountdown(t.startsInMin)}` : ''}
+        Sắp tới{size === 'md' ? `, ${fmtCountdown(t.startsInMin)}` : ''}
       </span>
     );
   if (t.state === 'today')
     return (
       <span className={cn('tt-state is-today', size === 'sm' && 'is-sm')}>
         <Clock className="ic ic-xs" aria-hidden />
-        {now.min >= it.end ? 'Hôm nay · đã xong' : 'Hôm nay'}
+        Hôm nay
       </span>
     );
   if (t.state === 'past')
@@ -48,6 +41,12 @@ export function StateChip({ it, now, size = 'md', showLater }: { it: CalItem; no
       </span>
     );
   return size === 'md' || showLater ? <span className={cn('tt-state is-later', size === 'sm' && 'is-sm')}>{size === 'sm' ? 'Chưa tới' : TIME_STATE_LABELS.later}</span> : null;
+}
+
+/** The colour goes by the day, never by the clock: a class of today is green from morning to night. */
+export function dayTone(it: CalItem, now: Now): 'past' | 'today' | 'class' | 'exam' | 'task' {
+  if (it.date < now.date) return 'past';
+  return it.kind === 'class' && it.date === now.date ? 'today' : it.kind;
 }
 
 /** Each building keeps one colour, so A502 and G502 never look alike at a glance. */
@@ -96,91 +95,64 @@ export function RoomBadge({ it }: { it: CalItem }) {
   );
 }
 
-/** A class session or an exam in the week grid or the day list. The colour says what it is and when: blue a
- * class, red an exam, green while it runs, grey once it is over. Where it happens sits top right (a room, or
- * Online), and an online class that is not over carries its join button. */
-export function ItemCard({ it, now, onOpen, dense, next }: { it: CalItem; now: Now; onOpen: (it: CalItem) => void; dense?: boolean; next?: boolean }) {
+/**
+ * A class session or an exam in the week grid or the day list. Read in one order everywhere: what and where on the first
+ * line, then when, who and which class, each on its own line with its icon. The fill says what it is and when: blue a class, red an
+ * exam, green the classes of today (all day long), grey the days gone by. An online class that is not over carries its join button.
+ */
+export function ItemCard({ it, now, onOpen, dense }: { it: CalItem; now: Now; onOpen: (it: CalItem) => void; dense?: boolean; next?: boolean }) {
   if (it.task) return <TaskItemCard it={it} now={now} onOpen={onOpen} />;
   const t = timeState(it.date, it.start, it.end, now);
-  const tone = t.live ? 'live' : t.state === 'past' ? 'past' : it.kind;
-  const progress = t.live ? Math.min(100, Math.max(0, ((now.min - it.start) / (it.end - it.start)) * 100)) : 0;
-  const joinable = it.kind === 'class' && it.online && t.state !== 'past';
+  const over = t.state === 'past';
+  const tone = dayTone(it, now);
+  const joinable = it.kind === 'class' && it.online && !over;
   const link = joinable ? it.session?.link : null;
-  const who = it.exam ? null : it.session?.lecturer?.code;
+  const who = it.exam ? `Thi${it.exam.examType ? ` ${it.exam.examType}` : ''}` : it.session?.lecturer?.code;
   return (
-    <div className={cn('tt-card', `is-${it.kind}`, `tone-${tone}`, `is-${t.state}`, t.live && 'is-live', dense && 'is-dense')}>
+    <div className={cn('tt-card', `is-${it.kind}`, `tone-${tone}`, `is-${t.state}`, dense && 'is-dense')}>
       <button type="button" className="tt-card-hit" onClick={() => onOpen(it)} aria-label={itemLabel(it, now)} />
       <span className="tt-card-top" aria-hidden>
-        {it.kind === 'exam' && <span className="tt-card-kind">Thi</span>}
         <b>{it.code}</b>
-        {it.kind === 'class' && it.room && !it.online && (
-          <span className="tt-mode is-top" title={roomLongLabel(it.room)}>
-            <RoomCode room={it.room} />
+        {it.room ? (
+          <span className={cn('tt-mode', it.online && 'is-online')} title={roomLongLabel(it.room)}>
+            {it.online ? 'Online' : <RoomCode room={it.room} />}
+          </span>
+        ) : (
+          <span className="tt-mode is-none" title="Chưa có phòng">
+            Chưa có phòng
           </span>
         )}
       </span>
       <span className="tt-card-rows" aria-hidden>
-        <span>
-          <Clock className="ic ic-xs" />
+        <span className="tt-card-time">
+          <Clock className="ic" />
           {fmtRange(it.start, it.end)}
         </span>
-        {/* An exam's room sits under its time; a class's moves here when the card is too narrow for the corner. */}
-        {it.room && !it.online ? (
-          <span className={cn('tt-card-room', it.kind === 'class' && 'is-alt')} title={roomLongLabel(it.room)}>
-            <MapPin className="ic ic-xs" />
-            <span className="tt-mode">
-              <RoomCode room={it.room} />
-            </span>
-          </span>
-        ) : !it.room ? (
-          <span className="tt-card-noroom">
-            <MapPin className="ic ic-xs" />
-            Chưa có phòng
-          </span>
-        ) : null}
         {!dense && who && (
-          <span>
-            <User className="ic ic-xs" />
-            {who}
-          </span>
-        )}
-        {!dense && it.exam && (
-          <span>
-            <FileCheck2 className="ic ic-xs" />
-            {[examFormLabel(it.exam.form), it.exam.examType].filter(Boolean).join(' · ')}
+          <span className={cn(it.kind === 'exam' && 'is-kind')}>
+            {it.kind === 'exam' ? <FileCheck2 className="ic" /> : <User className="ic" />}
+            <span>{who}</span>
           </span>
         )}
         {!dense && it.classCode && (
-          <span className="tt-card-class">
-            <Users className="ic ic-xs" />
-            {it.classCode}
+          <span>
+            <Users className="ic" />
+            <span>{it.classCode}</span>
           </span>
         )}
       </span>
-      {t.live && (
-        <span className="tt-card-now" aria-hidden>
-          {it.kind === 'exam' ? 'Đang thi' : 'Đang học'}
-        </span>
-      )}
-      {joinable && !dense && (
-        <span className="tt-card-foot">
-          {link ? (
-            <a className="tt-card-join" href={link} target="_blank" rel="noreferrer" aria-label={`Vào học online ${it.code} (mở link trong tab mới)`}>
-              Online
-              <ExternalLink className="ic ic-xs" aria-hidden />
-            </a>
-          ) : (
-            <span className="tt-card-join is-off" title="Giảng viên chưa có link vào học" aria-hidden>
-              Online
-            </span>
-          )}
-        </span>
-      )}
-      {t.live && (
-        <span className="tt-progress" aria-hidden>
-          <span style={{ width: `${progress}%` }} />
-        </span>
-      )}
+      {joinable &&
+        !dense &&
+        (link ? (
+          <a className="tt-card-join" href={link} target="_blank" rel="noreferrer" aria-label={`Vào lớp online ${it.code} (mở link trong tab mới)`}>
+            <Video className="ic" aria-hidden />
+            Vào lớp
+          </a>
+        ) : (
+          <span className="tt-card-join is-off" title="Giảng viên chưa có link vào học" aria-hidden>
+            Chưa có link
+          </span>
+        ))}
     </div>
   );
 }
@@ -204,8 +176,8 @@ function TaskItemCard({ it, now, onOpen }: { it: CalItem; now: Now; onOpen: (it:
         {task.content}
       </span>
       {(over || task.status === 'DONE') && (
-        <span className="tt-card-foot" aria-hidden>
-          <span className="tt-card-now">{over ? 'Quá hạn' : TASK_STATUS_LABELS[task.status]}</span>
+        <span className="tt-card-now" aria-hidden>
+          {over ? 'Quá hạn' : TASK_STATUS_LABELS[task.status]}
         </span>
       )}
     </div>
@@ -224,7 +196,7 @@ export function ItemChip({ it, now, onOpen }: { it: CalItem; now: Now; onOpen: (
     );
   const t = timeState(it.date, it.start, it.end, now);
   return (
-    <button type="button" className={cn('tt-chip', `is-${it.kind}`, `is-${t.state}`, t.live && 'is-live')} style={{ '--h': it.hue } as CSSProperties} onClick={() => onOpen(it)} aria-label={itemLabel(it, now)}>
+    <button type="button" className={cn('tt-chip', `is-${it.kind}`, `is-${t.state}`, dayTone(it, now) === 'today' && 'is-now')} style={{ '--h': it.hue } as CSSProperties} onClick={() => onOpen(it)} aria-label={itemLabel(it, now)}>
       {it.kind === 'exam' ? <FileCheck2 className="ic ic-xs" aria-hidden /> : <span className="tt-dot" aria-hidden />}
       <span className="tt-chip-time">{fmtRange(it.start, it.end).slice(0, 5)}</span>
       <span className="tt-chip-code">{it.code}</span>

@@ -117,7 +117,7 @@ export function ItemDetail({ it, now, settings }: { it: CalItem; now: Now; setti
         </span>
         <h2>
           {it.code}
-          {it.classCode && <span> · {it.classCode}</span>}
+          {it.classCode && <span> {it.classCode}</span>}
         </h2>
         <p>{it.title}</p>
         <StateChip it={it} now={now} />
@@ -129,7 +129,7 @@ export function ItemDetail({ it, now, settings }: { it: CalItem; now: Now; setti
         </Row>
         <Row icon={Clock} label="Giờ">
           {fmtRange(it.start, it.end)}
-          {slot ? <span className="tt-muted"> · Slot {slot}</span> : it.kind === 'class' ? <span className="tt-muted"> · ngoài giờ slot</span> : null}
+          {slot ? <span className="tt-muted">, slot {slot}</span> : it.kind === 'class' ? <span className="tt-muted">, ngoài giờ slot</span> : null}
         </Row>
         <Row icon={MapPin} label={it.kind === 'exam' ? 'Phòng thi' : 'Phòng'}>
           {it.exam ? (
@@ -183,7 +183,7 @@ export function ItemDetail({ it, now, settings }: { it: CalItem; now: Now; setti
               {e.gradeDate ? (
                 <>
                   {longDate(e.gradeDate)}
-                  <span className="tt-muted"> · {gradeCountdown(e.gradeDate, now.date)}</span>
+                  <span className="tt-muted">, {gradeCountdown(e.gradeDate, now.date)}</span>
                 </>
               ) : (
                 <span className="tt-muted">Chưa có ngày</span>

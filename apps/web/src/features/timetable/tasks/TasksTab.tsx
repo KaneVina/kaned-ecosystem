@@ -252,7 +252,7 @@ function TaskCard({ t, onOpen }: { t: TaskDto; onOpen: (id: string) => void }) {
         <span className="tk-card-text">{t.content}</span>
         <span className="tt-muted">
           {t.group.name}
-          {t.deadlineAt ? ` · Hạn ${fmtWhen(t.deadlineAt)}` : ''}
+          {t.deadlineAt ? `, hạn ${fmtWhen(t.deadlineAt)}` : ''}
         </span>
         <Progress done={t.done} total={t.total} label={`Tiến độ ${t.code}`} />
       </button>
@@ -488,7 +488,7 @@ function GroupCard({ g }: { g: TaskGroupDto }) {
         <div>
           <h4>{g.name}</h4>
           <small>
-            {g.members.length} thành viên · bạn là {GROUP_ROLE_LABELS[g.myRole].toLowerCase()}
+            {g.members.length} thành viên, bạn là {GROUP_ROLE_LABELS[g.myRole].toLowerCase()}
           </small>
         </div>
         <div className="tk-group-acts">

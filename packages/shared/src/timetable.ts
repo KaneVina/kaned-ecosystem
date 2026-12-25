@@ -200,11 +200,11 @@ export function parseRoom(raw: string | null | undefined, settings: Pick<Timetab
   return { code, online: false, building, floor, number };
 }
 
-/** "Toà Alpha · Tầng 5 · Phòng 06", "Học online (ON13)". */
+/** "Toà Alpha, Tầng 5, Phòng 06", "Học online (ON13)". */
 export function roomLongLabel(room: RoomInfo): string {
   if (room.online) return `Học online (${room.code})`;
   const parts = [room.building ? `Toà ${room.building.name}` : null, room.floor !== null ? `Tầng ${room.floor}` : null, room.number ? `Phòng ${room.number}` : null].filter(Boolean);
-  return room.building ? parts.join(' · ') : `Phòng ${room.code}`;
+  return room.building ? parts.join(', ') : `Phòng ${room.code}`;
 }
 
 /* ─────────────────────────────── exam labels ─────────────────────────────── */

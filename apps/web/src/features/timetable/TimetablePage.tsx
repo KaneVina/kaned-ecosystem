@@ -198,7 +198,8 @@ export default function TimetablePage() {
     view === 'week'
       ? `${fmtDayMonth(range.days[0])} – ${fmtDate(range.days[6])}`
       : `${MONTHS_VI[Number(range.month.slice(5, 7)) - 1]}, ${range.month.slice(0, 4)}`;
-  const relative = relativeLabel(view, range.from, now.date);
+  const relative = relativeLabel(view, view === 'month' ? `${range.month}-01` : range.from, now.date);
+  const tally = tallyLabel(items.filter((i) => view === 'week' || i.date.slice(0, 7) === range.month));
   const counts = { class: 0, exam: 0, task: 0 } as Record<LayerKey, number>;
   for (const i of all) counts[i.kind as LayerKey] = (counts[i.kind as LayerKey] ?? 0) + 1;
   const showsToday = now.date >= range.from && now.date <= range.to && (view === 'week' || date.slice(0, 7) === now.date.slice(0, 7));
@@ -216,7 +217,7 @@ export default function TimetablePage() {
         actions={
           <button type="button" className="btn btn-secondary btn-sm" onClick={() => setPicking(true)}>
             <Users className="ic ic-sm" />
-            Lớp của tôi{classes.data?.length ? ` · ${classes.data.join(', ')}` : ''}
+            Lớp của tôi{classes.data?.length ? `: ${classes.data.join(', ')}` : ''}
           </button>
         }
       />
@@ -293,11 +294,8 @@ export default function TimetablePage() {
                       }
                     }}
                   >
-                    <span className={cn('tt-when', relative.now && 'is-now')}>{relative.label}</span>
-                    <span className="tt-pick-row">
-                      <h2 aria-live="polite">{title}</h2>
-                      <CalendarDays className="ic ic-sm" aria-hidden />
-                    </span>
+                    <h2 aria-live="polite">{title}</h2>
+                    <CalendarDays className="ic ic-sm" aria-hidden />
                   </button>
                   <input
                     ref={dateInput}
@@ -309,6 +307,10 @@ export default function TimetablePage() {
                     onChange={(e) => isDate(e.target.value) && setParam({ date: e.target.value === now.date ? null : e.target.value })}
                   />
                 </div>
+                <p className="tt-sum">
+                  <b className={cn(relative.now && 'is-now')}>{relative.label}</b>
+                  {q.data && tally && <span>{tally}</span>}
+                </p>
               </div>
               <div className="tt-tools">
                 <div className="seg" role="group" aria-label="Kiểu xem">
@@ -464,6 +466,13 @@ function relativeLabel(view: View, from: string, today: string): { label: string
   return { label: n > 0 ? `${n} tháng nữa` : `${-n} tháng trước`, now: false };
 }
 
+/** "5 buổi học (1 online), 1 lịch thi, 2 nhiệm vụ": how full the shown week or month is. */
+function tallyLabel(items: CalItem[]): string {
+  const n = (k: LayerKey) => items.filter((i) => i.kind === k).length;
+  const online = items.filter((i) => i.kind === 'class' && i.online).length;
+  return [n('class') && `${n('class')} buổi học${online ? ` (${online} online)` : ''}`, n('exam') && `${n('exam')} lịch thi`, n('task') && `${n('task')} nhiệm vụ`].filter(Boolean).join(', ');
+}
+
 function FilterPanel({ filters, subjects, counts, onChange }: { filters: Filters; subjects: string[]; counts: Record<LayerKey, number>; onChange: (f: Filters) => void }) {
   const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
   return (
@@ -590,7 +599,7 @@ function Legend() {
         <i className="tt-sw is-task" aria-hidden /> Nhiệm vụ
       </li>
       <li>
-        <i className="tt-sw is-live" aria-hidden /> Đang diễn ra
+        <i className="tt-sw is-today" aria-hidden /> Hôm nay
       </li>
       <li>
         <i className="tt-sw is-past" aria-hidden /> Đã qua
@@ -690,7 +699,7 @@ function ClassPicker({ open, onClose, current }: { open: boolean; onClose: () =>
             <li key={k.classCode}>
               <button type="button" role="option" aria-selected={picked.includes(k.classCode)} onClick={() => toggle(k.classCode)}>
                 <b>{k.classCode}</b>
-                <small>{k.subjects.join(' · ')}</small>
+                <small>{k.subjects.join(', ')}</small>
               </button>
             </li>
           ))}
