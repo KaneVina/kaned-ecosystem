@@ -2,11 +2,12 @@
  * Lộ trình tốt nghiệp, the board. Terms share one set of rows (subgrid), so Block 3 starts on the same line in every
  * term. A card always reads the same way down: code, name, then one fact per line in a fixed order.
  */
-/* A subject code wears its state wherever it appears: red to retake, amber late, blue for OJT, petrol while locked */
-.pwp { --lock: #0b6b82; --lock-50: color-mix(in srgb, #0b6b82 7%, var(--paper)); }
-:is(html.amb-page, [data-theme='dark']) .pwp { --lock: #5fbfd6; --lock-50: color-mix(in srgb, #0b6b82 20%, var(--paper)); }
+/* A subject code wears its state wherever it appears: red to retake, plum for a Coursera re-exam (thi thẩm định), amber late, blue for OJT, petrol while locked */
+.pwp { --lock: #0b6b82; --lock-50: color-mix(in srgb, #0b6b82 7%, var(--paper)); --exam: #8a2d8f; }
+:is(html.amb-page, [data-theme='dark']) .pwp { --lock: #5fbfd6; --lock-50: color-mix(in srgb, #0b6b82 20%, var(--paper)); --exam: #dd92e2; }
 .pwk-code.is-retake { color: var(--red); }
-.pwk-code:is(.is-late, .is-coursera_exam) { color: var(--amber-700); }
+.pwk-code.is-late { color: var(--amber-700); }
+.pwk-code.is-coursera_exam, .pwk-facts .is-exam, .pwk-key .is-exam, .pwh-stats dd.is-exam { color: var(--exam); }
 .pwk-code.is-ojt { color: var(--brand); }
 :is(html.amb-page, [data-theme='dark']) .pwk :is(.pwk-code.is-ojt, .pwk-facts .is-blue) { color: #93a9ff; }
 
@@ -46,9 +47,10 @@
 .pwk-card:active { cursor: grabbing; }
 .pwk-card.is-retake { border-color: color-mix(in srgb, var(--red) 38%, var(--line)); }
 .pwk-card.is-late { border-color: color-mix(in srgb, var(--amber) 48%, var(--line)); }
+.pwk-card.is-coursera_exam { border-color: color-mix(in srgb, var(--exam) 40%, var(--line)); }
 .pwk-card.is-ojt { border-color: color-mix(in srgb, var(--brand) 32%, var(--line)); }
 .pwk-card.is-blocked { background: var(--lock-50); }
-.pwk-card.is-blocked:not(.is-late, .is-retake, .is-ojt) { border-color: color-mix(in srgb, var(--lock) 24%, var(--line)); }
+.pwk-card.is-blocked:not(.is-late, .is-retake, .is-coursera_exam, .is-ojt) { border-color: color-mix(in srgb, var(--lock) 24%, var(--line)); }
 .pwk-card.is-bad { border-color: var(--red); background: color-mix(in srgb, var(--red) 4%, var(--paper)); }
 .pwk-card.is-in_progress { cursor: default; }
 .pwk-card.is-lit { border-color: var(--brand); box-shadow: 0 0 0 1.5px var(--brand); }
@@ -102,18 +104,35 @@
 .pwk-key .is-amber { color: var(--amber-700); }
 .pwk-key-lock { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border: 1px solid color-mix(in srgb, var(--lock) 24%, var(--line)); border-radius: 6px; background: var(--lock-50); color: var(--lock); }
 
+/* What the chosen pace gains, or why it gains nothing */
+.pwp-controls .seg button b { margin-left: 2px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.pwp-pace { padding: 11px 15px; border-radius: 10px; background: var(--brand-50); font-size: 13.5px; line-height: 1.55; color: var(--ink-2); }
+.pwp-pace b { font-weight: 600; color: var(--ink); }
+
 /* Controls: one tidy row */
-.pwp-controls .select { min-width: 104px; }
+/* Every title on one line, every control 38px tall under it, the same space between all of them */
+.pwp-controls { justify-content: space-between; align-items: flex-end; gap: 14px 10px; }
+.pwp-controls :is(label, .pw-field) { display: grid; gap: 6px; min-width: 0; }
+.pwp-controls :is(label, .pw-field) > span { font-size: 12.5px; line-height: 16px; font-weight: 600; color: var(--ink-3); white-space: nowrap; }
+.pwp-controls .select { min-width: 0; width: 108px; }
+.pwp-controls .is-cohort .select { width: 74px; }
+.pwp-controls :is(.select, .pw-goal, .seg, .pwp-redo) { box-sizing: border-box; height: 38px; font-size: 13.5px; }
+.pwp-controls .pw-goals { flex-wrap: nowrap; }
+.pwp-controls .pw-goal { padding: 0 11px 0 9px; white-space: nowrap; }
+.pwp-controls .seg { padding: 3px; }
+.pwp-controls .seg button { height: 100%; padding-block: 0; padding-inline: 10px; font-size: 13.5px; white-space: nowrap; }
+.pwp-controls .pwp-redo { padding: 0 13px; white-space: nowrap; }
+@media (max-width: 1219px) { .pwp-controls { justify-content: flex-start; } }
 @media (max-width: 640px) {
-  .pwp-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 10px; }
-  .pwp-controls .pw-field, .pwp-controls > .btn { grid-column: 1 / -1; }
-  .pwp-controls .spacer { display: none; }
+  .pwp-controls { display: grid; grid-template-columns: 1fr 1fr; }
+  .pwp-controls :is(.pw-field, .pwp-redo) { grid-column: 1 / -1; }
+  .pwp-controls :is(.select, .is-cohort .select) { width: 100%; }
   .pwp-controls .pw-goals { display: grid; }
   .pwp-controls .pw-goal { width: 100%; }
   .pwp-controls .pw-goal b { margin-left: auto; }
   .pwp-controls .seg { display: grid; grid-template-columns: 1fr 1fr; }
-  .pwp-controls .seg button { justify-content: center; padding-inline: 4px; white-space: nowrap; }
-  .pwp-controls .seg .ic { display: none; }
+  .pwp-controls .seg button { justify-content: center; }
+  .pwp-controls .pwp-redo { justify-content: center; }
   .pwh-stats > .pwh-left:first-child { grid-column: auto; }
   .pwh-left dd small { display: block; margin-top: 2px; }
   .pwk-key li:last-child { align-items: flex-start; line-height: 1.5; }
@@ -126,3 +145,5 @@
 /* Map */
 .pwm-hard { display: inline-block; width: 6px; height: 6px; margin-left: 6px; border-radius: 50%; background: var(--red); vertical-align: 2px; }
 .pwm-ojt { position: absolute; right: 8px; top: 6px; font-style: normal; font-size: 11px; font-weight: 500; color: var(--brand); }
+.pwm-node.is-coursera_exam { border-left: 3px solid var(--exam); }
+.pwm-legend .l-exam { width: 14px; height: 12px; border-radius: 3px; background: var(--paper); box-shadow: inset 3px 0 0 var(--exam), inset 0 0 0 1px var(--line); }

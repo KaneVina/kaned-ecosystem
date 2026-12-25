@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertTriangle, Award, Briefcase, CalendarX2, Clock3, Columns3, Flame, Gauge, GitBranch, GraduationCap, Hourglass, Info, Lock, PinOff, Plus, RotateCcw, Shuffle, Sparkles, Wand2, type LucideIcon } from 'lucide-react';
+import { AlertTriangle, Award, Briefcase, CalendarX2, Clock3, FileCheck, GraduationCap, Hourglass, Info, Lock, PinOff, Plus, RotateCcw, Shuffle, Sparkles, Wand2, type LucideIcon } from 'lucide-react';
 import {
   bestPathway,
   evaluatePlan,
@@ -173,14 +173,18 @@ export function PathwayPage() {
         : null,
     [subjects, grades.plannerGrades, grades.draft, start, now, campus, passMark, pins],
   );
-  const plan = useMemo<PathwayResult | null>(() => {
+  // Both paces, so each button says where it leads before it is pressed.
+  const plans = useMemo<Record<Pace, PathwayResult> | null>(() => {
     if (!planInput) return null;
     try {
-      return bestPathway({ ...planInput, deadlineTerm: deadline }, pace);
+      const at = (p: Pace) => bestPathway({ ...planInput, deadlineTerm: deadline }, p);
+      return { balanced: at('balanced'), fast: at('fast') };
     } catch {
       return null;
     }
-  }, [planInput, deadline, pace]);
+  }, [planInput, deadline]);
+  const plan = plans?.[pace] ?? null;
+  const sooner = plans?.balanced.finishTerm && plans.fast.finishTerm ? termIndex(plans.balanced.finishTerm)! - termIndex(plans.fast.finishTerm)! : 0;
   const waits = useMemo(() => (planInput ? waitsOf(planInput.subjects, planInput.grades, passMark) : new Map<string, Wait>()), [planInput, passMark]);
   // When the plan misses the deadline or the next NVQS call: the earliest any plan can finish
   // (fastest, học vượt as much as fits), to tell "late with this goal" from "late whatever you do".
@@ -219,7 +223,7 @@ export function PathwayPage() {
       <PageHead
         crumbs={[{ label: 'Tổng quan', to: '/app' }, { label: 'Môn học', to: '/app/subjects' }, { label: 'Lộ trình tốt nghiệp' }]}
         title="Lộ trình tốt nghiệp"
-        description="Mỗi kỳ giữ đúng các môn của chương trình, môn học lại và chậm kỳ được xếp thêm vào chỗ trống. Kéo thả để đổi kỳ hoặc block."
+        description="Tư vấn lộ trình cần học gì và khi nào đạt mục tiêu"
       />
       <div className="container pwp-body">
         {!majorId ? (
@@ -231,7 +235,7 @@ export function PathwayPage() {
         ) : (
           <>
             <div className="pw-controls pwp-controls">
-              <label>
+              <label className="is-cohort">
                 <span>Khoá</span>
                 <Picker className="select select-sm" value={cohort} onChange={(e) => setCohort(Number(e.target.value))}>
                   {Array.from({ length: 10 }, (_, i) => 16 + i).map((k) => (
@@ -278,36 +282,54 @@ export function PathwayPage() {
                   </button>
                 </div>
               </div>
-              <div className="seg" role="radiogroup" aria-label="Nhịp học" title="Cân bằng giữ đúng kỳ của chương trình. Nhanh nhất học vượt để xong sớm nhất có thể">
-                <button type="button" role="radio" aria-checked={pace === 'balanced'} onClick={() => setPace('balanced')}>
-                  <Gauge className="ic ic-sm" />
-                  Cân bằng
-                </button>
-                <button type="button" role="radio" aria-checked={pace === 'fast'} onClick={() => setPace('fast')}>
-                  <Flame className="ic ic-sm" />
-                  Nhanh nhất
-                </button>
+              <div className="pw-field">
+                <span id="pw-pace">Chiến lược xếp lịch</span>
+                <div className="seg" role="radiogroup" aria-labelledby="pw-pace" title="Cân bằng giữ đúng kỳ của chương trình. Nhanh nhất học vượt để xong sớm nhất có thể">
+                  <button type="button" role="radio" aria-checked={pace === 'balanced'} onClick={() => setPace('balanced')}>
+                    Cân bằng
+                    {plans?.balanced.finishTerm && plan.owed > 0 && <b>{plans.balanced.finishTerm}</b>}
+                  </button>
+                  <button type="button" role="radio" aria-checked={pace === 'fast'} onClick={() => setPace('fast')}>
+                    Nhanh nhất
+                    {plans?.fast.finishTerm && plan.owed > 0 && <b>{plans.fast.finishTerm}</b>}
+                  </button>
+                </div>
               </div>
-              <span className="spacer" />
-              <div className="seg" role="radiogroup" aria-label="Kiểu xem">
-                <button type="button" role="radio" aria-checked={view === 'board'} onClick={() => setView('board')}>
-                  <Columns3 className="ic ic-sm" />
-                  Kanban
-                </button>
-                <button type="button" role="radio" aria-checked={view === 'map'} onClick={() => setView('map')}>
-                  <GitBranch className="ic ic-sm" />
-                  Sơ đồ
-                </button>
+              <div className="pw-field">
+                <span id="pw-view">Chế độ hiển thị</span>
+                <div className="seg" role="radiogroup" aria-labelledby="pw-view">
+                  <button type="button" role="radio" aria-checked={view === 'board'} onClick={() => setView('board')}>
+                    Kanban
+                  </button>
+                  <button type="button" role="radio" aria-checked={view === 'map'} onClick={() => setView('map')}>
+                    Sơ đồ
+                  </button>
+                </div>
               </div>
               {pinCount > 0 && (
-                <button type="button" className="btn btn-secondary btn-sm" onClick={() => setPins({})} title="Bỏ mọi chỗ bạn tự xếp">
+                <button type="button" className="btn btn-secondary pwp-redo" onClick={() => setPins({})} title="Bỏ mọi chỗ bạn tự xếp, để máy xếp lại từ đầu">
                   <Wand2 className="ic ic-sm" />
-                  Xếp lại tự động ({pinCount})
+                  Xếp lại ({pinCount})
                 </button>
               )}
             </div>
             {id?.cohort && id.cohort !== cohort && <p className="pw-hint">Mã số sinh viên {id.code} thuộc K{id.cohort}; bạn đang xem thử K{cohort}.</p>}
 
+            {pace === 'fast' && plan.owed > 0 && plan.finishTerm && (
+              <p className="pwp-pace" role="status">
+                {sooner > 0 ? (
+                  <>
+                    Xong sớm hơn nhịp cân bằng <b>{sooner} kỳ</b>
+                    {plan.ahead?.length ? ` nhờ học vượt ${plan.ahead.length} môn` : ''}.
+                  </>
+                ) : (
+                  <>
+                    Hai nhịp cùng xong ở <b>{plan.finishTerm}</b>. Học vượt cũng không xong sớm hơn
+                    {plan.terms[plan.terms.length - 1]?.block10.some((x) => x.project) ? ', vì đồ án phải đợi xong các môn kỳ trước' : ''}.
+                  </>
+                )}
+              </p>
+            )}
             <PlanHeader plan={plan} blocked={plan.terms.reduce((n, t) => n + [...t.block10, ...t.block3].filter((x) => waits.has(x.code)).length, 0)} earliest={earliest} cohort={cohort} issueCount={issueCount} start={start} campus={campus} nvqs={nvqs} byNvqs={byNvqs} showDeadline={showDeadline} />
 
             {view === 'board' ? (
@@ -350,6 +372,8 @@ function PlanHeader({
   showDeadline: boolean;
 }) {
   const target = plan.deadlineTerm;
+  // A failed Coursera course only has its exam again (thi thẩm định), so it is counted apart from what is studied again.
+  const exams = plan.terms.reduce((n, t) => n + t.block10.filter((x) => x.kind === 'coursera_exam').length, 0);
   const done = plan.owed === 0;
   const tone = !plan.onTime ? 'is-late' : plan.slack && plan.slack > 0 ? 'is-ok' : 'is-tight';
   // One line per goal that is on: how the finish compares with it.
@@ -424,8 +448,14 @@ function PlanHeader({
             </div>
             <div>
               <dt>Học lại</dt>
-              <dd className={plan.debt.retake.length ? 'is-red' : ''}>{plan.debt.retake.length}</dd>
+              <dd className={plan.debt.retake.length > exams ? 'is-red' : ''}>{plan.debt.retake.length - exams}</dd>
             </div>
+            {exams > 0 && (
+              <div title="Môn Coursera chưa qua: chỉ thi thẩm định, không học lại">
+                <dt>Thẩm định</dt>
+                <dd className="is-exam">{exams}</dd>
+              </div>
+            )}
             <div>
               <dt>Chậm kỳ</dt>
               <dd className={plan.debt.late.length ? 'is-amber' : ''}>{plan.debt.late.length}</dd>
@@ -646,6 +676,12 @@ function Board({
         <RotateCcw className="ic" aria-hidden />
         Học lại
       </li>
+      {[...kindOf.values()].includes('coursera_exam') && (
+        <li className="is-exam">
+          <FileCheck className="ic" aria-hidden />
+          Thi thẩm định
+        </li>
+      )}
       <li className="is-amber">
         <Hourglass className="ic" aria-hidden />
         Chậm kỳ
@@ -812,7 +848,7 @@ function CardFacts({ x, wait, kindOf, asked, onAsk }: { x: PathItem; wait?: Wait
   const lines: { key: string; tone?: string; icon: LucideIcon; text: string }[] = [];
   if (x.kind === 'retake') lines.push({ key: 'retake', tone: 'is-red', icon: RotateCcw, text: 'Học lại' });
   if (x.kind === 'late') lines.push({ key: 'late', tone: 'is-amber', icon: Hourglass, text: x.termNo ? `Chậm từ kỳ ${x.termNo}` : 'Chậm kỳ' });
-  if (x.kind === 'coursera_exam') lines.push({ key: 'exam', tone: 'is-amber', icon: RotateCcw, text: 'Thi lại Coursera' });
+  if (x.kind === 'coursera_exam') lines.push({ key: 'exam', tone: 'is-exam', icon: FileCheck, text: 'Thi thẩm định' });
   if (x.kind === 'in_progress') lines.push({ key: 'now', icon: Clock3, text: 'Đang học' });
   if (x.kind === 'ojt') lines.push({ key: 'ojt', tone: 'is-blue', icon: Briefcase, text: 'Thực tập (OJT)' });
   if (x.project) lines.push({ key: 'project', tone: 'is-blue', icon: GraduationCap, text: 'Đồ án, chỉ học Block 10' });
@@ -962,6 +998,7 @@ function MapView({ columns, deadline, subjects }: { columns: PathTerm[]; deadlin
         <li><i className="l-line" /> Môn tiên quyết → môn cần nó</li>
         <li><i className="l-bad" /> Xếp sai thứ tự</li>
         <li><i className="l-retake" /> Học lại</li>
+        {[...layout.nodes.values()].some((n) => n.item.kind === 'coursera_exam') && <li><i className="l-exam" /> Thi thẩm định</li>}
         <li><i className="l-late" /> Chậm kỳ</li>
         <li><i className="l-ojt" /> Sau OJT: cần qua OJT</li>
         <li><i className="l-hard" /> Môn khó</li>

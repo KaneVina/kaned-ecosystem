@@ -137,7 +137,7 @@ export function CourseraPanel({ s, values, onChange }: { s: CurriculumSubjectDto
       {isBonus && (
         <details className="tk-more">
           <summary>Trượt lần đầu thì sao?</summary>
-          <p>Bạn chỉ cần đăng ký thi lại. Vẫn bắt buộc có chứng chỉ, nhưng không còn điểm cộng.</p>
+          <p>Bạn chỉ cần đăng ký thi thẩm định. Vẫn bắt buộc có chứng chỉ, nhưng không còn điểm cộng.</p>
         </details>
       )}
     </section>

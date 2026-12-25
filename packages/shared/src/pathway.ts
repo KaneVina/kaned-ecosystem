@@ -387,7 +387,7 @@ export function planMainTerms(input: PathwayInput, pace: Pace, opts: { aheadMax?
   });
   const debtWhy = (s: PathwaySubject, block: BlockName, extra: string[] = []) => {
     const why = [...extra];
-    if (retake.has(s.code)) why.unshift(isCourseraCourse(s) ? 'Coursera đã học: chỉ thi lại cuối Block 10' : 'Học lại môn chưa qua');
+    if (retake.has(s.code)) why.unshift(isCourseraCourse(s) ? 'Coursera đã học: chỉ thi thẩm định cuối Block 10' : 'Học lại môn chưa qua');
     else if (late.has(s.code)) why.unshift(s.termNo ? `Chậm kỳ: môn kỳ ${s.termNo} chưa học` : 'Chậm kỳ');
     else why.unshift('Môn ngoài các kỳ của chương trình');
     if (block === 'b10' && !block3Ok(s)) why.push(isCourseraCourse(s) ? 'Coursera chỉ học / thi ở Block 10' : s.block3Rare ? 'Ít/không có lớp Block 3' : 'Chỉ học Block 10');
@@ -754,7 +754,7 @@ export function planMainTerms(input: PathwayInput, pace: Pace, opts: { aheadMax?
               src.splice(at, 1);
               const dst = nb === 'b10' ? to.block10 : to.block3;
               const moved1: PathItem = { ...x, why: [...debtWhy(s, nb).filter((w2) => !w2.startsWith('Mở đường')), 'Dời sang kỳ nhẹ hơn để cân tải'] };
-              if (x.kind === 'coursera_exam') moved1.why = ['Coursera đã học: chỉ thi lại cuối Block 10', 'Dời sang kỳ nhẹ hơn để cân tải'];
+              if (x.kind === 'coursera_exam') moved1.why = ['Coursera đã học: chỉ thi thẩm định cuối Block 10', 'Dời sang kỳ nhẹ hơn để cân tải'];
               dst.push(moved1);
               const now = breaks(base);
               if (now <= base) {
@@ -871,7 +871,7 @@ function validate(
     if (ojt) pass(ojt.code);
     const exams = t.block10.filter((x) => x.kind === 'coursera_exam').length;
     const all10 = t.block10.length;
-    if (all10 > o.B10 + (exams ? 1 : 0)) t.issues.push(exams ? `Block 10 quá ${o.B10} môn (thêm tối đa 1 môn thi lại Coursera)` : `Block 10 quá ${o.B10} môn`);
+    if (all10 > o.B10 + (exams ? 1 : 0)) t.issues.push(exams ? `Block 10 quá ${o.B10} môn (thêm tối đa 1 môn thi thẩm định)` : `Block 10 quá ${o.B10} môn`);
     if (t.block3.length > o.B3) t.issues.push(`Block 3 quá ${o.B3} môn`);
     // Coursera courses are online, so the OJT term's own one (ENW493c, kỳ 6) runs beside the internship.
     if (ojt && t.block10.some((x) => x.kind !== 'ojt' && x.kind !== 'in_progress' && !x.coursera)) t.issues.push('Kỳ OJT: Block 10 chỉ có OJT (và môn Coursera học online)');
