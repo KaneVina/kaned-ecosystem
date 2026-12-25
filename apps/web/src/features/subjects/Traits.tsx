@@ -62,7 +62,7 @@ const DIFFICULTY_HELP = ['', 'Môn nhẹ, xếp chung với môn nào cũng đư
 export function subjectTags(s: SubjectSummaryDto, late: boolean): SubjectTag[] {
   const tags: SubjectTag[] = [];
   if (s.difficulty) tags.push({ id: 'difficulty', label: DIFFICULTY_LABEL[s.difficulty]!, full: `${DIFFICULTY_LABEL[s.difficulty]} (độ khó ${s.difficulty} trên 5)`, icon: Gauge, help: DIFFICULTY_HELP[s.difficulty]! });
-  if (late) tags.push({ id: 'late', label: 'Chậm kỳ', icon: CalendarClock, help: 'Bạn đã có điểm môn ở kỳ sau nhưng môn này chưa có điểm. Nên học sớm để không chặn các môn phía sau.' });
+  if (late) tags.push({ id: 'late', label: 'Chậm kỳ', icon: CalendarClock, help: 'Môn cùng kỳ hoặc kỳ sau đã có điểm, còn môn này thì chưa học kịp. Nên học sớm để không chặn các môn phía sau.' });
   if (s.hardPass) tags.push({ id: 'hard', label: 'Khó qua', full: 'Môn khó qua', icon: Flame, help: 'Dễ trượt nếu học dồn. Nên xếp vào kỳ nhẹ và ôn đề sớm.' });
   if (s.block3Rare) tags.push({ id: 'block3', label: 'Ít/không lớp block 3', full: 'Ít hoặc không có lớp block 3', icon: CalendarX2, help: 'Cần tập trung để qua ngay ở kỳ chính. Nếu trượt, bạn phải đợi đến kỳ sau mới có lớp học lại.' });
   if (s.coursera === 'bonus') tags.push({ id: 'coursera', label: 'Coursera +1', icon: Award, help: 'Phải có chứng chỉ Coursera mới được thi cuối kỳ. Học lần đầu và xong trước hạn thì được cộng 1 điểm vào điểm tổng.' });
@@ -72,7 +72,7 @@ export function subjectTags(s: SubjectSummaryDto, late: boolean): SubjectTag[] {
 
 export function LateChip() {
   return (
-    <span className="st-chip is-late" title="Chậm kỳ: đã có điểm môn ở kỳ sau nhưng môn này chưa có điểm">
+    <span className="st-chip is-late" title="Chậm kỳ: đã có điểm môn cùng kỳ hoặc kỳ sau, còn môn này chưa học kịp">
       Chậm kỳ
     </span>
   );
