@@ -20,8 +20,8 @@ import { TERM_SEASONS } from './studentId.js';
  * - Priority: failed subjects, then the longest chain of subjects waiting on
  *   it, then curriculum order. Difficulty 5 (and 4) goes to Block 10, leaving
  *   Block 3 of the same term to retake it when it is offered there.
- * - Pace "balanced" spreads the load to finish one term before the deadline
- *   when possible; "fast" fills every block.
+ * - Pace "balanced" keeps every subject in its curriculum term; "fast" also takes
+ *   later subjects early when that finishes sooner.
  */
 
 export type Season = (typeof TERM_SEASONS)[number];
@@ -161,22 +161,12 @@ export interface PathwayInput {
   passMark?: number;
   block10Max?: number;
   block3Max?: number;
-  /** Balanced pace: subjects per term to aim for (searched by bestPathway). */
-  load?: number;
-  /**
-   * How many curriculum terms ahead a plan term may reach: 0 keeps every subject in its own
-   * curriculum term's turn (MLN111, kỳ 8, waits for the term-8 turn). bestPathway raises it
-   * only when the deadline needs it.
-   */
-  ahead?: number;
   /** Hand placements; the rest of the plan flows around them. */
   pins?: PathPins;
 }
 
 export interface PathwayResult {
   pace: Pace;
-  /** Subjects per term aimed for. */
-  load: number;
   terms: PathTerm[];
   finishTerm: string | null;
   deadlineTerm: string;
@@ -191,13 +181,8 @@ export interface PathwayResult {
   warnings: string[];
   /** What the plan assumed. */
   assumptions: string[];
-  /**
-   * "main": the student owes subjects, so every curriculum term is kept whole and the debt is added
-   * around it. "free": the subjects are spread to the deadline.
-   */
-  mode?: 'main' | 'free';
-  /** Main-term plans: what is owed from before, by kind. */
-  debt?: { retake: string[]; late: string[]; firstKy: number; lastKy: number };
+  /** What is owed from before, by kind; the student's last term and the next one. */
+  debt: { retake: string[]; late: string[]; firstKy: number; lastKy: number };
   /** Subjects taken ahead of their curriculum term (học vượt) to meet the goal. */
   ahead?: string[];
   /** When even học vượt cannot finish earlier: the last term and what holds it there. */
@@ -220,6 +205,9 @@ const ASSUMED_SCORE = 7;
  */
 export const isCourseraCourse = (s: Pick<PathwaySubject, 'code'>) => /\dc$/i.test(s.code);
 
+/** The internship: the one subject held to a limit on what may still be owed. */
+const isOjtSubject = (s: PathwaySubject) => /^OJT/i.test(s.code) || (s.requirements ?? []).some((r) => r.kind === 'maxDebt');
+
 /** A graduation project or thesis: never in Block 3. */
 export const isProject = (s: Pick<PathwaySubject, 'code' | 'name' | 'nameVi' | 'choiceGroup' | 'alternatives'>) =>
   /^SE_GRA|GRA_ELE|49\d$/i.test(s.code) ||
@@ -227,400 +215,10 @@ export const isProject = (s: Pick<PathwaySubject, 'code' | 'name' | 'nameVi' | '
   /đồ án|khoá luận|khóa luận|capstone|graduation/i.test(`${s.nameVi ?? ''} ${s.name}`) ||
   (s.alternatives ?? []).some((a) => /49\d$/.test(a));
 
-export function planPathway(input: PathwayInput): PathwayResult {
-  const passMark = input.passMark ?? 5;
-  const pace = input.pace ?? 'balanced';
-  const B10 = input.block10Max ?? 7;
-  const B3 = input.block3Max ?? 3;
-  const start = termIndex(input.startTerm);
-  const deadline = termIndex(input.deadlineTerm);
-  const current = input.currentTerm ? termIndex(input.currentTerm) : null;
-  if (start === null || deadline === null) throw new Error('Kỳ không hợp lệ');
-
-  const subjects = input.subjects;
-  const byCode = new Map(subjects.map((s) => [s.code, s]));
-  const grades = new Map(input.grades.map((g) => [g.subjectId, { ...g }]));
-  const gradeOf = (s: PathwaySubject) => grades.get(s.id);
-  const passedNow = (s: PathwaySubject) => {
-    const g = gradeOf(s);
-    return Boolean(g && !g.inProgress && g.score10 != null && g.score10 >= passMark && g.criteriaMet !== false);
-  };
-  const failedNow = (s: PathwaySubject) => {
-    const g = gradeOf(s);
-    return Boolean(g && !g.inProgress && g.score10 != null && !passedNow(s));
-  };
-
-  // What still has to be taken: required subjects, a choice group once.
-  // Graduation work (đồ án, khoá luận) runs a whole Block 10 and is never offered in Block 3.
-  const groupsDone = new Set(subjects.filter((s) => s.choiceGroup && (passedNow(s) || gradeOf(s)?.inProgress)).map((s) => s.choiceGroup!));
-  const groupPick = new Map<string, PathwaySubject>();
-  for (const s of subjects) {
-    if (!s.choiceGroup || groupsDone.has(s.choiceGroup)) continue;
-    const cur = groupPick.get(s.choiceGroup);
-    const better = !cur || (failedNow(s) && !failedNow(cur)) || (!failedNow(cur) && (s.alternatives?.length ?? 0) > (cur.alternatives?.length ?? 0));
-    if (better) groupPick.set(s.choiceGroup, s);
-  }
-  // A choice group's item lists every way to complete it.
-  const groupOptions = new Map<string, string[]>();
-  for (const [g, pick] of groupPick) {
-    const all = subjects.filter((x) => x.choiceGroup === g).flatMap((x) => [x.code, ...(x.alternatives ?? [])]);
-    groupOptions.set(pick.code, [...new Set(all)].filter((c) => c !== pick.code));
-  }
-  const counts = (s: PathwaySubject) => (s.choiceGroup ? groupPick.get(s.choiceGroup)?.id === s.id : s.isRequired !== false);
-  const inProgress = subjects.filter((s) => gradeOf(s)?.inProgress);
-  const owedList = subjects.filter((s) => counts(s) && !passedNow(s));
-  const todo = new Set(owedList.filter((s) => !gradeOf(s)?.inProgress).map((s) => s.code));
-
-  // In-progress subjects: done at the end of the current term (the plan's first term when it is the current one).
-  const assumptions: string[] = [`Mỗi môn trong lộ trình được tính là qua (giả định ${ASSUMED_SCORE} điểm) để xét môn tiên quyết.`];
-  const markPassed = (s: PathwaySubject) => grades.set(s.id, { subjectId: s.id, score10: ASSUMED_SCORE, criteriaMet: true });
-  const firstHoldsCurrent = current !== null && current === start;
-  if (!firstHoldsCurrent) {
-    for (const s of inProgress) markPassed(s);
-    if (inProgress.length) assumptions.push(`${inProgress.length} môn đang học được tính là qua trước ${input.startTerm}.`);
-  }
-
-  // How many subjects wait on each one (longest chain), to schedule bottlenecks first.
-  const dependents = new Map<string, string[]>();
-  const codesOf = (r: Requirement): string[] =>
-    r.kind === 'subject' ? r.codes : r.kind === 'avgScore' ? r.groups.flat() : r.kind === 'maxDebt' ? [] : r.of.flatMap(codesOf);
-  for (const s of subjects) for (const r of s.requirements ?? []) for (const c of new Set(codesOf(r))) dependents.set(c, [...(dependents.get(c) ?? []), s.code]);
-  // A maxDebt rule (OJT) waits on every owed subject of those terms.
-  for (const s of subjects)
-    for (const r of s.requirements ?? [])
-      if (r.kind === 'maxDebt') for (const t of subjects.filter((x) => x.termNo != null && r.terms.includes(x.termNo))) dependents.set(t.code, [...(dependents.get(t.code) ?? []), s.code]);
-  const depthMemo = new Map<string, number>();
-  const depth = (code: string, seen = new Set<string>()): number => {
-    if (depthMemo.has(code)) return depthMemo.get(code)!;
-    if (seen.has(code)) return 0;
-    seen.add(code);
-    const d = 1 + Math.max(0, ...(dependents.get(code) ?? []).filter((c) => todo.has(c)).map((c) => depth(c, seen)));
-    depthMemo.set(code, d);
-    return d;
-  };
-
-  // Subjects of the same curriculum term and the same code letters (MLN111 + MLN122) are taken
-  // together, in the same term and block, while neither has been attempted.
-  const letters = (c: string) => /^[A-Z]+/i.exec(c)?.[0]?.toUpperCase() ?? c;
-  const partnerOf = (s: PathwaySubject): PathwaySubject | undefined => {
-    if (s.termNo == null || failedNow(s) || !todo.has(s.code)) return undefined;
-    return subjects.find((o) => o.code !== s.code && todo.has(o.code) && o.termNo === s.termNo && letters(o.code) === letters(s.code) && !failedNow(o) && !o.choiceGroup && counts(o));
-  };
-  const isOjt = (s: PathwaySubject) => /^OJT/i.test(s.code) || (s.requirements ?? []).some((r) => r.kind === 'maxDebt');
-  const hard = (s: PathwaySubject) => (s.difficulty ?? 0) >= 4;
-  const block3Ok = (s: PathwaySubject) => !s.block3Rare && !isCourseraCourse(s) && !isOjt(s) && !isProject(s);
-
-  // Eligible now, with the programme's rules on the simulated record.
-  const eligible = (): Set<string> => {
-    const sum = evaluatePlan(subjects, [...grades.values()], { passMark });
-    const out = new Set<string>();
-    for (const r of sum.results) {
-      if (!todo.has(r.code)) continue;
-      const s = byCode.get(r.code)!;
-      if (r.status === 'failed') {
-        out.add(r.code);
-        continue;
-      }
-      if (r.status !== 'available') continue;
-      out.add(r.code);
-    }
-    return out;
-  };
-  const passedSim = (s: PathwaySubject) => {
-    const g = grades.get(s.id);
-    return Boolean(g && !g.inProgress && g.score10 != null && g.score10 >= passMark && g.criteriaMet !== false);
-  };
-
-  const priority = (s: PathwaySubject) =>
-    // Retakes first, then the curriculum's own term order; within a term, what opens the most.
-    (failedNow(s) ? 100000 : 0) - (s.termNo ?? 9) * 1000 + depth(s.code) * 20 + (s.block3Rare || isCourseraCourse(s) ? 5 : 0) + (s.difficulty ?? 3);
-
-  const itemOf = (s: PathwaySubject, kind: PathItemKind, why: string[]): PathItem => ({
-    code: s.code,
-    name: s.nameVi || s.name,
-    credits: s.credits,
-    kind,
-    difficulty: s.difficulty ?? null,
-    coursera: isCourseraCourse(s),
-    block3Rare: Boolean(s.block3Rare),
-    termNo: s.termNo ?? null,
-    alternatives: groupOptions.get(s.code) ?? s.alternatives ?? [],
-    chooseOne: groupOptions.has(s.code) || isProject(s) ? true : undefined,
-    project: isProject(s) || undefined,
-    why,
-    issues: [],
-  });
-
-  const pins: PathPins = {};
-  for (const [c, p] of Object.entries(input.pins ?? {})) if (todo.has(c) && termIndex(p.term) !== null && termIndex(p.term)! >= start) pins[c] = p;
-  const pinnedLater = (c: string, _t: number) => Boolean(pins[c]);
-  const lastPin = Math.max(-1, ...Object.values(pins).map((p) => termIndex(p.term)!));
-
-  const terms: PathTerm[] = [];
-  const warnings: string[] = [];
-  const optionsAt = new Map<string, string[]>();
-  const ojtInfo = new Map<string, { owed: string[]; max: number }>();
-  let finish: number | null = todo.size === 0 && (!firstHoldsCurrent || !inProgress.length) ? start - 1 : null;
-  const horizon = Math.max(deadline, start, lastPin) + 9;
-
-  for (let t = start; t <= horizon && (todo.size > 0 || (t === start && firstHoldsCurrent && inProgress.length)); t++) {
-    const left = Math.max(1, deadline - t + 1);
-    const term: PathTerm = { term: termCode(t), n: t - start + 1, block10: [], block3: [], credits: 0, notes: [], issues: [] };
-    const pinnedHere = (b: BlockName) => [...todo].filter((c) => pins[c]?.block === b && termIndex(pins[c]!.term) === t).map((c) => byCode.get(c)!);
-    const take = (s: PathwaySubject) => {
-      todo.delete(s.code);
-      markPassed(s);
-    };
-
-    // Subjects being studied right now sit in Block 10 of the current term.
-    if (t === start && firstHoldsCurrent) for (const s of inProgress) term.block10.push(itemOf(s, 'in_progress', ['Đang học']));
-
-    // The curriculum term this plan term is working on: the earliest term still owed (not counting
-    // retakes or OJT). Block 10 keeps to it (unless the deadline needs more); Block 3 may take a
-    // later term's subject early once its prerequisites are passed.
-    const openNow = eligible();
-    const nowTermNo = Math.min(99, ...[...todo].map((c) => byCode.get(c)!).filter((x) => !failedNow(x) && !isOjt(x)).map((x) => x.termNo ?? 99));
-    const ahead = pace === 'fast' ? 9 : (input.ahead ?? 9);
-    // Subjects of a later curriculum term are only offered as Block 3 options (the student
-    // decides), unless the deadline makes the planner reach ahead.
-    const inTurn = (x: PathwaySubject, _block: BlockName) =>
-      failedNow(x) || isOjt(x) || x.termNo == null || x.termNo <= nowTermNo || (x.termNo <= nowTermNo + ahead && canGoAhead(x));
-    // How much to take this term.
-    const longest = Math.max(0, ...[...todo].map((c) => depth(c)));
-    const behind = longest > left;
-    // Balanced: spread what is left evenly over the terms up to one before the deadline,
-    // never above the load being tried. A project counts as two subjects (a whole term's work).
-    const units = [...todo].reduce((a, c) => a + (isProject(byCode.get(c)!) ? 2 : 1), 0);
-    const even = Math.max(2, Math.ceil(units / Math.max(1, left - (left >= 3 ? 1 : 0))));
-    const target = pace === 'fast' || behind ? B10 + B3 : Math.min(B10 + B3, input.load ?? even);
-    if (behind) warnings.push(`${termCode(t)}: chuỗi môn tiên quyết cần ${longest} kỳ nhưng chỉ còn ${left} kỳ, đã xếp tối đa.`);
-
-    // Block 10: hand placements first, then the rest by priority.
-    for (const s of pinnedHere('b10')) {
-      term.block10.push({ ...itemOf(s, isOjt(s) ? 'ojt' : failedNow(s) ? (isCourseraCourse(s) ? 'coursera_exam' : 'retake') : 'new', ['Bạn tự xếp']), pinned: true });
-      if (!isOjt(s)) take(s);
-      else todo.delete(s.code);
-    }
-    const pinnedOjt = term.block10.find((x) => x.kind === 'ojt' && x.pinned);
-    const el10 = [...openNow].map((c) => byCode.get(c)!).filter((s) => !pinnedLater(s.code, t) && inTurn(s, 'b10')).sort((a, b) => priority(b) - priority(a));
-    const ojt = pinnedOjt ? byCode.get(pinnedOjt.code) : term.block10.some((x) => x.pinned) ? undefined : el10.find(isOjt);
-
-    // Hand placements in Block 3.
-    for (const s of pinnedHere('b3')) {
-      term.block3.push({ ...itemOf(s, failedNow(s) ? 'retake' : 'new', ['Bạn tự xếp']), pinned: true });
-      take(s);
-    }
-
-    // Caps. Block 10 is filled first up to a comfortable size (5 at a balanced pace); subjects that
-    // have Block 3 classes overflow into Block 3 (up to 3); Block 10 then takes up to 7.
-    // The term's own subjects go to Block 10 (up to 7); Block 3 takes retakes, subjects taken
-    // early and what Block 10 has no room for.
-    const soft10 = B10;
-    // One Coursera re-exam may be an 8th Block 10 item; every other item counts toward the seven.
-    let extraExam: string | null = null;
-    const n10 = () => term.block10.filter((x) => x.kind !== 'in_progress' && x.code !== extraExam).length;
-    const total = () => n10() + term.block3.length + term.block10.filter((x) => x.project).length;
-    const courseraNewMax = behind ? 3 : 2;
-    let courseraNew = term.block10.filter((x) => x.coursera && x.kind === 'new').length;
-    let hardCount = term.block10.filter((x) => (x.difficulty ?? 0) >= 4).length;
-    let reserved = false;
-    // A hard Block 10 subject that has Block 3 classes keeps one Block 3 seat for its retake.
-    const reserve3 = () => (reserved ? 1 : 0);
-    const whyOf = (s: PathwaySubject, block: BlockName) => {
-      const why: string[] = [];
-      if (failedNow(s)) why.push('Học lại môn chưa qua');
-      if (block === 'b10') {
-        if (isCourseraCourse(s)) why.push('Coursera học lần đầu phải ở Block 10');
-        if (s.block3Rare) why.push('Ít/không có lớp Block 3');
-        if (isProject(s)) why.push('Đồ án chỉ học ở Block 10');
-        else if ((s.difficulty ?? 0) >= 5) why.push('Khó nhất: học Block 10 để còn Block 3 học lại');
-      } else {
-        if (s.termNo && s.termNo > nowTermNo) why.push(`Học sớm môn kỳ ${s.termNo}: đã đủ tiên quyết`);
-        else if (!failedNow(s)) why.push('Block 10 đã đủ môn, môn này có lớp Block 3');
-      }
-      // "PRO192 ≥ 4": a failed PRO192 with 4.5 still opens PRJ301.
-      const floors = (r: Requirement): Array<{ code: string; min: number }> =>
-        r.kind === 'subject' && typeof r.min === 'number' ? r.codes.map((c) => ({ code: c, min: r.min as number })) : r.kind === 'all' || r.kind === 'atLeast' ? r.of.flatMap(floors) : [];
-      for (const f of (s.requirements ?? []).flatMap(floors)) {
-        const pre = byCode.get(f.code);
-        const g = pre ? input.grades.find((x) => x.subjectId === pre.id) : undefined;
-        if (pre && failedNow(pre) && g?.score10 != null && g.score10 >= f.min) why.push(`${f.code} chưa qua (${g.score10}) nhưng ≥ ${f.min} nên vẫn học được`);
-      }
-      const p = subjects.find((o) => o.code !== s.code && o.termNo === s.termNo && letters(o.code) === letters(s.code) && !o.choiceGroup);
-      if (p && !failedNow(s)) why.push(`Học cùng kỳ với ${p.code}`);
-      if (depth(s.code) >= 3) why.push(`Mở đường cho ${depth(s.code) - 1} kỳ sau`);
-      if (!why.length && s.termNo) why.push(`Kỳ ${s.termNo} theo chương trình`);
-      return why;
-    };
-
-    if (pinnedOjt) {
-      // Placed by hand above.
-    } else if (ojt) {
-      term.block10.push(itemOf(ojt, 'ojt', ['Đủ điều kiện OJT: kỳ thực tập chiếm trọn Block 10']));
-      // Still under way in Block 3: nothing that needs it opens before the term ends.
-      todo.delete(ojt.code);
-    } else {
-      // Will a hard subject with Block 3 classes be in Block 10? Then keep its retake seat from the start.
-      reserved = pace === 'balanced' && el10.slice(0, target + 2).some((x) => hard(x) && !x.block3Rare && !isCourseraCourse(x) && !isProject(x) && (!failedNow(x) || true));
-      const place = (s: PathwaySubject, block: BlockName, kind: PathItemKind = failedNow(s) ? 'retake' : 'new') => {
-        (block === 'b10' ? term.block10 : term.block3).push(itemOf(s, kind, kind === 'coursera_exam' ? ['Coursera đã học: chỉ thi lại cuối Block 10'] : whyOf(s, block)));
-        if (block === 'b10' && hard(s)) hardCount++;
-        if (block === 'b10' && isCourseraCourse(s) && kind === 'new') courseraNew++;
-        take(s);
-      };
-      for (const s of el10) {
-        if (!todo.has(s.code)) continue;
-        const room = total() < target;
-        if (failedNow(s) && isCourseraCourse(s)) {
-          // Only the exam again, at the end of Block 10.
-          if (room && n10() < B10) place(s, 'b10', 'coursera_exam');
-          else if (!extraExam) {
-            extraExam = s.code;
-            place(s, 'b10', 'coursera_exam');
-          }
-          continue;
-        }
-        if (!room) continue;
-        if (isCourseraCourse(s) && courseraNew >= courseraNewMax) continue;
-        // At most two hard subjects at once unless they are urgent.
-        if (hard(s) && hardCount >= 2 && (pace === 'balanced' || depth(s.code) < left - 1)) continue;
-        const ok3 = block3Ok(s) && (!hard(s) || behind) && term.block3.length < B3 - reserve3();
-        let block: BlockName | null = null;
-        if (!block3Ok(s) || (hard(s) && !behind)) block = n10() < B10 ? 'b10' : null;
-        // A retake that has Block 3 classes goes there, leaving Block 10 for the term's own subjects.
-        else if (failedNow(s) && ok3) block = 'b3';
-        else if (n10() < soft10) block = 'b10';
-        else if (ok3) block = 'b3';
-        else if (n10() < B10) block = 'b10';
-        if (!block) continue;
-        const p = partnerOf(s);
-        if (p) {
-          // Both or neither: the partner must be open now and fit in the same block.
-          const fits = block === 'b10' ? n10() + 1 < B10 : term.block3.length + 1 < B3 - reserve3();
-          if (!el10.some((x) => x.code === p.code) || !fits || total() + 1 >= target + 1) continue;
-          place(s, block);
-          place(p, block);
-          continue;
-        }
-        place(s, block);
-      }
-    }
-
-    // Block 3, after Block 10 results: subjects those passes just opened (even from later terms).
-    const open3 = [...eligible()].map((c) => byCode.get(c)!).filter((s) => block3Ok(s) && !pinnedLater(s.code, t) && (!hard(s) || behind));
-    const el3 = open3
-      .filter((s) => inTurn(s, 'b3'))
-      .sort((a, b) => (failedNow(b) ? 1 : 0) - (failedNow(a) ? 1 : 0) || (a.termNo ?? 9) - (b.termNo ?? 9) || depth(b.code) - depth(a.code) || (a.difficulty ?? 3) - (b.difficulty ?? 3));
-    if (total() < target || ojt) {
-      for (const s of el3) {
-        if (!todo.has(s.code)) continue;
-        if (term.block3.length >= B3 - reserve3() || (!ojt && total() >= target)) break;
-        const p = partnerOf(s);
-        if (p) {
-          if (!el3.some((x) => x.code === p.code) || term.block3.length + 2 > B3 - reserve3()) continue;
-          term.block3.push(itemOf(s, 'new', whyOf(s, 'b3')), itemOf(p, 'new', whyOf(p, 'b3')));
-          take(s);
-          take(p);
-          continue;
-        }
-        term.block3.push(itemOf(s, failedNow(s) ? 'retake' : 'new', whyOf(s, 'b3')));
-        take(s);
-      }
-    }
-    // What else this Block 3 could hold: open now, has Block 3 classes, planned for a later term.
-    // Only subjects with Block 3 classes: one marked "ít/không có lớp Block 3" is never offered there.
-    optionsAt.set(term.term, open3.filter((x) => todo.has(x.code) && !hard(x)).sort((a, b) => (a.termNo ?? 9) - (b.termNo ?? 9)).map((x) => x.code));
-    // OJT: which subjects of the OJT terms are still owed when it starts (allowed up to the rule's limit).
-    if (ojt) {
-      const rule = (ojt.requirements ?? []).find((r) => r.kind === 'maxDebt');
-      if (rule && rule.kind === 'maxDebt') {
-        const owed = subjects.filter((x) => x.termNo != null && rule.terms.includes(x.termNo) && !x.choiceGroup && counts(x) && todo.has(x.code));
-        ojtInfo.set(term.term, { owed: owed.map((x) => x.code), max: rule.maxSubjects });
-      }
-    }
-    if (ojt) markPassed(ojt);
-    term.credits = [...term.block10, ...term.block3].filter((x) => x.kind !== 'coursera_exam').reduce((a, x) => a + x.credits, 0);
-    if (!term.block10.length && !term.block3.length && t < lastPin) {
-      terms.push(term);
-      continue;
-    }
-    if (!term.block10.length && !term.block3.length) {
-      // Nothing can move now: stop unless a hand placement waits further on.
-      if (t >= lastPin) break;
-    }
-    terms.push(term);
-    if (todo.size === 0) finish = t;
-  }
-
-  if (pace === 'balanced' && finish !== null && todo.size === 0) {
-    // Spread the load up to one term before the deadline (keeping that term spare).
-    const limit = Math.max(finish, deadline - 1);
-    for (let t = finish + 1; t <= limit; t++) terms.push({ term: termCode(t), n: t - start + 1, block10: [], block3: [], credits: 0, notes: [], issues: [] });
-    level(terms, subjects, { finish: limit, B10, B3, isOjt, isProject, block3Ok: (c) => block3Ok(byCode.get(c)!) });
-    while (terms.length && !terms[terms.length - 1]!.block10.length && !terms[terms.length - 1]!.block3.length) terms.pop();
-    finish = terms.length ? termIndex(terms[terms.length - 1]!.term)! : finish;
-  }
-  annotate(terms, pace, B3);
-  // Optional extras the student may not know about.
-  const plannedAt = new Map<string, string>();
-  for (const t of terms) for (const x of [...t.block10, ...t.block3]) plannedAt.set(x.code, t.term);
-  for (const t of terms) {
-    const opts = (optionsAt.get(t.term) ?? []).filter((c) => plannedAt.get(c) && termIndex(plannedAt.get(c)!)! > termIndex(t.term)!);
-    if (opts.length && t.block3.length < B3 - (t.reserved3?.length ? 1 : 0)) {
-      t.options3 = opts.slice(0, 6).map((c) => {
-        const x = byCode.get(c)!;
-        return itemOf(x, 'new', [`Đang xếp ở ${plannedAt.get(c)}`]);
-      });
-    }
-    const ojTerm = [...ojtInfo.keys()][0];
-    const ojtSubject = subjects.find((x) => isOjt(x));
-    if (ojTerm && ojtSubject && termIndex(t.term)! < termIndex(ojTerm)!) {
-      const rule = (ojtSubject.requirements ?? []).find((r) => r.kind === 'maxDebt');
-      const named = new Set((ojtSubject.requirements ?? []).flatMap((r) => (r.kind === 'subject' ? r.codes : [])));
-      if (rule && rule.kind === 'maxDebt') {
-        const risky = [...t.block10, ...t.block3].filter((x) => x.termNo != null && rule.terms.includes(x.termNo) && (x.difficulty ?? 0) >= 4 && !named.has(x.code));
-        if (risky.length)
-          t.notes.push(`Lỡ trượt ${risky.map((x) => x.code).join(', ')} vẫn đi OJT ${ojTerm} được nếu các môn kỳ ${Math.min(...rule.terms)}–${Math.max(...rule.terms)} nợ không quá ${rule.maxSubjects} môn. Học lại sau OJT.`);
-      }
-    }
-    const oj = ojtInfo.get(t.term);
-    if (oj) {
-      t.notes.unshift(
-        oj.owed.length
-          ? `Đi OJT khi các môn kỳ 1–5 còn nợ tối đa ${oj.max} môn. Các môn ${oj.owed.join(', ')} học bù sau OJT.`
-          : `Được đi OJT khi các môn kỳ 1–5 nợ tối đa ${oj.max} môn (trượt hoặc chưa học), học bù sau OJT.`,
-      );
-    }
-  }
-  validate(terms, subjects, input.grades, { passMark, deadline: termIndex(input.hardDeadlineTerm ?? '') ?? deadline, B10, B3, current: firstHoldsCurrent ? start : null });
-  const stuck = [...todo].map((c) => {
-    const s = byCode.get(c)!;
-    const r = evaluatePlan(subjects, [...grades.values()], { passMark }).results.find((x) => x.code === c);
-    const miss = r?.checks.filter((k) => !k.ok).map((k) => k.text).join('; ');
-    return { code: c, name: s.nameVi || s.name, reason: miss ? `Chưa đạt: ${miss}` : 'Không xếp được trong thời gian cho phép' };
-  });
-  const onTime = finish !== null && finish <= deadline && stuck.length === 0;
-  if (finish !== null && finish > deadline) warnings.unshift(`Lộ trình xong ở ${termCode(finish)}, trễ ${finish - deadline} kỳ so với hạn ${input.deadlineTerm}.`);
-  return {
-    pace,
-    load: input.load ?? 0,
-    terms,
-    finishTerm: finish !== null ? termCode(finish) : null,
-    deadlineTerm: input.deadlineTerm,
-    onTime,
-    slack: finish !== null ? deadline - finish : null,
-    owed: owedList.length,
-    owedCredits: owedList.reduce((a, s) => a + s.credits, 0),
-    stuck,
-    warnings: [...new Set(warnings)],
-    assumptions,
-  };
-}
-
-/* ───────────── kỳ chính: a student in debt keeps every curriculum term whole ───────────── */
+/* ───────────── kỳ chính: every curriculum term stays whole ───────────── */
 
 /**
- * Plan for a student who owes subjects from before (failed: học lại; never taken though their term
+ * Plan around what the student owes from before, if anything (failed: học lại; never taken though their term
  * has passed: chậm kỳ). Each later curriculum term is studied whole, in its own plan term, the way
  * the programme lays it out; the debt is added around it: Block 3 first, then free Block 10 seats,
  * then terms of its own after the last curriculum term. Nothing of a later term is taken early.
@@ -632,10 +230,8 @@ export function planPathway(input: PathwayInput): PathwayResult {
  *   clears debt instead; every later term waits with it, since they all need OJT.
  * - Debt is cleared as early as it can be: in the first term it is open, into Block 3 (up to three)
  *   or the free seats of Block 10 (up to seven), whatever the pace. The pace does not apply here.
- *
- * Returns null when nothing is owed from before: the free plan applies then.
  */
-export function planMainTerms(input: PathwayInput, pace: Pace, opts: { aheadMax?: number; level?: boolean } = {}): PathwayResult | null {
+export function planMainTerms(input: PathwayInput, pace: Pace, opts: { aheadMax?: number; level?: boolean } = {}): PathwayResult {
   const aheadMax = opts.aheadMax ?? 0;
   const aheadTaken: string[] = [];
   const passMark = input.passMark ?? 5;
@@ -690,9 +286,13 @@ export function planMainTerms(input: PathwayInput, pace: Pace, opts: { aheadMax?
   const owed = subjects.filter((s) => counts(s) && !passed0(s));
   const retake = new Set(owed.filter((s) => failed0(s)).map((s) => s.code));
   const late = new Set(owed.filter((s) => !attempted(s) && s.termNo != null && s.termNo < firstKy).map((s) => s.code));
+  // The Môn học page's own rule on top (one score in a later term is enough), so both pages call the same subjects late.
+  for (const r of evaluatePlan(subjects, input.grades, { passMark }).results) {
+    const s = byCode.get(r.code);
+    if (r.late && s && counts(s) && !isOjtSubject(s)) late.add(r.code);
+  }
   // Outside the programme's terms (no kỳ): placed with the debt, without a label.
   const loose = new Set(owed.filter((s) => !attempted(s) && s.termNo == null).map((s) => s.code));
-  if (!retake.size && !late.size) return null;
   const debt0 = { retake: [...retake], late: [...late] };
 
   const todo = new Set(owed.filter((s) => !g0(s)?.inProgress).map((s) => s.code));
@@ -704,7 +304,7 @@ export function planMainTerms(input: PathwayInput, pace: Pace, opts: { aheadMax?
   }
   assumptions.push(`Bạn đang ở kỳ ${lastKy} theo chương trình (kỳ gần nhất đã học từ 2 môn).`);
 
-  const isOjt = (s: PathwaySubject) => /^OJT/i.test(s.code) || (s.requirements ?? []).some((r) => r.kind === 'maxDebt');
+  const isOjt = isOjtSubject;
   const hard = (s: PathwaySubject) => (s.difficulty ?? 0) >= 4;
   const block3Ok = (s: PathwaySubject) => !s.block3Rare && !isCourseraCourse(s) && !isOjt(s) && !isProject(s);
   const isDebt = (c: string) => retake.has(c) || late.has(c) || loose.has(c);
@@ -842,12 +442,21 @@ export function planMainTerms(input: PathwayInput, pace: Pace, opts: { aheadMax?
       if (isOjt(s) && b === 'b10') {
         ojtHere = s;
         todo.delete(s.code);
-      } else take(s);
+      } else if (b === 'b3') todo.delete(s.code); // passed only when this term is over: nothing beside it may count on it
+      else take(s);
     }
 
+    // OJT failed, or passed over: every later term waits on it, so it goes in as soon as it opens, in a term whose
+    // Block 10 is its own. The next curriculum term comes after.
+    const ojtOwed = !runningNow && !ojtHere && !term.block10.length ? [...open].map((c) => byCode.get(c)!).find((s) => isOjt(s) && isDebt(s.code) && todo.has(s.code) && !pins[s.code]) : undefined;
+    if (ojtOwed) {
+      term.block10.push(itemOf(ojtOwed, 'ojt', [retake.has(ojtOwed.code) ? 'Học lại OJT: chiếm trọn Block 10' : 'OJT chưa đi: chiếm trọn Block 10']));
+      ojtHere = ojtOwed;
+      todo.delete(ojtOwed.code);
+    }
     // The next curriculum term, whole.
     while (!runningNow && ky <= maxKy && !mainsOf(ky).length) ky++;
-    const mains = !runningNow && ky <= maxKy ? mainsOf(ky) : [];
+    const mains = !runningNow && !ojtOwed && ky <= maxKy ? mainsOf(ky) : [];
     const ojtMain = mains.find(isOjt);
     const notes: string[] = [];
     const lateNow: string[] = [];
@@ -901,7 +510,7 @@ export function planMainTerms(input: PathwayInput, pace: Pace, opts: { aheadMax?
     let extraExam = false;
     const cands = [...open]
       .map((c) => byCode.get(c)!)
-      .filter((s) => todo.has(s.code) && isDebt(s.code) && !pins[s.code])
+      .filter((s) => todo.has(s.code) && isDebt(s.code) && !isOjt(s) && !pins[s.code])
       .sort((a, b) => priority(b) - priority(a));
     for (const s of cands) {
       if (!todo.has(s.code) || queued.has(s.code)) continue;
@@ -1051,7 +660,6 @@ export function planMainTerms(input: PathwayInput, pace: Pace, opts: { aheadMax?
   if (finish !== null && finish > deadline) warnings.unshift(`Lộ trình xong ở ${termCode(finish)}, trễ ${finish - deadline} kỳ so với hạn ${input.deadlineTerm}.`);
   return {
     pace,
-    load: 0,
     terms,
     finishTerm: finish !== null ? termCode(finish) : null,
     deadlineTerm: input.deadlineTerm,
@@ -1062,7 +670,6 @@ export function planMainTerms(input: PathwayInput, pace: Pace, opts: { aheadMax?
     stuck,
     warnings: [...new Set(warnings)],
     assumptions,
-    mode: 'main',
     // Late also counts curriculum subjects that became late while planning.
     debt: { retake: debt0.retake, late: [...late], firstKy, lastKy },
     ahead: aheadTaken.length ? aheadTaken : undefined,
@@ -1079,7 +686,9 @@ export function planMainTerms(input: PathwayInput, pace: Pace, opts: { aheadMax?
     const loadOf = (t: PathTerm) => [...t.block10, ...t.block3].reduce((a, x) => a + weight(x), 0);
     // Học vượt stays where it was put: moved later it would no longer be ahead of its term.
     const movable = (x: PathItem) => !x.pinned && !x.ahead && (x.kind === 'retake' || x.kind === 'late' || x.kind === 'coursera_exam' || (x.kind === 'new' && loose.has(x.code)));
-    // How many rules the plan breaks (stopping once past `limit`); a move may not add any.
+    // How many rules the plan breaks (stopping once past `limit`); a move may not add any. What the student placed by
+    // hand may break some already; a subject placed here never may, so it weighs too much to be traded for one of those.
+    const cost = (x: PathItem) => (x.pinned ? 1 : 1000);
     const breaks = (limit = Infinity): number => {
       const sim = new Map(input.grades.map((g) => [g.subjectId, { ...g }]));
       const pass = (code: string) => {
@@ -1102,10 +711,10 @@ export function planMainTerms(input: PathwayInput, pace: Pace, opts: { aheadMax?
         // Block 3 never holds a hard subject (unless placed by hand).
         bad += t.block3.filter((x) => !x.pinned && (x.difficulty ?? 0) >= 4).length;
         let st = status();
-        for (const x of t.block10) if (x.kind !== 'in_progress' && !open(st, x.code)) bad++;
+        for (const x of t.block10) if (x.kind !== 'in_progress' && !open(st, x.code)) bad += cost(x);
         for (const x of t.block10) if (x.kind !== 'ojt' && x.kind !== 'in_progress') pass(x.code);
         st = status();
-        for (const x of t.block3) if (!open(st, x.code) || !block3Ok(byCode.get(x.code)!)) bad++;
+        for (const x of t.block3) if (!open(st, x.code) || !block3Ok(byCode.get(x.code)!)) bad += cost(x);
         for (const x of [...t.block10, ...t.block3]) pass(x.code);
         if (bad > limit) return bad;
       }
@@ -1165,71 +774,52 @@ export function planMainTerms(input: PathwayInput, pace: Pace, opts: { aheadMax?
   }
 }
 
-/**
- * The lightest plan that still leaves a term spare before the deadline:
- * tries 3, 4, … subjects per term and keeps the first that finishes with a
- * spare term (or, failing that, on time); otherwise the fastest plan.
- */
-export function bestPathway(input: Omit<PathwayInput, 'pace' | 'load' | 'ahead'>, pace: Pace = 'balanced'): PathwayResult {
-  // Owing subjects from before: every curriculum term stays whole, the debt goes around it.
-  // Debt is cleared as early as it can be. Balanced keeps each subject in its curriculum term;
+/** The plan shown to the student, for their pace and goal. */
+export function bestPathway(input: Omit<PathwayInput, 'pace'>, pace: Pace = 'balanced'): PathwayResult {
+  // One planner for everyone: every curriculum term stays whole and any debt goes around it, as early as it can.
+  // (A student who owed nothing used to get a second one that thinned the load out to the deadline, so a clean
+  // record graduated years after one with a failed subject.)
+  // Balanced keeps each subject in its curriculum term;
   // fastest also takes later subjects early (học vượt) as far as that finishes sooner.
   const main = planMainTerms(input, pace);
-  if (main) {
-    const fin0 = (r: PathwayResult | null) => (r?.finishTerm ? termIndex(r.finishTerm)! : Infinity);
-    if (pace === 'fast') {
-      const most = planMainTerms(input, pace, { aheadMax: 10, level: false });
-      if (most && most.stuck.length <= main.stuck.length && fin0(most) < fin0(main)) {
-        if (most.ahead?.length) most.warnings.unshift(`Học vượt ${most.ahead.length} môn (${most.ahead.join(', ')}) để xong sớm nhất (${most.finishTerm}).`);
-        return most;
-      }
-      if (main.onTime) return main;
+  const fin0 = (r: PathwayResult) => (r.finishTerm ? termIndex(r.finishTerm)! : Infinity);
+  if (pace === 'fast') {
+    const most = planMainTerms(input, pace, { aheadMax: 10, level: false });
+    if (most.stuck.length <= main.stuck.length && fin0(most) < fin0(main)) {
+      if (most.ahead?.length) most.warnings.unshift(`Học vượt ${most.ahead.length} môn (${most.ahead.join(', ')}) để xong sớm nhất (${most.finishTerm}).`);
+      return most;
     }
     if (main.onTime) return main;
-    // Not enough terms for the goal: học vượt, as little as meets it (1, 2, 3 per term, then as
-    // much as fits); failing that, whatever finishes earliest.
-    const fin = (r: PathwayResult | null) => (r?.finishTerm ? termIndex(r.finishTerm)! : Infinity);
-    // The most it can do first: if even that is no earlier, học vượt does not help.
-    const most = planMainTerms(input, pace, { aheadMax: 10, level: false });
-    if (!most || most.stuck.length > main.stuck.length || fin(most) >= fin(main)) {
-      // Say why: what holds the last term cannot be taken any earlier.
-      // What holds the last term: its own curriculum subjects (debt there was only put there to even the load).
-      const last = main.terms[main.terms.length - 1];
-      const items = last ? [...last.block10, ...last.block3].filter((x) => x.kind !== 'in_progress') : [];
-      const own = items.filter((x) => x.kind === 'new' || x.kind === 'ojt');
-      if (main.finishTerm && items.length) main.limit = { term: main.finishTerm, codes: (own.length ? own : items).map((x) => x.code) };
-      return main;
-    }
-    let best: { max: number; fin: number } | null = { max: 10, fin: fin(most) };
-    for (const max of [1, 2, 3]) {
-      const r = planMainTerms(input, pace, { aheadMax: max, level: false });
-      if (!r || r.stuck.length > main.stuck.length) continue;
-      // The lightest that meets the goal, or that already finishes as early as the most can.
-      if (r.onTime || fin(r) <= best.fin) {
-        best = { max, fin: fin(r) };
-        break;
-      }
-    }
-    if (!best) return main;
-    const r = planMainTerms(input, pace, { aheadMax: best.max })!;
-    if (r.ahead?.length) r.warnings.unshift(`Học vượt ${r.ahead.length} môn (${r.ahead.join(', ')}) để ${r.onTime ? `kịp mốc ${input.deadlineTerm}` : 'xong sớm nhất có thể'}.`);
-    return r;
   }
-  const fast = planPathway({ ...input, pace: 'fast' });
-  if (pace === 'fast') return { ...fast, mode: 'free' };
-  // Prefer keeping subjects in their own curriculum term's turn (ahead 0), then the lightest load
-  // that still leaves a spare term; reach ahead only when the deadline needs it.
-  let onTime: PathwayResult | null = null;
-  for (const ahead of [0, 1, 2, 9]) {
-    for (let load = 3; load <= (input.block10Max ?? 7) + (input.block3Max ?? 3); load++) {
-      const r = planPathway({ ...input, pace: 'balanced', load, ahead });
-      if (r.stuck.length) continue;
-      if (r.slack !== null && r.slack >= 1) return { ...r, mode: 'free' };
-      if (r.onTime && !onTime) onTime = r;
+  if (main.onTime) return main;
+  // Not enough terms for the goal: học vượt, as little as meets it (1, 2, 3 per term, then as
+  // much as fits); failing that, whatever finishes earliest.
+  const fin = (r: PathwayResult) => (r.finishTerm ? termIndex(r.finishTerm)! : Infinity);
+  // The most it can do first: if even that is no earlier, học vượt does not help.
+  const most = planMainTerms(input, pace, { aheadMax: 10, level: false });
+  if (most.stuck.length > main.stuck.length || fin(most) >= fin(main)) {
+    // Say why: what holds the last term cannot be taken any earlier.
+    // What holds the last term: its own curriculum subjects (debt there was only put there to even the load).
+    const last = main.terms[main.terms.length - 1];
+    const items = last ? [...last.block10, ...last.block3].filter((x) => x.kind !== 'in_progress') : [];
+    const own = items.filter((x) => x.kind === 'new' || x.kind === 'ojt');
+    if (main.finishTerm && items.length) main.limit = { term: main.finishTerm, codes: (own.length ? own : items).map((x) => x.code) };
+    return main;
+  }
+  let best: { max: number; fin: number } | null = { max: 10, fin: fin(most) };
+  for (const max of [1, 2, 3]) {
+    const r = planMainTerms(input, pace, { aheadMax: max, level: false });
+    if (r.stuck.length > main.stuck.length) continue;
+    // The lightest that meets the goal, or that already finishes as early as the most can.
+    if (r.onTime || fin(r) <= best.fin) {
+      best = { max, fin: fin(r) };
+      break;
     }
   }
-  const free = onTime ?? fast;
-  return { ...free, mode: 'free' };
+  if (!best) return main;
+  const r = planMainTerms(input, pace, { aheadMax: best.max });
+  if (r.ahead?.length) r.warnings.unshift(`Học vượt ${r.ahead.length} môn (${r.ahead.join(', ')}) để ${r.onTime ? `kịp mốc ${input.deadlineTerm}` : 'xong sớm nhất có thể'}.`);
+  return r;
 }
 
 /**
@@ -1286,92 +876,6 @@ function validate(
     // Coursera courses are online, so the OJT term's own one (ENW493c, kỳ 6) runs beside the internship.
     if (ojt && t.block10.some((x) => x.kind !== 'ojt' && x.kind !== 'in_progress' && !x.coursera)) t.issues.push('Kỳ OJT: Block 10 chỉ có OJT (và môn Coursera học online)');
   }
-}
-
-/**
- * Evens out the load after the greedy pass: a subject moves to a later, lighter
- * term (never past the finishing term) when nothing planned before that term
- * needs it, it is not held back by an OJT term, and the new term has room.
- * In the new term it goes to Block 10 while Block 10 has under five subjects.
- */
-function level(
-  terms: PathTerm[],
-  subjects: PathwaySubject[],
-  o: { finish: number; B10: number; B3: number; isOjt: (s: PathwaySubject) => boolean; isProject: (s: PathwaySubject) => boolean; block3Ok: (code: string) => boolean },
-) {
-  const byCode = new Map(subjects.map((s) => [s.code, s]));
-  const codesOf = (r: Requirement): string[] =>
-    r.kind === 'subject' ? r.codes : r.kind === 'avgScore' ? r.groups.flat() : r.kind === 'maxDebt' ? [] : r.of.flatMap(codesOf);
-  const needs = new Map<string, Set<string>>();
-  for (const s of subjects) for (const r of s.requirements ?? []) for (const c of codesOf(r)) needs.set(c, new Set([...(needs.get(c) ?? []), s.code]));
-  const load = (t: PathTerm) => t.block10.filter((x) => x.kind !== 'coursera_exam' && x.kind !== 'in_progress').length + t.block3.length + t.block10.filter((x) => x.project).length;
-  const termOfCode = () => {
-    const m = new Map<string, { i: number; b: BlockName }>();
-    terms.forEach((t, i) => {
-      for (const x of t.block10) m.set(x.code, { i, b: 'b10' });
-      for (const x of t.block3) m.set(x.code, { i, b: 'b3' });
-    });
-    return m;
-  };
-  const ojtAt = terms.findIndex((t) => t.block10.some((x) => x.kind === 'ojt'));
-  const last = terms.findIndex((t) => termIndex(t.term) === o.finish);
-  if (last < 0) return;
-  for (let round = 0; round < 3; round++) {
-    let moved = false;
-    for (let i = last - 1; i >= 0; i--) {
-      const from = terms[i]!;
-      const candidates = [...from.block3, ...from.block10]
-.filter((x) => !x.pinned && (x.kind === 'new' || x.kind === 'retake') && !x.why.some((w) => w.startsWith('Học cùng kỳ')))
-        .sort((a, b) => (a.kind === 'retake' ? 1 : 0) - (b.kind === 'retake' ? 1 : 0));
-      for (const x of candidates) {
-        const where = termOfCode();
-        const s = byCode.get(x.code)!;
-        // Latest term it can go to: before anything that needs it, before OJT if it is OJT's
-        // prerequisite, and not past the finishing term.
-        let latest = last;
-        for (const d of needs.get(x.code) ?? []) {
-          const w = where.get(d);
-          if (w) latest = Math.min(latest, w.b === 'b3' && x.code !== d ? w.i : w.i - 1);
-        }
-        if (ojtAt > i && s.termNo != null && s.termNo <= 5) latest = Math.min(latest, ojtAt - 1);
-        // Keep the curriculum's order: never move past a subject of a later term.
-        const k = s.termNo ?? 0;
-        for (let j = i; j <= latest; j++) {
-          const later = [...terms[j]!.block10, ...terms[j]!.block3].some((y) => y.code !== x.code && y.kind !== 'retake' && (byCode.get(y.code)?.termNo ?? 0) > k);
-          if (later) {
-            latest = Math.min(latest, j);
-            break;
-          }
-        }
-        let best = -1;
-        for (let j = latest; j > i; j--) {
-          const to = terms[j]!;
-          if (to.block10.some((y) => y.kind === 'ojt') && !o.block3Ok(x.code)) continue;
-          const w = x.project ? 2 : 1;
-          if (load(to) + w < load(from) && (best < 0 || load(to) < load(terms[best]!))) best = j;
-        }
-        if (best < 0) continue;
-        const to = terms[best]!;
-        const n10 = to.block10.filter((y) => y.kind !== 'coursera_exam' && y.kind !== 'in_progress').length;
-        const isOjtTerm = to.block10.some((y) => y.kind === 'ojt');
-        const coursera = to.block10.filter((y) => y.coursera && y.kind === 'new').length;
-        let block: BlockName | null = null;
-        if (!isOjtTerm && n10 < o.B10 && !(x.coursera && coursera >= 2)) block = 'b10';
-        else if (x.coursera || x.kind === 'retake') block = null;
-        else if (x.project) block = null;
-        else if (o.block3Ok(x.code) && (x.difficulty ?? 0) < 4 && to.block3.length < o.B3 - (to.reserved3?.length ? 1 : 0)) block = 'b3';
-        if (!block) continue;
-        // Move it.
-        from.block10 = from.block10.filter((y) => y.code !== x.code);
-        from.block3 = from.block3.filter((y) => y.code !== x.code);
-        const why = x.why.filter((w) => !/Block 10 đã đủ môn|Học sớm/.test(w));
-        (block === 'b10' ? to.block10 : to.block3).push({ ...x, why: why.length ? why : ['Dời sang kỳ nhẹ hơn để cân tải'] });
-        moved = true;
-      }
-    }
-    if (!moved) break;
-  }
-  for (const t of terms) t.credits = [...t.block10, ...t.block3].filter((x) => x.kind !== 'coursera_exam').reduce((a, x) => a + x.credits, 0);
 }
 
 /** Notes under each term, from what ended up in it. */

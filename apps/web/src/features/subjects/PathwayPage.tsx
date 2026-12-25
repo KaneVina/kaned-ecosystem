@@ -219,7 +219,7 @@ export function PathwayPage() {
       <PageHead
         crumbs={[{ label: 'Tổng quan', to: '/app' }, { label: 'Môn học', to: '/app/subjects' }, { label: 'Lộ trình tốt nghiệp' }]}
         title="Lộ trình tốt nghiệp"
-        description="Các môn còn lại được xếp theo từng kỳ để hoàn thành đúng hạn. Đang nợ môn thì mỗi kỳ chính giữ nguyên, môn học lại và chậm kỳ được xếp thêm vào. Kéo thả để đổi kỳ hoặc block."
+        description="Mỗi kỳ giữ đúng các môn của chương trình, môn học lại và chậm kỳ được xếp thêm vào chỗ trống. Kéo thả để đổi kỳ hoặc block."
       />
       <div className="container pwp-body">
         {!majorId ? (
@@ -278,7 +278,7 @@ export function PathwayPage() {
                   </button>
                 </div>
               </div>
-              <div className="seg" role="radiogroup" aria-label="Nhịp học" title={plan.mode === 'main' ? 'Đang nợ môn: Cân bằng giữ đúng kỳ của chương trình, Nhanh nhất học vượt tối đa để xong sớm nhất' : undefined}>
+              <div className="seg" role="radiogroup" aria-label="Nhịp học" title="Cân bằng giữ đúng kỳ của chương trình. Nhanh nhất học vượt để xong sớm nhất có thể">
                 <button type="button" role="radio" aria-checked={pace === 'balanced'} onClick={() => setPace('balanced')}>
                   <Gauge className="ic ic-sm" />
                   Cân bằng
@@ -311,7 +311,7 @@ export function PathwayPage() {
             <PlanHeader plan={plan} blocked={plan.terms.reduce((n, t) => n + [...t.block10, ...t.block3].filter((x) => waits.has(x.code)).length, 0)} earliest={earliest} cohort={cohort} issueCount={issueCount} start={start} campus={campus} nvqs={nvqs} byNvqs={byNvqs} showDeadline={showDeadline} />
 
             {view === 'board' ? (
-              <Board columns={columns} waits={waits} deadline={deadline} campus={campus} nvqs={nvqsNext} main={plan.mode === 'main'} onMove={move} onUnpin={unpin} />
+              <Board columns={columns} waits={waits} deadline={deadline} campus={campus} nvqs={nvqsNext} onMove={move} onUnpin={unpin} />
             ) : (
               <MapView columns={columns} deadline={deadline} subjects={subjects} />
             )}
@@ -382,7 +382,6 @@ function PlanHeader({
     const call = callFirst !== null && idx >= callFirst && idx <= callLast! && idx % 3 === 2;
     return { term, idx, marks, call, planned: fin !== null && idx <= fin, over: fin !== null && idx <= fin && idx > tgt };
   });
-  const main = plan.mode === 'main' && plan.debt;
   // "Lộ trình xong ở …, trễ …" is already the status line above; học vượt is information, said in the notes.
   const warnings = plan.warnings.filter((w) => !w.startsWith('Lộ trình xong ở') && !w.startsWith('Học vượt'));
   const aheadNote = plan.warnings.find((w) => w.startsWith('Học vượt'));
@@ -423,23 +422,14 @@ function PlanHeader({
               <dt>Số kỳ</dt>
               <dd>{plan.terms.length}</dd>
             </div>
-            {main ? (
-              <>
-                <div>
-                  <dt>Học lại</dt>
-                  <dd className={plan.debt!.retake.length ? 'is-red' : ''}>{plan.debt!.retake.length}</dd>
-                </div>
-                <div>
-                  <dt>Chậm kỳ</dt>
-                  <dd className={plan.debt!.late.length ? 'is-amber' : ''}>{plan.debt!.late.length}</dd>
-                </div>
-              </>
-            ) : (
-              <div>
-                <dt>Nhịp</dt>
-                <dd>{plan.pace === 'fast' ? 'Tối đa' : `~${plan.load}`}<small>{plan.pace === 'fast' ? '' : ' môn/kỳ'}</small></dd>
-              </div>
-            )}
+            <div>
+              <dt>Học lại</dt>
+              <dd className={plan.debt.retake.length ? 'is-red' : ''}>{plan.debt.retake.length}</dd>
+            </div>
+            <div>
+              <dt>Chậm kỳ</dt>
+              <dd className={plan.debt.late.length ? 'is-amber' : ''}>{plan.debt.late.length}</dd>
+            </div>
             <div title="Môn chưa học được vì chưa qua môn tiên quyết">
               <dt>Bị chặn</dt>
               <dd className={blocked ? 'is-lock' : ''}>{blocked}</dd>
@@ -552,7 +542,6 @@ function Board({
   deadline,
   campus,
   nvqs,
-  main,
   onMove,
   onUnpin,
 }: {
@@ -561,7 +550,6 @@ function Board({
   deadline: string;
   campus: string;
   nvqs: string | null;
-  main: boolean;
   onMove: (code: string, term: string, block: BlockName) => void;
   onUnpin: (code: string) => void;
 }) {
@@ -693,19 +681,15 @@ function Board({
                   </span>
                 )}
                 {!spare &&
-                  (main ? (
-                    c.mainKy != null ? (
-                      <span className="pwk-tag is-ky" title={c.mainNow ? 'Kỳ chính đang học' : `Kỳ chính: đủ các môn kỳ ${c.mainKy} theo chương trình`}>
-                        Kỳ {c.mainKy}
-                      </span>
-                    ) : c.mainKy === null ? (
-                      <span className="pwk-tag is-catch" title="Chỉ học môn nợ">
-                        Học bù
-                      </span>
-                    ) : null
-                  ) : (
-                    <span className="pwk-tag is-ky">Kỳ {c.n}</span>
-                  ))}
+                  (c.mainKy != null ? (
+                    <span className="pwk-tag is-ky" title={c.mainNow ? 'Kỳ chính đang học' : `Kỳ chính: đủ các môn kỳ ${c.mainKy} theo chương trình`}>
+                      Kỳ {c.mainKy}
+                    </span>
+                  ) : c.mainKy === null ? (
+                    <span className="pwk-tag is-catch" title="Chỉ học môn nợ">
+                      Học bù
+                    </span>
+                  ) : null)}
               </div>
               <p className="pwk-sub">
                 <span>

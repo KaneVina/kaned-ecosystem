@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { bestPathway, nextNvqsCall, nvqsCallsFor, nvqsLeaveTerm, nvqsTermFor, type PathwayGrade, type PathwaySubject } from '../src/pathway.js';
+import { evaluatePlan } from '../src/planner.js';
 
 /*
  * A small programme: kỳ 1–2 classes, kỳ 3 is OJT (kỳ 1–2 may owe at most one subject),
@@ -57,7 +58,6 @@ test('nvqs calls: every FA from the first one until 27 years old; selected in FA
 test('in debt: a failed subject is học lại, an untaken one of a passed term is chậm kỳ', () => {
   // Kỳ 1–2 taken except A201; A101 failed.
   const r = plan([G('A101', 3, 1), G('B101', 7, 1), G('B201', 7, 2), G('C201', 7, 2)]);
-  assert.equal(r.mode, 'main');
   assert.deepEqual(r.debt?.retake, ['A101']);
   assert.deepEqual(r.debt?.late, ['A201']);
   assert.equal(where(r, 'A101')?.kind, 'retake');
@@ -94,16 +94,49 @@ test('a curriculum term keeps its own subjects; its subject whose prerequisite i
   }
 });
 
-test('nothing owed from before: the free plan, unchanged', () => {
-  const r = plan([G('A101', 7, 1), G('B101', 7, 1), G('A201', 7, 2), G('B201', 7, 2), G('C201', 7, 2)]);
-  assert.equal(r.mode, 'free');
-  assert.equal(r.debt, undefined);
+test('nothing owed: one curriculum term after another, never later than a student who failed a subject', () => {
+  const clean = [G('A101', 7, 1), G('B101', 7, 1), G('A201', 7, 2), G('B201', 7, 2), G('C201', 7, 2)];
+  const failed = clean.map((g) => (g.subjectId === 'B201' ? { ...g, score10: 2 } : g));
+  for (const pace of ['balanced', 'fast'] as const) {
+    const r = plan(clean, pace);
+    assert.deepEqual(r.terms.map((t) => [t.term, t.mainKy]), [['SP27', 3], ['SU27', 4]]);
+    assert.deepEqual([r.debt.retake, r.debt.late], [[], []]);
+    assert.ok(r.finishTerm === 'SU27' && plan(failed, pace).finishTerm! >= 'SU27');
+  }
+});
+
+test('nothing owed, this term under way: what is being studied counts as passed after it, so the plan goes on', () => {
+  const grades = [G('A101', 7, 1), G('B101', 7, 1), G('A201', null, 2, true), G('B201', null, 2, true), G('C201', null, 2, true)];
+  const r = bestPathway({ subjects, grades, startTerm: 'FA26', currentTerm: 'FA26', deadlineTerm: 'SU30' });
+  assert.deepEqual(r.stuck, []);
+  assert.deepEqual(r.terms.map((t) => [t.term, t.mainKy, t.block10.length]), [['FA26', 2, 3], ['SP27', 3, 1], ['SU27', 4, 3]]);
+  assert.ok(r.terms.every((t) => !t.issues.length));
+});
+
+test('a brand-new student gets every curriculum term in order', () => {
+  assert.deepEqual(plan([]).terms.map((t) => t.mainKy), [1, 2, 3, 4]);
+});
+
+test('chậm kỳ means the same as on the Môn học page: one score in a later term is enough', () => {
+  // Kỳ 2 has a single score; A101 and B101 (kỳ 1) were never taken, A201 is locked behind A101.
+  const grades = [G('B201', 6, 2)];
+  const page = evaluatePlan(subjects, grades, { passMark: 5 }).results.filter((r) => r.late).map((r) => r.code);
+  assert.deepEqual(page, ['A101', 'B101', 'A201']);
+  const { late } = plan(grades).debt;
+  assert.ok(page.every((c) => late.includes(c)), late.join());
+});
+
+test('OJT failed: taken again in a term whose Block 10 is its own, before the next curriculum term', () => {
+  const grades = [...['A101', 'B101'].map((c) => G(c, 7, 1)), ...['A201', 'B201', 'C201'].map((c) => G(c, 7, 2)), G('OJT301', 3, 3)];
+  const r = plan(grades);
+  assert.deepEqual(r.terms[0]!.block10.map((x) => x.code), ['OJT301']);
+  assert.equal(r.terms[1]!.mainKy, 4);
+  assert.ok(r.terms.every((t) => !t.issues.length && [...t.block10, ...t.block3].every((x) => !x.issues.length)));
 });
 
 test('past the last curriculum term: only catch-up terms', () => {
   const all = subjects.filter((s) => s.code !== 'C403').map((s) => G(s.code, 7, s.termNo!));
   const r = plan([...all, G('C403', 2, 4)], 'fast');
-  assert.equal(r.mode, 'main');
   assert.deepEqual(r.terms.map((t) => [t.term, t.mainKy]), [['SP27', null]]);
   assert.equal(where(r, 'C403')?.kind, 'retake');
 });
@@ -134,22 +167,21 @@ test('chậm kỳ goes into the first term it is open: the 5 subjects of kỳ 8 
   }
 });
 
-test('Block 3 suggestions never offer a subject marked ít/không có lớp Block 3, in either plan', () => {
+test('Block 3 suggestions never offer a subject marked ít/không có lớp Block 3, with or without debt', () => {
   const R = (code: string, termNo: number, rare = false): PathwaySubject => ({ ...S(code, termNo), block3Rare: rare });
   const prog = [R('P101', 1), R('P102', 1), R('Q201', 2, true), R('Q202', 2), R('Q203', 2, true), R('Q301', 3), R('Q302', 3, true), R('Q303', 3)];
   const runs = [
-    // Free plan: nothing owed.
+    // Nothing owed.
     bestPathway({ subjects: prog, grades: [G('P101', 7, 1), G('P102', 7, 1)], startTerm: 'SP27', currentTerm: 'FA26', deadlineTerm: 'SU30' }),
-    // Main-term plan: kỳ 2 partly taken, Q203 (rare) late.
+    // Kỳ 2 partly taken, Q203 (rare) late.
     bestPathway({ subjects: prog, grades: [G('P101', 7, 1), G('P102', 7, 1), G('Q201', 7, 2), G('Q202', 7, 2)], startTerm: 'SP27', currentTerm: 'FA26', deadlineTerm: 'SU30' }),
   ];
   for (const r of runs) {
     for (const t of r.terms) {
-      assert.ok(!(t.options3 ?? []).some((o) => o.block3Rare), `${r.mode} ${t.term}: ${(t.options3 ?? []).map((o) => o.code)}`);
-      assert.ok(!t.block3.some((x) => x.block3Rare && !x.pinned), `${r.mode} ${t.term} Block 3`);
+      assert.ok(!(t.options3 ?? []).some((o) => o.block3Rare), `${t.term}: ${(t.options3 ?? []).map((o) => o.code)}`);
+      assert.ok(!t.block3.some((x) => x.block3Rare && !x.pinned), `${t.term} Block 3`);
     }
   }
-  assert.equal(runs[1]!.mode, 'main');
 });
 
 test('Block 10 holds 7 including Coursera re-exams (one more exam may be an 8th), and the load is evened out', () => {
@@ -165,7 +197,6 @@ test('Block 10 holds 7 including Coursera re-exams (one more exam may be an 8th)
   const failed = new Set(['K11c', 'K12c', 'K13c', 'K14c', 'K15c', 'K21', 'K22', 'K23', 'K24', 'K25']);
   const grades = prog.filter((x) => x.termNo! <= 3).map((x) => G(x.code, failed.has(x.code) ? 3 : 7, x.termNo!));
   const r = bestPathway({ subjects: prog, grades, startTerm: 'SP27', currentTerm: 'FA26', deadlineTerm: 'SU30' });
-  assert.equal(r.mode, 'main');
   for (const t of r.terms) {
     const b10 = t.block10.filter((x) => x.kind !== 'in_progress' && x.kind !== 'ojt');
     const exams = b10.filter((x) => x.kind === 'coursera_exam').length;
@@ -223,7 +254,6 @@ test('Block 3 never takes a hard subject, keeps a seat to retake a hard Block 10
   const failed = new Set(['A11c', 'A12c', 'A13c', 'A14']);
   const grades = prog.filter((x) => x.termNo! <= 2 && x.code !== 'B21').map((x) => G(x.code, failed.has(x.code) ? 3 : 7, x.termNo!));
   const r = bestPathway({ subjects: prog, grades, startTerm: 'SP27', currentTerm: 'FA26', deadlineTerm: 'SU30' });
-  assert.equal(r.mode, 'main');
   for (const t of r.terms) {
     assert.ok(t.block10.filter((x) => x.coursera).length <= 2, `${t.term}: ${t.block10.map((x) => x.code)}`);
     assert.ok(!t.block3.some((x) => (x.difficulty ?? 0) >= 4), `${t.term} Block 3: ${t.block3.map((x) => x.code)}`);
@@ -241,7 +271,12 @@ test('in debt, the fastest pace learns ahead when that finishes sooner, and neve
   const idx = (t: string | null) => (t ? Number(t.slice(2)) * 3 + ['SP', 'SU', 'FA'].indexOf(t.slice(0, 2)) : Infinity);
   const calm = plan(grades, 'balanced');
   const fast = plan(grades, 'fast');
-  assert.equal(fast.mode, 'main', 'still the debt plan: curriculum terms stay whole');
   assert.ok(idx(fast.finishTerm) <= idx(calm.finishTerm));
   if (idx(fast.finishTerm) < idx(calm.finishTerm)) assert.ok(fast.ahead?.length, 'finishing sooner comes from learning ahead');
+});
+
+test('a prerequisite put by hand in Block 3 does not open what needs it in that same Block 3', () => {
+  const r = bestPathway({ subjects, grades: [], startTerm: 'SP27', currentTerm: 'FA26', deadlineTerm: 'SU30', pins: { A101: { term: 'SP28', block: 'b3' } } });
+  for (const t of r.terms) for (const x of [...t.block10, ...t.block3]) if (!x.pinned) assert.deepEqual(x.issues, [], `${x.code} ${t.term}`);
+  assert.equal(where(r, 'A101')!.term, 'SP28');
 });
