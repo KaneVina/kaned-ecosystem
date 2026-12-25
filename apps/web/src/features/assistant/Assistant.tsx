@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
-  ArrowDown, ArrowUp, BookOpenText, Copy, Cpu, Eye, FileSearch, GraduationCap, Layers, Maximize2, Mic, Minimize2, MonitorCheck, SquarePen, Sparkles, Square, ThumbsDown, ThumbsUp, Upload, Volume2, X,
+  ArrowDown, ArrowUp, BookOpenText, Copy, Cpu, Eye, FileSearch, GraduationCap, Layers, Maximize2, Mic, Minimize2, MonitorCheck, SquarePen, Sparkles, Square, ThumbsDown, ThumbsUp, Upload, Volume2, X, MoreHorizontal,
 } from 'lucide-react';
 import type { AssistantSearchQuery, AssistantSearchResult, SubjectDetailDto } from '@kaned/shared';
 import { http } from '@/lib/api';
@@ -12,7 +12,6 @@ import { Blocks } from './Blocks';
 import { KB } from './kb';
 import { KaiBot, type BotMood } from './KaiBot';
 import { CursorLink } from './CursorLink';
-import { forks, jag, reducedMotion, rnd, strike } from './bolt';
 import { EyeRing, EyeSheet, EyeStorm } from './EyeBreak';
 import { eyeStore } from './eyeBreak';
 import { MODELS, forget, generate, interrupt, isCached, llmStore, loadModel, turnOff, webgpuSupport, type ModelChoice } from './llm';
@@ -115,6 +114,7 @@ export default function Assistant() {
   const [waiting, setWaiting] = useState(false);
   const [mood, setMood] = useState<BotMood>('idle');
   const [deepOpen, setDeepOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [eyeOpen, setEyeOpen] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [greet, setGreet] = useState(false);
@@ -179,13 +179,22 @@ export default function Assistant() {
         e.preventDefault();
         setOpen((o) => !o);
       } else if (e.key === 'Escape' && open && panel.current?.contains(document.activeElement)) {
-        if (deepOpen) setDeepOpen(false);
+        if (menuOpen) setMenuOpen(false);
+        else if (deepOpen) setDeepOpen(false);
         else setOpen(false);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [open, deepOpen]);
+  }, [open, deepOpen, menuOpen]);
+
+  // The menu closes on a press anywhere else.
+  useEffect(() => {
+    if (!menuOpen) return;
+    const off = (e: PointerEvent) => !(e.target as HTMLElement).closest('.kai-menu-wrap') && setMenuOpen(false);
+    window.addEventListener('pointerdown', off);
+    return () => window.removeEventListener('pointerdown', off);
+  }, [menuOpen]);
 
   // Out of the way in full-screen views (flashcard exams).
   useEffect(() => {
@@ -243,75 +252,8 @@ export default function Assistant() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, prefs.deep]);
 
-  /* ── electricity: Kai's bolt jumps across the header, then a current runs round the frame ── */
-  const headRef = useRef<HTMLElement>(null);
-  const arcG = useRef<SVGGElement>(null);
-  const arcSvg = useRef<SVGSVGElement>(null);
-  const frameSvg = useRef<SVGSVGElement>(null);
   const [zapKey, setZapKey] = useState(0);
   const [launcherZap, setLauncherZap] = useState(false);
-  const zapCount = useRef(0);
-  const runFrame = useCallback(() => {
-    const svg = frameSvg.current;
-    const el = panel.current;
-    if (!svg || !el || reducedMotion()) return;
-    const W = el.clientWidth;
-    const H = el.clientHeight;
-    const rx = el.classList.contains('is-sheet') ? 22 : 21;
-    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-    svg.querySelectorAll('rect').forEach((r, i) => {
-      r.setAttribute('x', '1');
-      r.setAttribute('y', '1');
-      r.setAttribute('width', String(W - 2));
-      r.setAttribute('height', String(H - 2));
-      r.setAttribute('rx', String(rx));
-      r.animate(
-        [
-          { strokeDashoffset: 0, opacity: 0 },
-          { opacity: 1, offset: 0.08 },
-          { opacity: 1, offset: 0.82 },
-          { strokeDashoffset: -1000, opacity: 0 },
-        ],
-        { duration: 1500, delay: i * 40, easing: 'cubic-bezier(.45,.05,.35,1)', fill: 'both' },
-      );
-    });
-  }, []);
-  const runArc = useCallback(() => {
-    const h = headRef.current;
-    const g = arcG.current;
-    const svg = arcSvg.current;
-    if (!h || !g || !svg || reducedMotion()) return;
-    const r = h.getBoundingClientRect();
-    const bot = h.querySelector('.kai-head-bot')?.getBoundingClientRect();
-    if (!bot || r.width < 50) return;
-    svg.setAttribute('viewBox', `0 0 ${r.width} ${r.height}`);
-    const sx = bot.right - r.left - 6;
-    const sy = bot.top - r.top + bot.height * 0.5;
-    const main = jag(
-      [
-        [sx, sy],
-        [sx + rnd(28, 46), r.height * rnd(0.18, 0.36)],
-        [r.width * rnd(0.34, 0.44), r.height * rnd(0.6, 0.82)],
-        [r.width * rnd(0.52, 0.62), r.height * rnd(0.2, 0.4)],
-        [r.width * rnd(0.7, 0.8), r.height * rnd(0.55, 0.8)],
-        [r.width + 10, r.height * rnd(0.3, 0.6)],
-      ],
-      0.16,
-      3,
-    );
-    void strike(g, main, { run: 720, branches: forks(main, 2, 20), widths: { glow: 5, core: 1.6, hot: 0.7 }, filter: 'url(#kai-arc-blur)' });
-    // The name lights up as the bolt passes it, like the letters of the logo.
-    h.querySelector('.kai-name')?.animate(
-      [{ color: 'inherit', textShadow: 'none' }, { color: '#E9FBFF', textShadow: '0 0 10px rgba(127,227,255,.95), 0 0 22px rgba(127,227,255,.55)', offset: 0.25 }, { color: 'inherit', textShadow: 'none' }],
-      { duration: 900, delay: 160, easing: 'ease-out' },
-    );
-    h.animate([{ boxShadow: 'inset 0 0 0 0 rgba(127,227,255,0)' }, { boxShadow: 'inset 0 -1px 0 0 rgba(127,227,255,.9), inset 0 0 40px 0 rgba(127,227,255,.18)', offset: 0.3 }, { boxShadow: 'inset 0 0 0 0 rgba(127,227,255,0)' }], { duration: 900 });
-  }, []);
-  const onHeadZap = useCallback(() => {
-    zapCount.current++;
-    setTimeout(runArc, 300);
-    if (zapCount.current % 2 === 1) setTimeout(runFrame, 620);
-  }, [runArc, runFrame]);
   const onLauncherZap = useCallback(() => {
     setLauncherZap(true);
     setTimeout(() => setLauncherZap(false), 900);
@@ -327,12 +269,24 @@ export default function Assistant() {
     const el = scroller.current;
     if (el) el.scrollTo({ top: el.scrollHeight, behavior: smooth ? 'smooth' : 'auto' });
   }, []);
+  // Follow a new answer only until its question reaches the top, so a long one is read from its first line.
+  const follow = useCallback((smooth = true) => {
+    const el = scroller.current;
+    if (!el) return;
+    const asked = [...el.querySelectorAll<HTMLElement>('.kai-row.is-user')].pop();
+    const end = el.scrollHeight - el.clientHeight;
+    const top = asked ? Math.min(end, asked.getBoundingClientRect().top - el.getBoundingClientRect().top + el.scrollTop - 16) : end;
+    el.scrollTo({ top, behavior: smooth ? 'smooth' : 'auto' });
+  }, []);
   // Stay pinned to the newest line while an answer types itself out or streams in.
+  // The first scroll of their own lets go of it, until the next question.
   const pinned = useRef(true);
-  pinned.current = atBottom;
+  const letGo = () => {
+    pinned.current = false;
+  };
   useEffect(() => {
-    if (atBottom) scrollDown();
-  }, [msgs.length, waiting, atBottom, scrollDown]);
+    if (pinned.current) follow();
+  }, [msgs.length, waiting, follow]);
   useEffect(() => {
     const el = scroller.current;
     if (!el || !shown) return;
@@ -341,7 +295,7 @@ export default function Assistant() {
       if (!pinned.current || raf) return;
       raf = requestAnimationFrame(() => {
         raf = 0;
-        el.scrollTop = el.scrollHeight;
+        follow(false);
       });
     });
     mo.observe(el, { childList: true, subtree: true, characterData: true });
@@ -349,10 +303,12 @@ export default function Assistant() {
       mo.disconnect();
       cancelAnimationFrame(raf);
     };
-  }, [shown]);
+  }, [shown, follow]);
   useEffect(() => {
-    if (open) requestAnimationFrame(() => scrollDown(false));
-  }, [open, scrollDown]);
+    if (!open) return;
+    pinned.current = true;
+    requestAnimationFrame(() => follow(false));
+  }, [open, follow]);
 
   const search = useCallback(async (q: AssistantSearchQuery) => {
     const params: Record<string, string> = {};
@@ -391,7 +347,7 @@ export default function Assistant() {
     setBusy(true);
     setWaiting(true);
     setMood('think');
-    setAtBottom(true);
+    pinned.current = true;
     const started = performance.now();
     let placed = false;
     const emit = (r: Reply) => {
@@ -429,7 +385,6 @@ export default function Assistant() {
       setMsgs((l) => (l.some((m) => m.id === kaiId) ? l.map((m) => (m.id === kaiId ? { ...m, reply, fresh: false } : m)) : [...l, { id: kaiId, role: 'kai', reply, at: Date.now(), fresh: true }]));
       flash(reply.mood ?? 'happy', reply.kind === 'fallback' ? 2200 : 2800);
       if (reply.kind !== 'fallback') {
-        zapCount.current = 0;
         setZapKey((k) => k + 1);
       }
       if (reply.navigate) {
@@ -665,20 +620,20 @@ export default function Assistant() {
   }, [mobile, panelStyle, prefs.launcher]);
 
   const last = msgs[msgs.length - 1];
-  const chips = !busy && last?.role === 'kai' ? last.reply?.chips ?? [] : [];
+  // A few follow-ups under the newest answer; the full list of guide topics shows whole.
+  const allChips = !busy && last?.role === 'kai' ? last.reply?.chips ?? [] : [];
+  const chips = allChips.length > 8 ? allChips : allChips.slice(0, 4);
   const deepReady = llm.s === 'ready';
   const headMood: BotMood = listening ? 'listen' : waiting ? 'think' : mood === 'sleep' ? 'idle' : mood;
   const statusText = listening
     ? 'Đang nghe…'
-    : waiting
-      ? 'Đang tìm câu trả lời…'
+    : busy
+      ? 'Đang trả lời…'
       : llm.s === 'loading'
         ? `Đang bật AI sâu ${Math.round(llm.progress * 100)}%`
-        : cloudOn
-          ? 'Sẵn sàng'
-          : deepReady
-            ? `AI sâu · ${llm.label}`
-            : 'Sẵn sàng · chạy trên máy bạn';
+        : !cloudOn && deepReady
+          ? 'Đang dùng AI sâu'
+          : 'Sẵn sàng';
   const cmdMenu = input.startsWith('/') && !input.includes(' ') ? COMMANDS.filter((c) => c.cmd.startsWith(input.toLowerCase())) : [];
 
   const onScroll = () => {
@@ -731,50 +686,42 @@ export default function Assistant() {
           role="dialog"
           aria-label="Trợ lý Kai"
         >
-          <svg ref={frameSvg} className="kai-frame" aria-hidden preserveAspectRatio="none">
-            <defs>
-              <filter id="kai-frame-blur" x="-10%" y="-10%" width="120%" height="120%">
-                <feGaussianBlur stdDeviation="2.2" />
-              </filter>
-            </defs>
-            <rect className="kai-frame-glow" pathLength={1000} filter="url(#kai-frame-blur)" />
-            <rect className="kai-frame-core" pathLength={1000} />
-            <rect className="kai-frame-hot" pathLength={1000} />
-          </svg>
-          <header ref={headRef} className="kai-head" onPointerDown={startMove} onDoubleClick={() => !mobile && setPrefs((p) => ({ ...p, xl: !p.xl }))}>
-            <svg ref={arcSvg} className="kai-arc" aria-hidden>
-              <defs>
-                <filter id="kai-arc-blur" x="-20%" y="-60%" width="140%" height="220%">
-                  <feGaussianBlur stdDeviation="2.2" />
-                </filter>
-              </defs>
-              <g ref={arcG} />
-            </svg>
+          <header className="kai-head" onPointerDown={startMove} onDoubleClick={(e) => !mobile && !(e.target as HTMLElement).closest('button') && setPrefs((p) => ({ ...p, xl: !p.xl }))}>
             {mobile && <span className="kai-grab" onPointerDown={onGrabDown} onPointerMove={onGrabMove} onPointerUp={onGrabUp} aria-hidden />}
-            <span className="kai-head-bot"><KaiBot mood={headMood} size={44} zap={open} zapKey={zapKey} onZap={onHeadZap} /></span>
+            <span className="kai-head-bot"><KaiBot mood={headMood} size={40} zap={open} zapKey={zapKey} /></span>
             <div className="kai-head-text">
-              <b><span className="kai-name">Kai</span> <span className={cn('kai-badge', (cloudOn || deepReady) && 'is-deep')}>{cloudOn ? 'Kai AI' : deepReady ? 'AI sâu' : 'AI · local'}</span></b>
-              <small><i className={cn('kai-dot', (waiting || llm.s === 'loading') && 'is-busy')} />{statusText}</small>
+              <b>Kai</b>
+              <small><i className={cn('kai-dot', (busy || listening || llm.s === 'loading') && 'is-busy')} />{statusText}</small>
             </div>
             <div className="kai-head-btns">
-              <button type="button" className={cn('kai-hb', deepReady && 'is-on')} onClick={() => setDeepOpen(true)} title="AI sâu trên máy bạn" aria-label="AI sâu"><Sparkles className="ic ic-sm" /></button>
-              <button type="button" className="kai-hb" onClick={() => setEyeOpen(true)} title="Nhắc nghỉ mắt" aria-label="Nhắc nghỉ mắt"><Eye className="ic ic-sm" /></button>
-              <button type="button" className="kai-hb" onClick={newChat} title="Cuộc trò chuyện mới" aria-label="Cuộc trò chuyện mới"><SquarePen className="ic ic-sm" /></button>
-              {!mobile && (
-                <button type="button" className="kai-hb" onClick={() => setPrefs((p) => ({ ...p, xl: !p.xl }))} title={prefs.xl ? 'Thu nhỏ' : 'Phóng to'} aria-label={prefs.xl ? 'Thu nhỏ' : 'Phóng to'}>
-                  {prefs.xl ? <Minimize2 className="ic ic-sm" /> : <Maximize2 className="ic ic-sm" />}
-                </button>
-              )}
+              <button type="button" className="kai-hb" onClick={newChat} disabled={!msgs.length} title="Cuộc trò chuyện mới" aria-label="Cuộc trò chuyện mới"><SquarePen className="ic ic-sm" /></button>
+              <span className="kai-menu-wrap">
+                <button type="button" className="kai-hb" onClick={() => setMenuOpen((o) => !o)} title="Tuỳ chọn" aria-label="Tuỳ chọn" aria-haspopup="menu" aria-expanded={menuOpen}><MoreHorizontal className="ic ic-sm" /></button>
+                {menuOpen && (
+                  <div className="kai-menu" role="menu" onClick={() => setMenuOpen(false)}>
+                    {!mobile && (
+                      <button type="button" role="menuitem" onClick={() => setPrefs((p) => ({ ...p, xl: !p.xl }))}>
+                        {prefs.xl ? <Minimize2 className="ic ic-sm" /> : <Maximize2 className="ic ic-sm" />}
+                        {prefs.xl ? 'Thu nhỏ khung chat' : 'Phóng to khung chat'}
+                      </button>
+                    )}
+                    <button type="button" role="menuitem" onClick={() => setEyeOpen(true)}><Eye className="ic ic-sm" />Nhắc nghỉ mắt</button>
+                    <button type="button" role="menuitem" onClick={() => setDeepOpen(true)}>
+                      <Cpu className="ic ic-sm" />AI sâu trên máy bạn
+                      {deepReady && <em>Đang bật</em>}
+                    </button>
+                  </div>
+                )}
+              </span>
               <button type="button" className="kai-hb" onClick={() => setOpen(false)} title="Đóng (Esc)" aria-label="Đóng"><X className="ic ic-sm" /></button>
             </div>
           </header>
 
-          <div className="kai-scroll" ref={scroller} onScroll={onScroll} aria-live="polite">
+          <div className="kai-scroll" ref={scroller} onScroll={onScroll} onWheel={letGo} onTouchMove={letGo} onPointerDown={letGo} onKeyDown={letGo} aria-live="polite">
             {msgs.length === 0 ? (
               <div className="kai-welcome">
                 <div className="kai-welcome-bot">
-                  <span className="kai-orbit" aria-hidden><i /><i /><i /></span>
-                  <KaiBot mood={mood === 'idle' ? 'wave' : headMood} size={96} zap />
+                  <KaiBot mood={mood === 'idle' ? 'wave' : headMood} size={88} zap />
                 </div>
                 <h2>Chào {firstName || 'bạn'}, mình là Kai</h2>
                 <p>Hỏi cách dùng Kaned, hoặc tìm đề thi, slide, luyện đề, môn học và giảng viên.</p>
@@ -785,7 +732,12 @@ export default function Assistant() {
                     </button>
                   ))}
                 </div>
-                <p className="kai-tip"><kbd>Alt</kbd>+<kbd>K</kbd> mở Kai · gõ <kbd>/</kbd> xem lệnh nhanh</p>
+                {!mobile && (
+                  <p className="kai-tip">
+                    <span><kbd>Alt</kbd><kbd>K</kbd> mở Kai</span>
+                    <span><kbd>/</kbd> lệnh nhanh</span>
+                  </p>
+                )}
               </div>
             ) : (
               msgs.map((m, i) => (
@@ -797,33 +749,29 @@ export default function Assistant() {
                   onFb={feedback}
                   onCopy={copy}
                   onSpeak={speak}
-                  onStop={stop}
                 />
               ))
             )}
             {waiting && (
-              <div className="kai-row is-kai kai-typing" aria-label="Kai đang trả lời">
-                <span className="kai-av"><KaiBot mood="think" size={30} track={false} /></span>
-                <div className="kai-bubble">
-                  <svg className="kai-scope" viewBox="0 0 64 20" aria-hidden>
-                    <path d="M0 10 Q4 1 8 10 T16 10 T24 10 T32 10 T40 10 T48 10 T56 10 T64 10 T72 10 T80 10 T88 10 T96 10" />
-                  </svg>
-                  <span>Kai đang xử lý…</span>
+              <div className="kai-row is-kai">
+                <span className="kai-av"><KaiBot mood="think" size={28} track={false} /></span>
+                <span className="kai-typing" role="img" aria-label="Kai đang trả lời"><i /><i /><i /></span>
+              </div>
+            )}
+            {chips.length > 0 && (
+              <div className="kai-next">
+                <small>Hỏi tiếp</small>
+                <div role="list">
+                  {chips.map((c, i) => (
+                    <button key={c} type="button" role="listitem" onClick={() => void send(c)} style={{ '--d': `${i * 40}ms` } as CSSProperties}>{c}</button>
+                  ))}
                 </div>
               </div>
             )}
           </div>
 
           {!atBottom && (
-            <button type="button" className="kai-jump" onClick={() => (setAtBottom(true), scrollDown())} aria-label="Xuống tin mới nhất"><ArrowDown className="ic ic-sm" /></button>
-          )}
-
-          {chips.length > 0 && (
-            <div className="kai-chips" role="list">
-              {chips.map((c, i) => (
-                <button key={c} type="button" role="listitem" onClick={() => void send(c)} style={{ '--d': `${i * 40}ms` } as CSSProperties}>{c}</button>
-              ))}
-            </div>
+            <button type="button" className="kai-jump" onClick={() => (letGo(), scrollDown())} aria-label="Xuống tin mới nhất"><ArrowDown className="ic ic-sm" /></button>
           )}
 
           <footer className="kai-foot">
@@ -866,8 +814,8 @@ export default function Assistant() {
               {Speech && (
                 <button type="button" className={cn('kai-ib', listening && 'is-on')} onClick={toggleMic} aria-label={listening ? 'Dừng nghe' : 'Nói với Kai'} title="Nói (tiếng Việt)"><Mic className="ic ic-sm" /></button>
               )}
-              {busy && msgs[msgs.length - 1]?.reply?.kind === 'llm' ? (
-                <button type="button" className="kai-send is-stop" onClick={interrupt} aria-label="Dừng"><Square className="ic ic-sm" /></button>
+              {busy && (last?.reply?.kind === 'llm' || (waiting && cloudOn)) ? (
+                <button type="button" className="kai-send is-stop" onClick={stop} aria-label="Dừng trả lời" title="Dừng"><Square className="ic ic-sm" /></button>
               ) : (
                 <button type="submit" className="kai-send" disabled={!input.trim() || busy} aria-label="Gửi"><ArrowUp className="ic ic-sm" /></button>
               )}
@@ -896,7 +844,7 @@ export default function Assistant() {
 
 /* ───────────────────────────── a message ───────────────────────────── */
 
-function MessageView({ m, isLast, onGo, onFb, onCopy, onSpeak, onStop }: { m: Msg; isLast: boolean; onGo: () => void; onFb: (id: string, v: 1 | -1) => void; onCopy: (t: string) => void; onSpeak: (t: string) => void; onStop: () => void }) {
+function MessageView({ m, isLast, onGo, onFb, onCopy, onSpeak }: { m: Msg; isLast: boolean; onGo: () => void; onFb: (id: string, v: 1 | -1) => void; onCopy: (t: string) => void; onSpeak: (t: string) => void }) {
   if (m.role === 'user') {
     return (
       <div className="kai-row is-user">
@@ -910,9 +858,9 @@ function MessageView({ m, isLast, onGo, onFb, onCopy, onSpeak, onStop }: { m: Ms
   const text = plainOf(r);
   return (
     <div className={cn('kai-row is-kai', m.fresh && 'is-fresh')}>
-      <span className="kai-av"><KaiBot mood={live ? 'talk' : isLast ? (r.mood === 'sorry' ? 'sorry' : 'happy') : 'idle'} size={30} track={isLast} /></span>
+      <span className="kai-av"><KaiBot mood={live ? 'talk' : isLast ? (r.mood === 'sorry' ? 'sorry' : 'happy') : 'idle'} size={28} track={isLast} /></span>
       <div className="kai-msg">
-        <Blocks blocks={r.blocks} fresh={Boolean(m.fresh)} onGo={onGo} onStop={onStop} onCopyCode={onCopy} />
+        <Blocks blocks={r.blocks} fresh={Boolean(m.fresh)} onGo={onGo} />
         {!live && text && (
           <div className="kai-tools">
             <button type="button" onClick={() => onCopy(text)} title="Chép" aria-label="Chép câu trả lời"><Copy className="ic ic-xs" /></button>
@@ -963,7 +911,7 @@ function DeepSheet({ prefs, setPrefs, onClose }: { prefs: Prefs; setPrefs: React
           {MODELS.map((m) => (
             <button key={m.key} type="button" role="radio" aria-checked={prefs.model === m.key} className={cn('kai-model', prefs.model === m.key && 'is-on')} onClick={() => setPrefs((p) => ({ ...p, model: m.key }))} disabled={llm.s === 'loading'}>
               <b>{m.label}{m.key === 'balanced' && <em>Khuyên dùng</em>}</b>
-              <small>{m.base} · {m.size}{cached[m.key] ? ' · đã có trên máy' : ''}</small>
+              <small>{m.base}, {m.size}{cached[m.key] ? ', đã có trên máy' : ''}</small>
               <span>{m.hint}</span>
             </button>
           ))}

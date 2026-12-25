@@ -101,7 +101,7 @@ export async function loadModel(m: ModelChoice): Promise<boolean> {
       initProgressCallback: (r: InitProgressReport) => set({ s: 'loading', progress: r.progress, text: progressText(r.text), model: m.label }),
     });
     markCached(m.key, true);
-    set({ s: 'ready', model: id, label: `${m.label} · ${m.base.replace('Qwen3-', 'Qwen3 ')}` });
+    set({ s: 'ready', model: id, label: `${m.label}, ${m.base.replace('Qwen3-', 'Qwen3 ')}` });
     return true;
   } catch (e) {
     await unload();

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, BookOpen, Copy, Download, GraduationCap, Info, Layers, Lightbulb, Mail, Sparkles, Square, Star, Timer } from 'lucide-react';
+import { ArrowUpRight, BookOpen, Download, GraduationCap, Info, Layers, Lightbulb, Mail, Sparkles, Star, Timer } from 'lucide-react';
 import { DOCUMENT_TYPE_LABELS, type DocumentType, type FileFormat } from '@kaned/shared';
 import { FileIcon } from '@/components/ui/FileBadge';
 import { subjectTone } from '@/components/paper/profiles';
@@ -11,7 +11,7 @@ import { Md, wordCount } from './Md';
 const fmtN = (n: number) => (n >= 1000 ? `${(n / 1000).toLocaleString('vi-VN', { maximumFractionDigits: 1 })}k` : String(n));
 
 /** One reply, block by block. `fresh` replies type their text out and stagger their cards in. */
-export function Blocks({ blocks, fresh, onGo, onStop, onCopyCode }: { blocks: Block[]; fresh: boolean; onGo: () => void; onStop?: () => void; onCopyCode?: (t: string) => void }) {
+export function Blocks({ blocks, fresh, onGo }: { blocks: Block[]; fresh: boolean; onGo: () => void }) {
   const textWords = blocks.reduce((n, b) => n + (b.k === 'text' ? wordCount(b.md) : 0), 0);
   const [shown, setShown] = useState(fresh ? 0 : Infinity);
   useEffect(() => {
@@ -46,7 +46,7 @@ export function Blocks({ blocks, fresh, onGo, onStop, onCopyCode }: { blocks: Bl
             return (
               <div key={i} className="kai-understood kai-in" style={style} aria-label="Kai hiểu là">
                 <Sparkles className="ic ic-xs" />
-                {b.items.map((x) => <span key={x}>{x}</span>)}
+                {b.items.join(', ')}
               </div>
             );
           case 'steps':
@@ -154,7 +154,7 @@ export function Blocks({ blocks, fresh, onGo, onStop, onCopyCode }: { blocks: Bl
               <div key={i} className={cn('kai-grade kai-in', b.pass ? (b.weak ? 'is-weak' : 'is-pass') : 'is-fail')} style={style}>
                 <span className="kai-grade-letter">{b.letter}</span>
                 <span className="kai-grade-main">
-                  <b>{b.score10.toLocaleString('vi-VN')} điểm → {b.letter} · {b.gpa4.toLocaleString('vi-VN', { minimumFractionDigits: 1 })} hệ 4</b>
+                  <b>{b.score10.toLocaleString('vi-VN')} điểm là {b.letter}, bằng {b.gpa4.toLocaleString('vi-VN', { minimumFractionDigits: 1 })} hệ 4</b>
                   <small>{b.label}. {b.pass ? (b.weak ? 'Qua môn, nhưng dưới 5,0 nhiều khoa sẽ yêu cầu học cải thiện trước môn sau.' : 'Qua môn.') : 'Chưa qua môn (cần từ 4,0).'}</small>
                 </span>
               </div>
@@ -169,7 +169,7 @@ export function Blocks({ blocks, fresh, onGo, onStop, onCopyCode }: { blocks: Bl
           case 'llm':
             return (
               <div key={i} className={cn('kai-llm', !b.done && 'is-live')}>
-                {!b.cloud && <span className="kai-llm-tag"><Sparkles className="ic ic-xs" /> AI sâu · chạy trên máy bạn</span>}
+                {!b.cloud && <span className="kai-llm-tag"><Sparkles className="ic ic-xs" /> AI sâu, chạy trên máy bạn</span>}
                 {b.text ? <Md text={b.text} onLink={onGo} /> : !b.error && !b.step && <p className="kai-llm-wait">Đang suy nghĩ…</p>}
                 {!b.done && b.step && (
                   <p className="kai-step" role="status">
@@ -177,14 +177,7 @@ export function Blocks({ blocks, fresh, onGo, onStop, onCopyCode }: { blocks: Bl
                     {b.step}…
                   </p>
                 )}
-                {!b.done && <i className="kai-caret" aria-hidden />}
                 {b.error && <p className="kai-err">{b.error}</p>}
-                {!b.done && onStop && (
-                  <button type="button" className="kai-stop" onClick={onStop}><Square className="ic ic-xs" /> Dừng</button>
-                )}
-                {b.done && b.text && onCopyCode && /```/.test(b.text) && (
-                  <button type="button" className="kai-stop" onClick={() => onCopyCode(b.text)}><Copy className="ic ic-xs" /> Chép câu trả lời</button>
-                )}
               </div>
             );
           default:

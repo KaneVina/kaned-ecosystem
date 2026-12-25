@@ -267,7 +267,7 @@ export async function respond(text: string, ctx: Ctx, deps: Deps, emit: (r: Repl
     if (deps.llm) return { reply: await llmReply(p, ctx, deps, emit), ctx: next };
     if (p.keywords.length) {
       const r = await searchReply({ q: p.shown.join(' '), kinds: 'docs,decks', limit: 4 }, p, deps, false);
-      const tip: Block = { k: 'note', md: 'Muốn mình **giải thích** luôn? Bật **AI sâu** (nút ✦ trên đầu khung chat): mô hình chạy ngay trên máy bạn.' };
+      const tip: Block = { k: 'note', md: 'Muốn mình **giải thích** luôn? Bật **AI sâu** (nút ba chấm trên đầu khung chat): mô hình chạy ngay trên máy bạn.' };
       if (r.kind === 'search') {
         r.blocks = [{ k: 'text', md: `Mình tìm được tài liệu về **${p.shown.join(' ')}** trong Kaned:` }, ...r.blocks.filter((b) => b.k !== 'text' && b.k !== 'understood'), tip];
         return { reply: r, ctx: next };
@@ -512,7 +512,7 @@ function fallback(p: Parsed, kb: Array<{ id: string; score: number }>): Reply {
       {
         k: 'text',
         md: p.explain
-          ? 'Câu này là kiến thức chuyên môn, chế độ nhanh của mình chưa giải thích được. Bật **AI sâu** (biểu tượng ✦ trên đầu khung chat) để mình trả lời bằng mô hình chạy ngay trên máy bạn, hoặc tìm tài liệu về chủ đề đó trong Thư viện.'
+          ? 'Câu này là kiến thức chuyên môn, chế độ nhanh của mình chưa giải thích được. Bật **AI sâu** (nút ba chấm trên đầu khung chat) để mình trả lời bằng mô hình chạy ngay trên máy bạn, hoặc tìm tài liệu về chủ đề đó trong Thư viện.'
           : 'Mình chưa hiểu ý bạn lắm. Bạn thử hỏi theo kiểu **"đề thi PRM393"**, **"slide môn SWT301"**, **"cách đăng tài liệu"** hay **"8.5 là điểm gì"** nhé.',
       },
     ],

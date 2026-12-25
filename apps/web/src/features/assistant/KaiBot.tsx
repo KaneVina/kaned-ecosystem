@@ -6,9 +6,10 @@ import { forks, jag, reducedMotion, rnd, strike, type Pt } from './bolt';
 export type BotMood = Mood | 'sleep' | 'listen';
 
 /**
- * Kai: a cobalt robot with Kaned's lightning bolt for an antenna, circuit traces on its shell
- * and a glass visor that scans. It blinks, follows the pointer with its eyes, changes face with
- * its mood, and every few seconds a bolt of lightning cracks through it, like the bolt that
+ * Kai: a cobalt robot with Kaned's lightning bolt for an antenna and an edge-lit glass screen for
+ * a face. The face is an LED display: block eyes cut by scan lines, a mouth of straight segments
+ * that turns into a sound wave when it talks or listens. It blinks, follows the pointer with its
+ * eyes, changes face with its mood, and every few seconds a bolt of lightning cracks through it, like the bolt that
  * runs through the KANED logo.
  *
  * zap: strike now and then by itself. zapKey: strike whenever it changes (a new answer).
@@ -163,29 +164,43 @@ export function KaiBot({
           <stop offset=".45" stopColor="#2448D8" />
           <stop offset="1" stopColor="#0F2270" />
         </linearGradient>
-        <linearGradient id={`kf${uid}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#0C1850" />
-          <stop offset="1" stopColor="#050B2A" />
+        <linearGradient id={`kf${uid}`} x1="0" y1="0" x2=".4" y2="1">
+          <stop offset="0" stopColor="#0E1A4A" />
+          <stop offset=".5" stopColor="#070D2B" />
+          <stop offset="1" stopColor="#030617" />
+        </linearGradient>
+        <linearGradient id={`kr${uid}`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#7FF0FF" />
+          <stop offset=".45" stopColor="#3E7BFF" stopOpacity=".55" />
+          <stop offset="1" stopColor="#7FE3FF" stopOpacity=".95" />
         </linearGradient>
         <linearGradient id={`ks${uid}`} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#7FE3FF" stopOpacity="0" />
-          <stop offset=".5" stopColor="#7FE3FF" stopOpacity=".28" />
-          <stop offset="1" stopColor="#7FE3FF" stopOpacity="0" />
+          <stop offset=".85" stopColor="#7FE3FF" stopOpacity=".22" />
+          <stop offset="1" stopColor="#C9F6FF" stopOpacity=".5" />
         </linearGradient>
-        <radialGradient id={`ke${uid}`} cx=".5" cy=".4" r=".7">
-          <stop offset="0" stopColor="#FFFFFF" />
-          <stop offset=".55" stopColor="#CFF6FF" />
-          <stop offset="1" stopColor="#5FD8FF" />
-        </radialGradient>
+        <linearGradient id={`ke${uid}`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#F4FDFF" />
+          <stop offset=".5" stopColor="#8DEBFF" />
+          <stop offset="1" stopColor="#2FC4FF" />
+        </linearGradient>
         <radialGradient id={`kc${uid}`} cx=".5" cy=".5" r=".5">
           <stop offset="0" stopColor="#7FE3FF" stopOpacity=".55" />
           <stop offset="1" stopColor="#7FE3FF" stopOpacity="0" />
         </radialGradient>
-        <pattern id={`kp${uid}`} width="3" height="3" patternUnits="userSpaceOnUse">
-          <circle cx="1.5" cy="1.5" r=".35" fill="#7FE3FF" opacity=".35" />
+        <pattern id={`kp${uid}`} width="2.2" height="2.2" patternUnits="userSpaceOnUse">
+          <rect x=".7" y=".7" width=".8" height=".8" fill="#7FA8FF" opacity=".16" />
         </pattern>
+        {/* the dark lines between LED rows */}
+        <pattern id={`kl${uid}`} width="10" height="2.4" patternUnits="userSpaceOnUse" y="27">
+          <rect width="10" height="2.4" fill="#fff" />
+          <rect y="1.95" width="10" height=".45" fill="#000" opacity=".72" />
+        </pattern>
+        <mask id={`km${uid}`} maskUnits="userSpaceOnUse" x="8" y="16" width="48" height="36">
+          <rect x="8" y="16" width="48" height="36" fill={`url(#kl${uid})`} />
+        </mask>
         <clipPath id={`kv${uid}`}>
-          <rect x="12.5" y="20" width="39" height="28" rx="10" />
+          <rect x="10.6" y="18.6" width="42.8" height="30" rx="10.5" />
         </clipPath>
         <filter id={`kg${uid}`} x="-60%" y="-60%" width="220%" height="220%">
           <feGaussianBlur stdDeviation="1.3" result="b" />
@@ -222,67 +237,75 @@ export function KaiBot({
         <rect x="6" y="11" width="52" height="44" rx="16" fill={`url(#kh${uid})`} />
         <rect x="6.6" y="11.6" width="50.8" height="42.8" rx="15.4" fill="none" stroke="rgba(255,255,255,.22)" strokeWidth=".9" />
         <path d="M17 15.2 Q32 11.4 47 15.2" stroke="rgba(255,255,255,.5)" strokeWidth="1.8" strokeLinecap="round" fill="none" />
-        {/* circuit traces with data running through them */}
-        <g className="kai-traces" stroke="#8FE9FF" strokeWidth=".75" fill="none" strokeLinecap="round" strokeLinejoin="round">
-          <path className="kai-trace" d="M19 13.4 V16.6 H13.4 V22" />
-          <path className="kai-trace is-b" d="M45 13.4 V16.6 H50.6 V22" />
-          <path className="kai-trace is-c" d="M20 52.4 V50.2 H27 M44 52.4 V50.2 H37" />
+        {/* chin: a speaker grille */}
+        <g fill="#0A1A5C" opacity=".75">
+          <rect x="26" y="50.8" width="3.2" height="1.2" rx=".6" />
+          <rect x="30.4" y="50.8" width="3.2" height="1.2" rx=".6" />
+          <rect x="34.8" y="50.8" width="3.2" height="1.2" rx=".6" />
         </g>
-        <g fill="#BFF3FF">
-          <circle cx="13.4" cy="22" r=".9" />
-          <circle cx="50.6" cy="22" r=".9" />
-          <circle cx="27" cy="50.2" r=".8" />
-          <circle cx="37" cy="50.2" r=".8" />
-        </g>
-        {/* visor: dark glass, dot grid, a scan line */}
-        <rect x="12.5" y="20" width="39" height="28" rx="10" fill={`url(#kf${uid})`} />
+        {/* screen: edge-lit black glass over an LED matrix, with a scan line */}
+        <rect x="9.4" y="17.4" width="45.2" height="32.4" rx="11.7" fill="#0A1650" />
+        <rect x="10.6" y="18.6" width="42.8" height="30" rx="10.5" fill={`url(#kf${uid})`} />
         <g clipPath={`url(#kv${uid})`}>
-          <rect x="12.5" y="20" width="39" height="28" fill={`url(#kp${uid})`} />
-          <rect className="kai-scan" x="12.5" y="14" width="39" height="7" fill={`url(#ks${uid})`} />
-          <rect className="kai-flash" x="12.5" y="20" width="39" height="28" fill="#9FEFFF" opacity="0" />
-          <path d="M15 22.5 Q22 20.8 30 21.4" stroke="rgba(255,255,255,.18)" strokeWidth="1.2" fill="none" strokeLinecap="round" />
+          <rect x="10.6" y="18.6" width="42.8" height="30" fill={`url(#kp${uid})`} />
+          <rect className="kai-scan" x="10.6" y="12" width="42.8" height="7" fill={`url(#ks${uid})`} />
+          <rect className="kai-flash" x="10.6" y="18.6" width="42.8" height="30" fill="#9FEFFF" opacity="0" />
+          <path d="M10 18 H31 L21 49 H10 Z" fill="#fff" opacity=".045" />
         </g>
-        <rect x="12.5" y="20" width="39" height="28" rx="10" fill="none" stroke="rgba(127,227,255,.4)" strokeWidth=".9" />
+        <rect className="kai-rim" x="10.6" y="18.6" width="42.8" height="30" rx="10.5" fill="none" stroke={`url(#kr${uid})`} strokeWidth="1.1" />
 
         <g ref={eyes} className="kai-eyes">
-          {closed ? (
-            <g stroke="#7FE3FF" strokeWidth="2.2" strokeLinecap="round" fill="none">
-              <path d="M21 33 Q24.5 35.5 28 33" />
-              <path d="M36 33 Q39.5 35.5 43 33" />
-            </g>
-          ) : happy ? (
-            <g stroke={`url(#ke${uid})`} strokeWidth="2.8" strokeLinecap="round" fill="none" filter={`url(#kg${uid})`}>
-              <path d="M21 34 Q24.5 28.5 28 34" />
-              <path d="M36 34 Q39.5 28.5 43 34" />
-            </g>
-          ) : (
-            <g className="kai-eye-pair" filter={`url(#kg${uid})`}>
-              <rect className="kai-eye" x="21.4" y="27.4" width="6.2" height="9.2" rx="3.1" fill={`url(#ke${uid})`} />
-              <rect className="kai-eye" x="36.4" y="27.4" width="6.2" height="9.2" rx="3.1" fill={`url(#ke${uid})`} />
-              {mood === 'sorry' && (
-                <g stroke="#7FE3FF" strokeWidth="1.6" strokeLinecap="round">
-                  <path d="M20.5 25.2 L27 26.8" />
-                  <path d="M43.5 25.2 L37 26.8" />
-                </g>
-              )}
-            </g>
-          )}
+          <g mask={`url(#km${uid})`}>
+            {closed ? (
+              <g fill="#4FA8E8">
+                <rect x="20" y="33.2" width="8" height="1.7" rx=".5" />
+                <rect x="36" y="33.2" width="8" height="1.7" rx=".5" />
+              </g>
+            ) : happy ? (
+              <g stroke={`url(#ke${uid})`} strokeWidth="2.9" strokeLinejoin="miter" strokeLinecap="butt" fill="none" filter={`url(#kg${uid})`}>
+                <path d="M19.4 35.4 L24 29.6 L28.6 35.4" />
+                <path d="M35.4 35.4 L40 29.6 L44.6 35.4" />
+              </g>
+            ) : (
+              <g className="kai-eye-pair" filter={`url(#kg${uid})`} fill={`url(#ke${uid})`}>
+                {mood === 'sorry' ? (
+                  <>
+                    <path className="kai-eye" d="M20 31.6 L28 28.4 V37 H20 Z" />
+                    <path className="kai-eye" d="M44 31.6 L36 28.4 V37 H44 Z" />
+                  </>
+                ) : (
+                  <>
+                    <path className="kai-eye" d="M21.8 27.2 H28 V35.2 L26.2 37 H20 V29 Z" />
+                    <path className="kai-eye" d="M42.2 27.2 H36 V35.2 L37.8 37 H44 V29 Z" />
+                  </>
+                )}
+              </g>
+            )}
+          </g>
         </g>
 
-        {/* mouth */}
-        {mood === 'talk' ? (
-          <rect className="kai-mouth-talk" x="29" y="39.2" width="6" height="3.6" rx="1.8" fill="#7FE3FF" />
-        ) : mood === 'sorry' ? (
-          <path d="M28.5 42.5 Q32 39.8 35.5 42.5" stroke="#7FE3FF" strokeWidth="1.8" strokeLinecap="round" fill="none" />
+        {/* mouth: straight LED segments; a sound wave while it talks or listens */}
+        {mood === 'talk' || mood === 'listen' ? (
+          <g className="kai-eq" fill="#7FE3FF">
+            {[2.2, 4.2, 5.4, 4.2, 2.2].map((h, i) => (
+              <rect key={i} x={26.4 + i * 2.4} y={42.4 - h / 2} width="1.5" height={h} rx=".4" style={{ animationDelay: `${i * -0.13}s` }} />
+            ))}
+          </g>
         ) : mood === 'think' ? (
-          <path d="M29 41 H35" stroke="#7FE3FF" strokeWidth="1.8" strokeLinecap="round" />
-        ) : mood === 'listen' ? (
-          <circle cx="32" cy="41" r="2" fill="#7FE3FF" />
+          <g className="kai-seg" fill="#7FE3FF">
+            {[0, 1, 2].map((i) => (
+              <rect key={i} x={27.2 + i * 3.4} y="41.5" width="2.6" height="1.7" rx=".4" style={{ animationDelay: `${i * 0.18}s` }} />
+            ))}
+          </g>
         ) : (
-          <path d={happy ? 'M27.5 39.6 Q32 44.6 36.5 39.6' : 'M28.5 40 Q32 43.2 35.5 40'} stroke="#7FE3FF" strokeWidth="1.9" strokeLinecap="round" fill="none" />
+          <path
+            d={mood === 'sorry' ? 'M27.6 43.4 L29.6 41.4 H34.4 L36.4 43.4' : closed ? 'M29.4 42.4 H34.6' : happy ? 'M25.8 40.6 L28.8 43.6 H35.2 L38.2 40.6' : 'M27.6 41.2 L29.4 43 H34.6 L36.4 41.2'}
+            stroke={closed ? '#4FA8E8' : '#7FE3FF'}
+            strokeWidth="1.7"
+            strokeLinejoin="miter"
+            fill="none"
+          />
         )}
-        <circle cx="17.6" cy="41" r="1.4" fill="#FF8FB1" opacity={happy ? 0.6 : 0.32} />
-        <circle cx="46.4" cy="41" r="1.4" fill="#FF8FB1" opacity={happy ? 0.6 : 0.32} />
 
         {/* waving hand */}
         {mood === 'wave' && (

@@ -53,7 +53,7 @@ export function adviceMarkdown(d: SubjectDetailDto, extra: { decks: number; majo
   const title = `**${d.code} – ${d.nameVi || d.name}**${d.nameVi && d.name && d.nameVi !== d.name ? ` (${d.name})` : ''}`;
   const mine = d.majors.find((m) => m.major.id === extra.majorId) ?? (d.majors.length === 1 ? d.majors[0] : undefined);
   const facts = [`${d.credits} tín chỉ`, mine?.termNo ? `kỳ ${mine.termNo}${extra.majorId && mine.major.id === extra.majorId ? ' trong ngành của bạn' : ` (${mine.major.name})`}` : null, d.difficulty ? `độ khó **${DIFF[d.difficulty]}** (${d.difficulty}/5)` : null].filter(Boolean);
-  lines.push(`${title}: ${facts.join(' · ')}.`);
+  lines.push(`${title}: ${facts.join(', ')}.`);
   if (d.description) {
     const first = d.description.split(/(?<=[.!?])\s+/)[0]!;
     lines.push(`\n${first.length > 220 ? `${first.slice(0, 217)}…` : first}\n`);

@@ -1,4 +1,5 @@
-import { Fragment, type ReactNode } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
+import { Check, Copy } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 /**
@@ -8,7 +9,29 @@ import { Link } from 'react-router-dom';
  */
 
 type Inline = { t: 'text' | 'b' | 'code' | 'link'; v: string; href?: string };
-type Line = { kind: 'p' | 'ul' | 'ol' | 'pre'; items: string[] };
+type Line = { kind: 'p' | 'ul' | 'ol' | 'pre'; items: string[]; lang?: string };
+
+/** A code block with its language and a copy button. */
+function Code({ v, full, lang }: { v: string; full: string; lang?: string }) {
+  const [done, setDone] = useState(false);
+  const copy = () =>
+    void navigator.clipboard?.writeText(full).then(() => {
+      setDone(true);
+      setTimeout(() => setDone(false), 1600);
+    });
+  return (
+    <div className="kai-code-block">
+      <div>
+        <span>{lang || 'Mã'}</span>
+        <button type="button" onClick={copy}>
+          {done ? <Check className="ic ic-xs" /> : <Copy className="ic ic-xs" />}
+          {done ? 'Đã chép' : 'Chép'}
+        </button>
+      </div>
+      <pre><code>{v}</code></pre>
+    </div>
+  );
+}
 
 const INLINE_RE = /(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\([^)\s]+\)|https?:\/\/[^\s)]+)/g;
 
@@ -37,11 +60,12 @@ function blocks(md: string): Line[] {
   while (i < lines.length) {
     const l = lines[i]!;
     if (/^```/.test(l.trim())) {
+      const lang = l.trim().slice(3).trim();
       const body: string[] = [];
       i++;
       while (i < lines.length && !/^```/.test(lines[i]!.trim())) body.push(lines[i++]!);
       i++;
-      out.push({ kind: 'pre', items: [body.join('\n')] });
+      out.push({ kind: 'pre', items: [body.join('\n')], lang });
       continue;
     }
     if (/^\s*[-*•]\s+/.test(l)) {
@@ -107,7 +131,7 @@ export function Md({ text, limit, onLink }: { text: string; limit?: number; onLi
         if (budget <= 0) return null;
         if (b.kind === 'pre') {
           const v = cut(b.items[0]!);
-          return v ? <pre key={i}><code>{v}</code></pre> : null;
+          return v ? <Code key={i} v={v} full={b.items[0]!} lang={b.lang} /> : null;
         }
         if (b.kind === 'p') return <p key={i}>{renderInline(b.items[0]!, `p${i}`)}</p>;
         const Tag = b.kind === 'ul' ? 'ul' : 'ol';
