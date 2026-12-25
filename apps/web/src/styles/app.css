@@ -1943,9 +1943,6 @@ html.hide-scores .req-detail { filter: blur(6px); }
 .pw-notes { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 3px; font-size: 12.5px; color: #92400e; }
 .pw-notes li { display: flex; gap: 6px; }
 .pw-notes .ic { flex: none; margin-top: 3px; }
-.pw-rules { font-size: 13px; color: var(--ink-3); }
-.pw-rules summary { cursor: pointer; font-weight: 600; color: var(--ink-2); }
-.pw-rules ul { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 4px; }
 @media (max-width: 700px) {
   .pw-blocks { grid-template-columns: 1fr; }
   .pw-terms { padding-left: 12px; }

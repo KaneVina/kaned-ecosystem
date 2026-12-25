@@ -315,30 +315,6 @@ export function PathwayPage() {
             ) : (
               <MapView columns={columns} deadline={deadline} subjects={subjects} />
             )}
-            <details className="pw-rules">
-              <summary>Lộ trình được xếp theo quy tắc nào?</summary>
-              <ul>
-                <li>Mỗi năm 3 kỳ SP → SU → FA; hạn chót là kỳ học tại trường của khoá (K18 → SU29, mỗi khoá sau +1 năm), được học trong kỳ đó. Nhịp cân bằng chừa 1 kỳ dự phòng.</li>
-                <li>
-                  Đang nợ môn: mỗi kỳ chính học đủ và đúng các môn của kỳ đó trong chương trình, không tách sang kỳ khác, không học trước môn của kỳ sau. Chỉ thêm môn nợ: <b>học lại</b> là môn đã rớt, <b>chậm kỳ</b> là môn
-                  chưa học dù kỳ của nó đã qua (so với kỳ bạn đang học, tới kỳ 9). Môn nợ vào ngay kỳ sớm nhất đủ điều kiện: Block 3 (tối đa 3) hoặc chỗ trống của Block 10 (tối đa 7); hết kỳ chính thì học bù ở các kỳ sau. Khi đang nợ môn, nhịp Cân bằng giữ đúng kỳ của chương trình, còn Nhanh nhất học vượt hết mức có thể để xong sớm nhất.
-                </li>
-                <li>Môn của kỳ chính chưa đủ điều kiện (môn tiên quyết còn nợ) thì thành chậm kỳ. Chưa đủ điều kiện OJT thì kỳ đó học bù nợ, kỳ OJT và các kỳ sau dời theo.</li>
-                <li>NVQS gọi vào các kỳ FA: K18 từ FA26, K19 từ FA27, K20 từ FA28 (mỗi khoá sau +1 năm), tới năm 27 tuổi. Đậu ở kỳ FA nào thì đi từ kỳ SP liền sau (đậu FA27 thì SP28 đi), nên kỳ FA đó vẫn học được.</li>
-                <li>Không kịp mục tiêu thì được học vượt: môn kỳ sau có lớp Block 3 (không thuộc nhóm ít/không có lớp Block 3), không phải OJT hay đồ án, và đã qua môn tiên quyết. Chỉ học vượt vừa đủ để kịp mốc.</li>
-                <li>Môn học lại trước, rồi đúng thứ tự kỳ của chương trình; trong cùng kỳ, môn mở đường cho nhiều môn sau đi trước.</li>
-                <li>Block 10 (1–7 môn) nhận các môn của kỳ; Block 3 (tối đa 3 môn) nhận môn học lại, môn học sớm của kỳ sau khi đã qua tiên quyết, và phần Block 10 không còn chỗ.</li>
-                <li>Không xếp vào Block 3: môn ít/không có lớp Block 3, môn Coursera (mã kết thúc bằng “c”), đồ án, OJT. Môn khó (mức 4–5) học Block 10 và được chừa 1 chỗ Block 3 để học lại.</li>
-                <li>Coursera: tối đa 2 môn mới mỗi kỳ vì cùng thi cuối Block 10; trượt chỉ thi lại cuối Block 10 (được thêm làm môn thứ 8).</li>
-                <li>Môn tiên quyết theo điểm sàn: ví dụ PRJ301 cần PRO192 ≥ 4, nên PRO192 trượt nhưng được 4,5 vẫn học được PRJ301.</li>
-                <li>Môn cùng kỳ, cùng nhóm mã (MLN111 + MLN122) học cùng kỳ, cùng block; nếu đã trượt một môn thì học lại môn đó riêng.</li>
-                <li>OJT khi các môn kỳ 1–5 nợ không quá 2 môn (trượt hay chưa học đều được), học bù sau OJT. Kỳ OJT chiếm Block 10 (môn Coursera của kỳ đó học online song song); Block 3 vẫn học môn không cần OJT.</li>
-                <li>Đồ án tốt nghiệp chọn 1 trong các đồ án của chương trình, chỉ học Block 10, tính như 2 môn khi cân tải.</li>
-                {plan.assumptions.map((a) => (
-                  <li key={a}>{a}</li>
-                ))}
-              </ul>
-            </details>
           </>
         )}
       </div>
