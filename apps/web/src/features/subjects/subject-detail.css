@@ -7,7 +7,7 @@
  */
 .sd { --tone: #2448d8; --tone-deep: #1a37b0; --pad: 26px; --rule: color-mix(in srgb, var(--ink) 10%, transparent); --tint: color-mix(in srgb, var(--tone) 8%, var(--paper)); --tone-ink: var(--tone); container: sd / inline-size; position: relative; display: flex; flex-direction: column; min-height: 0; background: var(--paper); overflow: hidden; }
 .sd.is-passed { --tone: #11704a; --tone-deep: #0b5538; }
-.sd.is-in_progress { --tone: #925607; --tone-deep: #744304; }
+.sd.is-in_progress { --tone: var(--now); --tone-deep: var(--now-deep); }
 .sd.is-failed { --tone: #b3281f; --tone-deep: #8f1c15; }
 .sd.is-blocked { --tone: #3b4661; --tone-deep: #2b344b; }
 :is(html.amb-page, [data-theme='dark']) .sd { --tone-ink: color-mix(in srgb, var(--tone) 45%, #fff); --tint: color-mix(in srgb, var(--tone) 22%, var(--paper)); }
@@ -202,7 +202,7 @@ button.pt-node:hover .pt-main { color: var(--brand); }
 .tn-ic .ic { width: 17px; height: 17px; }
 .tn b { display: block; font-size: 13.5px; line-height: 1.4; font-weight: 600; color: var(--ink); }
 .tn p { margin-top: 1px; font-size: 12.5px; line-height: 1.55; color: var(--ink-2); }
-.tn .tn-late { --c: #b26a08; }
+.tn .tn-late { --c: var(--late); }
 .tn .tn-hard { --c: #c8342b; }
 .tn .tn-block3 { --c: #0f766e; }
 .tn .tn-difficulty { --c: #178a58; }

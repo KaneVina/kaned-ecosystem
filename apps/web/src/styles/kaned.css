@@ -44,6 +44,14 @@
   --amber: #E39A27;
   --amber-50: #FDF3E1;
   --amber-700: #8A5A10;
+  /* Late subjects (chậm kỳ): a pink of their own, so they read apart from amber (đang học, độ khó vừa) and red (học lại). */
+  /* Subjects being taken this term (đang học): cyan, so they read apart from amber (độ khó), pink (chậm kỳ) and green (đã qua). */
+  --now: #0A7EA4;
+  --now-deep: #075E7B;
+  --now-50: #E4F4F9;
+  --late: #D63384;
+  --late-50: #FDEEF6;
+  --late-700: #A61E66;
   --green: #13794B;
   --green-50: #E7F5EE;
   --red: #C8342B;

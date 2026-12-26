@@ -33,7 +33,7 @@ function splitTopicLink(t: string): { text: string; url: string | null } {
 /** "Vắng không quá…" inside a sentence; a subject code or "LAB" keeps its capitals. */
 const lowerFirst = (t: string) => (/^\p{Lu}[\p{Lu}\d]/u.test(t) ? t : t.charAt(0).toLocaleLowerCase('vi') + t.slice(1));
 
-type Tab = 'overview' | 'score';
+type Tab = 'overview' | 'score' | 'docs';
 
 export function SubjectDetail({
   subject,
@@ -142,9 +142,10 @@ export function SubjectDetail({
     : (detail?.assessment ? (parseAssessmentText(detail.assessment) ?? []) : []).map((r) => ({ ...r, final: isFinalPart(r.name) }));
   const tags = subjectTags(subject, result.late);
   const docCount = detail?.documentCount ?? subject.documentCount ?? 0;
-  const TABS: { id: Tab; label: string }[] = [
+  const TABS: { id: Tab; label: string; count?: number }[] = [
     { id: 'overview', label: 'Tổng quan' },
     { id: 'score', label: 'Bảng điểm' },
+    { id: 'docs', label: 'Tài liệu', count: docCount + decks.length },
   ];
 
   return (
@@ -203,6 +204,7 @@ export function SubjectDetail({
           {TABS.map((t) => (
             <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} onClick={() => open(t.id)}>
               {t.label}
+              {Boolean(t.count) && <small>{t.count}</small>}
             </button>
           ))}
         </nav>
@@ -347,41 +349,6 @@ export function SubjectDetail({
                   </ul>
                 </section>
               )}
-              {decks.length > 0 && (
-                <section className="sd-sec" aria-label="Luyện đề của môn">
-                  <div className="sd-h">
-                    <h3>
-                    <Layers className="ic" aria-hidden />
-                    Luyện đề
-                  </h3>
-                    <small>{decks.length} bộ</small>
-                  </div>
-                  <div className="sd-deck-list">
-                    {decks.map((d) => (
-                      <SubjectDeckRow key={d.id} d={d} />
-                    ))}
-                  </div>
-                </section>
-              )}
-              <section className="sd-sec">
-                <div className="sd-h">
-                  <h3>
-                    <FileText className="ic" aria-hidden />
-                    Tài liệu
-                  </h3>
-                  {docCount > 0 && <small>{docCount} tệp</small>}
-                </div>
-                <SubjectDocuments subjectId={subject.id} universityId={subject.universityId} />
-                <div className="sd-doc-actions">
-                  <Link className="btn btn-primary btn-sm" to={`/app/upload?university=${subject.universityId}&subject=${subject.id}`}>
-                    Chia sẻ tài liệu
-                  </Link>
-                  <Link className="btn btn-secondary btn-sm" to={`/app/library?subjectId=${subject.id}`}>
-                    Mở trong thư viện
-                  </Link>
-                </div>
-              </section>
-              {decks[0] && <DeckTrend deckId={decks[0].id} />}
               {tags.length > 0 && (
                 <section className="sd-sec">
                   <div className="sd-h">
@@ -405,6 +372,48 @@ export function SubjectDetail({
                   </ul>
                 </section>
               )}
+            </>
+          )}
+
+          {tab === 'docs' && (
+            <>
+              <section className="sd-sec" aria-labelledby="sd-docs-h">
+                <div className="sd-h">
+                  <h3 id="sd-docs-h">
+                    <FileText className="ic" aria-hidden />
+                    Tài liệu {subject.code}
+                  </h3>
+                  {docCount > 0 && <small>{docCount} tệp</small>}
+                </div>
+                <SubjectDocuments subjectId={subject.id} universityId={subject.universityId} />
+                <div className="sd-doc-actions">
+                  <Link className="btn btn-primary btn-sm" to={`/app/upload?university=${subject.universityId}&subject=${subject.id}`}>
+                    Chia sẻ tài liệu {subject.code}
+                  </Link>
+                  <Link className="btn btn-secondary btn-sm" to={`/app/library?subjectId=${subject.id}`}>
+                    Mở trong thư viện
+                  </Link>
+                </div>
+              </section>
+              <section className="sd-sec" aria-labelledby="sd-decks-h">
+                <div className="sd-h">
+                  <h3 id="sd-decks-h">
+                    <Layers className="ic" aria-hidden />
+                    Luyện đề {subject.code}
+                  </h3>
+                  {decks.length > 0 && <small>{decks.length} bộ</small>}
+                </div>
+                {decks.length ? (
+                  <div className="sd-deck-list">
+                    {decks.map((d) => (
+                      <SubjectDeckRow key={d.id} d={d} />
+                    ))}
+                  </div>
+                ) : (
+                  <p className="sd-empty">Chưa có bộ luyện đề cho {subject.code}.</p>
+                )}
+              </section>
+              {decks[0] && <DeckTrend deckId={decks[0].id} />}
             </>
           )}
 

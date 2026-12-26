@@ -458,7 +458,7 @@ function PlanHeader({
             )}
             <div>
               <dt>Chậm kỳ</dt>
-              <dd className={plan.debt.late.length ? 'is-amber' : ''}>{plan.debt.late.length}</dd>
+              <dd className={plan.debt.late.length ? 'is-late' : ''}>{plan.debt.late.length}</dd>
             </div>
             <div title="Môn chưa học được vì chưa qua môn tiên quyết">
               <dt>Bị chặn</dt>
@@ -682,7 +682,7 @@ function Board({
           Thi thẩm định
         </li>
       )}
-      <li className="is-amber">
+      <li className="is-late">
         <Hourglass className="ic" aria-hidden />
         Chậm kỳ
       </li>
@@ -847,7 +847,7 @@ function Card({
 function CardFacts({ x, wait, kindOf, asked, onAsk }: { x: PathItem; wait?: Wait; kindOf: Map<string, PathItem['kind']>; asked: boolean; onAsk: (code: string) => void }) {
   const lines: { key: string; tone?: string; icon: LucideIcon; text: string }[] = [];
   if (x.kind === 'retake') lines.push({ key: 'retake', tone: 'is-red', icon: RotateCcw, text: 'Học lại' });
-  if (x.kind === 'late') lines.push({ key: 'late', tone: 'is-amber', icon: Hourglass, text: x.termNo ? `Chậm từ kỳ ${x.termNo}` : 'Chậm kỳ' });
+  if (x.kind === 'late') lines.push({ key: 'late', tone: 'is-late', icon: Hourglass, text: x.termNo ? `Chậm từ kỳ ${x.termNo}` : 'Chậm kỳ' });
   if (x.kind === 'coursera_exam') lines.push({ key: 'exam', tone: 'is-exam', icon: FileCheck, text: 'Thi thẩm định' });
   if (x.kind === 'in_progress') lines.push({ key: 'now', icon: Clock3, text: 'Đang học' });
   if (x.kind === 'ojt') lines.push({ key: 'ojt', tone: 'is-blue', icon: Briefcase, text: 'Thực tập (OJT)' });
