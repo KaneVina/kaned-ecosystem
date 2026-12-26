@@ -6,6 +6,7 @@ import {
   BarChart3,
   Bell,
   CalendarCheck,
+  CalendarClock,
   CalendarPlus,
   Check,
   CircleAlert,
@@ -66,6 +67,8 @@ import { votesApi, voteLink } from './api';
 import '@/features/meet/meet.css';
 import './votes.css';
 import { Picker } from '@/components/ui/Picker';
+import { SkyBackdrop } from '@/features/dashboard/Sky';
+import { BallotBox } from './BallotBox';
 
 export default function VotePage() {
   const { slug = '' } = useParams();
@@ -201,49 +204,74 @@ function Live({ slug, state, apply }: { slug: string; state: VoteStateDto; apply
         </>
       }
     >
-      <div className="vt-wrap">
-        <header className="vt-hero">
-          <div className="vt-hero-top">
-            <span className={cn('vt-chip', `is-${chip}`)}>{VOTE_CHIP_LABELS[chip]}</span>
-            {left && (
-              <span className="vt-left">
-                <Clock3 className="ic ic-xs" />
-                {left}
-              </span>
-            )}
-            {v.settings.anonymous && (
-              <span className="vt-tag">
-                <Lock className="ic ic-xs" />
-                Ẩn danh
-              </span>
-            )}
-            {v.community && (
-              <span className="vt-tag">
-                <Users className="ic ic-xs" />
-                {v.community.name}
-              </span>
-            )}
+      <div className="page-head has-scene page-head-tabs vt-head">
+        <SkyBackdrop />
+        <div className="vt-wrap">
+          <div className="vt-head-grid">
+            <div className="vt-head-text">
+              <div className="vt-hero-top">
+                <span className={cn('vt-chip', `is-${chip}`)}>{VOTE_CHIP_LABELS[chip]}</span>
+                {left && (
+                  <span className="vt-left">
+                    <Clock3 className="ic ic-xs" />
+                    {left}
+                  </span>
+                )}
+                {v.settings.anonymous && (
+                  <span className="vt-tag">
+                    <Lock className="ic ic-xs" />
+                    Ẩn danh
+                  </span>
+                )}
+                {v.community && (
+                  <span className="vt-tag">
+                    <Users className="ic ic-xs" />
+                    {v.community.name}
+                  </span>
+                )}
+              </div>
+              <h1 className="vt-title">{v.title}</h1>
+              {v.description && <p className="vt-desc">{v.description}</p>}
+              <ul className="vt-facts">
+                <li>
+                  <UserRound className="ic ic-sm" aria-hidden />
+                  <span>
+                    Tạo bởi <b>{v.ownerName}</b>
+                  </span>
+                </li>
+                <li>
+                  <Users className="ic ic-sm" aria-hidden />
+                  <span>
+                    <b>{v.voters}</b> người đã bình chọn
+                  </span>
+                </li>
+                {v.deadline && (
+                  <li>
+                    <CalendarClock className="ic ic-sm" aria-hidden />
+                    <span>
+                      Hạn <b>{fmtDateTime(v.deadline)}</b>
+                    </span>
+                  </li>
+                )}
+              </ul>
+            </div>
+            <BallotBox count={v.voters} closed={v.status !== 'open'} />
           </div>
-          <h1 className="vt-title">{v.title}</h1>
-          {v.description && <p className="vt-desc">{v.description}</p>}
-          <p className="vt-meta">
-            Tạo bởi <b>{v.ownerName}</b> · {v.voters} người đã bình chọn
-            {v.deadline ? ` · hạn ${fmtDateTime(v.deadline)}` : ''}
-          </p>
-        </header>
+          <div className="tabs vt-tabs" role="tablist" aria-label="Biểu quyết">
+            {tabs.map(([k, label, icon]) => (
+              <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>
+                {icon}
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
 
+      <div className="vt-wrap vt-body">
         {finals.map((q) => (
           <FinalBanner key={q.id} q={q} state={state} />
         ))}
-
-        <div className="vt-tabs tabs" role="tablist" aria-label="Biểu quyết">
-          {tabs.map(([k, label, icon]) => (
-            <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>
-              {icon}
-              {label}
-            </button>
-          ))}
-        </div>
 
         {tab === 'vote' && <VoteForm slug={slug} state={state} apply={apply} onDone={() => setTab('results')} />}
         {tab === 'results' && <Results slug={slug} state={state} />}
@@ -285,6 +313,29 @@ function FinalBanner({ q, state }: { q: VoteQuestion; state: VoteStateDto }) {
 }
 
 /* ───────────────────────────── voting ───────────────────────────── */
+
+/** What the voter is asked to do, in their words. */
+function askOf(q: VoteQuestion) {
+  switch (q.type) {
+    case 'single':
+      return 'Chọn 1 phương án';
+    case 'multiple':
+      return q.maxPick > 0 ? `Chọn tối đa ${q.maxPick} phương án` : 'Chọn một hoặc nhiều phương án';
+    case 'dropdown':
+      return 'Chọn 1 trong danh sách';
+    case 'rating':
+      return 'Chấm từ 1 đến 5 sao';
+    case 'short':
+    case 'long':
+      return 'Viết câu trả lời';
+    case 'meet':
+      return 'Tô các giờ bạn rảnh';
+    case 'who':
+      return 'Chọn tên của bạn';
+    default:
+      return VOTE_QUESTION_LABELS[q.type];
+  }
+}
 
 const DRAFT = (slug: string) => `vote:answers:${slug}`;
 
@@ -415,39 +466,98 @@ function VoteForm({ slug, state, apply, onDone }: { slug: string; state: VoteSta
         </div>
       )}
 
+      <div className="vt-layout">
       <ol className="vt-qs">
-        {v.questions.map((q, i) => (
-          <li key={q.id} id={`vq-${q.id}`} className={cn('vt-q', errors[q.id] && 'has-err')}>
-            <header className="vt-q-head">
-              <span className="vt-q-n">{i + 1}</span>
-              <div>
-                <h3>
-                  {q.title}
-                  {q.required && (
-                    <span className="vt-req" aria-label="bắt buộc">
-                      *
-                    </span>
-                  )}
-                </h3>
-                {q.description && <p>{q.description}</p>}
-                <small className="vt-q-type">{VOTE_QUESTION_LABELS[q.type]}</small>
-              </div>
-            </header>
-            <QuestionInput slug={slug} q={q} state={state} value={answers[q.id]} onChange={(a) => set(q.id, a)} readOnly={readOnly} apply={apply} />
-            {errors[q.id] && (
-              <p className="vt-err" role="alert">
-                <CircleAlert className="ic ic-xs" />
-                {errors[q.id]}
-              </p>
-            )}
-          </li>
-        ))}
+        {v.questions.map((q, i) => {
+          const done = Boolean(answers[q.id]);
+          return (
+            <li key={q.id} id={`vq-${q.id}`} className={cn('vt-q', errors[q.id] && 'has-err', done && 'is-done')}>
+              <header className="vt-q-head">
+                <span className="vt-q-n" aria-hidden>
+                  {done ? <Check className="ic ic-sm" /> : i + 1}
+                </span>
+                <div>
+                  <h3>
+                    <span className="sr-only">Câu {i + 1}: </span>
+                    {q.title}
+                  </h3>
+                  {q.description && <p>{q.description}</p>}
+                  <p className="vt-q-ask">
+                    {askOf(q)}
+                    {q.required && <span className="vt-req">Bắt buộc</span>}
+                  </p>
+                </div>
+              </header>
+              <QuestionInput slug={slug} q={q} state={state} value={answers[q.id]} onChange={(a) => set(q.id, a)} readOnly={readOnly} apply={apply} />
+              {errors[q.id] && (
+                <p className="vt-err" role="alert">
+                  <CircleAlert className="ic ic-xs" />
+                  {errors[q.id]}
+                </p>
+              )}
+            </li>
+          );
+        })}
       </ol>
+
+      <aside className="vt-side" aria-label="Phiếu của bạn">
+        <div className="vt-side-card">
+          <div className="vt-side-head">
+            <Ring done={required ? doneRequired : Object.keys(answers).length} total={required || v.questions.length} />
+            <div>
+              <h2>Phiếu của bạn</h2>
+              <p>
+                {readOnly
+                  ? voted
+                    ? 'Đã gửi'
+                    : 'Không nhận bình chọn'
+                  : required
+                    ? doneRequired === required
+                      ? 'Đủ câu bắt buộc, gửi được'
+                      : `Còn ${required - doneRequired} câu bắt buộc`
+                    : `${Object.keys(answers).length}/${v.questions.length} câu đã trả lời`}
+              </p>
+            </div>
+          </div>
+          <ol className="vt-side-list">
+            {v.questions.map((q, i) => (
+              <li key={q.id} className={cn(answers[q.id] && 'is-done', errors[q.id] && 'has-err')}>
+                <button type="button" onClick={() => document.getElementById(`vq-${q.id}`)?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' })}>
+                  <i aria-hidden>{answers[q.id] ? <Check className="ic" /> : i + 1}</i>
+                  <span>{q.title}</span>
+                  {q.required && !answers[q.id] && <small>Bắt buộc</small>}
+                </button>
+              </li>
+            ))}
+          </ol>
+          {!readOnly && (
+            <div className="vt-side-acts">
+              <Button icon={<Send className="ic ic-sm" />} loading={busy} onClick={submit}>
+                {voted ? 'Cập nhật bình chọn' : 'Gửi bình chọn'}
+              </Button>
+              {voted && (
+                <Button
+                  variant="ghost"
+                  onClick={() => {
+                    setAnswers(state.myAnswers ?? {});
+                    setErrors({});
+                    setEditing(false);
+                  }}
+                >
+                  Huỷ
+                </Button>
+              )}
+            </div>
+          )}
+          {v.settings.allowChange && open && !readOnly && <p className="vt-side-note">Bạn đổi được bình chọn đến khi biểu quyết đóng.</p>}
+        </div>
+      </aside>
+      </div>
 
       {!readOnly && (
         <div className="vt-submit" role="region" aria-label="Gửi bình chọn">
           <span className="vt-submit-count">
-            {required ? `Đã trả lời ${doneRequired}/${required} câu bắt buộc` : `${Object.keys(answers).length}/${v.questions.length} câu đã trả lời`}
+            {required ? `${doneRequired}/${required} câu bắt buộc` : `${Object.keys(answers).length}/${v.questions.length} câu đã trả lời`}
           </span>
           {voted && (
             <Button
@@ -467,6 +577,24 @@ function VoteForm({ slug, state, apply, onDone }: { slug: string; state: VoteSta
         </div>
       )}
     </div>
+  );
+}
+
+/** How much of the ballot is filled, as a ring. */
+function Ring({ done, total }: { done: number; total: number }) {
+  const p = total ? Math.min(1, done / total) : 0;
+  const R = 22;
+  const L = 2 * Math.PI * R;
+  return (
+    <span className={cn('vt-ring', p === 1 && 'is-full')} role="img" aria-label={`Đã trả lời ${done} trên ${total}`}>
+      <svg viewBox="0 0 54 54" aria-hidden>
+        <circle cx="27" cy="27" r={R} className="vt-ring-bg" />
+        <circle cx="27" cy="27" r={R} className="vt-ring-fg" strokeDasharray={`${L * p} ${L}`} />
+      </svg>
+      <b>
+        {done}/{total}
+      </b>
+    </span>
   );
 }
 
@@ -600,12 +728,14 @@ function QuestionInput({ slug, q, state, value, onChange, readOnly, apply }: { s
     const opts = [...(q.choices ?? []), ...(q.allowOther ? [{ id: OTHER, label: 'Khác', byVoter: false }] : [])];
     return (
       <div className="vt-choices" role={multi ? 'group' : 'radiogroup'} aria-label={q.title}>
-        {multi && q.maxPick > 0 && <small className="vt-hint">Chọn tối đa {q.maxPick} phương án</small>}
         {opts.map((c) => {
           const on = picked.includes(c.id);
           return (
-            <label key={c.id} className={cn('vt-choice', on && 'is-on', readOnly && 'is-ro')}>
-              <input type={multi ? 'checkbox' : 'radio'} name={name} checked={on} disabled={readOnly || (!on && full)} onChange={() => toggle(c.id)} />
+            <label key={c.id} className={cn('vt-choice', on && 'is-on', readOnly && 'is-ro', !on && full && 'is-full')}>
+              <input className="sr-only" type={multi ? 'checkbox' : 'radio'} name={name} checked={on} disabled={readOnly || (!on && full)} onChange={() => toggle(c.id)} />
+              <span className={cn('vt-key', multi && 'is-multi')} aria-hidden>
+                {on ? <Check className="ic" /> : c.id === OTHER ? '…' : String.fromCharCode(65 + Math.min(25, opts.indexOf(c)))}
+              </span>
               <span className="vt-choice-label">{c.label}</span>
               {c.byVoter && <small className="vt-added">thêm bởi người bình chọn</small>}
             </label>
