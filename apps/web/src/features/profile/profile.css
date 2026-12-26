@@ -64,8 +64,10 @@
 
 /* ═════════ "Thông tin" tab ═════════ */
 .pf-info { display: grid; gap: 20px; }
-.pf-cols { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 20px; align-items: start; }
-.pf-cols > div { display: grid; gap: 20px; min-width: 0; }
+/* Both columns end on the same line: the last card in each takes up what is left. */
+.pf-cols { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 20px; align-items: stretch; }
+.pf-cols > div { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.pf-cols > div > :last-child { flex: 1 0 auto; }
 .pf-info h2 { font-size: 18px; font-weight: 700; line-height: 1.35; letter-spacing: -.015em; }
 
 /* ── Graduation road ── */
@@ -76,7 +78,7 @@
 .pfj-map::before { content: ""; position: absolute; inset: 0 -42px; pointer-events: none;
   background-image: linear-gradient(to right, var(--grid-strong) 1px, transparent 1px), linear-gradient(to bottom, var(--grid-strong) 1px, transparent 1px), linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
   background-size: 32px 32px, 32px 32px, 8px 8px; -webkit-mask-image: radial-gradient(ellipse 60% 80% at 50% 50%, rgba(0, 0, 0, .7), transparent 100%); mask-image: radial-gradient(ellipse 60% 80% at 50% 50%, rgba(0, 0, 0, .7), transparent 100%); }
-.pfj-map svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.pfj-map > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .pfj-road { fill: none; stroke: var(--brand-100); stroke-width: 18; stroke-linecap: round; }
 .pfj-done-under { fill: none; stroke: #E39A27; stroke-width: 18; stroke-linecap: round; opacity: .35; transform: translateY(4px); }
 .pfj-done { fill: none; stroke: #F2B13B; stroke-width: 17; stroke-linecap: round; }
@@ -117,7 +119,7 @@
 .pfr-big p:nth-child(2) span { font-size: 17px; color: var(--ink-3); }
 .pfr-class { margin: 2px 0 10px; font-size: 13.5px; line-height: 1.5; color: var(--ink-2); }
 .pfr-chart { position: relative; margin: 0 16px; }
-.pfr-chart svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.pfr-chart > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .pfr-line { fill: none; stroke: var(--brand); stroke-width: 3; stroke-linecap: round; }
 .pfr-pt { position: absolute; width: 0; height: 0; }
 .pfr-pt i { position: absolute; left: -6px; top: -6px; width: 12px; height: 12px; border-radius: 50%; background: #fff; border: 3px solid var(--brand); }
@@ -126,7 +128,7 @@
 .pfr-chart small { position: absolute; bottom: 0; transform: translateX(-50%); font-size: 12.5px; color: var(--ink-3); white-space: nowrap; }
 .pfr-chart.is-hidden .pfr-line { stroke: var(--line-2); }
 .pfr-chart.is-hidden .pfr-pt i { border-color: var(--line-2); background: #fff; box-shadow: none; }
-.pfr-chart.is-hidden svg path:first-of-type { opacity: 0; }
+.pfr-chart.is-hidden > svg path:first-of-type { opacity: 0; }
 .pfr-credits { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
 .pfr-credits p { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 12px; font-size: 14px; color: var(--ink-2); }
 .pfr-credits p b { font-size: 19px; font-weight: 700; letter-spacing: -.02em; color: var(--ink); }
@@ -154,9 +156,9 @@
 .pf-rows .link { min-height: 40px; padding: 0 8px; margin-right: -8px; }
 
 /* ── Invite: a paper ticket ── */
-.pfi { position: relative; padding: 22px 24px 18px; border-radius: var(--r-lg); background: var(--paper); box-shadow: 0 0 0 1px var(--line), var(--sh-1); }
+.pfi { position: relative; display: flex; flex-direction: column; padding: 22px 24px 18px; border-radius: var(--r-lg); background: var(--paper); box-shadow: 0 0 0 1px var(--line), var(--sh-1); }
 .pfi > p { margin-top: 6px; font-size: 14px; line-height: 1.55; color: var(--ink-2); }
-.pfi-code { display: grid; gap: 10px; margin-top: 16px; }
+.pfi-code { display: grid; gap: 10px; margin: 16px 0 20px; }
 .btn.pfi-make { justify-self: start; }
 .pfi-chars { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; cursor: copy; }
 .pfi-chars span { display: grid; place-items: center; height: 56px; border-radius: 10px; background: var(--brand-50); border: 1px solid var(--brand-100); font-size: 26px; font-weight: 700; line-height: 1; color: var(--brand-700); }
@@ -167,7 +169,7 @@
 .pfi-timer i { position: absolute; left: 0; bottom: 0; height: 3px; border-radius: 3px; background: var(--brand); transition: width 1s linear; }
 .pfi-timer.is-low { color: var(--red); }
 .pfi-timer.is-low i { background: var(--red); }
-.pfi-cut { position: relative; display: block; margin: 20px -24px 0; border-top: 2px dashed var(--line-2); }
+.pfi-cut { position: relative; display: block; margin: auto -24px 0; border-top: 2px dashed var(--line-2); }
 .pfi-cut::before, .pfi-cut::after { content: ""; position: absolute; top: -10px; width: 10px; height: 18px; background: var(--bg); border: 1px solid var(--line); }
 .pfi-cut::before { left: -1px; border-left: 0; border-radius: 0 18px 18px 0; }
 .pfi-cut::after { right: -1px; border-right: 0; border-radius: 18px 0 0 18px; }
@@ -203,7 +205,7 @@
   .pfb-bars { width: 84px; }
   .pfb-sid b { font-size: 20px; }
   .pfj, .pfr, .pfa, .pfi-panel, .pfi { padding-left: 18px; padding-right: 18px; }
-  .pfi-cut { margin: 20px -18px 0; }
+  .pfi-cut { margin: auto -18px 0; }
   .pfj-head { flex-direction: column; }
   .pfj-map { margin: -18px 6px -40px; }
   .pfj-lab { display: none; }
