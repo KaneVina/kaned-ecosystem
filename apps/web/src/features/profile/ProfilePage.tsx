@@ -292,6 +292,8 @@ export function ProfilePage({ defaultTab = 'info' }: { defaultTab?: Tab }) {
       <ProfileHead
         user={user}
         onEdit={edit}
+        onTab={(t) => setParams({ tab: t })}
+        counts={{ uploads: uploads ? uploads.total : null, rating: uploads ? avgRating : null, certs: certs ? certs.length : null }}
         tabs={
           <div className="tabs pf-tabs" role="tablist" aria-label="Các mục trong hồ sơ" ref={tabsRef} onKeyDown={onTabKey}>
             {tabs.map((t) => (
@@ -325,7 +327,7 @@ export function ProfilePage({ defaultTab = 'info' }: { defaultTab?: Tab }) {
                 <PersonalInfo onEdit={edit} />
               </div>
               <div>
-                <ActivityList user={user} avgRating={avgRating} />
+                <ActivityList user={user} />
                 <InviteCard />
               </div>
               </div>

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import type { TermSummary } from '@kaned/shared';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Clock, Download, Eye, EyeOff, Flame, MessageSquareText, Star } from 'lucide-react';
+import { Clock, Eye, EyeOff, Flame, MessageSquareText } from 'lucide-react';
 import type { CurrentUserDto } from '@kaned/shared';
 import { useGradeSummary, usePlanner } from '@/features/grades/queries';
 import { Skeleton } from '@/components/ui/Feedback';
@@ -87,8 +87,8 @@ export function StudyResult({ user, onEdit }: { user: CurrentUserDto; onEdit: (f
   );
 }
 
-/** What the account did on Kaned. Saved and uploaded counts sit on their tabs. */
-export function ActivityList({ user, avgRating }: { user: CurrentUserDto; avgRating: number }) {
+/** How the student studies on Kaned. What they share sits in the page head. */
+export function ActivityList({ user }: { user: CurrentUserDto }) {
   // Same cache entry as the board on the dashboard.
   const { data: board } = useQuery({
     queryKey: ['activity', 'leaderboard'],
@@ -99,13 +99,11 @@ export function ActivityList({ user, avgRating }: { user: CurrentUserDto; avgRat
   const rows: Array<[typeof Clock, string, string, ReactNode]> = [
     [Clock, 'tone-violet', 'Thời gian học', fmtDuration(st?.studySeconds ?? 0)],
     [Flame, 'tone-amber', 'Chuỗi ngày học', `${board?.me.streak ?? 0} ngày`],
-    [Download, 'tone-green', 'Lượt tải nhận được', fmtInt(st?.downloadsReceived ?? 0)],
-    [Star, 'tone-rose', 'Đánh giá nhận được', avgRating ? `${avgRating.toFixed(1)} / 5` : 'Chưa có'],
     [MessageSquareText, 'tone-teal', 'Đánh giá đã viết', fmtInt(st?.reviews ?? 0)],
   ];
   return (
     <section className="panel pfa" aria-labelledby="pfa-h">
-      <h2 id="pfa-h">Hoạt động trên Kaned</h2>
+      <h2 id="pfa-h">Học trên Kaned</h2>
       <dl>
         {rows.map(([Icon, tone, label, value]) => (
           <div key={label}>

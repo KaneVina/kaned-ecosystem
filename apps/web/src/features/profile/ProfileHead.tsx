@@ -1,11 +1,15 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { BadgeCheck, Check, ChevronRight, Copy, Pencil, Plus } from 'lucide-react';
-import { parseStudentId, type CurrentUserDto } from '@kaned/shared';
+import { Award, BadgeCheck, Check, ChevronRight, Copy, Download, FileText, Pencil, Plus, Star } from 'lucide-react';
+import { parseStudentId, termAt, type CurrentUserDto } from '@kaned/shared';
 import { Avatar } from '@/components/ui/Avatar';
 import { SkyBackdrop } from '@/features/dashboard/Sky';
 import { RibbonInline } from '@/features/certificates/Ribbons';
 import { Monogram, useSchoolOverview } from '@/features/lecturers/SchoolHero';
+import { usePlanner } from '@/features/grades/queries';
+import { termLabel } from '@/features/subjects/outlook';
+import { subjectTone } from '@/components/paper/profiles';
+import { fmtInt } from '@/lib/format';
 import { useToast } from '@/providers/ToastProvider';
 import { cn } from '@/lib/cn';
 
@@ -14,7 +18,15 @@ import { cn } from '@/lib/cn';
  * student card hanging from a Kaned lanyard as the page's scene. The card swings a little, tilts
  * toward the pointer, and is filled from the profile (school colour, photo, student number).
  */
-export function ProfileHead({ user, onEdit, tabs }: { user: CurrentUserDto; onEdit: (field?: string) => void; tabs: ReactNode }) {
+/** What the head counts; each figure that has a tab opens it. */
+export interface HeadCounts {
+  /** Null while still loading, so the head shows a dash instead of a 0 that changes. */
+  uploads: number | null;
+  rating: number | null;
+  certs: number | null;
+}
+
+export function ProfileHead({ user, onEdit, onTab, counts, tabs }: { user: CurrentUserDto; onEdit: (field?: string) => void; onTab: (tab: 'uploads' | 'certs') => void; counts: HeadCounts; tabs: ReactNode }) {
   return (
     <div className="page-head has-scene page-head-tabs pf-head">
       <SkyBackdrop />
@@ -53,10 +65,69 @@ export function ProfileHead({ user, onEdit, tabs }: { user: CurrentUserDto; onEd
                 Sửa hồ sơ
               </button>
             </div>
+            <HeadStats user={user} counts={counts} onTab={onTab} />
+            <NowStudying user={user} />
           </div>
           <StudentBadge user={user} onEdit={onEdit} />
         </div>
         {tabs}
+      </div>
+    </div>
+  );
+}
+
+/* ── What the student gives to Kaned, at a glance ─────────────── */
+
+function HeadStats({ user, counts, onTab }: { user: CurrentUserDto; counts: HeadCounts; onTab: (tab: 'uploads' | 'certs') => void }) {
+  const items: Array<{ icon: ReactNode; value: string; label: string; tab?: 'uploads' | 'certs' }> = [
+    { icon: <FileText className="ic" />, value: counts.uploads === null ? '—' : fmtInt(counts.uploads), label: 'tài liệu đã đăng', tab: 'uploads' },
+    { icon: <Download className="ic" />, value: fmtInt(user.stats?.downloadsReceived ?? 0), label: 'lượt tải nhận được' },
+    { icon: <Star className="ic" />, value: counts.rating ? counts.rating.toFixed(1) : '—', label: 'điểm đánh giá' },
+    { icon: <Award className="ic" />, value: counts.certs === null ? '—' : fmtInt(counts.certs), label: 'chứng nhận', tab: 'certs' },
+  ];
+  return (
+    <dl className="pf-stats">
+      {items.map((it) => {
+        const body = (
+          <>
+            <dt>
+              {it.icon}
+              {it.label}
+            </dt>
+            <dd>{it.value}</dd>
+          </>
+        );
+        return it.tab ? (
+          <div key={it.label}>
+            <button type="button" onClick={() => onTab(it.tab!)} aria-label={`${it.value} ${it.label}, mở tab`}>
+              {body}
+            </button>
+          </div>
+        ) : (
+          <div key={it.label}>{body}</div>
+        );
+      })}
+    </dl>
+  );
+}
+
+/** The subjects marked as being taken this term, each opening its page. */
+function NowStudying({ user }: { user: CurrentUserDto }) {
+  const { data } = usePlanner(user.majorId ?? undefined);
+  const list = data?.summary.inProgress ?? [];
+  if (!list.length) return null;
+  return (
+    <div className="pf-now">
+      <span>Đang học {termLabel(termAt())}</span>
+      <div>
+        {list.map((s) => {
+          const t = subjectTone(s.code);
+          return (
+            <Link key={s.subjectId} to={`/app/subjects/${s.code}`} className="subj-chip" title={s.nameVi ?? s.name} style={{ ['--tc' as string]: t.c, ['--tt' as string]: t.t }}>
+              {s.code}
+            </Link>
+          );
+        })}
       </div>
     </div>
   );
