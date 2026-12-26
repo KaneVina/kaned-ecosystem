@@ -2015,7 +2015,7 @@ html.hide-scores .req-detail { filter: blur(6px); }
 .acc-col { display: grid; gap: 16px; min-width: 0; }
 .acc .panel-head { flex-wrap: wrap; }
 @media (max-width: 900px) { .acc { grid-template-columns: 1fr; } }
-.pref-list { display: grid; padding: 4px 16px 14px; }
+.pref-list { display: grid; padding: 4px 22px 10px; }
 .pref-row { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
 .pref-row:first-child { border-top: 0; }
 .pref-ic { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: var(--paper-2, #f1f4f9); color: var(--ink-3); transition: background .2s, color .2s; }

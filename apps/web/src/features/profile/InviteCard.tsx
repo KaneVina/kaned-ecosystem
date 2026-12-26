@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, Copy, RefreshCw, UserPlus } from 'lucide-react';
+import { Check, Copy, RefreshCw } from 'lucide-react';
 import type { InviteCodeDto, MyInviteDto } from '@kaned/shared';
 import { useAuth } from '@/providers/AuthProvider';
 import { useToast } from '@/providers/ToastProvider';
@@ -59,25 +59,9 @@ export function InviteCard() {
   };
 
   return (
-    <section className="pf-invite" aria-label="Mã giới thiệu Kaned">
-      <div className="pfi-text">
-        <h2>
-          <UserPlus className="ic ic-sm" aria-hidden />
-          Mời bạn vào Kaned
-        </h2>
-        <p>Bạn của bạn nhập mã này ở bước xác thực cuối. Mỗi mã dùng một lần và hết hạn sau 5 phút. Chuyển sang tài khoản mới? Nhập mã này ở tài khoản mới để chuyển mã số sinh viên sang đó.</p>
-        <p className="pfi-meta">
-          {invitedBy ? (
-            <>
-              Bạn được <b>{invitedBy.name}</b> giới thiệu
-            </>
-          ) : (
-            user.verification.via === 'ADMIN' ? 'Tài khoản được admin duyệt' : user.verification.via === 'MOVED' ? 'Chuyển từ tài khoản cũ của bạn' : 'Thành viên từ trước khi có mã giới thiệu'
-          )}
-          {' - '}
-          Đã giới thiệu <b>{data?.invited ?? 0}</b> người
-        </p>
-      </div>
+    <section className="pfi" aria-labelledby="pfi-invite">
+      <h2 id="pfi-invite">Mời bạn vào Kaned</h2>
+      <p>Bạn của bạn nhập mã này ở bước xác thực cuối. Mỗi mã dùng một lần và hết hạn sau 5 phút.</p>
       <div className="pfi-code">
         {live ? (
           <>
@@ -95,16 +79,34 @@ export function InviteCard() {
                 {copied ? <Check className="ic ic-sm" /> : <Copy className="ic ic-sm" />}
                 {copied ? 'Đã chép' : 'Sao chép'}
               </button>
-              <button type="button" className="btn btn-ghost btn-sm" onClick={() => make.mutate()} disabled={make.isPending} title="Tạo mã mới (mã cũ hết hiệu lực)">
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => make.mutate()} disabled={make.isPending} title="Tạo mã mới (mã cũ hết hiệu lực)" aria-label="Tạo mã mới">
                 <RefreshCw className="ic ic-sm" />
               </button>
             </div>
           </>
         ) : (
-          <button type="button" className={cn('btn btn-primary', make.isPending && 'is-loading')} onClick={() => make.mutate()} disabled={make.isPending}>
+          <button type="button" className={cn('btn btn-primary pfi-make', make.isPending && 'is-loading')} onClick={() => make.mutate()} disabled={make.isPending}>
             Tạo mã giới thiệu
           </button>
         )}
+      </div>
+      <span className="pfi-cut" aria-hidden />
+      <div className="pfi-meta">
+        <p>
+          Đã giới thiệu <b>{data?.invited ?? 0}</b> người.{' '}
+          {invitedBy ? (
+              <>
+                Bạn được <b>{invitedBy.name}</b> giới thiệu.
+              </>
+            ) : user.verification.via === 'ADMIN' ? (
+              'Tài khoản của bạn được admin duyệt.'
+            ) : user.verification.via === 'MOVED' ? (
+              'Tài khoản này được chuyển từ tài khoản cũ của bạn.'
+            ) : (
+              'Bạn là thành viên từ trước khi có mã giới thiệu.'
+            )}
+        </p>
+        <p>Chuyển sang tài khoản mới? Nhập mã này ở tài khoản mới để chuyển mã số sinh viên sang đó.</p>
       </div>
     </section>
   );

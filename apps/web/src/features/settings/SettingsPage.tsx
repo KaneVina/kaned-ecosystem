@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { KeyRound, Languages, Link2, Mail, MousePointer2, Settings2, ShieldCheck } from 'lucide-react';
+import { KeyRound, Languages, Link2, Mail, MousePointer2, Settings2, ShieldCheck, Snowflake, Sparkles } from 'lucide-react';
 import { setPointerFxEnabled, usePointerFxEnabled } from '@/lib/pointerFxPref';
 import { setSkyFxEnabled, setSkySnowEnabled, useSkyFxEnabled, useSkySnowEnabled } from '@/lib/skyFxPref';
 import { setTranslateEnabled, useTranslateEnabled } from '@/lib/translatePref';
@@ -319,10 +319,10 @@ function PreferencesPanel() {
         <PrefRow icon={<MousePointer2 className="ic" />} title="Hiệu ứng tương tác" on={fx} onChange={setPointerFxEnabled}>
           Vòng sáng theo chuột trên máy tính; gợn sóng khi chạm và rung nhẹ khi trả lời trên điện thoại. Tự tắt khi máy giảm chuyển động và trong phòng thi.
         </PrefRow>
-        <PrefRow icon={<MousePointer2 className="ic" />} title="Hiệu ứng bầu trời" on={skyFx} onChange={setSkyFxEnabled}>
+        <PrefRow icon={<Sparkles className="ic" />} title="Hiệu ứng bầu trời" on={skyFx} onChange={setSkyFxEnabled}>
           Cực quang, sao băng, đom đóm, bong bóng và ánh lấp lánh theo chuột ở đầu trang chủ. Tự tắt khi máy giảm chuyển động.
         </PrefRow>
-        <PrefRow icon={<MousePointer2 className="ic" />} title="Tuyết rơi" on={snow} onChange={setSkySnowEnabled}>
+        <PrefRow icon={<Snowflake className="ic" />} title="Tuyết rơi" on={snow} onChange={setSkySnowEnabled}>
           Cho tuyết rơi trên bầu trời trang chủ khi trời quang.
         </PrefRow>
       </div>
