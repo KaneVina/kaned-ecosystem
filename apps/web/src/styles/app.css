@@ -1242,6 +1242,11 @@ a.ghv-name:hover span { color: var(--brand-600); text-decoration: underline; tex
 .lv-ic.is-canva { background: #E9F2FF; color: #2A6FDB; }
 .pv-link { padding: 0 20px; }
 .pv-link .link-viewer { box-shadow: none; }
+/* A file in the quick preview fills the room between the modal's head and foot, never more. */
+.pv-link.pv-fill { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 16px 20px; }
+.link-viewer.is-fill { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.link-viewer.is-fill > .lv-bar { flex: none; }
+.link-viewer.is-fill > .lv-frame { flex: 1; min-height: 240px; max-height: none; }
 
 .lk-check { margin-top: 10px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--paper); }
 .lk-head { display: flex; align-items: center; gap: 10px; padding: 10px 12px; }
@@ -2472,6 +2477,25 @@ a.dash-tool:hover .dash-tool-art svg { transform: scale(1.05); }
 
 /* Uploaded videos: the player keeps the picture's own shape, as large as the screen allows. */
 .lv-stage.is-video .lv-frame { max-height: none; background: transparent; }
+
+/* A video that cannot play: a calm card in the player's place and size, never text over the page. */
+.lv-vfail { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; width: 100%; aspect-ratio: 16 / 9; min-height: 260px; max-height: min(62vh, 560px); padding: 28px 24px; text-align: center; background: var(--paper-2); color: var(--ink-2); }
+.lv-vfail-ic { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; margin-bottom: 8px; background: var(--red-50); color: var(--red); }
+.lv-vfail-ic .ic { width: 24px; height: 24px; }
+.lv-vfail b { font-size: 16px; color: var(--ink); }
+.lv-vfail p { max-width: 46ch; margin: 0 0 12px; font-size: 14px; line-height: 1.5; color: var(--ink-3); }
+.lv-vfail-act { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.lv-frame.is-failed { background: var(--paper-2); }
+.link-viewer.is-theater .lv-vfail { border: 1px solid var(--line); border-radius: 14px; }
+
+/* A video in the quick preview fits the room between the modal's head and foot, never more. */
+.link-viewer.is-fill > .lv-stage { flex: 1; min-height: 0; display: grid; place-items: center; container-type: size; }
+.link-viewer.is-fill > .lv-stage > .lv-frame { width: 100%; height: 100%; max-height: none; display: grid; place-items: center; }
+.link-viewer.is-fill .amb-video-box { padding: 12px; }
+.link-viewer.is-fill .amb-video-fit { width: min(100cqw - 24px, (100cqh - 24px) * 16 / 9); }
+.link-viewer.is-fill .amb-video-fit.is-portrait { width: min(100cqw - 24px, (100cqh - 24px) * var(--ar, .5625)); }
+.link-viewer.is-fill .amb-video-fit video { max-height: calc(100cqh - 24px); }
+.link-viewer.is-fill .lv-vfail { height: 100%; aspect-ratio: auto; max-height: none; min-height: 0; }
 .lv-stage.is-ambient.is-video { padding: 0; }
 .amb-video { display: flex; flex-direction: column; }
 .amb-video-toggle { align-self: flex-end; margin: 10px 14px 0; }

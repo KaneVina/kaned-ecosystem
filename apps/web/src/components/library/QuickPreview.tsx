@@ -80,16 +80,16 @@ function FilePreview({ doc, onDownload }: { doc: DocumentSummaryDto; onDownload:
   }
   if (detail.data?.format === 'VIDEO') {
     return (
-      <div className="pv-link">
-        <VideoViewer doc={detail.data} />
+      <div className="pv-link pv-fill">
+        <VideoViewer doc={detail.data} fill onDownload={doc.allowDownload === false ? undefined : onDownload} />
       </div>
     );
   }
   const embed = detail.data ? fileEmbedUrl(detail.data) : null;
   if (detail.data && embed) {
     return (
-      <div className="pv-link">
-        <FileViewer doc={detail.data} embedUrl={embed} />
+      <div className="pv-link pv-fill">
+        <FileViewer doc={detail.data} embedUrl={embed} fill />
       </div>
     );
   }
