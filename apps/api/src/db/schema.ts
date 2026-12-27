@@ -1729,6 +1729,38 @@ export const userNotifications = pgTable(
   (t) => ({ userIdx: index('user_notifications_user_idx').on(t.userId, t.createdAt) }),
 );
 
+/** Browsers and installed apps that asked for the daily schedule notification. One address belongs to one account. */
+export const pushDevices = pgTable(
+  'push_devices',
+  {
+    id: id(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    /** Where the browser's push service takes messages for this device, and the keys they are encrypted with. */
+    endpoint: text('endpoint').notNull().unique(),
+    p256dh: varchar('p256dh', { length: 100 }).notNull(),
+    auth: varchar('auth', { length: 40 }).notNull(),
+    label: varchar('label', { length: 60 }).notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => ({ userIdx: index('push_devices_user_idx').on(t.userId) }),
+);
+
+/** When and about what an account is reminded each day; lib: packages/shared/src/reminder.ts. */
+export const reminderPrefs = pgTable('reminder_prefs', {
+  userId: text('user_id')
+    .primaryKey()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  mode: varchar('mode', { length: 8 }).$type<'lead' | 'time'>().notNull().default('lead'),
+  lead: integer('lead').notNull().default(20),
+  time: integer('time').notNull().default(360),
+  kinds: text('kinds').array().$type<Array<'class' | 'exam' | 'task'>>().notNull().default(['class', 'exam', 'task']),
+  /** The last Vietnam day already dealt with: taking it is what makes sure a day is sent once. */
+  lastDay: date('last_day'),
+  updatedAt: updatedAt(),
+});
+
 /** People allowed to open a private document or deck. */
 export const contentViewers = pgTable(
   'content_viewers',

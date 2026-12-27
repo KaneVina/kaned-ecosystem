@@ -26,6 +26,7 @@ import {
   Menu as MenuIcon,
   Search,
   ShieldCheck,
+  Smartphone,
   User,
   X,
   type LucideIcon,
@@ -60,6 +61,7 @@ import type { CertificateDto, CertificateKind } from '@kaned/shared';
 import { ToolArt, type ToolArtName } from '@/components/illustrations/ToolArt';
 import { OfflineBar, OfflineGate } from '@/features/offline/OfflineGate';
 import { useOffline } from '@/features/offline/offline';
+import { isInstalled } from '@/lib/pwa';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 
@@ -513,6 +515,11 @@ export function AppShell() {
               <MenuLink to="/app/offline" icon={<HardDriveDownload className="ic ic-sm" />} count={kept.files.length}>
                 Học ngoại tuyến
               </MenuLink>
+              {!isInstalled() && (
+                <MenuLink to="/install" icon={<Smartphone className="ic ic-sm" />}>
+                  Cài lên điện thoại
+                </MenuLink>
+              )}
               <MenuLink to="/app/tools/gpa" icon={<Calculator className="ic ic-sm" />}>
                 Bảng điểm của bạn
               </MenuLink>
@@ -580,6 +587,12 @@ export function AppShell() {
               <HardDriveDownload className="ic" />
               Học ngoại tuyến
             </NavLink>
+            {!isInstalled() && (
+              <NavLink to="/install">
+                <Smartphone className="ic" />
+                Cài lên điện thoại
+              </NavLink>
+            )}
             <NavLink to="/app/timetable">
               <CalendarDays className="ic" />
               Thời khoá biểu

@@ -13,6 +13,7 @@ import { db } from '../../../db/index.js';
 import { refreshTokens, userIdentities, users } from '../../../db/schema.js';
 import { env } from '../../../env.js';
 import { ApiError } from '../../../lib/errors.js';
+import { forgetDevices } from '../../reminders/reminders.service.js';
 import { hashRefreshToken } from '../../../lib/jwt.js';
 import { seal, unseal } from '../../../lib/seal.js';
 import {
@@ -390,4 +391,5 @@ export async function revokeOtherSessions(userId: string, currentRefreshToken: s
         keep ? ne(refreshTokens.tokenHash, keep) : undefined,
       ),
     );
+  await forgetDevices(userId);
 }

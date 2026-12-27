@@ -241,7 +241,9 @@ lại để phát lại.
 
 ## Ứng dụng cài được và học ngoại tuyến
 
-Kaned là một PWA: mở bằng Chrome, Edge hoặc Safari rồi chọn *Cài ứng dụng* (iPhone: Chia sẻ › *Thêm vào MH chính*).
+Kaned là một PWA. Hướng dẫn cài từng bước cho iPhone, iPad (iOS 16.4 trở lên) và Android nằm ở `/install`, mở được không cần
+đăng nhập. Có bản mới thì ứng dụng tự lên: lúc mở lại, lúc chuyển trang hoặc lúc nằm nền, không bao giờ giữa bài đang làm
+(`apps/web/src/lib/updater.ts`).
 Bấm **Lưu ngoại tuyến** ở trang tài liệu, bộ đề hoặc thời khoá biểu; mọi thứ đã lưu nằm ở `/app/offline`.
 
 | Lưu được | Khi không có mạng |
@@ -257,6 +259,23 @@ khỏi máy khi quyền bị thu hồi. Chi tiết và giới hạn: [`docs/OFFL
 
 Service worker chỉ có trong bản build (`npm run build` rồi `npm run preview -w @kaned/web`), không chạy ở `npm run dev`.
 Đặt `VITE_PWA=off` khi build để gỡ nó khỏi mọi trình duyệt.
+
+## Nhắc lịch mỗi ngày
+
+Mỗi ngày một thông báo gom lịch học, lịch thi và nhiệm vụ, gửi thẳng tới máy kể cả khi Kaned đang đóng. Bật ở **Thời khoá
+biểu › Nhắc lịch** hoặc trong Cài đặt tài khoản. Mọi giờ đều là giờ Việt Nam theo đồng hồ máy chủ.
+
+| Cách chọn giờ | Khi nào gửi |
+| --- | --- |
+| Trước việc đầu tiên trong ngày (mặc định 20 phút) | Học 07:00 thì gửi 06:40; nhiệm vụ 04:00 thì gửi 03:40. Nếu việc đầu tiên là một hạn chót thì gửi chậm nhất lúc 08:00 để còn kịp làm |
+| Cùng một giờ mỗi ngày | Đúng giờ đã chọn; ngày nào có việc sớm hơn thì trước việc đó 20 phút |
+
+- Quy tắc giờ và câu chữ: `packages/shared/src/reminder.ts`, dùng chung cho máy chủ và khung xem trước.
+- Đồng hồ: `apps/api/src/modules/reminders`, chạy trong tiến trình API mỗi 15 giây, lập lại kế hoạch mỗi 3 phút nên lịch đổi
+  thì giờ gửi đổi theo. Máy chủ vừa thức dậy muộn thì chỉ gửi những việc còn ở phía trước.
+- Khoá VAPID tự sinh lần đầu và nằm trong bảng `app_meta` (`push_vapid`); không cần biến môi trường. Xoá dòng đó thì mọi máy phải
+  đăng ký lại (tự làm khi mở Kaned).
+- Thư viện: `web-push` (MPL-2.0). Địa chỉ gửi chỉ nhận dịch vụ của Google, Apple, Mozilla và Microsoft.
 
 ## Lưu file
 

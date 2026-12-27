@@ -3,6 +3,7 @@ import type { AuthResponse, CurrentUserDto, LoginInput, RegisterInput, UpdatePro
 import { bootstrapSession, getAccessToken, http, onConsentRequired, onUnauthenticated, serverUnreachable, setAccessToken } from '@/lib/api';
 import { offline, type Resumed } from '@/features/offline/offline';
 import { queryClient } from '@/lib/queryClient';
+import { forgetPush, syncPush } from '@/features/reminders/push';
 
 interface AuthContextValue {
   user: CurrentUserDto | null;
@@ -79,6 +80,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (user && !offlineSession) void offline.attach(user);
   }, [user, offlineSession]);
 
+  const signedInId = offlineSession ? undefined : user?.id;
+  useEffect(() => {
+    if (signedInId) void syncPush(signedInId);
+  }, [signedInId]);
+
   useEffect(() => {
     onUnauthenticated((blocked) => {
       void offline.sessionEnded(blocked);
@@ -140,6 +146,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(data);
       },
       async logout() {
+        // First, while the session still answers: the next person on this device must not get this one's schedule.
+        await forgetPush();
         await http.post('/auth/logout').catch(() => undefined);
         await offline.signOut();
         setAccessToken(null);

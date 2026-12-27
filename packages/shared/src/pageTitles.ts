@@ -11,6 +11,7 @@ export const ROUTE_TITLES: [string, string][] = [
   ['/auth/callback', 'Đăng nhập'],
   ['/onboarding', 'Chào mừng'],
   ['/welcome', 'Hoàn thiện hồ sơ'],
+  ['/install', 'Cài Kaned lên điện thoại'],
   ['/mieu', 'Cầu nguyện'],
   ['/m/:slug', 'Biểu quyết cộng đồng'],
   ['/vec/paper/*', 'Đề thi'],

@@ -9,6 +9,7 @@ import { dbPoolerNote, sqlClient } from './db/index.js';
 import { backfillLatestTerms } from './modules/decks/decks.service.js';
 import { tick as voteTick } from './modules/votes/votes.service.js';
 import { sweepNotifications } from './modules/notifications/notifications.service.js';
+import { tick as remindersTick } from './modules/reminders/reminders.service.js';
 import { keepAwake } from './lib/keepAwake.js';
 import { sweepToolData, sweepTranscripts } from './lib/retention.js';
 
@@ -39,6 +40,10 @@ setTimeout(() => {
 const votesJob = () => voteTick().catch((e: Error) => console.warn(`  [votes] tick failed: ${e.message}`));
 setTimeout(votesJob, 15_000).unref();
 setInterval(votesJob, 2 * 60_000).unref();
+// The daily schedule notification goes out at each person's own minute, so the clock is looked at every 15 seconds.
+const remindersJob = () => remindersTick().then((n) => n && console.log(`  [reminders] sent ${n}`)).catch((e: Error) => console.warn(`  [reminders] tick failed: ${e.message}`));
+setTimeout(remindersJob, 5_000).unref();
+setInterval(remindersJob, 15_000).unref();
 setInterval(() => void sweepNotifications().catch(() => undefined), 24 * 3600_000).unref();
 
 // Tool results (KaGit: 3 days) and votes (7 days) are deleted for good once they are older: checked every hour.

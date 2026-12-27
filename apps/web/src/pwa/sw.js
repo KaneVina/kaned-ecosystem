@@ -129,3 +129,45 @@ self.addEventListener('fetch', (event) => {
   else if (path.startsWith('/vendor/')) event.respondWith(freshFirst(event, VENDOR));
   else if (known.has(path)) event.respondWith(freshFirst(event, SHELL));
 });
+
+/* ── "Nhắc lịch mỗi ngày" ──
+ * The text is written by the server (packages/shared/src/reminder.ts). Every push must show something: Safari takes
+ * the permission back from an app that receives one silently.
+ */
+self.addEventListener('push', (event) => {
+  let m = {};
+  try {
+    m = event.data.json();
+  } catch {
+    // An unreadable message still has to be shown.
+  }
+  event.waitUntil(
+    self.registration.showNotification(m.title || 'Kaned', {
+      body: m.body || '',
+      tag: m.tag || 'kaned',
+      renotify: true,
+      lang: 'vi',
+      icon: '/icons/icon-192.png',
+      badge: '/icons/badge-96.png',
+      data: { url: m.url || '/app', join: m.join || null },
+      actions: m.join ? [{ action: 'join', title: 'Vào lớp online' }, { action: 'open', title: 'Xem lịch' }] : [],
+    }),
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  const { url, join } = event.notification.data || {};
+  event.notification.close();
+  event.waitUntil(
+    (async () => {
+      if (event.action === 'join' && join) return self.clients.openWindow(join);
+      const to = new URL(url || '/app', self.location.origin);
+      // Only a window resting on the home page or the timetable is reused: a quiz or an exam in progress stays put.
+      const open = await self.clients.matchAll({ type: 'window' });
+      const here = open.find((c) => /^\/app(\/timetable)?\/?$/.test(new URL(c.url).pathname));
+      if (!here) return self.clients.openWindow(to.href);
+      await here.focus();
+      return here.url === to.href ? undefined : here.navigate(to.href);
+    })(),
+  );
+});

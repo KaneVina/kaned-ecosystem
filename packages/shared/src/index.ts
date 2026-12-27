@@ -43,3 +43,4 @@ export * from './kaiSite.js';
 export * from './transcript.js';
 export * from './offline.js';
 export * from './deckMerge.js';
+export * from './reminder.js';

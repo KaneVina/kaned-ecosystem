@@ -1,0 +1,56 @@
+/* "Nhắc lịch mỗi ngày": the settings block (account settings and a dialog on the timetable) and the notification preview. */
+.rem { display: grid; gap: 20px; padding: 18px 22px 22px; }
+.rem-modal .rem { padding: 0; }
+.rem p { margin: 0; }
+
+.rem-switch { display: grid; grid-template-columns: 42px minmax(0, 1fr) auto; align-items: center; gap: 14px; }
+.rem-switch b { display: block; font-size: 15px; font-weight: 600; }
+.rem-switch p { margin-top: 2px; font-size: 13px; line-height: 1.5; color: var(--ink-3); }
+.rem-bell { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; background: var(--sunk); color: var(--ink-3); transition: background .2s, color .2s; }
+.rem-switch.is-on .rem-bell { background: var(--brand); color: #fff; }
+.rem-switch.is-on .rem-bell .ic { animation: rem-ring .7s var(--ease-out); transform-origin: 50% 10%; }
+@keyframes rem-ring { 20% { transform: rotate(14deg); } 45% { transform: rotate(-11deg); } 70% { transform: rotate(6deg); } }
+.rem .tgl:disabled { opacity: .5; cursor: not-allowed; }
+
+.rem-stop { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; padding: 12px 14px; border-radius: var(--r-md); background: var(--amber-50); color: var(--amber-700); font-size: 13.5px; line-height: 1.55; }
+.rem-stop .ic { width: 18px; height: 18px; margin-top: 2px; }
+.rem-stop .link-inline { display: inline-block; margin-top: 4px; color: inherit; font-weight: 600; }
+
+.rem-set { display: grid; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.rem-set legend { margin-bottom: 8px; padding: 0; font-size: 13px; font-weight: 600; color: var(--ink-3); }
+.rem-opt { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; padding: 10px 14px 11px; border: 1px solid var(--line); border-radius: var(--r-md); transition: border-color .15s, background .15s; }
+.rem-opt.is-on { border-color: var(--brand-200); background: var(--brand-50); }
+.rem-opt .check { font-weight: 500; }
+.rem-opt > p { grid-column: 1 / -1; padding-left: 27px; font-size: 13px; color: var(--ink-3); }
+.rem-opt .select, .rem-time { width: 128px; }
+.rem-time { font-variant-numeric: tabular-nums; }
+.rem-clock { margin-top: 2px; font-size: 13px; color: var(--ink-3); }
+.rem-clock b { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.rem-kinds { display: flex; flex-wrap: wrap; gap: 4px 22px; }
+
+.rem-next { display: grid; justify-items: start; gap: 12px; padding: 16px; border-radius: var(--r-lg); background: var(--sunk); }
+.rem-next > p { font-size: 13.5px; color: var(--ink-2); }
+.rem-next > p b { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.rem-note { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 12px; width: min(100%, 390px); padding: 13px 15px 14px; border-radius: 20px; background: var(--paper); box-shadow: var(--sh-2); font-size: 14px; line-height: 1.5; }
+.rem-note img { border-radius: 9px; }
+.rem-note-app { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; color: var(--ink-3); }
+.rem-note b { display: block; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+.rem-note :is(b, .rem-note-body, time) { font-variant-numeric: tabular-nums; }
+.rem-note-body { white-space: pre-line; color: var(--ink-2); overflow-wrap: anywhere; }
+
+.rem-devices h3 { margin: 0 0 6px; font-size: 13px; font-weight: 600; color: var(--ink-3); }
+.rem-devices ul { margin: 0; padding: 0; list-style: none; }
+.rem-devices li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 40px; font-size: 14px; }
+.rem-devices li + li { border-top: 1px solid var(--line); }
+.rem-devices .ic { color: var(--ink-3); }
+.rem-devices em { margin-left: 8px; padding: 1px 7px; border-radius: 99px; background: var(--brand-50); color: var(--brand-600); font-size: 12px; font-style: normal; font-weight: 600; }
+
+.rem-btn.is-on .ic { color: var(--brand); }
+
+@media (prefers-reduced-motion: reduce) {
+  .rem-switch.is-on .rem-bell .ic { animation: none; }
+}
+@media (max-width: 480px) {
+  .rem { padding: 16px; }
+  .rem-next { padding: 14px 12px; }
+}

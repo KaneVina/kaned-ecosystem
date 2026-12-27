@@ -24,6 +24,7 @@ import { shrineRouter } from './modules/shrine/shrine.routes.js';
 import { timetableRouter } from './modules/timetable/timetable.routes.js';
 import { transcriptsRouter } from './modules/transcripts/transcripts.routes.js';
 import { tasksRouter } from './modules/tasks/tasks.routes.js';
+import { remindersRouter } from './modules/reminders/reminders.routes.js';
 
 /**
  * One place that shows the whole surface of the API. A new module is one
@@ -47,6 +48,7 @@ api.use('/decks', decksRouter);
 api.use('/notices', noticesRouter);
 api.use('/timetable', timetableRouter);
 api.use('/tasks', tasksRouter);
+api.use('/reminders', remindersRouter);
 api.use('/grades', gradesRouter);
 api.use('/links', linksRouter);
 api.use('/announcement', announcementRouter);

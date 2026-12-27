@@ -23,6 +23,7 @@ import { db } from '../../db/index.js';
 import { deckEvents, eyeBreaks, activitySessions, deckProgress, documents, grades, pageViews, refreshTokens, userEvents, users } from '../../db/schema.js';
 import { ApiError } from '../../lib/errors.js';
 import { forgetBans } from '../../lib/banned.js';
+import { forgetDevices } from '../reminders/reminders.service.js';
 import { logActivity } from '../../lib/activity.js';
 import { trackEvent } from '../../lib/track.js';
 import { isOnline, startOfToday, TZ } from './people.service.js';
@@ -384,6 +385,7 @@ export async function signOutEverywhere(actorId: string | undefined, userId: str
     .set({ revokedAt: new Date() })
     .where(and(eq(refreshTokens.userId, userId), isNull(refreshTokens.revokedAt)))
     .returning({ id: refreshTokens.id });
+  await forgetDevices(userId);
   await trackEvent(userId, 'signed_out_by_admin', { sessions: revoked.length });
   await logActivity(actorId, 'update', 'user', userId, `Đăng xuất ${user.name} (${user.email}) khỏi mọi thiết bị`);
   return { revoked: revoked.length };

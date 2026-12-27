@@ -11,6 +11,7 @@ import { toApiError } from '@/lib/api';
 import { useToast } from '@/providers/ToastProvider';
 import { fmtDateTime } from '@/lib/format';
 import { KeepTimetable } from '@/features/offline/OfflineButton';
+import { ReminderButton } from '@/features/reminders/Reminders';
 import { useKnownClasses, useMyClasses, useMyExams, useSaveMyClasses, useTimetableRange } from './api';
 import { Agenda, DayStrip, HolidayNote, MonthView, WeekView, nowSummary, useIsNarrow } from './Calendar';
 import { DayList, Drawer, ItemDetail, JoinButton } from './Drawer';
@@ -218,6 +219,7 @@ export default function TimetablePage() {
         description="Lịch học, lịch thi và nhiệm vụ của các lớp bạn theo, cập nhật theo giờ Việt Nam."
         actions={
           <>
+            <ReminderButton open={params.get('remind') === '1'} onOpen={() => setParam({ remind: '1' }, true)} onClose={() => setParam({ remind: null }, true)} />
             {Boolean(classes.data?.length) && <KeepTimetable />}
             <button type="button" className="btn btn-secondary btn-sm" onClick={() => setPicking(true)}>
               <Users className="ic ic-sm" />

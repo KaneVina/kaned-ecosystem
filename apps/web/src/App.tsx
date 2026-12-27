@@ -46,6 +46,7 @@ const VecPaper = vecPage('CandidatePaperWindow');
 const VecHostPaper = vecPage('HostPaperWindow');
 const VerifyPage = lazy(() => import('@/features/verify/VerifyPage'));
 const OnboardingPage = lazy(() => import('@/features/onboarding/OnboardingPage').then((m) => ({ default: m.OnboardingPage })));
+const InstallPage = lazy(() => import('@/features/install/InstallPage'));
 const OfflinePage = lazy(() => import('@/features/offline/OfflinePage'));
 const OfflineViewerPage = lazy(() => import('@/features/offline/OfflineViewerPage'));
 const PdfToolPage = lazy(() => import('@/features/tools/PdfToolPage'));
@@ -149,6 +150,8 @@ export default function App() {
       <Route path="/auth/callback" element={<OAuthCallbackPage />} />
       {/* Biểu quyết cộng đồng: the shared link works without an account (old meeting links included). */}
       <Route path="/m/:slug" element={<Suspense fallback={<Booting />}><VotePage /></Suspense>} />
+      {/* How to put Kaned on a phone: open to everyone, so the address can be passed on. */}
+      <Route path="/install" element={<Suspense fallback={<Booting />}><InstallPage /></Suspense>} />
       {/* Miếu Qua Môn: open to everyone, signed in or not. */}
       <Route path="/mieu" element={<Suspense fallback={<Booting />}><ShrinePage /></Suspense>} />
       <Route path="/verify" element={<RequireSession><Suspense fallback={<Booting />}><VerifyPage /></Suspense></RequireSession>} />

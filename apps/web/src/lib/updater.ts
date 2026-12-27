@@ -6,6 +6,8 @@ import { http } from '@/lib/api';
  * to the new version only at a moment that loses nothing:
  *   - the person follows a link to another page (the new page simply loads fresh),
  *   - the tab is in the background,
+ *   - the app has just been opened again after a while away and nothing has been touched yet (an installed app is
+ *     rarely closed: it sleeps for days and wakes up in the version it fell asleep in),
  *   - nobody has touched the page for a while.
  * Never while something is being typed, saved or uploaded, while a dialog is open,
  * or inside an exam room. Scroll position comes back after the swap.
@@ -14,6 +16,10 @@ import { http } from '@/lib/api';
 const CURRENT = import.meta.env.VITE_BUILD_ID as string | undefined;
 const CHECK_EVERY_MS = 2 * 60_000;
 const IDLE_MS = 15 * 60_000;
+/** Away for less than this is only a glance at another app: the page stays as it was left. */
+const AWAY_MS = 60_000;
+/** Coming back, a new version that takes longer than this to notice waits for the next quiet moment. */
+const WAKE_MS = 6000;
 /** After typing stops, a form still counts as being worked on until the page changes. */
 const RESTORE_KEY = 'kaned:restore';
 export const UPDATED_KEY = 'kaned:updated';
@@ -63,6 +69,8 @@ export function markReady() {
 async function warm() {
   if (warmed) return;
   warmed = true;
+  // The copy that opens without a network moves to the new version as well.
+  void navigator.serviceWorker?.getRegistration().then((r) => r?.update()).catch(() => undefined);
   try {
     const html = await (await fetch('/index.html', { cache: 'no-store' })).text();
     const urls = new Set<string>();
@@ -80,15 +88,18 @@ async function warm() {
   }
 }
 
-async function check() {
-  if (state.ready || !CURRENT || !navigator.onLine) return;
+/** False when there was no answer. */
+async function check(): Promise<boolean> {
+  if (state.ready || !CURRENT) return true;
+  if (!navigator.onLine) return false;
   try {
     const r = await fetch(`/version.json?t=${Date.now()}`, { cache: 'no-store' });
-    if (!r.ok) return;
+    if (!r.ok) return false;
     const { id } = (await r.json()) as { id?: string };
     if (id && id !== CURRENT) markReady();
+    return true;
   } catch {
-    /* try again later */
+    return false;
   }
 }
 
@@ -173,10 +184,22 @@ export function startUpdater(getPath: () => string) {
   window.addEventListener('pagehide', () => (swapping = true));
   window.addEventListener('pageshow', (e) => e.persisted && (swapping = false));
   // In the background nobody sees the swap.
+  let hiddenAt = Date.now();
+  const back = async () => {
+    const woke = Date.now();
+    const away = woke - hiddenAt;
+    // A phone's connection can need a moment after waking up.
+    if (!(await check())) {
+      await new Promise((r) => setTimeout(r, 1500));
+      await check();
+    }
+    if (away > AWAY_MS && lastInput < woke && Date.now() - woke < WAKE_MS && safeNow()) swap();
+  };
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') {
+      hiddenAt = Date.now();
       if (safeNow()) swap();
-    } else void check();
+    } else void back();
   });
   window.addEventListener('focus', () => void check());
   window.addEventListener('online', () => void check());

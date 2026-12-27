@@ -245,16 +245,23 @@ export default function OfflinePage() {
         title="Học ngoại tuyến"
         description="Tài liệu, bộ đề và thời khoá biểu dùng được khi không có mạng. Dữ liệu được mã hoá trên máy này và được kiểm tra mỗi lần mở."
         actions={
-          install && (
+          install ? (
             <Button variant="secondary" icon={<Download className="ic ic-sm" />} onClick={() => void install()}>
               Cài ứng dụng
             </Button>
+          ) : (
+            !isInstalled() && (
+              <Link className="btn btn-secondary" to="/install">
+                <Download className="ic ic-sm" />
+                Cài lên điện thoại
+              </Link>
+            )
           )
         }
       />
       <div className="container ofl-page">
         {body}
-        {isIos() && !isInstalled() && <p className="t-small ofl-ios">Trên iPhone, iPad: bấm Chia sẻ, chọn “Thêm vào MH chính”. Safari có thể tự xoá tệp nếu lâu không mở trang; bản đã cài thì không.</p>}
+        {isIos() && !isInstalled() && <p className="t-small ofl-ios">Trên iPhone, iPad: Safari có thể tự xoá tệp nếu lâu không mở trang; Kaned đã cài lên Màn hình chính thì không.</p>}
       </div>
       <PassModal open={passOpen} onClose={() => setPassOpen(false)} />
       <Modal

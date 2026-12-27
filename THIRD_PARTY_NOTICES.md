@@ -53,3 +53,9 @@ These run entirely in the browser and are loaded only on their own pages. Full l
 | Be Vietnam Pro (The Be Vietnam Pro Project Authors) | The extension's font | OFL-1.1 |
 | hash-wasm (Dani Biró) | Argon2id for the passphrase of the offline vault | MIT |
 | DOMPurify (Cure53) | Sanitizing HTML from GitHub and citation data | MPL-2.0 or Apache-2.0 |
+
+## API
+
+| Package | Used for | License |
+| --- | --- | --- |
+| web-push (Marco Castelluccio and contributors) | Encrypting and signing the daily schedule notifications | MPL-2.0 |

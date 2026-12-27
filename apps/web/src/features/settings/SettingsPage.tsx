@@ -17,6 +17,7 @@ import { PageHead, Panel, PanelHead } from '@/components/ui/Panel';
 import { Field, Input } from '@/components/ui/Field';
 import { Modal } from '@/components/ui/Modal';
 import { Skeleton } from '@/components/ui/Feedback';
+import { Toggle } from '@/components/ui/Toggle';
 import { http, toApiError } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { fmtDate } from '@/lib/format';
@@ -25,6 +26,8 @@ import { useToast } from '@/providers/ToastProvider';
 import { ProviderMark } from '@/features/auth/ProviderButtons';
 import { OAuthProblemAlert } from '@/features/auth/OAuthProblemAlert';
 import { useLinkProvider, type OAuthProblem } from '@/features/auth/oauth';
+import { ReminderPanel } from '@/features/reminders/Reminders';
+import { syncPush } from '@/features/reminders/push';
 
 const SECURITY_KEY = ['auth', 'security'] as const;
 
@@ -50,6 +53,7 @@ function PasswordPanel({ security }: { security: AccountSecurityDto }) {
   const toast = useToast();
   const queryClient = useQueryClient();
   const syncUser = useSyncUser();
+  const { user } = useAuth();
   const [open, setOpen] = useState(false);
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
@@ -61,6 +65,8 @@ function PasswordPanel({ security }: { security: AccountSecurityDto }) {
     onSuccess: async (data) => {
       queryClient.setQueryData(SECURITY_KEY, data);
       await syncUser();
+      // Every device was signed out and stopped getting reminders; this one goes on.
+      if (user) void syncPush(user.id, true);
       toast.success(
         security.hasPassword ? 'Đã đổi mật khẩu' : 'Đã đặt mật khẩu',
         security.hasPassword ? 'Các thiết bị khác đã được đăng xuất.' : 'Giờ bạn đăng nhập được bằng email và mật khẩu.',
@@ -278,17 +284,6 @@ function LinkedAccountsPanel({ security, problem, onDismiss }: { security: Accou
 
 /* ─────────────────────────── device preferences ─────────────────────────── */
 
-function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
-  return (
-    <button type="button" role="switch" aria-checked={on} aria-label={label} className={cn('tgl', on && 'is-on')} onClick={() => onChange(!on)}>
-      <span className="tgl-track">
-        <span className="tgl-knob" />
-      </span>
-      <span className="tgl-text">{on ? 'Bật' : 'Tắt'}</span>
-    </button>
-  );
-}
-
 function PrefRow({ icon, title, children, on, onChange }: { icon: React.ReactNode; title: string; children: React.ReactNode; on: boolean; onChange: (v: boolean) => void }) {
   return (
     <div className={cn('pref-row', on && 'is-on')}>
@@ -359,6 +354,7 @@ export function AccountSettings() {
         )}
       </div>
       <div className="acc-col">
+        <ReminderPanel />
         <PreferencesPanel />
       </div>
     </div>
