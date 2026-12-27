@@ -1,12 +1,13 @@
 import { useState, type MouseEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { Bookmark, Calculator, ChevronRight, CloudUpload, HardDriveDownload, LogOut, Settings, ShieldCheck, X } from 'lucide-react';
+import { Bookmark, Calculator, ChevronRight, CloudUpload, HardDriveDownload, LogOut, Settings, ShieldCheck, Smartphone, X } from 'lucide-react';
 import { ROLE_LABELS, STAFF_ROLES, maskEmail } from '@kaned/shared';
 import { useAuth } from '@/providers/AuthProvider';
 import { useSavedDocuments } from '@/features/library/queries';
 import { useOffline } from '@/features/offline/offline';
 import { Avatar } from '@/components/ui/Avatar';
 import { cn } from '@/lib/cn';
+import { isInstalled } from '@/lib/pwa';
 import { Sheet } from './Sheet';
 import { NotificationList, useNotifications } from './NotificationBell';
 
@@ -102,6 +103,13 @@ export function AccountSheet({ open, onClose, onSignOut }: { open: boolean; onCl
         </section>
 
         <div className="as-card as-list">
+          {!isInstalled() && (
+            <Link to="/install" className="as-row">
+              <Smartphone className="ic" aria-hidden />
+              <span>Cài Kaned lên điện thoại</span>
+              <ChevronRight className="ic ic-sm" aria-hidden />
+            </Link>
+          )}
           <Link to="/app/profile?tab=settings" className="as-row">
             <Settings className="ic" aria-hidden />
             <span>Cài đặt tài khoản</span>
