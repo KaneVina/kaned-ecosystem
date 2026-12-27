@@ -76,14 +76,18 @@ function useTextDocument(doc: DocumentDetailDto) {
   return { html, failed };
 }
 
-export function FileViewer({ doc, embedUrl }: { doc: DocumentDetailDto; embedUrl: string }) {
+/**
+ * `fill`: inside a box of fixed height (the quick preview modal), the frame takes
+ * the room left under the bar instead of its own height, so it never spills out.
+ */
+export function FileViewer({ doc, embedUrl, fill }: { doc: DocumentDetailDto; embedUrl: string; fill?: boolean }) {
   const [loaded, setLoaded] = useState(false);
   const isText = doc.format === 'HTML' || doc.format === 'MD';
   const text = useTextDocument(doc);
   const drawio = useDrawio(doc);
   const isDrawio = doc.format === 'DRAWIO';
   return (
-    <section className="panel link-viewer" aria-label="Xem tài liệu">
+    <section className={cn('panel link-viewer', fill && 'is-fill')} aria-label="Xem tài liệu">
       <header className="lv-bar">
         <span className="lv-ic">
           <FileText className="ic ic-sm" />
@@ -98,7 +102,7 @@ export function FileViewer({ doc, embedUrl }: { doc: DocumentDetailDto; embedUrl
           Toàn màn hình
         </a>
       </header>
-      <div className={cn('lv-frame', loaded && 'is-loaded')} style={{ height: 'min(86vh, 1100px)' }}>
+      <div className={cn('lv-frame', loaded && 'is-loaded')} style={fill ? undefined : { height: 'min(86vh, 1100px)' }}>
         <div className="lv-loading" aria-hidden>
           <span className="spin" />
           Đang mở tài liệu…

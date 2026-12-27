@@ -302,7 +302,7 @@ export function DocumentDetailPage() {
             ) : isLink ? (
               <LinkViewer doc={data} url={data.fileUrl} onOpen={startDownload} page />
             ) : data.format === 'VIDEO' ? (
-              <VideoViewer doc={data} page />
+              <VideoViewer doc={data} page onDownload={canDownload ? startDownload : undefined} />
             ) : fileEmbedUrl(data) ? (
               <FileViewer doc={data} embedUrl={fileEmbedUrl(data)!} />
             ) : (

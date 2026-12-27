@@ -5,6 +5,7 @@ import { ProviderIcon } from './LinkViewer';
 import { cn } from '@/lib/cn';
 import { Watermark } from './Watermark';
 import { DocxView } from './DocxView';
+import { VideoUnavailable } from './VideoViewer';
 import { AmbientToggle, AmbientVideo, ImageGlow } from '@/components/ui/Ambient';
 import { useAmbient, useAmbientPage } from '@/lib/ambientPref';
 import { BASE_URL } from '@/lib/api';
@@ -22,6 +23,7 @@ export function ProtectedViewer({ doc, embed }: { doc: DocumentDetailDto; embed:
   const asDocx = Boolean(embed.docx) && !docxFailed;
   const asVideo = Boolean(embed.video);
   const [videoFailed, setVideoFailed] = useState(false);
+  const [videoAttempt, setVideoAttempt] = useState(0);
   const isFile = embed.provider === 'file';
   const provider = isFile ? null : (embed.provider as LinkProviderId);
   const [ambient] = useAmbient();
@@ -51,21 +53,27 @@ export function ProtectedViewer({ doc, embed }: { doc: DocumentDetailDto; embed:
       </header>
       <div className={cn('lv-stage', embed.tall && 'is-tall', asVideo && 'is-video', (asVideo || provider === 'youtube') && ambient && 'is-ambient')} ref={box}>
         <div
-          className={cn('lv-frame', loaded && 'is-loaded')}
+          className={cn('lv-frame', loaded && 'is-loaded', asVideo && videoFailed && 'is-failed')}
           style={asVideo ? undefined : isFile ? { height: 'min(86vh, 1100px)' } : { aspectRatio: String(embed.ratio) }}
         >
           {glow && <ImageGlow srcs={[`${BASE_URL}/api/documents/${doc.id}/cover`]} />}
-          <div className="lv-loading" aria-hidden>
-            <span className="spin" />
-            Đang mở {embed.label.toLowerCase()}…
-          </div>
+          {!(asVideo && videoFailed) && (
+            <div className="lv-loading" aria-hidden>
+              <span className="spin" />
+              Đang mở {embed.label.toLowerCase()}…
+            </div>
+          )}
           {asVideo ? (
             videoFailed ? (
-              <div className="lv-loading" style={{ opacity: 1 }}>
-                Không mở được video này.
-              </div>
+              <VideoUnavailable
+                onRetry={() => {
+                  setLoaded(false);
+                  setVideoFailed(false);
+                  setVideoAttempt((n) => n + 1);
+                }}
+              />
             ) : (
-              <AmbientVideo src={embed.video!} poster={doc.thumbnailUrl ? `${BASE_URL}/api/documents/${doc.id}/cover` : undefined} protect onReady={() => setLoaded(true)} onFail={() => setVideoFailed(true)} />
+              <AmbientVideo key={videoAttempt} src={embed.video!} poster={doc.thumbnailUrl ? `${BASE_URL}/api/documents/${doc.id}/cover` : undefined} protect onReady={() => setLoaded(true)} onFail={() => setVideoFailed(true)} />
             )
           ) : asDocx ? (
             <DocxView src={embed.docx!} onReady={() => setLoaded(true)} onFail={() => setDocxFailed(true)} />
