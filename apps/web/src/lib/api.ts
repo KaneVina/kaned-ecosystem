@@ -9,7 +9,7 @@ export const BASE_URL = import.meta.env.VITE_API_URL?.replace(/\/$/, '') ?? '';
  * without ever exposing a long-lived token to JavaScript.
  */
 let accessToken: string | null = null;
-let onSessionLost: (() => void) | null = null;
+let onSessionLost: ((blocked: boolean) => void) | null = null;
 let onConsentNeeded: (() => void) | null = null;
 
 export function setAccessToken(token: string | null) {
@@ -18,7 +18,8 @@ export function setAccessToken(token: string | null) {
 export function getAccessToken() {
   return accessToken;
 }
-export function onUnauthenticated(handler: () => void) {
+/** `blocked`: an admin locked the account, as opposed to a session that simply ended. */
+export function onUnauthenticated(handler: (blocked: boolean) => void) {
   onSessionLost = handler;
 }
 /** Called when the API answers CONSENT_REQUIRED: the account must go (back) through /onboarding. */
@@ -67,7 +68,17 @@ export function isTransient(error: unknown): boolean {
   const status = error.response?.status;
   return !status || status >= 500 || status === 429;
 }
-const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/** Waits, but not past the moment the network comes back. */
+const pause = (ms: number) =>
+  new Promise<void>((resolve) => {
+    const done = () => {
+      clearTimeout(timer);
+      window.removeEventListener('online', done);
+      resolve();
+    };
+    const timer = setTimeout(done, ms);
+    window.addEventListener('online', done);
+  });
 
 /** POST /auth/refresh, asked again after each pause while the server is only busy. */
 async function postRefresh(pauses: readonly number[]): Promise<AuthResponse> {
@@ -128,7 +139,7 @@ http.interceptors.response.use(
     // Blocked by an admin: drop the session; the sign-in page then shows why.
     if (status === 403 && error.response?.data?.error?.code === 'ACCOUNT_BANNED' && !isAuthCall) {
       accessToken = null;
-      onSessionLost?.();
+      onSessionLost?.(true);
       return Promise.reject(toApiError(error));
     }
 
@@ -147,7 +158,7 @@ http.interceptors.response.use(
         return http(original);
       }
       if ('busy' in got) return Promise.reject(toApiError(got.busy));
-      onSessionLost?.();
+      onSessionLost?.(false);
     }
 
     return Promise.reject(toApiError(error));
@@ -188,6 +199,9 @@ export function toApiError(error: unknown): NormalisedApiError {
 }
 
 let bootstrapPromise: Promise<AuthResponse | null> | null = null;
+let unreachable = false;
+/** Why the last bootstrapSession() gave no session: true when the server never answered, false when it said no. */
+export const serverUnreachable = () => unreachable;
 
 /** Pauses between tries while the server cannot answer on page load: about two minutes in all, enough for a wake-up or a deploy. */
 const BOOT_PAUSES = [1000, 2000, 3000, 5000, 8000, 10_000, 15_000, 15_000, 15_000, 15_000, 15_000, 15_000];
@@ -203,10 +217,12 @@ export function bootstrapSession(): Promise<AuthResponse | null> {
   bootstrapPromise ??= postRefresh(BOOT_PAUSES)
     .then((data) => {
       accessToken = data.accessToken;
+      unreachable = false;
       return data;
     })
-    .catch(() => {
+    .catch((e: unknown) => {
       accessToken = null;
+      unreachable = isTransient(e);
       return null;
     })
     .finally(() => {

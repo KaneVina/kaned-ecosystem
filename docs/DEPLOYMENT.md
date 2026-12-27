@@ -124,3 +124,14 @@ của Vercel — cookie refresh bị trình duyệt chặn.
 
 - Render free service ngủ sau 15 phút không request; lần gọi đầu sau đó mất ~30 giây để thức.
 - Render Postgres free hết hạn sau 90 ngày. Neon free không hết hạn nên phù hợp hơn nếu để lâu.
+
+## Ứng dụng cài được (PWA)
+
+Không cần cấu hình gì thêm và không có migration mới. Sau khi deploy, kiểm tra ba địa chỉ: `/manifest.webmanifest`, `/sw.js`
+(phải có `Cache-Control: no-cache`) và `/icons/icon-192.png`; cả ba phải trả về tệp thật chứ không phải `index.html`.
+
+Lưu ngoại tuyến đi qua `GET /api/documents/:id/offline`: API tải tệp từ Cloudinary / kho video về thư mục tạm (tối đa 400 MB,
+giữ 15 phút) rồi gửi từng phần 4 MB, nên mỗi lần lưu tính vào băng thông của Render.
+
+Nếu một bản phát hành có vấn đề với service worker: đặt `VITE_PWA=off` ở Vercel rồi deploy lại. Trình duyệt nào mở trang cũng
+tự gỡ service worker và bộ đệm của nó; những gì người dùng đã lưu ngoại tuyến không bị mất.

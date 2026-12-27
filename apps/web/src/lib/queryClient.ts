@@ -6,7 +6,9 @@ export const queryClient = new QueryClient({
       staleTime: 60_000,
       gcTime: 5 * 60_000,
       retry: (failureCount, error) => {
-        const status = (error as { status?: number })?.status;
+        const { status, code } = (error ?? {}) as { status?: number; code?: string };
+        // Read from this device (features/offline): asking again gives the same answer.
+        if (code && ['OFFLINE', 'TAMPERED', 'LOCKED'].includes(code)) return false;
         // Never retry a request the server already rejected on purpose.
         if (status && status >= 400 && status < 500) return false;
         return failureCount < 2;

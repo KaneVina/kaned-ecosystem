@@ -41,3 +41,5 @@ export * from './verification.js';
 export * from './kaiKb.js';
 export * from './kaiSite.js';
 export * from './transcript.js';
+export * from './offline.js';
+export * from './deckMerge.js';

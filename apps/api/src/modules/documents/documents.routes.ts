@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import {
+  OFFLINE_STATUS_MAX,
   createDocumentSchema,
   documentQuerySchema,
   reviewSchema,
@@ -10,6 +11,7 @@ import { optionalAuth, requireAuth } from '../../middleware/auth.js';
 import { idempotent } from '../../middleware/idempotency.js';
 import { parsedQuery, validateBody, validateQuery } from '../../middleware/validate.js';
 import * as service from './documents.service.js';
+import * as offline from './offline.service.js';
 import { trackEvent } from '../../lib/track.js';
 
 export const documentsRouter = Router();
@@ -44,6 +46,38 @@ documentsRouter.get('/:id/cover', async (req, res) => {
   if (!cover) return void res.status(404).end();
   res.set({ 'Content-Type': cover.type, 'Cache-Control': 'public, max-age=86400', 'Cross-Origin-Resource-Policy': 'same-origin' });
   res.send(Buffer.from(cover.body));
+});
+
+/*
+ * Offline copies (see offline.service.ts). The manifest lists the SHA-256 of every piece; 202 means the file is still
+ * on its way from storage. `ids` in the status call is "<document id>:<fingerprint>", comma separated.
+ */
+documentsRouter.get('/offline/status', requireAuth, async (req, res) => {
+  const known = new Map(
+    String(req.query.ids ?? '')
+      .split(',')
+      .filter(Boolean)
+      .slice(0, OFFLINE_STATUS_MAX)
+      .map((x) => x.split(':', 2) as [string, string]),
+  );
+  res.json(await offline.offlineStatus(known, req.user!));
+});
+
+documentsRouter.get('/:id/offline', requireAuth, async (req, res) => {
+  // A repair fetches the same file again: not another download.
+  const count = req.query.repair !== '1';
+  const manifest = await offline.offlineManifest(req.params.id, req.user, { count });
+  if (!manifest) return void res.status(202).set('Retry-After', '2').json({ preparing: true });
+  if (count) void trackEvent(req.user!.id, 'download', { documentId: manifest.id, title: manifest.title, offline: true }, req);
+  res.json(manifest);
+});
+
+documentsRouter.get('/:id/offline/:n', requireAuth, async (req, res) => {
+  const piece = await offline.offlinePiece(req.params.id, Number(req.params.n), String(req.query.f ?? ''), req.user);
+  if (!piece) return void res.status(202).set('Retry-After', '2').json({ preparing: true });
+  // no-transform: PDFs, Office files and videos are packed already; packing them again only costs time.
+  res.set({ 'Cache-Control': 'no-store, no-transform', 'Content-Type': 'application/octet-stream', 'Content-Disposition': 'attachment', 'X-Content-Type-Options': 'nosniff', 'X-Robots-Tag': 'noindex' });
+  res.send(piece);
 });
 
 documentsRouter.get('/:id', optionalAuth, async (req, res) => {

@@ -41,6 +41,7 @@ import { SearchOpts } from '@/components/ui/SearchOpts';
 import { Typewriter } from '@/components/ui/Typewriter';
 import { LockRow, useLockGate } from './lockGate';
 import { LatestTerm } from './LatestTerm';
+import { useAway } from '@/features/offline/OfflineGate';
 import './decks.css';
 import { Picker } from '@/components/ui/Picker';
 
@@ -128,6 +129,7 @@ export function DecksPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const { data = [], isLoading, isError, refetch } = useDecks();
+  const away = useAway();
   const [settings] = useStudySettings();
   const srs = settings.srs;
   // The search palette's "Xem tất cả" opens this page with ?q=.
@@ -246,7 +248,9 @@ export function DecksPage() {
         crumbs={[{ label: 'Tổng quan', to: '/app' }, { label: 'Luyện đề' }]}
         title={<TextScramble words={DECK_TITLES} />}
         description={`Bộ đề ôn thi theo môn: luyện trắc nghiệm, lật thẻ, thi thử có tính giờ.${
-          data.length
+          away
+            ? ` Đang hiện ${fmtInt(data.length)} bộ đề đã lưu trên máy này.`
+            : data.length
             ? ` Kaned gồm ${fmtInt(data.length)} bộ đề với ${fmtInt(data.reduce((n, d) => n + d.questionCount, 0))} câu hỏi và ${fmtInt(data.reduce((n, d) => n + d.tipCount, 0))} mẹo.`
             : ''
         }`}

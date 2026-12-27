@@ -25,8 +25,11 @@ import {
   isWritten,
   PE_FONT_DEFAULT,
   clampPeFont,
+  mergeDeckProgress,
 } from '@kaned/shared';
 import { deckKeys, saveDeckProgress, saveDeckProgressOnExit } from './api';
+import { deckProgress } from '@/features/offline/decks';
+import { offline } from '@/features/offline/offline';
 import { exactPattern } from '@/lib/exactSearch';
 
 export const LET = OPTION_LETTERS;
@@ -554,22 +557,60 @@ export function useDeckProgress(deck: DeckDetailDto) {
   const timer = useRef<number>();
   /** Saves go one after another, so the last one made is always the last one the server receives (e.g. a reset followed by an undo). */
   const saving = useRef<Promise<unknown>>(Promise.resolve());
+  /** A save did not reach the server: another device may have saved since, so the next one joins the two versions. */
+  const behind = useRef(!offline.reachable() || deckProgress.isUnsent(deck.id));
+  /** The last version the server and this page agreed on; `latest` is always joined against this one. */
+  const base = useRef(deckProgress.baseOf(deck.id, deck.state));
+  const gone = useRef(false);
 
   const flush = useCallback(
     (onExit = false) => {
       window.clearTimeout(timer.current);
       if (!dirty.current) return;
-      dirty.current = false;
       const snapshot = latest.current;
       client.setQueryData<DeckDetailDto>(deckKeys.one(deck.id), (old) => (old ? { ...old, state: snapshot } : old));
+      if (!navigator.onLine || (onExit && behind.current && offline.vault())) {
+        // Kept on this device (deckProgress.keep) until there is a server to join it with.
+        behind.current = true;
+        deckProgress.failed(deck.id);
+        return;
+      }
+      dirty.current = false;
       if (onExit) return saveDeckProgressOnExit(deck.id, snapshot);
-      saving.current = saving.current.then(() =>
-        saveDeckProgress(deck.id, snapshot)
-          .then(() => client.invalidateQueries({ queryKey: ['decks', 'list'] }))
-          .catch(() => {
-            dirty.current = true;
-          }),
-      );
+      saving.current = saving.current.then(async () => {
+        try {
+          if (behind.current) {
+            const mine = latest.current;
+            const together = await deckProgress.join(deck.id, base.current, mine);
+            behind.current = false;
+            base.current = together;
+            // Answers given while waiting for the server go on top.
+            const now = latest.current === mine ? together : mergeDeckProgress(mine, latest.current, together);
+            latest.current = now;
+            setState(now);
+            client.setQueryData<DeckDetailDto>(deckKeys.one(deck.id), (old) => (old ? { ...old, state: now } : old));
+            deckProgress.sent(deck.id, together, now);
+            if (now !== together && !gone.current) {
+              dirty.current = true;
+              timer.current = window.setTimeout(() => flush(), 1500);
+            }
+          } else {
+            await saveDeckProgress(deck.id, snapshot);
+            base.current = snapshot;
+            deckProgress.sent(deck.id, snapshot, latest.current);
+          }
+          void client.invalidateQueries({ queryKey: ['decks', 'list'] });
+        } catch (e) {
+          dirty.current = true;
+          const status = (e as { status?: number }).status ?? 0;
+          if (status && status < 500) return;
+          behind.current = true;
+          deckProgress.failed(deck.id);
+          window.clearTimeout(timer.current);
+          // After leaving the deck, syncDecks() sends what was kept.
+          if (!gone.current) timer.current = window.setTimeout(() => flush(), 30_000);
+        }
+      });
     },
     [client, deck.id],
   );
@@ -581,23 +622,49 @@ export function useDeckProgress(deck: DeckDetailDto) {
       latest.current = next;
       setState(next);
       dirty.current = true;
+      deckProgress.keep(deck.id, base.current, next);
       window.clearTimeout(timer.current);
       timer.current = window.setTimeout(() => flush(), 1500);
     },
-    [flush],
+    [flush, deck.id],
   );
+
+  useEffect(() => {
+    gone.current = false;
+    const close = deckProgress.open(deck.id, () => latest.current);
+    return () => {
+      gone.current = true;
+      close();
+    };
+  }, [deck.id]);
 
   useEffect(() => {
     const hide = () => document.visibilityState === 'hidden' && flush(true);
     const exit = () => flush(true);
+    const back = () => {
+      if (!behind.current) return;
+      dirty.current = true;
+      flush();
+    };
+    // However short the gap, another device may have saved in it.
+    const lost = () => {
+      behind.current = true;
+      deckProgress.failed(deck.id);
+    };
     document.addEventListener('visibilitychange', hide);
     window.addEventListener('pagehide', exit);
+    window.addEventListener('offline', lost);
+    window.addEventListener('online', back);
+    // Opened with answers still waiting from before.
+    if (navigator.onLine && offline.reachable()) back();
     return () => {
       document.removeEventListener('visibilitychange', hide);
       window.removeEventListener('pagehide', exit);
+      window.removeEventListener('offline', lost);
+      window.removeEventListener('online', back);
       flush();
     };
-  }, [flush]);
+  }, [flush, deck.id]);
 
   /**
    * Records an answer. `grade` is how sure the learner was (3 sure, 2 unsure,

@@ -1,6 +1,8 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { PersonDto, TaskDetailDto, TaskDto, TaskGroupDto, TaskInput, TaskTypeDto, TaskTypeInput, TaskUpdate } from '@kaned/shared';
 import { http } from '@/lib/api';
+import { SAVED_QUERY, orSaved } from '@/features/offline/saved';
+import { savedTimetable } from '@/features/offline/timetable';
 
 export const taskKeys = {
   all: ['tasks'] as const,
@@ -13,13 +15,13 @@ export const taskKeys = {
 
 const key = () => ({ headers: { 'Idempotency-Key': crypto.randomUUID() } });
 
-export const useTaskTypes = () => useQuery({ queryKey: taskKeys.types, queryFn: async () => (await http.get<TaskTypeDto[]>('/tasks/types')).data, staleTime: 10 * 60_000 });
-export const useTaskGroups = () => useQuery({ queryKey: taskKeys.groups, queryFn: async () => (await http.get<TaskGroupDto[]>('/tasks/groups')).data, staleTime: 60_000 });
-export const useTasks = (enabled = true) => useQuery({ queryKey: taskKeys.list, queryFn: async () => (await http.get<TaskDto[]>('/tasks')).data, enabled, staleTime: 30_000 });
+export const useTaskTypes = () => useQuery({ queryKey: taskKeys.types, queryFn: () => orSaved(async () => (await http.get<TaskTypeDto[]>('/tasks/types')).data, savedTimetable.types), ...SAVED_QUERY, staleTime: 10 * 60_000 });
+export const useTaskGroups = () => useQuery({ queryKey: taskKeys.groups, queryFn: () => orSaved(async () => (await http.get<TaskGroupDto[]>('/tasks/groups')).data, savedTimetable.groups), ...SAVED_QUERY, staleTime: 60_000 });
+export const useTasks = (enabled = true) => useQuery({ queryKey: taskKeys.list, queryFn: () => orSaved(async () => (await http.get<TaskDto[]>('/tasks')).data, savedTimetable.tasks), ...SAVED_QUERY, enabled, staleTime: 30_000 });
 export const useTasksRange = (from: string, to: string) =>
-  useQuery({ queryKey: taskKeys.range(from, to), queryFn: async () => (await http.get<TaskDto[]>('/tasks', { params: { from, to } })).data, staleTime: 30_000, placeholderData: keepPreviousData });
+  useQuery({ queryKey: taskKeys.range(from, to), queryFn: () => orSaved(async () => (await http.get<TaskDto[]>('/tasks', { params: { from, to } })).data, () => savedTimetable.tasksRange(from, to)), ...SAVED_QUERY, staleTime: 30_000, placeholderData: keepPreviousData });
 export const useTaskDetail = (id: string | null) =>
-  useQuery({ queryKey: taskKeys.detail(id ?? ''), queryFn: async () => (await http.get<TaskDetailDto>(`/tasks/${id}`)).data, enabled: Boolean(id) });
+  useQuery({ queryKey: taskKeys.detail(id ?? ''), queryFn: () => orSaved(async () => (await http.get<TaskDetailDto>(`/tasks/${id}`)).data, () => savedTimetable.task(id!)), ...SAVED_QUERY, enabled: Boolean(id) });
 export const usePeopleSearch = (q: string) =>
   useQuery({ queryKey: ['tasks', 'people', q], queryFn: async () => (await http.get<PersonDto[]>('/tasks/people', { params: { q } })).data, enabled: q.trim().length >= 2, placeholderData: keepPreviousData });
 

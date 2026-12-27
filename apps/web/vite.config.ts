@@ -1,5 +1,6 @@
 import { defineConfig, loadEnv, type Plugin } from 'vite';
-import { cpSync, createReadStream, existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { cpSync, createReadStream, existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { dirname, extname, join } from 'node:path';
 import { createRequire } from 'node:module';
 import react from '@vitejs/plugin-react';
@@ -88,8 +89,67 @@ function vendorAssets(): Plugin {
   };
 }
 
+/**
+ * Writes /sw.js (src/pwa/sw.js) with the list of files the app needs to start without a network and their SHA-256:
+ * the entry with everything it imports (practice decks included), the timetable, and the offline pages with everything
+ * they may load (PDF and Word viewers, Argon2). The rest is stored as it is visited. VITE_PWA=off ships a worker that removes itself instead.
+ */
+const LOADED_OFFLINE = /\/features\/(offline\/\w+(Page|View)|timetable\/TimetablePage)\.tsx$|\/node_modules\/(docx-preview|hash-wasm)\//;
+function serviceWorker(mode: string): Plugin {
+  const setting = loadEnv(mode, process.cwd(), 'VITE_').VITE_PWA ?? process.env.VITE_PWA ?? 'on';
+  return {
+    name: 'kaned-service-worker',
+    apply: 'build',
+    writeBundle: {
+      order: 'post',
+      sequential: true,
+      handler(opts, bundle) {
+        const out = opts.dir ?? 'dist';
+        if (setting === 'off') {
+          writeFileSync(
+            join(out, 'sw.js'),
+            "self.addEventListener('install', () => self.skipWaiting());\nself.addEventListener('activate', (e) => e.waitUntil((async () => { for (const n of await caches.keys()) if (n.startsWith('kaned-')) await caches.delete(n); await self.registration.unregister(); })()));\n",
+          );
+          return;
+        }
+        const need = new Set<string>();
+        const add = (file: string) => {
+          const c = bundle[file];
+          if (!c || need.has(file)) return;
+          need.add(file);
+          if (c.type !== 'chunk') return;
+          c.viteMetadata?.importedCss.forEach((f) => need.add(f));
+          c.viteMetadata?.importedAssets.forEach((f) => /\.(m?js|woff2)$/.test(f) && need.add(f));
+          c.imports.forEach(add);
+        };
+        let entry = '';
+        for (const c of Object.values(bundle)) {
+          if (c.type !== 'chunk') continue;
+          if (c.isEntry) entry = c.fileName;
+          if (c.isEntry || LOADED_OFFLINE.test(c.facadeModuleId ?? '')) add(c.fileName);
+        }
+        for (const what of ['OfflinePage', 'OfflineViewerPage', 'PdfView', 'features/timetable/TimetablePage', 'docx-preview', 'hash-wasm'])
+          if (!Object.values(bundle).some((c) => c.type === 'chunk' && c.facadeModuleId?.includes(what))) this.error(`The offline app is missing ${what}: check LOADED_OFFLINE in vite.config.ts.`);
+        const icons = readdirSync(join(out, 'icons')).map((f) => `icons/${f}`);
+        const list = [...need].sort().concat(icons, 'manifest.webmanifest');
+        let bytes = 0;
+        const precache = list.map((f) => {
+          const body = readFileSync(join(out, f));
+          bytes += body.length;
+          return [`/${f}`, `sha256-${createHash('sha256').update(body).digest('base64')}`];
+        });
+        const assets = Object.keys(bundle).filter((f) => f.startsWith('assets/')).map((f) => `/${f}`);
+        const fill: Record<string, string> = { __BUILD_ID__: BUILD_ID, __ENTRY__: `/${entry}`, __PRECACHE__: JSON.stringify(precache), __ASSETS__: JSON.stringify(assets) };
+        const source = readFileSync(fileURLToPath(new URL('./src/pwa/sw.js', import.meta.url)), 'utf8');
+        writeFileSync(join(out, 'sw.js'), source.replace(/__(BUILD_ID|ENTRY|PRECACHE|ASSETS)__/g, (k) => fill[k]!));
+        console.log(`  offline app: ${precache.length} files, ${(bytes / 1024 / 1024).toFixed(1)} MB`);
+      },
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => ({
-  plugins: [react(), headGuard(mode), buildVersion(), vendorAssets()],
+  plugins: [react(), headGuard(mode), buildVersion(), vendorAssets(), serviceWorker(mode)],
   define: { 'import.meta.env.VITE_BUILD_ID': JSON.stringify(BUILD_ID) },
   resolve: {
     alias: {

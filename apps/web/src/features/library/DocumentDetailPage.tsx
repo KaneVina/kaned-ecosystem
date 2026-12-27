@@ -35,6 +35,7 @@ import { Viewer } from '@/components/paper/Paper';
 import { LinkViewer, youtubeVideoId } from '@/components/library/LinkViewer';
 import { ProtectedViewer } from '@/components/library/ProtectedViewer';
 import { VideoViewer } from '@/components/library/VideoViewer';
+import { OfflineButton } from '@/features/offline/OfflineButton';
 import { InternalBadge } from '@/components/library/InternalBadge';
 import { LecturerDialog } from '@/features/lecturers/LecturerDialog';
 import { SubjectDialog } from './SubjectDialog';
@@ -633,6 +634,7 @@ export function DocumentDetailPage() {
                   </button>
                 )}
               </div>
+              <OfflineButton doc={data} />
               <dl className="file-facts">
                 <div>
                   <dt>Định dạng</dt>

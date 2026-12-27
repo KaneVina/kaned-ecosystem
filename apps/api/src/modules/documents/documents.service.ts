@@ -560,11 +560,11 @@ async function lecturerFields(input: { lecturer?: string | null; lecturerId?: st
   return { ...(input.lecturer !== undefined ? { lecturer: input.lecturer?.trim() || null } : {}), lecturerId: null };
 }
 
-/** Counts the download and hands back the file URL, unless an internal document forbids it. */
-export async function registerDownload(id: string, viewer?: Viewer) {
+/** The document's row when this viewer may have its file; throws the reason when not. */
+export async function assertDownloadable(id: string, viewer?: Viewer) {
   const doc = await db.query.documents.findFirst({
     where: eq(documents.id, id),
-    columns: { id: true, uploaderId: true, format: true, fileUrl: true, internal: true, allowDownload: true, allowShare: true, status: true, visibility: true },
+    columns: { id: true, title: true, version: true, uploaderId: true, format: true, fileUrl: true, filePublicId: true, internal: true, allowDownload: true, allowShare: true, status: true, visibility: true },
   });
   if (!doc || doc.status === 'REMOVED') throw ApiError.notFound('Tài liệu không còn tồn tại.');
   if (doc.internal && !viewer) throw ApiError.unauthorized('Tài liệu lưu hành nội bộ. Vui lòng đăng nhập để xem.');
@@ -574,6 +574,12 @@ export async function registerDownload(id: string, viewer?: Viewer) {
       doc.format === 'LINK' ? 'Tài liệu lưu hành nội bộ: chỉ xem được trong Kaned.' : 'Tài liệu lưu hành nội bộ: không cho phép tải về.',
     );
   }
+  return doc;
+}
+
+/** Counts the download and hands back the file URL, unless an internal document forbids it. */
+export async function registerDownload(id: string, viewer?: Viewer) {
+  await assertDownloadable(id, viewer);
   const [row] = await db
     .update(documents)
     .set({ downloads: sql`${documents.downloads} + 1` })

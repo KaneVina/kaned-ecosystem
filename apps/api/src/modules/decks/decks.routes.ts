@@ -64,6 +64,11 @@ decksRouter.put('/:id/star', validateBody(z.object({ on: z.boolean() })), async 
   res.json(await service.setStar(req.user!.id, req.params.id, req.body.on));
 });
 
+/** The progress alone, without the questions: to join what was studied offline with what was studied elsewhere. */
+decksRouter.get('/:id/progress', async (req, res) => {
+  res.json({ state: await service.getProgress(req.user!.id, req.params.id, isStaff(req)) });
+});
+
 decksRouter.put('/:id/progress', validateBody(z.object({ state: deckProgressSchema })), async (req, res) => {
   res.json(await service.saveProgress(req.user!.id, req.params.id, req.body.state, isStaff(req)));
 });

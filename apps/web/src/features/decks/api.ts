@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { DeckDetailDto, DeckListQuery, DeckProgress, DeckProgressSummary, DeckSummaryDto, OutOfSourceBoard } from '@kaned/shared';
 import { BASE_URL, getAccessToken, http } from '@/lib/api';
+import { readDeck, readDeckList, withKeptProgress } from '@/features/offline/decks';
+import { SAVED_QUERY, orSaved } from '@/features/offline/saved';
 
 export const deckKeys = {
   all: ['decks'] as const,
@@ -11,7 +13,8 @@ export const deckKeys = {
 export const useDecks = (q: DeckListQuery = {}, enabled = true) =>
   useQuery({
     queryKey: deckKeys.list(q),
-    queryFn: async () => (await http.get<DeckSummaryDto[]>('/decks', { params: q })).data,
+    queryFn: () => orSaved(async () => (await http.get<DeckSummaryDto[]>('/decks', { params: q })).data, () => readDeckList(q), { partial: true }),
+    ...SAVED_QUERY,
     staleTime: 60_000,
     placeholderData: (previous) => previous,
     enabled,
@@ -32,7 +35,10 @@ export const useDeck = (id: string | undefined) =>
   useQuery({
     queryKey: deckKeys.one(id ?? ''),
     enabled: Boolean(id),
-    queryFn: async () => (await http.get<DeckDetailDto>(`/decks/${id}`)).data,
+    queryFn: () => orSaved(async () => withKeptProgress((await http.get<DeckDetailDto>(`/decks/${id}`)).data), () => readDeck(id!)),
+    ...SAVED_QUERY,
+    // A deck already open stays as it is; only one that failed to open is asked for again.
+    refetchOnReconnect: (query) => (query.state.status === 'error' ? 'always' : false),
     staleTime: 10 * 60_000,
     refetchOnWindowFocus: false,
   });

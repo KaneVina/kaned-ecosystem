@@ -44,6 +44,8 @@ import { Exam } from './Exam';
 import { TipsView } from './TipsView';
 import { Browse } from './Browse';
 import { UnlockPanel, isLocked } from './UnlockDeck';
+import { KeepDeck } from '@/features/offline/OfflineButton';
+import { VaultError } from '@/features/offline/vault/crypto';
 import { DeckMetaRow, DeckTitle, OutOfSourceDonuts } from './DeckHeader';
 import './decks.css';
 import { Picker } from '@/components/ui/Picker';
@@ -156,7 +158,7 @@ export function DeckPage() {
   if (isError || !data) {
     return (
       <div className="container" style={{ paddingTop: 48 }}>
-        <ErrorState title="Không mở được bộ đề" description="Bộ đề có thể đã bị ẩn hoặc xoá." onRetry={() => void refetch()} />
+        <ErrorState title="Không mở được bộ đề" description={error instanceof VaultError ? `${error.message} Kết nối mạng rồi thử lại.` : 'Bộ đề có thể đã bị ẩn hoặc xoá.'} onRetry={() => void refetch()} />
       </div>
     );
   }
@@ -441,6 +443,7 @@ function DeckStudy({ deck, mode }: { deck: DeckDetailDto; mode: Mode }) {
               </button>
             ))}
           </div>
+          <KeepDeck id={deck.id} />
           <span ref={hintAnchor} className={cn('dk-settings-anchor', hint.show && 'is-hinting', hintLeft && 'is-left')}>
             <button type="button" className="btn btn-sm dk-settings-btn" onClick={openSettings} aria-label="Tùy chỉnh trải nghiệm" aria-describedby={hint.show ? 'dk-set-hint' : undefined}>
               <span className="dk-settings-ic" aria-hidden>

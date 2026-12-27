@@ -1,0 +1,25 @@
+{
+  "id": "/",
+  "name": "Kaned Ecosystem",
+  "short_name": "Kaned",
+  "description": "Kho học liệu, tính GPA và tra cứu môn học cho sinh viên đại học Việt Nam.",
+  "lang": "vi",
+  "dir": "ltr",
+  "start_url": "/app",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F5F7FB",
+  "theme_color": "#2448D8",
+  "categories": ["education", "productivity"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Học ngoại tuyến", "short_name": "Ngoại tuyến", "url": "/app/offline", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Thư viện", "url": "/app/library", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Luyện đề", "url": "/app/flashcards", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Thời khoá biểu", "url": "/app/timetable", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

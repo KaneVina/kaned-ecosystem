@@ -154,6 +154,10 @@ refresh trước khi router quyết định điều hướng, nên tải lại t
   đổi tức thì; chỉ khi bấm “Lưu điểm” mới gọi API. Trang GPA dùng chung bản nháp điểm đó.
 - **Lưu dấu tài liệu cập nhật lạc quan**: bấm là đổi ngay trên cache, lỗi thì trả lại trạng thái cũ.
 
+## Ngoại tuyến
+
+Xem [`OFFLINE.md`](OFFLINE.md): service worker, kho mã hoá, tệp theo từng phần và cách trộn tiến độ luyện đề.
+
 ## Tải file
 
 ```

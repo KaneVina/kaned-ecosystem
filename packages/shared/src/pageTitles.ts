@@ -40,6 +40,8 @@ export const ROUTE_TITLES: [string, string][] = [
   ['/app/vec', 'Phòng thi ảo'],
   ['/app/vec/*', 'Phòng thi ảo'],
   ['/app/saved', 'Đã lưu'],
+  ['/app/offline', 'Học ngoại tuyến'],
+  ['/app/offline/:id', 'Học ngoại tuyến'],
   ['/app/profile', 'Hồ sơ'],
   ['/app/settings', 'Cài đặt'],
   ['/admin', 'Quản trị'],

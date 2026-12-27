@@ -199,6 +199,8 @@ export function startUpdater(getPath: () => string) {
 
   // An old tab asking for a file the new deploy no longer has.
   window.addEventListener('vite:preloadError', (e) => {
+    // Without a network it is only a page this device never opened: loading again would go round in circles.
+    if (!navigator.onLine) return;
     markReady();
     e.preventDefault();
     if (!hasOpenWork()) swap();

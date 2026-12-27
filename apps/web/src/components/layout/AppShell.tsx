@@ -35,6 +35,7 @@ import {
   ArrowRight,
   ArrowUpRight,
   Flame,
+  HardDriveDownload,
 } from 'lucide-react';
 import { useAuth } from '@/providers/AuthProvider';
 import { useStudySettingsSync } from '@/features/decks/settingsSync';
@@ -57,6 +58,10 @@ import { useGlobalCertificates } from '@/features/certificates/api';
 import { CompletionCelebration } from '@/features/certificates/CompletionCelebration';
 import type { CertificateDto, CertificateKind } from '@kaned/shared';
 import { ToolArt, type ToolArtName } from '@/components/illustrations/ToolArt';
+import { OfflineBar, OfflineGate } from '@/features/offline/OfflineGate';
+import { useOffline } from '@/features/offline/offline';
+import { Modal } from '@/components/ui/Modal';
+import { Button } from '@/components/ui/Button';
 
 const Assistant = lazy(() => import('@/features/assistant/Assistant'));
 
@@ -423,7 +428,13 @@ export function AppShell() {
 
   useScrollLock(drawer);
 
-  const signOut = async () => {
+  // Copies that only this browser unlocks are deleted on sign-out: say so first.
+  const kept = useOffline();
+  const loses = kept.mode === 'device' ? kept.files.length : 0;
+  const [leaving, setLeaving] = useState(false);
+  const signOut = async (sure?: unknown) => {
+    if (loses && sure !== true) return setLeaving(true);
+    setLeaving(false);
     await logout();
     toast.info('Đã đăng xuất', 'Hẹn gặp lại bạn.');
     navigate('/login', { replace: true });
@@ -499,6 +510,9 @@ export function AppShell() {
               <MenuLink to="/app/saved" icon={<Bookmark className="ic ic-sm" />} count={saved?.length ?? 0}>
                 Tài liệu đã lưu
               </MenuLink>
+              <MenuLink to="/app/offline" icon={<HardDriveDownload className="ic ic-sm" />} count={kept.files.length}>
+                Học ngoại tuyến
+              </MenuLink>
               <MenuLink to="/app/tools/gpa" icon={<Calculator className="ic ic-sm" />}>
                 Bảng điểm của bạn
               </MenuLink>
@@ -528,6 +542,7 @@ export function AppShell() {
           </button>
         </div>
       </header>
+      <OfflineBar />
 
       {/* Mobile drawer */}
       <div className={cn('drawer-wrap', drawer && 'open')} hidden={!drawer}>
@@ -560,6 +575,10 @@ export function AppShell() {
             <NavLink to="/app/library">
               <Compass className="ic" />
               Thư viện học liệu
+            </NavLink>
+            <NavLink to="/app/offline">
+              <HardDriveDownload className="ic" />
+              Học ngoại tuyến
             </NavLink>
             <NavLink to="/app/timetable">
               <CalendarDays className="ic" />
@@ -610,8 +629,27 @@ export function AppShell() {
 
       {won && <CompletionCelebration created={won.created} items={won.items} onClose={() => setWon(null)} />}
       <main id="app" tabIndex={-1} className="page-in">
-        <Outlet />
+        <OfflineGate>
+          <Outlet />
+        </OfflineGate>
       </main>
+      <Modal
+        open={leaving}
+        onClose={() => setLeaving(false)}
+        size="sm"
+        title="Đăng xuất?"
+        description={`${loses} mục đã lưu ngoại tuyến trên máy này sẽ bị xoá để người dùng máy sau không mở được. Đặt mật khẩu kho nếu muốn giữ lại.`}
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setLeaving(false)}>
+              Ở lại
+            </Button>
+            <Button variant="danger" onClick={() => void signOut(true)}>
+              Đăng xuất và xoá
+            </Button>
+          </>
+        }
+      />
       <SelectionTranslate />
       <DeferredAssistant />
 
@@ -633,6 +671,7 @@ export function AppShell() {
               { label: 'Môn học & điều kiện', to: '/app/subjects' },
               { label: 'Tính GPA', to: '/app/tools/gpa' },
               { label: 'Đã lưu', to: '/app/saved' },
+              { label: 'Học ngoại tuyến', to: '/app/offline' },
               { label: 'Chia sẻ tài liệu', to: '/app/upload' },
             ],
           },

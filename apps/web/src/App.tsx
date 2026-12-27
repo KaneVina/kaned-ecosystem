@@ -27,6 +27,8 @@ import { useAuth } from '@/providers/AuthProvider';
 import { STAFF_ROLES } from '@kaned/shared';
 import { needsOnboarding } from '@/features/onboarding/guard';
 import { needsVerification } from '@kaned/shared';
+import { OfflineEntry } from '@/features/offline/OfflineGate';
+import { useOnline } from '@/lib/online';
 
 // The admin area is its own chunk: students never download it.
 const vecPage = <T extends string>(name: T) => lazy(() => import('@/features/vec').then((m) => ({ default: (m as unknown as Record<T, () => ReactNode>)[name] as () => ReactNode })));
@@ -44,6 +46,8 @@ const VecPaper = vecPage('CandidatePaperWindow');
 const VecHostPaper = vecPage('HostPaperWindow');
 const VerifyPage = lazy(() => import('@/features/verify/VerifyPage'));
 const OnboardingPage = lazy(() => import('@/features/onboarding/OnboardingPage').then((m) => ({ default: m.OnboardingPage })));
+const OfflinePage = lazy(() => import('@/features/offline/OfflinePage'));
+const OfflineViewerPage = lazy(() => import('@/features/offline/OfflineViewerPage'));
 const PdfToolPage = lazy(() => import('@/features/tools/PdfToolPage'));
 const OcrPage = lazy(() => import('@/features/tools/OcrPage'));
 const TranscriptPage = lazy(() => import('@/features/transcript/TranscriptPage'));
@@ -84,13 +88,15 @@ function Booting() {
     const t = setTimeout(() => setSlow(true), 4000);
     return () => clearTimeout(t);
   }, []);
+  const online = useOnline();
   return (
     <div className="booting">
       <div>
         <Wordmark loading />
         <p role="status" aria-live="polite">
-          {slow ? 'Máy chủ đang khởi động, chờ chút nhé. Kaned sẽ tự thử lại…' : 'Đang mở không gian học tập…'}
+          {!online ? 'Không có mạng' : slow ? 'Máy chủ đang khởi động, chờ chút nhé. Kaned sẽ tự thử lại…' : 'Đang mở không gian học tập…'}
         </p>
+        <OfflineEntry slow={slow} />
       </div>
     </div>
   );
@@ -158,6 +164,8 @@ export default function App() {
         <Route path="library" element={<LibraryPage />} />
         <Route path="library/:id" element={<DocumentDetailPage />} />
         <Route path="upload" element={<UploadPage />} />
+        <Route path="offline" element={<Suspense fallback={null}><OfflinePage /></Suspense>} />
+        <Route path="offline/:id" element={<Suspense fallback={null}><OfflineViewerPage /></Suspense>} />
         <Route element={<RequireVerified />}>
           <Route path="subjects" element={<SubjectsWorkspace />} />
           <Route path="subjects/:code" element={<SubjectsWorkspace />} />

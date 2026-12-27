@@ -12,11 +12,14 @@ import { BackToTop } from '@/components/fx/BackToTop';
 import { queryClient } from '@/lib/queryClient';
 import { AuthProvider } from '@/providers/AuthProvider';
 import { ToastProvider } from '@/providers/ToastProvider';
+import { startPwa } from '@/lib/pwa';
 import '@/styles/kaned.css';
 import { SearchTracker } from '@/components/layout/SearchTracker';
 import '@/styles/app.css';
 import '@/features/subjects/subject-detail.css';
 import '@/features/subjects/pathway.css';
+
+startPwa();
 
 const container = document.getElementById('root');
 if (!container) throw new Error('Missing #root element in index.html');

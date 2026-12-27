@@ -239,6 +239,25 @@ nên bấm đúp hay mạng chập chờn cũng không tạo bản trùng. Các 
 `/register`, `/google`, `/refresh`, `/logout`) không dùng khoá vì kết quả của chúng là token, không được lưu
 lại để phát lại.
 
+## Ứng dụng cài được và học ngoại tuyến
+
+Kaned là một PWA: mở bằng Chrome, Edge hoặc Safari rồi chọn *Cài ứng dụng* (iPhone: Chia sẻ › *Thêm vào MH chính*).
+Bấm **Lưu ngoại tuyến** ở trang tài liệu, bộ đề hoặc thời khoá biểu; mọi thứ đã lưu nằm ở `/app/offline`.
+
+| Lưu được | Khi không có mạng |
+| --- | --- |
+| Tài liệu có tệp (PDF, Word, Markdown, HTML, video) | Đọc ngay trong Kaned; PowerPoint, Excel, draw.io thì xuất tệp gốc để mở bằng ứng dụng khác |
+| Bộ đề | Đủ các chế độ: luyện tập, lật thẻ, thi thử, mẹo nhớ, tra cứu. Tiến độ tự trộn với thiết bị khác khi có mạng lại |
+| Thời khoá biểu | Lịch học 5 tuần trước đến khoảng 5 tháng sau, lịch thi, nhiệm vụ. Tự cập nhật mỗi khi mở có mạng |
+
+Dữ liệu lưu trên máy được mã hoá AES-256-GCM theo từng phần và đối chiếu SHA-256; một bit bị đổi là không mở, có mạng thì
+tự tải lại đúng phần hỏng. Mặc định khoá nằm trong trình duyệt, đăng xuất là xoá sạch; đặt *mật khẩu kho* (Argon2id) thì chỉ
+mở được khi nhập mật khẩu. Tài liệu nội bộ không cho tải, tài liệu riêng tư và bộ đề đang khoá vẫn theo đúng luật cũ, và bị gỡ
+khỏi máy khi quyền bị thu hồi. Chi tiết và giới hạn: [`docs/OFFLINE.md`](docs/OFFLINE.md).
+
+Service worker chỉ có trong bản build (`npm run build` rồi `npm run preview -w @kaned/web`), không chạy ở `npm run dev`.
+Đặt `VITE_PWA=off` khi build để gỡ nó khỏi mọi trình duyệt.
+
 ## Lưu file
 
 Mặc định tệp đi thẳng từ trình duyệt lên **Cloudinary** bằng chữ ký do API cấp (`POST /api/uploads/signature`),

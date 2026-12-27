@@ -228,11 +228,22 @@ export async function getOutOfSource(userId: string, id: string, isStaff: boolea
   return outOfSourceByExam(oosQuestionsOf(row.content as DeckDetailDto['content']), 'FE', 999);
 }
 
-export async function saveProgress(userId: string, id: string, state: DeckProgress, isStaff: boolean): Promise<DeckProgressSummary> {
+/** Throws unless this learner may study the deck now: published, visible to them, and unlocked. */
+async function assertStudyable(userId: string, id: string, isStaff: boolean) {
   const [deck] = await db.select({ id: decks.id, status: decks.status, visibility: decks.visibility }).from(decks).where(eq(decks.id, id)).limit(1);
   if (!deck || (deck.status !== 'PUBLISHED' && !isStaff)) throw ApiError.notFound('Không tìm thấy bộ đề này.');
   if (!(await canOpen('deck', deck, { id: userId, role: isStaff ? 'ADMIN' : 'USER' }))) throw ApiError.forbidden('Bộ đề riêng tư.');
   await locks.assertOpen(userId, id, isStaff);
+}
+
+export async function getProgress(userId: string, id: string, isStaff: boolean): Promise<DeckProgress | null> {
+  await assertStudyable(userId, id, isStaff);
+  const [p] = await db.select({ state: deckProgress.state }).from(deckProgress).where(and(eq(deckProgress.userId, userId), eq(deckProgress.deckId, id))).limit(1);
+  return p?.state ?? null;
+}
+
+export async function saveProgress(userId: string, id: string, state: DeckProgress, isStaff: boolean): Promise<DeckProgressSummary> {
+  await assertStudyable(userId, id, isStaff);
   const marks = Object.values(state.st);
   const counts = {
     seen: marks.length,

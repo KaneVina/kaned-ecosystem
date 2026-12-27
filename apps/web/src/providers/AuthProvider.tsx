@@ -1,12 +1,17 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { AuthResponse, CurrentUserDto, LoginInput, RegisterInput, UpdateProfileInput } from '@kaned/shared';
-import { bootstrapSession, getAccessToken, http, onConsentRequired, onUnauthenticated, setAccessToken } from '@/lib/api';
+import { bootstrapSession, getAccessToken, http, onConsentRequired, onUnauthenticated, serverUnreachable, setAccessToken } from '@/lib/api';
+import { offline, type Resumed } from '@/features/offline/offline';
 import { queryClient } from '@/lib/queryClient';
 
 interface AuthContextValue {
   user: CurrentUserDto | null;
   /** True until the refresh-on-load has settled, so routes do not flash. */
   initialising: boolean;
+  /** The app was opened from the profile saved on this device, because the server cannot be reached. */
+  offlineSession: boolean;
+  /** Opens the saved profile and files without the server; the passphrase is asked for when there is one. */
+  openOffline: (pass?: string) => Promise<Resumed['state']>;
   login: (input: LoginInput) => Promise<void>;
   register: (input: RegisterInput) => Promise<void>;
   logout: () => Promise<void>;
@@ -20,22 +25,65 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<CurrentUserDto | null>(null);
   const [initialising, setInitialising] = useState(true);
 
+  const [offlineSession, setOfflineSession] = useState(false);
+
   // A page reload still has the refresh cookie, so the session survives it.
-  useEffect(() => {
-    let cancelled = false;
-    bootstrapSession().then((session) => {
-      if (cancelled) return;
-      if (session) setUser(session.user);
+  const connect = useCallback(async () => {
+    const session = await bootstrapSession();
+    if (session) {
+      setUser(session.user);
+      setOfflineSession(false);
       setInitialising(false);
-    });
-    return () => {
-      cancelled = true;
-    };
+      return;
+    }
+    // No answer at all: whoever has files here may still open them, so keep waiting (see Booting) or stay offline.
+    if (serverUnreachable()) {
+      if ((await offline.resumable()) === false) setInitialising(false);
+      return;
+    }
+    await offline.sessionEnded(false);
+    setUser(null);
+    setOfflineSession(false);
+    setInitialising(false);
+  }, []);
+
+  const openOffline = useCallback(async (pass?: string) => {
+    const r = await offline.resume(pass);
+    // The server may have answered in the meantime; its word wins.
+    if (r.state === 'open' && !getAccessToken()) {
+      setUser(r.user);
+      setOfflineSession(true);
+      setInitialising(false);
+    }
+    return r.state;
   }, []);
 
   useEffect(() => {
-    onUnauthenticated(() => {
+    void connect();
+  }, [connect]);
+
+  // Without the server: try again when the network returns, and now and then in case only the server was away.
+  const waiting = initialising || offlineSession;
+  useEffect(() => {
+    if (!waiting) return;
+    const again = () => navigator.onLine && void connect();
+    window.addEventListener('online', again);
+    const id = window.setInterval(again, 60_000);
+    return () => {
+      window.removeEventListener('online', again);
+      window.clearInterval(id);
+    };
+  }, [waiting, connect]);
+
+  useEffect(() => {
+    if (user && !offlineSession) void offline.attach(user);
+  }, [user, offlineSession]);
+
+  useEffect(() => {
+    onUnauthenticated((blocked) => {
+      void offline.sessionEnded(blocked);
       setUser(null);
+      setOfflineSession(false);
       setAccessToken(null);
       queryClient.clear();
     });
@@ -68,6 +116,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const apply = useCallback((data: AuthResponse) => {
     setAccessToken(data.accessToken);
     setUser(data.user);
+    setOfflineSession(false);
     queryClient.clear();
   }, []);
 
@@ -75,6 +124,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     () => ({
       user,
       initialising,
+      offlineSession,
+      openOffline,
       setUser,
       async login(input) {
         const { data } = await http.post<AuthResponse>('/auth/login', input);
@@ -90,12 +141,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
       async logout() {
         await http.post('/auth/logout').catch(() => undefined);
+        await offline.signOut();
         setAccessToken(null);
         setUser(null);
+        setOfflineSession(false);
         queryClient.clear();
       },
     }),
-    [user, initialising, apply],
+    [user, initialising, offlineSession, openOffline, apply],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

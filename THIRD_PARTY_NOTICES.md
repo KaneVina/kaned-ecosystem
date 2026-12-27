@@ -39,7 +39,7 @@ These run entirely in the browser and are loaded only on their own pages. Full l
 | Package | Used for | License |
 | --- | --- | --- |
 | pdf-lib (Andrew Dillon) | Building, merging and splitting PDFs | MIT |
-| pdfjs-dist (Mozilla) | Page thumbnails | Apache-2.0 |
+| pdfjs-dist (Mozilla) | Page thumbnails, and reading PDFs saved for offline use | Apache-2.0 |
 | tesseract.js, tesseract.js-core (Jerome Wu, Guillermo Webster, Kevin Kwok) | Text recognition, served from `/vendor/ocr` | Apache-2.0 |
 | @tesseract.js-data/vie, @tesseract.js-data/eng (tessdata_best_int, Google / Tesseract OCR) | Vietnamese and English language data | MIT (package); tessdata models Apache-2.0 |
 | @citation-js/core, plugin-doi, plugin-bibtex, plugin-csl (Lars Willighagen) | Reading DOI / BibTeX, formatting references (APA via citeproc-js, CPAL-1.0 / AGPL-3.0 dual-licensed, used under CPAL) | MIT |
@@ -51,4 +51,5 @@ These run entirely in the browser and are loaded only on their own pages. Full l
 | Whisper base (OpenAI, ONNX export by onnx-community) | English speech recognition: int8 model fetched from huggingface.co/onnx-community/whisper-base | Apache-2.0 (export); MIT (original) |
 | mediabunny (Vanilagy) | Reading the sound track of video and sound files | MPL-2.0 |
 | Be Vietnam Pro (The Be Vietnam Pro Project Authors) | The extension's font | OFL-1.1 |
+| hash-wasm (Dani Biró) | Argon2id for the passphrase of the offline vault | MIT |
 | DOMPurify (Cure53) | Sanitizing HTML from GitHub and citation data | MPL-2.0 or Apache-2.0 |

@@ -14,6 +14,7 @@ export const KAI_SITE: KaiPage[] = [
   { to: '/app/library', label: 'Thư viện', does: 'Tìm, lọc và xem tài liệu theo môn: đề thi, slide, bài tập, giáo trình, ghi chép, đề cương' },
   { to: '/app/upload', label: 'Chia sẻ tài liệu', does: 'Đăng tài liệu (tệp hoặc liên kết) cho một môn' },
   { to: '/app/saved', label: 'Đã lưu', does: 'Tài liệu đã bấm lưu để xem sau' },
+  { to: '/app/offline', label: 'Học ngoại tuyến', does: 'Tài liệu, bộ đề luyện tập và thời khoá biểu đã lưu trên máy để dùng khi không có mạng (bấm Lưu ngoại tuyến ở trang của chúng); dữ liệu được mã hoá và kiểm tra toàn vẹn, tiến độ luyện đề tự đồng bộ khi có mạng, đặt được mật khẩu kho; cài Kaned thành ứng dụng' },
   { to: '/app/subjects', label: 'Môn học & điều kiện', does: 'Chương trình học theo ngành, tiến độ, nhập điểm từng môn, môn tiên quyết, trạng thái học được/đang học/đã qua' },
   { to: '/app/subjects/<MÃ MÔN>', label: 'Trang môn học', does: 'Thông tin một môn: số tín chỉ, độ khó, cơ cấu điểm, điều kiện qua môn, môn tiên quyết, Coursera, tài liệu' },
   { to: '/app/tools/gpa', label: 'Tính GPA', does: 'Quy đổi điểm hệ 10 sang điểm chữ và hệ 4, GPA theo kỳ, đặt GPA mục tiêu' },

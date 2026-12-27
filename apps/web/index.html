@@ -8,6 +8,10 @@
       name="description"
       content="Kaned Ecosystem — kho học liệu, tính GPA và tra cứu môn học cho sinh viên đại học Việt Nam."
     />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Kaned" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232448D8'/%3E%3Ctext x='16' y='22' font-family='Syne,Verdana,sans-serif' font-size='17' font-weight='800' fill='%23fff' text-anchor='middle'%3EK%3C/text%3E%3C/svg%3E" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -21,6 +25,7 @@
       // (the page then shows up as unstyled text). Reload once to fetch the current page.
       (function () {
         function heal() {
+          if (!navigator.onLine) return;
           try {
             var last = Number(sessionStorage.getItem('kaned.heal') || 0);
             if (Date.now() - last < 60000) return;

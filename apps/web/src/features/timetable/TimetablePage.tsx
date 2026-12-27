@@ -9,6 +9,8 @@ import { ErrorState } from '@/components/ui/Feedback';
 import { cn } from '@/lib/cn';
 import { toApiError } from '@/lib/api';
 import { useToast } from '@/providers/ToastProvider';
+import { fmtDateTime } from '@/lib/format';
+import { KeepTimetable } from '@/features/offline/OfflineButton';
 import { useKnownClasses, useMyClasses, useMyExams, useSaveMyClasses, useTimetableRange } from './api';
 import { Agenda, DayStrip, HolidayNote, MonthView, WeekView, nowSummary, useIsNarrow } from './Calendar';
 import { DayList, Drawer, ItemDetail, JoinButton } from './Drawer';
@@ -215,10 +217,13 @@ export default function TimetablePage() {
         title={<TextScramble words={TIMETABLE_TITLES} />}
         description="Lịch học, lịch thi và nhiệm vụ của các lớp bạn theo, cập nhật theo giờ Việt Nam."
         actions={
-          <button type="button" className="btn btn-secondary btn-sm" onClick={() => setPicking(true)}>
-            <Users className="ic ic-sm" />
-            Lớp của tôi{classes.data?.length ? `: ${classes.data.join(', ')}` : ''}
-          </button>
+          <>
+            {Boolean(classes.data?.length) && <KeepTimetable />}
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => setPicking(true)}>
+              <Users className="ic ic-sm" />
+              Lớp của tôi{classes.data?.length ? `: ${classes.data.join(', ')}` : ''}
+            </button>
+          </>
         }
       />
       <div className="container tt-page">
@@ -247,10 +252,10 @@ export default function TimetablePage() {
           ))}
         </div>
 
-        {!online && (
+        {(q.data?.savedAt || (!online && q.data)) && (
           <p className="tt-offline" role="status">
             <WifiOff className="ic ic-sm" aria-hidden />
-            Bạn đang offline. Lịch hiển thị là bản đã tải trước đó.
+            {q.data?.savedAt ? `Đây là bản lưu lúc ${fmtDateTime(new Date(q.data.savedAt).toISOString())}. Thay đổi cần có mạng.` : 'Bạn đang offline. Lịch hiển thị là bản đã tải trước đó.'}
           </p>
         )}
 
