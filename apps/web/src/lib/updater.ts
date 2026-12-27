@@ -23,6 +23,7 @@ const WAKE_MS = 6000;
 /** After typing stops, a form still counts as being worked on until the page changes. */
 const RESTORE_KEY = 'kaned:restore';
 export const UPDATED_KEY = 'kaned:updated';
+const HEALED_KEY = 'kaned:healed';
 
 type State = { ready: boolean; since: number; nudge: boolean };
 let state: State = { ready: false, since: 0, nudge: false };
@@ -226,7 +227,16 @@ export function startUpdater(getPath: () => string) {
     if (!navigator.onLine) return;
     markReady();
     e.preventDefault();
-    if (!hasOpenWork()) swap();
+    // Loading again did not help a moment ago, so it is not an old file (a network that blocks Google Fonts looks the
+    // same): the page goes on without it rather than reload for ever.
+    let last = 0;
+    try {
+      last = Number(sessionStorage.getItem(HEALED_KEY) ?? 0);
+      sessionStorage.setItem(HEALED_KEY, String(Date.now()));
+    } catch {
+      /* private mode */
+    }
+    if (!hasOpenWork() && Date.now() - last > 60_000) swap();
     else set({ nudge: true });
   });
 
