@@ -8,7 +8,7 @@ import { QuickPreview } from '@/components/library/QuickPreview';
 import { SectionHead } from '@/components/ui/Panel';
 import { Typewriter } from '@/components/ui/Typewriter';
 import { FileIcon } from '@/components/ui/FileBadge';
-import { TOOLS } from '@/components/layout/AppShell';
+import { TOOLS } from '@/components/layout/tools';
 import { subjectTone } from '@/components/paper/profiles';
 import { useDocuments, useDownload, useSavedDocuments, useToggleBookmark } from '@/features/library/queries';
 import { usePlanner } from '@/features/grades/queries';

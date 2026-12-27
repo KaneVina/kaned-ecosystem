@@ -16,6 +16,7 @@ import { EyeRing, EyeSheet, EyeStorm } from './EyeBreak';
 import { eyeStore } from './eyeBreak';
 import { MODELS, forget, generate, interrupt, isCached, llmStore, loadModel, turnOff, webgpuSupport, type ModelChoice } from './llm';
 import { cloudChat, kaiConfig } from './cloud';
+import { useTabbarFloor } from '@/lib/mobileShell';
 import './assistant.css';
 
 /* ───────────────────────────── types & storage ───────────────────────────── */
@@ -105,6 +106,7 @@ export default function Assistant() {
   const loc = useLocation();
   const storeKey = `kai:chat:${user?.id ?? 'guest'}`;
   const [prefs, setPrefs] = useState<Prefs>(() => read(PREFS_KEY, defaultPrefs()));
+  const tabbarFloor = useTabbarFloor(loc.pathname);
   const [open, setOpen] = useState(false);
   const [shown, setShown] = useState(false);
   const [msgs, setMsgs] = useState<Msg[]>(() => read<{ msgs: Msg[] }>(storeKey, { msgs: [] }).msgs.map((m) => ({ ...m, fresh: false })));
@@ -599,6 +601,9 @@ export default function Assistant() {
     setPull(0);
   };
 
+  // On phones the tab bar holds the bottom of the screen: Kai never sits under it.
+  const launcherBottom = Math.max(prefs.launcher.bottom, tabbarFloor ? tabbarFloor + 6 : 0);
+
   const panelStyle: CSSProperties = useMemo(() => {
     if (mobile) return pull ? { transform: `translateY(${pull}px)`, transition: 'none' } : {};
     if (prefs.xl) {
@@ -615,9 +620,9 @@ export default function Assistant() {
     if (mobile) return 'bottom center';
     const s = panelStyle as { left?: number; top?: number };
     const lx = prefs.launcher.side === 'right' ? innerWidth - 50 : 50;
-    const ly = innerHeight - prefs.launcher.bottom - 30;
+    const ly = innerHeight - launcherBottom - 30;
     return `${lx - (s.left ?? 0)}px ${ly - (s.top ?? 0)}px`;
-  }, [mobile, panelStyle, prefs.launcher]);
+  }, [mobile, panelStyle, prefs.launcher, launcherBottom]);
 
   const last = msgs[msgs.length - 1];
   // A few follow-ups under the newest answer; the full list of guide topics shows whole.
@@ -651,7 +656,7 @@ export default function Assistant() {
         ref={launcherRef}
         type="button"
         className={cn('kai-launcher', open && 'is-away', lpos && 'is-drag', launcherZap && 'is-zap', `is-${prefs.launcher.side}`)}
-        style={lpos ? ({ left: lpos.x - 34, top: lpos.y - 34, right: 'auto', bottom: 'auto' } as CSSProperties) : ({ [prefs.launcher.side]: 18, bottom: prefs.launcher.bottom } as CSSProperties)}
+        style={lpos ? ({ left: lpos.x - 34, top: lpos.y - 34, right: 'auto', bottom: 'auto' } as CSSProperties) : ({ [prefs.launcher.side]: 18, bottom: launcherBottom } as CSSProperties)}
         onPointerDown={onLauncherDown}
         onPointerMove={onLauncherMove}
         onPointerUp={onLauncherUp}
@@ -671,7 +676,7 @@ export default function Assistant() {
       <EyeStorm onZap={onLauncherZap} />
       <CursorLink target={launcherRef} active={!open && !lpos} />
       {greet && !open && (
-        <div className={cn('kai-greet', `is-${prefs.launcher.side}`)} style={{ bottom: prefs.launcher.bottom + 78 }} role="status">
+        <div className={cn('kai-greet', `is-${prefs.launcher.side}`)} style={{ bottom: launcherBottom + 78 }} role="status">
           <button type="button" className="kai-greet-x" onClick={() => setGreet(false)} aria-label="Ẩn lời chào"><X className="ic ic-xs" /></button>
           <b>Chào {firstName || 'bạn'}! Mình là Kai</b>
           <span>Cần tìm tài liệu hay hỏi cách dùng Kaned? Hỏi mình nhé.</span>

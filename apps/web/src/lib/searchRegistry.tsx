@@ -25,7 +25,7 @@ import {
   Vote,
   type LucideIcon,
 } from 'lucide-react';
-import { TOOLS } from '@/components/layout/AppShell';
+import { TOOLS } from '@/components/layout/tools';
 
 /** One place the search palette can open: a page, a tool, a tab of a page, or an action. */
 export interface RegistryEntry {

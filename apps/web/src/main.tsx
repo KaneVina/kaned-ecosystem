@@ -18,6 +18,7 @@ import { SearchTracker } from '@/components/layout/SearchTracker';
 import '@/styles/app.css';
 import '@/features/subjects/subject-detail.css';
 import '@/features/subjects/pathway.css';
+import '@/styles/mobile-shell.css';
 
 startPwa();
 

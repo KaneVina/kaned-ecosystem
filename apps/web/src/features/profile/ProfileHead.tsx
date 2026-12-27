@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { Award, BadgeCheck, Check, ChevronRight, Copy, Download, FileText, Pencil, Plus, Star } from 'lucide-react';
+import { Award, BadgeCheck, Check, ChevronRight, Copy, Download, FileText, Menu, Pencil, Plus, Star } from 'lucide-react';
 import { parseStudentId, termAt, type CurrentUserDto } from '@kaned/shared';
 import { Avatar } from '@/components/ui/Avatar';
 import { SkyBackdrop } from '@/features/dashboard/Sky';
@@ -12,6 +12,8 @@ import { subjectTone } from '@/components/paper/profiles';
 import { fmtInt } from '@/lib/format';
 import { useToast } from '@/providers/ToastProvider';
 import { cn } from '@/lib/cn';
+import { useShell } from '@/lib/mobileShell';
+import { useNotifications } from '@/components/layout/NotificationBell';
 
 /*
  * The profile's page head: the same time-of-day sky and grid paper as Thư viện and Môn học, with the
@@ -64,6 +66,7 @@ export function ProfileHead({ user, onEdit, onTab, counts, tabs }: { user: Curre
                 <Pencil className="ic ic-sm" />
                 Sửa hồ sơ
               </button>
+              <AccountButton />
             </div>
             <HeadStats user={user} counts={counts} onTab={onTab} />
             <NowStudying user={user} />
@@ -73,6 +76,20 @@ export function ProfileHead({ user, onEdit, onTab, counts, tabs }: { user: Curre
         {tabs}
       </div>
     </div>
+  );
+}
+
+/** Phones only: opens the account sheet (notifications, saved, settings, sign out), which the header holds on wider screens. */
+function AccountButton() {
+  const shell = useShell();
+  const { unread } = useNotifications();
+  if (!shell) return null;
+  return (
+    <button type="button" className="btn btn-secondary pf-account" onClick={shell.openAccount} aria-label={unread ? `Tài khoản, ${unread} thông báo chưa đọc` : 'Tài khoản'}>
+      <Menu className="ic ic-sm" aria-hidden />
+      Tài khoản
+      {unread > 0 && <span className="pf-account-n" aria-hidden>{unread > 9 ? '9+' : unread}</span>}
+    </button>
   );
 }
 

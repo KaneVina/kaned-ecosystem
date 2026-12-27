@@ -72,7 +72,7 @@ const tile = (tone: string, icon: ReactNode) => <span className={`pal-tile tone-
  * subjects, decks, documents and lecturers from the API. Pages match as you type; data waits a beat and each group
  * loads on its own. Rows from an older query that no longer match are dropped, never shown.
  */
-export function SearchPalette({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function SearchPalette({ open, onClose, initialQuery = '' }: { open: boolean; onClose: () => void; /** Text to start with (the phone tools sheet hands over what was typed there). */ initialQuery?: string }) {
   const navigate = useNavigate();
   const { user } = useAuth();
   const history = useSearchHistory();
@@ -90,8 +90,8 @@ export function SearchPalette({ open, onClose }: { open: boolean; onClose: () =>
   }, [text]);
   useEffect(() => {
     if (open) {
-      setQ('');
-      setDebounced('');
+      setQ(initialQuery);
+      setDebounced(initialQuery.trim());
       setFilter('all');
       setActive(0);
       setTimeout(() => input.current?.focus(), 60);

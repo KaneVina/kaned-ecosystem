@@ -1,26 +1,15 @@
-import { Suspense, lazy, useEffect, useState, type CSSProperties } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { useScrollLock } from '@/lib/scrollLock';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
-  GitBranch,
-  FileStack,
-  Captions,
-  ScanText,
-  Quote,
-  PenTool,
   Bookmark,
-  BookOpen,
   Calculator,
-  Route,
-  Vote,
   CalendarDays,
   ChevronDown,
   ChevronRight,
   CloudUpload,
   Compass,
-  GraduationCap,
   House,
-  Layers,
   LayoutGrid,
   LogOut,
   Menu as MenuIcon,
@@ -29,13 +18,8 @@ import {
   Smartphone,
   User,
   X,
-  type LucideIcon,
-  Settings,
-  Contact,
-  MonitorCheck,
   ArrowRight,
   ArrowUpRight,
-  Flame,
   HardDriveDownload,
 } from 'lucide-react';
 import { useAuth } from '@/providers/AuthProvider';
@@ -58,12 +42,19 @@ import { useRevealNav } from '@/lib/useRevealNav';
 import { useGlobalCertificates } from '@/features/certificates/api';
 import { CompletionCelebration } from '@/features/certificates/CompletionCelebration';
 import type { CertificateDto, CertificateKind } from '@kaned/shared';
-import { ToolArt, type ToolArtName } from '@/components/illustrations/ToolArt';
+import { ToolArt } from '@/components/illustrations/ToolArt';
+import { MENU_TOOLS, TOOLS, TOOL_GROUPS, ToolPill, type Tool } from './tools';
+
+export { MENU_TOOLS, TOOLS, TOOL_GROUPS, type Tool, type ToolGroup } from './tools';
 import { OfflineBar, OfflineGate } from '@/features/offline/OfflineGate';
 import { useOffline } from '@/features/offline/offline';
 import { isInstalled } from '@/lib/pwa';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
+import { ShellContext, useMobileShell, useShellThemeColor, useTuckingNav, type ShellApi } from '@/lib/mobileShell';
+import { TabBar } from './TabBar';
+import { ToolsSheet } from './ToolsSheet';
+import { AccountSheet } from './AccountSheet';
 
 const Assistant = lazy(() => import('@/features/assistant/Assistant'));
 
@@ -81,192 +72,6 @@ function DeferredAssistant() {
     </Suspense>
   ) : null;
 }
-
-export interface Tool {
-  to: string | null;
-  label: string;
-  description: string;
-  icon: LucideIcon;
-  tone: string;
-  /** Illustration for the module's card on the dashboard. */
-  art: ToolArtName;
-  /** Left out of the header's "Công cụ" menu because the header already links to it. */
-  inNav?: boolean;
-  /** A small pill after the label in the menu and the drawer ("Hay sử dụng", "Mới"). Not shown on tools still "Sắp có". */
-  tag?: { text: string; tone: 'amber' | 'green' | 'violet' | 'blue' };
-  /** Where it sits in the "Công cụ" menu. */
-  group: ToolGroup;
-  /** Shown in the "Nổi bật" column of the "Công cụ" menu instead of its group. */
-  featured?: boolean;
-}
-
-export type ToolGroup = 'study' | 'utility' | 'other';
-const TOOL_GROUPS: { id: ToolGroup; label: string }[] = [
-  { id: 'study', label: 'Học tập' },
-  { id: 'utility', label: 'Tiện ích' },
-  { id: 'other', label: 'Khác' },
-];
-const NEW = { text: 'Mới', tone: 'green' } as const;
-
-/** The pill after a tool's label: "Sắp có" for tools not open yet, else its tag, never both. */
-function ToolPill({ tool }: { tool: Tool }) {
-  if (!tool.to) return <span className="badge badge-gray tool-pill">Sắp có</span>;
-  if (!tool.tag) return null;
-  return <span className={`badge badge-${tool.tag.tone} tool-pill`}>{tool.tag.text}</span>;
-}
-
-/** The tools the "Công cụ" menu lists. */
-export const MENU_TOOLS = (): Tool[] => TOOLS.filter((t) => !t.inNav);
-
-/** The tools in the "Công cụ" menu. Adding a module is one line here. */
-export const TOOLS: Tool[] = [
-  {
-    to: '/app/tools/gpa',
-    label: 'Tính GPA',
-    description: 'Quy đổi điểm hệ 10 sang hệ 4 và đặt mục tiêu',
-    icon: Calculator,
-    tone: 'violet',
-    art: 'gpa',
-    group: 'study',
-  },
-  {
-    to: '/app/subjects',
-    label: 'Môn học & điều kiện',
-    description: 'Tra cứu môn, nhập điểm và xem điều kiện học',
-    icon: GraduationCap,
-    tone: 'teal',
-    art: 'subjects',
-    inNav: true,
-    group: 'study',
-  },
-  {
-    to: '/app/tools/pathway',
-    label: 'Lộ trình tốt nghiệp',
-    description: 'Xếp các môn còn lại theo từng kỳ để tốt nghiệp đúng hạn',
-    icon: Route,
-    tone: 'violet',
-    art: 'roadmap',
-    group: 'study',
-  },
-  {
-    to: '/app/flashcards',
-    label: 'Luyện đề',
-    description: 'Luyện trắc nghiệm, lật thẻ và thi thử theo môn',
-    icon: Layers,
-    tone: 'amber',
-    art: 'flashcards',
-    tag: { text: 'Hay sử dụng', tone: 'amber' },
-    featured: true,
-    group: 'study',
-  },
-  {
-    to: '/app/school-info',
-    label: 'Tra cứu thông tin học đường',
-    description: 'Thông báo học vụ, giảng viên, cán bộ, phòng ban và tài nguyên của trường',
-    icon: Contact,
-    tone: 'teal',
-    art: 'lecturers',
-    group: 'utility',
-  },
-  {
-    to: '/app/vec',
-    label: 'Phòng thi ảo',
-    description: 'Thi trắc nghiệm trực tuyến có giám sát và chấm điểm tự động',
-    icon: MonitorCheck,
-    tone: 'violet',
-    art: 'vec',
-    group: 'study',
-  },
-  {
-    to: '/app/tools/votes',
-    label: 'Biểu quyết cộng đồng',
-    description: 'Bình chọn, khảo sát nhanh và chọn giờ họp chung cho nhóm',
-    icon: Vote,
-    tone: 'blue',
-    art: 'meet',
-    group: 'utility',
-  },
-  {
-    to: '/app/tools/kagit',
-    label: 'KaGit',
-    description: 'Hướng dẫn cài đặt dự án GitHub cho Windows, macOS, Linux',
-    icon: GitBranch,
-    tone: 'violet',
-    art: 'vec',
-    group: 'utility',
-  },
-  {
-    to: '/app/timetable',
-    label: 'Thời khoá biểu',
-    description: 'Lịch học, lịch thi và nhiệm vụ của lớp bạn',
-    icon: CalendarDays,
-    tone: 'blue',
-    art: 'timetable',
-    inNav: true,
-    group: 'study',
-  },
-  {
-    to: '/app/tools/pdf',
-    label: 'Công cụ PDF',
-    description: 'Ghép, tách, xoay, sắp xếp trang và chuyển ảnh thành PDF',
-    icon: FileStack,
-    tone: 'blue',
-    art: 'library',
-    tag: NEW,
-    group: 'utility',
-  },
-  {
-    to: '/app/tools/ocr',
-    label: 'Chuyển đổi ảnh',
-    description: 'Lấy chữ từ ảnh chụp, chuyển ảnh đề thi thành bộ đề .md',
-    icon: ScanText,
-    tone: 'teal',
-    art: 'fe',
-    tag: NEW,
-    group: 'utility',
-  },
-  {
-    to: '/app/tools/transcript',
-    label: 'Video thành lời thoại',
-    description: 'Chuyển video, .mp3, .m4a thành chữ, tải về .md hoặc .txt',
-    icon: Captions,
-    tone: 'violet',
-    art: 'transcript',
-    tag: NEW,
-    group: 'utility',
-  },
-  {
-    to: '/app/tools/citation',
-    label: 'Trích dẫn',
-    description: 'Tài liệu tham khảo APA 7, IEEE từ DOI hoặc BibTeX',
-    icon: Quote,
-    tone: 'violet',
-    art: 'subjects',
-    tag: NEW,
-    group: 'study',
-  },
-  {
-    to: '/app/tools/whiteboard',
-    label: 'Bảng trắng',
-    description: 'Vẽ sơ đồ, ghi chú tay, tự lưu trên máy',
-    icon: PenTool,
-    tone: 'amber',
-    art: 'pe',
-    tag: NEW,
-    group: 'utility',
-  },
-  {
-    to: '/mieu',
-    label: 'Cầu nguyện',
-    description: 'Thắp hương ở Miếu Qua Môn, gửi lời nguyện và xin một quẻ xăm',
-    icon: Flame,
-    tone: 'amber',
-    art: 'shrine',
-    tag: { text: 'Mới', tone: 'green' },
-    group: 'other',
-    featured: true,
-  },
-];
 
 const LINKS = [
   { to: '/app', label: 'Tổng quan', end: true },
@@ -391,6 +196,21 @@ export function AppShell() {
   const [scrolled, setScrolled] = useState(false);
   const [drawer, setDrawer] = useState(false);
   const [palette, setPalette] = useState(false);
+  const [paletteQuery, setPaletteQuery] = useState('');
+  // Phones: an Instagram-like shell, a logo-only header that tucks away and a tab bar with two sheets.
+  const mobile = useMobileShell();
+  useTuckingNav(mobile);
+  useShellThemeColor(mobile);
+  const [sheet, setSheet] = useState<'tools' | 'account' | null>(null);
+  const shell = useMemo<ShellApi>(() => ({ openAccount: () => setSheet('account'), openTools: () => setSheet('tools') }), []);
+  useEffect(() => {
+    if (!mobile) setSheet(null);
+  }, [mobile]);
+  useEffect(() => setSheet(null), [location.pathname, location.search]);
+  const openPalette = (q = '') => {
+    setPaletteQuery(q);
+    setPalette(true);
+  };
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 4);
@@ -406,10 +226,12 @@ export function AppShell() {
       const typing = el.closest('input, textarea, select, [contenteditable=true]');
       if (e.key === '/' && !typing) {
         e.preventDefault();
+        setPaletteQuery('');
         setPalette(true);
       }
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
+        setPaletteQuery('');
         setPalette(true);
       }
     };
@@ -446,7 +268,7 @@ export function AppShell() {
   const subtitle = [user.major?.name, user.year ? `Năm ${user.year}` : null].filter(Boolean).join(', ');
 
   return (
-    <>
+    <ShellContext.Provider value={shell}>
       <a className="skip-link" href="#app">
         Bỏ qua tới nội dung
       </a>
@@ -454,7 +276,17 @@ export function AppShell() {
 
       <header className={cn('nav', scrolled && 'scrolled')}>
         <div className="container nav-in">
-          <Link to="/" aria-label="Kaned — trang chủ">
+          {/* Phones: the logo is the way home, and back to the top when already there (as in Instagram). */}
+          <Link
+            to={mobile ? '/app' : '/'}
+            className="nav-logo"
+            aria-label="Kaned — trang chủ"
+            onClick={(e) => {
+              if (!mobile || location.pathname !== '/app') return;
+              e.preventDefault();
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          >
             <Wordmark />
           </Link>
 
@@ -468,7 +300,7 @@ export function AppShell() {
 
           <ToolsMenu />
 
-          <button type="button" className="nav-search" onClick={() => setPalette(true)} aria-label="Tìm trong Kaned">
+          <button type="button" className="nav-search" onClick={() => openPalette()} aria-label="Tìm trong Kaned">
             <Search className="ic ic-sm" />
             <span>Tìm tài liệu, môn học…</span>
             <kbd aria-hidden>/</kbd>
@@ -568,7 +400,7 @@ export function AppShell() {
             className="drawer-search"
             onClick={() => {
               setDrawer(false);
-              setPalette(true);
+              openPalette();
             }}
           >
             <Search className="ic ic-sm" />
@@ -666,6 +498,7 @@ export function AppShell() {
       <SelectionTranslate />
       <DeferredAssistant />
 
+      <div className="shell-foot">
       <SiteFooter
         columns={[
           {
@@ -698,8 +531,32 @@ export function AppShell() {
           },
         ]}
       />
+      </div>
 
-      <SearchPalette open={palette} onClose={() => setPalette(false)} />
-    </>
+      {/* Phones: the tab bar and its two sheets (hidden by CSS elsewhere). */}
+      <div className="tabbar-space" aria-hidden />
+      <TabBar
+        toolsOpen={sheet === 'tools'}
+        accountOpen={sheet === 'account'}
+        onTools={() => setSheet((v) => (v === 'tools' ? null : 'tools'))}
+        onAccount={() => setSheet('account')}
+        onLeave={() => setSheet(null)}
+      />
+      {mobile && (
+        <>
+          <ToolsSheet
+            open={sheet === 'tools'}
+            onClose={() => setSheet(null)}
+            onSearch={(q) => {
+              setSheet(null);
+              openPalette(q);
+            }}
+          />
+          <AccountSheet open={sheet === 'account'} onClose={() => setSheet(null)} onSignOut={() => void signOut()} />
+        </>
+      )}
+
+      <SearchPalette open={palette} onClose={() => setPalette(false)} initialQuery={paletteQuery} />
+    </ShellContext.Provider>
   );
 }

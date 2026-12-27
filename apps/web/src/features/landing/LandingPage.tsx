@@ -10,7 +10,7 @@ import { Stars, StarDefs } from '@/components/ui/Stars';
 import { SectionHead } from '@/components/ui/Panel';
 import { DocPage } from '@/components/paper/Paper';
 import type { PaperDoc } from '@/components/paper/render';
-import { TOOLS } from '@/components/layout/AppShell';
+import { TOOLS } from '@/components/layout/tools';
 import { ToolArt } from '@/components/illustrations/ToolArt';
 import { useDocuments } from '@/features/library/queries';
 import { useSubjects, useUniversities } from '@/features/catalog/queries';
