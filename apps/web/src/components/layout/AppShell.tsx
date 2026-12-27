@@ -274,7 +274,7 @@ export function AppShell() {
       </a>
       <StarDefs />
 
-      <header className={cn('nav', scrolled && 'scrolled')}>
+      <header className={cn('nav is-shell', scrolled && 'scrolled')}>
         <div className="container nav-in">
           {/* Phones: the logo is the way home, and back to the top when already there (as in Instagram). */}
           <Link

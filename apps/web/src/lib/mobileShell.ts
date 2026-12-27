@@ -128,8 +128,8 @@ export interface ShellApi {
 export const ShellContext = createContext<ShellApi | null>(null);
 export const useShell = () => useContext(ShellContext);
 
-/** Bars fixed to the bottom of the screen on phones: the tab bar, and the document page's save / download bar above it. */
-const BOTTOM_BARS = '.tabbar, .dp-mobilebar';
+/** Bars fixed to the bottom of the screen on phones: the tab bar, and the bars some pages stack on it (document actions, the vote editor). */
+const BOTTOM_BARS = '.tabbar, .dp-mobilebar, .vt-ed-bar';
 
 /**
  * Pixels the phone tab bar (and any bar stacked on it) takes up at the bottom of the screen, 0 without

@@ -25,32 +25,33 @@
 .btn.pf-account { display: none; }
 
 @media (max-width: 767px), (display-mode: standalone) and (pointer: coarse) and (max-width: 1024px) {
-  :root {
+  /* Only the signed-in shell (its header carries .is-shell); the landing and sign-in pages keep theirs. */
+  html:not(.exam-live):has(.nav.is-shell) {
     --mnav-h: calc(56px + env(safe-area-inset-top));
     --nav-h: var(--mnav-h);
     --tabbar-space: calc(var(--tabbar-h) + var(--tabbar-gap) + 10px);
+    transition: --nav-h .34s cubic-bezier(.2, .8, .2, 1);
   }
-  html { transition: --nav-h .34s cubic-bezier(.2, .8, .2, 1); }
-  html.nav-tucked { --nav-h: 0px; }
+  html.nav-tucked:not(.exam-live):has(.nav.is-shell) { --nav-h: 0px; }
   /* The installed app on a notched phone: nothing runs under the notch in landscape. */
   body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
 
   /* ── Header: the logo alone, centred ─────────────────────────────── */
-  .nav {
+  .nav.is-shell {
     height: var(--mnav-h); padding-top: env(safe-area-inset-top);
     background: rgba(255, 255, 255, .92); border-bottom-color: transparent;
     -webkit-backdrop-filter: saturate(1.8) blur(18px); backdrop-filter: saturate(1.8) blur(18px);
     transition: transform .34s cubic-bezier(.2, .8, .2, 1), box-shadow .2s, background .2s;
   }
-  .nav.scrolled { background: rgba(255, 255, 255, .9); border-bottom-color: transparent; box-shadow: 0 1px 0 rgba(18, 24, 38, .07); }
-  html.nav-tucked .nav { transform: translate3d(0, -100%, 0); box-shadow: none; }
-  .nav-in { justify-content: center; }
-  .nav-in > :not(.nav-logo) { display: none !important; }
+  .nav.is-shell.scrolled { background: rgba(255, 255, 255, .9); border-bottom-color: transparent; box-shadow: 0 1px 0 rgba(18, 24, 38, .07); }
+  html.nav-tucked .nav.is-shell { transform: translate3d(0, -100%, 0); box-shadow: none; }
+  .nav.is-shell .nav-in { justify-content: center; }
+  .nav.is-shell .nav-in > :not(.nav-logo) { display: none !important; }
   .nav-logo { display: inline-flex; padding: 6px 10px; border-radius: 12px; -webkit-tap-highlight-color: transparent; }
   .nav-logo .wm-k { font-size: 21px; }
-  .drawer-wrap { display: none !important; }
+  body:has(.nav.is-shell) .drawer-wrap { display: none !important; }
 
-  #app { min-height: calc(100dvh - var(--mnav-h)); }
+  body:has(.nav.is-shell) #app { min-height: calc(100dvh - var(--mnav-h)); }
 
   /* No site footer: the tab bar is the footer. The spacer keeps the end of every page above it. */
   .shell-foot { display: none; }
@@ -100,10 +101,9 @@
   html.exam-live .tabbar, html.exam-live .tabbar-space { display: none; }
 
   /* ── What floats at the bottom moves above the tab bar ─────────────── */
-  .to-top { right: 16px; bottom: calc(var(--tabbar-space) + 2px); }
-  html body:has(.kai-launcher.is-right) .to-top { right: 22px; bottom: calc(var(--tabbar-space) + 80px); }
-  body:has(.dp-mobilebar) .to-top { bottom: calc(var(--tabbar-space) + 70px); }
-  html body:has(.dp-mobilebar):has(.kai-launcher.is-right) .to-top { bottom: calc(var(--tabbar-space) + 148px); }
+  /* No back-to-top button: tapping the open tab (or the logo on Trang chủ) goes back to the top, as in
+     native apps, and the corner stays free for Kai and the pages' own bars. */
+  .to-top { display: none; }
   .toast-region { bottom: calc(var(--tabbar-space) + 2px); }
   body[data-page="/doc/:id"] .toast-region { bottom: calc(var(--tabbar-space) + 74px); }
   .upd-pill { bottom: calc(var(--tabbar-space) + 4px); }
@@ -113,9 +113,18 @@
     left: 12px; right: 12px; bottom: var(--tabbar-space); padding: 8px; border: 1px solid var(--line); border-radius: 20px;
     background: rgba(255, 255, 255, .92); box-shadow: 0 12px 30px -16px rgba(18, 24, 38, .35);
   }
-  html .vt-ed-bar { left: 12px; right: 12px; bottom: var(--tabbar-space); padding: 10px 12px; border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 12px 30px -16px rgba(18, 24, 38, .35); }
+  /* The vote editor's bar: the state and Huỷ on one line, the two saves side by side under it. */
+  html .vt-ed-bar {
+    left: 12px; right: 12px; bottom: var(--tabbar-space); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: center;
+    padding: 10px 12px 12px; border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 12px 30px -16px rgba(18, 24, 38, .35);
+  }
+  html .vt-ed-bar-info { grid-column: 1; margin: 0; font-size: 12.5px; }
+  html .vt-ed-bar > .btn-ghost { grid-column: 2; justify-self: end; height: 30px; padding: 0 10px; }
+  html .vt-ed-bar > .btn:not(.btn-ghost) { width: 100%; padding-inline: 12px; }
+  html .vt-ed-bar > .btn:nth-child(3):last-child { grid-column: 1 / -1; }
+  html .vt-ed { padding-bottom: 130px; }
   html .wb-page { height: calc(100dvh - var(--wb-top, 100px) - var(--tabbar-space)); }
-  body:has(.sheet-wrap) :is(.kai-launcher, .kai-greet, .to-top) { visibility: hidden; }
+  body:has(.sheet-wrap) :is(.kai-launcher, .kai-greet) { visibility: hidden; }
 
   .btn.pf-account { display: inline-flex; }
 }
