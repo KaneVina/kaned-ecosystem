@@ -11,11 +11,11 @@
 .input-group:has(> .sopts) > .ex-kbd { display: none; }
 /* The library search's own clear button, left of the options; the browser's tiny native "x" is hidden there. */
 .ex-search-box input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; display: none; }
-.ex-clear { position: absolute; right: 90px; top: 50%; transform: translateY(-50%); z-index: 2; width: 34px; height: 34px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--ink-3); cursor: pointer; transition: background .15s, color .15s; }
-.ex-clear:hover { background: var(--paper-2, #F1F3F7); color: var(--ink); }
-.ex-clear:active { background: var(--line, #E4E8EF); }
-.ex-clear:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
-.ex-clear .ic { width: 18px; height: 18px; }
+.input-group > .ex-clear { position: absolute; right: 90px; top: 50%; transform: translateY(-50%); z-index: 2; width: 34px; height: 34px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--ink-3); cursor: pointer; transition: background .15s, color .15s; }
+.input-group > .ex-clear:hover { background: var(--paper-2, #F1F3F7); color: var(--ink); }
+.input-group > .ex-clear:active { background: var(--line, #E4E8EF); }
+.input-group > .ex-clear:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+.input-group > .ex-clear .ic { width: 18px; height: 18px; }
 .input-group:has(> .sopts) > .input.has-clear { padding-right: 130px !important; }
 .input-group:not(:has(> .sopts)) > .ex-clear { right: 8px; }
 .input-group:not(:has(> .sopts)) > .input.has-clear { padding-right: 48px !important; }

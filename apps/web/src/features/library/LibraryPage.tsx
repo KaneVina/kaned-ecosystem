@@ -410,7 +410,7 @@ export function LibraryPage() {
                 type="button"
                 className="ex-clear"
                 aria-label="Xoá nội dung tìm kiếm"
-                data-tip="Xoá"
+                title="Xoá"
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => {
                   setSearch('');
