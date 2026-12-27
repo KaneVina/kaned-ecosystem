@@ -107,7 +107,9 @@
   .toast-region { bottom: calc(var(--tabbar-space) + 2px); }
   body[data-page="/doc/:id"] .toast-region { bottom: calc(var(--tabbar-space) + 74px); }
   .upd-pill { bottom: calc(var(--tabbar-space) + 4px); }
-  html .sw-savebar { bottom: calc(var(--tabbar-space) + 4px); }
+  /* The subjects save bar rises above the tab bar; while hidden it must not rest on top of it. */
+  html .sw-savebar { bottom: calc(var(--tabbar-space) + 4px); transition: transform .35s var(--ease-out), opacity .2s, visibility 0s; }
+  html .sw-savebar:not(.show) { transform: translateY(28px); opacity: 0; visibility: hidden; transition: transform .35s var(--ease-out), opacity .2s, visibility 0s .35s; }
   /* The document page's save / download bar floats as a card right above the tab bar. */
   .dp-mobilebar {
     left: 12px; right: 12px; bottom: var(--tabbar-space); padding: 8px; border: 1px solid var(--line); border-radius: 20px;
@@ -251,4 +253,23 @@
   html { transition: none !important; }
   .nav, .tabbar-pill.is-ready, .tab-ic, .tab-av, .sheet, .sheet-wrap.open .sheet, .sheet-backdrop { transition-duration: .01ms !important; }
   .tab.is-on .tab-ic, .sheet-wrap.open :is(.ts-app, .ts-feat-card) { animation: none; }
+}
+
+/* Tab rows that scroll sideways (profile, school info, decks, votes…) fade out at the edge that has more
+   to show, so it reads as "swipe for more" rather than a tab cut in half. Only while they overflow. */
+@property --fade-l { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --fade-r { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@supports (animation-timeline: scroll()) {
+  .tabs {
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent);
+    animation: tabs-edge-fade linear both;
+    animation-timeline: scroll(self inline);
+  }
+}
+@keyframes tabs-edge-fade {
+  0% { --fade-l: 0px; --fade-r: 36px; }
+  6% { --fade-l: 24px; }
+  94% { --fade-r: 36px; }
+  100% { --fade-l: 24px; --fade-r: 0px; }
 }

@@ -1480,3 +1480,11 @@ tr:hover .stu-mail .copy-btn, .stu-mail .copy-btn:is(:focus-visible, .is-done) {
 .dke-guide summary::-webkit-details-marker { display: none; }
 .dke-guide summary { list-style: none; }
 .dke-guide-copy { margin-left: auto; font-weight: 500; }
+
+/* Phones: a wide table scrolls sideways inside its panel (.adm-table-wrap) instead of squeezing its
+   main column (title, name) down to a few letters. Tables of five columns or more get room to breathe. */
+@media (max-width: 760px) {
+  .adm-table-wrap { -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+  .adm-table:has(> thead > tr > th:nth-child(5)) { min-width: 720px; }
+  .adm-table:has(> thead > tr > th:nth-child(7)) { min-width: 840px; }
+}

@@ -42,7 +42,9 @@
 .pk-btn.is-placeholder .pk-val { color: var(--ink-4); }
 .pk-btn:disabled { cursor: not-allowed; }
 .pk-btn:disabled .pk-chev { opacity: .5; }
-.pk-native { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; opacity: 0; pointer-events: none; overflow: hidden; clip-path: inset(50%); }
+/* left: 0 pins it to its containing block; left at its static place, after a picker in a wide scrolled table,
+   it widened the whole page on phones (which then zoomed out). */
+.pk-native { position: absolute; left: 0; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; opacity: 0; pointer-events: none; overflow: hidden; clip-path: inset(50%); }
 .dd-list.pk-list { position: fixed; z-index: 1000; top: auto; max-width: min(460px, 92vw); }
 .pk-list .dd-opt { white-space: nowrap; }
 .pk-list .dd-opt.is-disabled { opacity: .45; cursor: default; }
