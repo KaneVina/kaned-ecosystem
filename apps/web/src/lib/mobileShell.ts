@@ -130,6 +130,8 @@ export const useShell = () => useContext(ShellContext);
 
 /** Bars fixed to the bottom of the screen on phones: the tab bar, and the bars some pages stack on it (document actions, the vote editor). */
 const BOTTOM_BARS = '.tabbar, .dp-mobilebar, .vt-ed-bar';
+/** Bars that stick to the bottom of their page (next / previous in practice, a tool's output): Kai keeps clear of where they stick. */
+const STICKY_BARS = '.dk-min .dk-qfoot, .bt-out, .vec-submitbar';
 
 /**
  * Pixels the phone tab bar (and any bar stacked on it) takes up at the bottom of the screen, 0 without
@@ -152,12 +154,17 @@ export function useTabbarFloor(pathname: string) {
           const r = bar.getBoundingClientRect();
           if (r.height > 0 && getComputedStyle(bar).position === 'fixed') top = Math.min(top, r.top);
         });
+        const stuckAt = top;
+        document.querySelectorAll<HTMLElement>(STICKY_BARS).forEach((bar) => {
+          if (bar.offsetHeight > 0 && getComputedStyle(bar).position === 'sticky') top = Math.min(top, stuckAt - bar.offsetHeight);
+        });
         setFloor(Math.max(0, Math.round(window.innerHeight - top)));
       });
     };
     measure();
     // A page's own bar mounts a moment after the route changes.
     const later = window.setTimeout(measure, 600);
+    const latest = window.setTimeout(measure, 1800);
     window.addEventListener('resize', measure);
     // Exam mode hides the tab bar; the class on <html> says when.
     const watch = new MutationObserver(measure);
@@ -165,6 +172,7 @@ export function useTabbarFloor(pathname: string) {
     return () => {
       cancelAnimationFrame(raf);
       window.clearTimeout(later);
+      window.clearTimeout(latest);
       window.removeEventListener('resize', measure);
       watch.disconnect();
     };

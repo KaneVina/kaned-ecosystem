@@ -45,15 +45,22 @@ export function Sheet({
       setMounted(true);
       // Two frames: the sheet is laid out closed first, so the rise always animates.
       let r2 = 0;
+      const focusIn = () => {
+        const el = panel.current;
+        if (el && !el.contains(document.activeElement)) el.focus({ preventScroll: true });
+      };
       const r1 = requestAnimationFrame(() => {
         r2 = requestAnimationFrame(() => {
           setShown(true);
-          panel.current?.focus({ preventScroll: true });
+          focusIn();
         });
       });
+      // A tap can hand focus to the button that opened the sheet a moment later: take it back.
+      const t = window.setTimeout(focusIn, 160);
       return () => {
         cancelAnimationFrame(r1);
         cancelAnimationFrame(r2);
+        window.clearTimeout(t);
       };
     }
     setShown(false);

@@ -127,6 +127,10 @@
   html .vt-ed { padding-bottom: 130px; }
   html .wb-page { height: calc(100dvh - var(--wb-top, 100px) - var(--tabbar-space)); }
   body:has(.sheet-wrap) :is(.kai-launcher, .kai-greet) { visibility: hidden; }
+  /* Bars that stick to the bottom of their page stop above the tab bar instead of under it. */
+  html :is(.bt-out, .vt-submit) { bottom: calc(var(--tabbar-space) + 4px); }
+  html :is(.dk-min .dk-qfoot, .vec-submitbar) { bottom: var(--tabbar-space); }
+  html .dk-min .dk-qfoot { padding-bottom: 10px; }
 
   .btn.pf-account { display: inline-flex; }
 }
@@ -272,4 +276,11 @@
   6% { --fade-l: 24px; }
   94% { --fade-r: 36px; }
   100% { --fade-l: 24px; --fade-r: 0px; }
+}
+
+/* Search palette on touch screens: no keyboard hints, and a "Huỷ" to close it. */
+.pal-cancel { display: none; }
+@media (hover: none) and (pointer: coarse) {
+  .pal-esc, .pal-foot > span:not(.pal-foot-hint), .ex-kbd { display: none; }
+  .pal-cancel { display: inline-flex; flex: none; align-items: center; height: 36px; padding: 0 4px 0 8px; font-size: 15px; font-weight: 600; color: var(--brand); -webkit-tap-highlight-color: transparent; }
 }

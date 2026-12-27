@@ -233,7 +233,11 @@ export function SearchPalette({ open, onClose, initialQuery = '' }: { open: bool
             aria-autocomplete="list"
             autoComplete="off"
           />
-          <kbd>Esc</kbd>
+          <kbd className="pal-esc">Esc</kbd>
+          {/* Touch screens have no Esc: a plain "Huỷ" beside the field, as in phone search bars. */}
+          <button type="button" className="pal-cancel" onClick={onClose}>
+            Huỷ
+          </button>
         </div>
         {text && (
           <div className="pal-chips" role="tablist" aria-label="Lọc kết quả">
