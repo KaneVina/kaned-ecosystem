@@ -6,6 +6,8 @@ cùng với nó là công cụ tính GPA, tra thông tin môn học và lập k�
 React + TypeScript ở front end, Express + PostgreSQL ở back end, một monorepo, chạy được trên Render +
 Vercel mà không phải đổi code.
 
+**Dùng thử:** [kaned.vercel.app](https://kaned.vercel.app)
+
 ---
 
 ## Chạy trên máy
