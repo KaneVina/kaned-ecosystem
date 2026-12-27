@@ -96,6 +96,7 @@ export function LibraryPage() {
   const [view, setView] = useState<View>(readView);
   const [search, setSearch] = useState(filters.q ?? '');
   const [searchFocus, setSearchFocus] = useState(false);
+  const searchInput = useRef<HTMLInputElement>(null);
   const stick = useStuck<HTMLDivElement>();
   const history = useSearchHistory();
   const [hi, setHi] = useState(-1);
@@ -374,10 +375,11 @@ export function LibraryPage() {
               Tìm tài liệu
             </label>
             <input
+              ref={searchInput}
               id="lib-q"
               type="search"
               placeholder="Tìm theo tên tài liệu, mã môn, tên môn, trường hoặc người đăng"
-              className={cn('input input-lg', !search && !searchFocus && 'has-tw')}
+              className={cn('input input-lg', !search && !searchFocus && 'has-tw', search && 'has-clear')}
               value={search}
               onFocus={() => setSearchFocus(true)}
               onBlur={() => {
@@ -402,6 +404,24 @@ export function LibraryPage() {
               </span>
             )}
             <kbd className="ex-kbd">/</kbd>
+            {search && (
+              // Our own clear button: the browser's own "x" is a few pixels wide and sits against "Aa".
+              <button
+                type="button"
+                className="ex-clear"
+                aria-label="Xoá nội dung tìm kiếm"
+                data-tip="Xoá"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  setSearch('');
+                  setHi(-1);
+                  if (filters.q) setFilters({ ...filters, q: undefined, page: 1 });
+                  searchInput.current?.focus();
+                }}
+              >
+                <X className="ic ic-sm" />
+              </button>
+            )}
             <SearchOpts
               cs={Boolean(filters.cs)}
               ww={Boolean(filters.ww)}
