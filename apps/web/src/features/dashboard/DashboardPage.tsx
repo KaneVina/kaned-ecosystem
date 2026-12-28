@@ -1,5 +1,5 @@
 import { HomeSchedule } from '@/features/timetable/HomeSchedule';
-import { useMemo, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, BookMarked, Building2, GraduationCap, Layers, ChevronRight, Library, Lock, PenLine, Sparkles } from 'lucide-react';
 import type { DocumentSummaryDto } from '@kaned/shared';
@@ -59,6 +59,20 @@ export function DashboardPage() {
     return [...forNextItems, ...extra].slice(0, Math.max(want, forNextItems.length));
   }, [nextIds.length, forNext, trending]);
   const docsLoading = nextIds.length ? loadingNext : loadingTrending;
+  // Phones show these as a swipe row; it must start at the first card (the browser's snapping can leave it
+  // on a card in the middle while the cards appear).
+  const docsRow = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = docsRow.current;
+    if (!el) return;
+    el.scrollLeft = 0;
+    const r = requestAnimationFrame(() => (el.scrollLeft = 0));
+    const t = window.setTimeout(() => el.scrollLeft < 4 || el.matches(':hover, :focus-within') || (el.scrollLeft = 0), 400);
+    return () => {
+      cancelAnimationFrame(r);
+      window.clearTimeout(t);
+    };
+  }, [docsLoading, docs.length]);
 
   const firstName = user?.name.trim().split(/\s+/).slice(-1)[0] ?? 'bạn';
   const hello = useMemo(() => dayGreeting(), []);
@@ -232,7 +246,7 @@ export function DashboardPage() {
               </Link>
             }
           />
-          <div className="grid-docs grid-4">
+          <div ref={docsRow} className="grid-docs grid-4 dash-docs">
             {docsLoading
               ? Array.from({ length: 4 }, (_, i) => <DocCardSkeleton key={i} />)
               : docs.slice(0, 8).map((d) => (

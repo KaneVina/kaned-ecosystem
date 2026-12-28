@@ -3177,3 +3177,16 @@ html.amb-page .tm-side, [data-theme='dark'] .tm-side { background: radial-gradie
   .gpa-code { display: block; margin: 0; }
   .gpa-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 12.5px; line-height: 1.35; }
 }
+
+/* Phones: the dashboard's documents swipe sideways, one card and a peek of the next, instead of eight
+   full cards stacked into a page of scrolling. */
+@media (max-width: 640px) {
+  .grid-docs.dash-docs {
+    grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 80%; gap: 12px;
+    overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: 18px;
+    margin: 0 -18px; padding: 4px 18px 14px; scrollbar-width: none;
+  }
+  .grid-docs.dash-docs::-webkit-scrollbar { display: none; }
+  /* No rise-in here: cards moving while the row snaps made it jump to a card in the middle. */
+  .grid-docs.dash-docs > * { scroll-snap-align: start; min-width: 0; animation: none; }
+}
