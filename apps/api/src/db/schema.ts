@@ -8,7 +8,7 @@
  * is a new table pointing at users and subjects; nothing here has to change.
  */
 import { relations, sql } from 'drizzle-orm';
-import type { KagitGuideDto, TranscriptLine, VoteAnswers, VoteFinal, VoteQuestion, VoteSettings } from '@kaned/shared';
+import type { ApiKeyDatasets, KagitGuideDto, TranscriptLine, VoteAnswers, VoteFinal, VoteQuestion, VoteSettings } from '@kaned/shared';
 import type { AssessmentItem, DeckContent, DeckProgress, MeetDay, MeetSlots, PassCriteriaValues, PassCriterion, PeStoredConfig, Requirement, TimetableSettings, VecSettings } from '@kaned/shared';
 import {
   type AnyPgColumn,
@@ -2310,5 +2310,65 @@ export const transcripts = pgTable(
   (t) => ({
     owner: index('transcripts_user_idx').on(t.userId, t.createdAt),
     expires: index('transcripts_expires_idx').on(t.expiresAt),
+  }),
+);
+
+/**
+ * Kaned API (a tool): keys another site or app uses to READ data over /api/v1. The Client ID is public; the secret
+ * is shown once and only its SHA-256 is kept. A revoked key stays listed (with its log) until its owner deletes it.
+ */
+export const apiKeys = pgTable(
+  'api_keys',
+  {
+    id: id(),
+    ownerId: text('owner_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    name: varchar('name', { length: 80 }).notNull(),
+    clientId: varchar('client_id', { length: 40 }).notNull().unique(),
+    secretHash: varchar('secret_hash', { length: 64 }).notNull().unique(),
+    secretLast4: varchar('secret_last4', { length: 4 }).notNull(),
+    /** Per data set, the fields the key gets back. */
+    datasets: jsonb('datasets').$type<ApiKeyDatasets>().notNull(),
+    /** Only these schools' rows; empty = every school. */
+    universityIds: text('university_ids').array().notNull().default(sql`'{}'::text[]`),
+    /** Only calls from these addresses (IP or CIDR); empty = from anywhere. */
+    allowedIps: text('allowed_ips').array().notNull().default(sql`'{}'::text[]`),
+    expiresAt: timestamp('expires_at', { withTimezone: true }),
+    revokedAt: timestamp('revoked_at', { withTimezone: true }),
+    revokedBy: text('revoked_by').references(() => users.id, { onDelete: 'set null' }),
+    rotatedAt: timestamp('rotated_at', { withTimezone: true }),
+    lastUsedAt: timestamp('last_used_at', { withTimezone: true }),
+    lastUsedIp: varchar('last_used_ip', { length: 64 }),
+    useCount: integer('use_count').notNull().default(0),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => ({ owner: index('api_keys_owner_idx').on(t.ownerId, t.createdAt) }),
+);
+
+export const apiKeysRelations = relations(apiKeys, ({ one }) => ({
+  owner: one(users, { fields: [apiKeys.ownerId], references: [users.id] }),
+}));
+
+/** One row per call made with a key, kept API_LOG_DAYS days: who read what, when, from where. */
+export const apiKeyRequests = pgTable(
+  'api_key_requests',
+  {
+    id: id(),
+    keyId: text('key_id')
+      .notNull()
+      .references(() => apiKeys.id, { onDelete: 'cascade' }),
+    method: varchar('method', { length: 8 }).notNull(),
+    path: varchar('path', { length: 300 }).notNull(),
+    status: smallint('status').notNull(),
+    rows: integer('rows'),
+    ip: varchar('ip', { length: 64 }),
+    ms: integer('ms').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => ({
+    key: index('api_key_requests_key_idx').on(t.keyId, t.createdAt),
+    created: index('api_key_requests_created_idx').on(t.createdAt),
   }),
 );

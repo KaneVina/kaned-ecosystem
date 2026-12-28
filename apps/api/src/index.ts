@@ -12,6 +12,7 @@ import { sweepNotifications } from './modules/notifications/notifications.servic
 import { tick as remindersTick } from './modules/reminders/reminders.service.js';
 import { keepAwake } from './lib/keepAwake.js';
 import { sweepToolData, sweepTranscripts } from './lib/retention.js';
+import { sweepApiLogs } from './modules/apiKeys/apiKeys.service.js';
 
 const app = createApp();
 
@@ -66,6 +67,13 @@ setInterval(transcriptSweep, 5 * 60_000).unref();
 const sweep = () =>
   sweepActivity(env.ACTIVITY_RETENTION_DAYS).catch((e: Error) => console.warn(`  [activity] sweep failed: ${e.message}`));
 setTimeout(sweep, 60_000).unref();
+// Kaned API call logs older than API_LOG_DAYS: checked two minutes after start, then daily.
+const apiLogSweep = () =>
+  sweepApiLogs()
+    .then((n) => n && console.log(`  [retention] deleted ${n} API call log line(s)`))
+    .catch((e: Error) => console.warn(`  [retention] API log sweep failed: ${e.message}`));
+setTimeout(apiLogSweep, 120_000).unref();
+setInterval(apiLogSweep, 24 * 3600_000).unref();
 setInterval(sweep, 6 * 60 * 60 * 1000).unref();
 
 async function shutdown(signal: string) {

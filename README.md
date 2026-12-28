@@ -277,6 +277,23 @@ biểu › Nhắc lịch** hoặc trong Cài đặt tài khoản. Mọi giờ đ
   đăng ký lại (tự làm khi mở Kaned).
 - Thư viện: `web-push` (MPL-2.0). Địa chỉ gửi chỉ nhận dịch vụ của Google, Apple, Mozilla và Microsoft.
 
+## Kaned API (công cụ)
+
+**Công cụ → Kaned API** (`/app/tools/api`) cho web hoặc ứng dụng khác **đọc** dữ liệu Kaned qua `GET /api/v1/...`.
+
+- Mỗi khoá gồm **Client ID** (luôn xem được) và **secret** chỉ hiện **một lần** lúc tạo hoặc lúc tạo secret mới.
+  Kaned chỉ lưu SHA-256 của secret; mất secret thì tạo secret mới. Gọi kèm header `X-Client-Id` và `X-Secret-Key`
+  (hoặc `Authorization: Bearer <secret>`).
+- Khi tạo khoá, chọn loại dữ liệu (trường học, ngành, môn học, sinh viên, giảng viên) và **từng trường trả về**;
+  lúc gọi có thể thu hẹp thêm bằng `?fields=`. Giới hạn được theo trường học, theo IP/CIDR và thời hạn.
+- **Chỉ đọc tuyệt đối:** `/api/v1` chỉ nhận `GET`/`HEAD` (còn lại 405), và mọi truy vấn chạy trong giao dịch
+  `READ ONLY` của Postgres, nên không lệnh nào qua API thay đổi được dữ liệu gốc. Dữ liệu bên gọi lấy về là bản sao của họ.
+- **Sinh viên và giảng viên** là dữ liệu cá nhân: chỉ khoá do **admin** tạo mới đọc được (và người tạo phải còn là
+  admin lúc gọi). Sinh viên trong **blacklist không bao giờ** được trả về; ghi chú nội bộ và lý do blacklist không có trong API.
+- Mỗi khoá 120 lượt/phút, tối đa 10 khoá đang dùng mỗi người. Mỗi lượt gọi được ghi nhật ký (giữ 90 ngày); admin xem
+  và thu hồi được mọi khoá ở thẻ "Tất cả khoá". Tài liệu đầy đủ ở thẻ "Tài liệu API" của công cụ.
+- API dành cho máy chủ gọi máy chủ: không trả lời CORS cho trang web khác, để secret không nằm trong trang.
+
 ## Lưu file
 
 Mặc định tệp đi thẳng từ trình duyệt lên **Cloudinary** bằng chữ ký do API cấp (`POST /api/uploads/signature`),

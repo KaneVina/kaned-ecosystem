@@ -23,8 +23,7 @@ export function createApp() {
   app.set('trust proxy', env.TRUST_PROXY);
 
   app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
-  app.use(
-    cors({
+  const siteCors = cors({
       origin(origin, callback) {
         // Same-origin requests and server-to-server calls have no Origin header.
         if (!origin || env.corsOrigins.includes(origin)) return callback(null, true);
@@ -33,8 +32,10 @@ export function createApp() {
       credentials: true,
       allowedHeaders: ['Content-Type', 'Authorization', 'Idempotency-Key'],
       exposedHeaders: ['Idempotent-Replayed', 'Retry-After'],
-    }),
-  );
+    });
+  // Kaned API (/api/v1) is for other sites' servers: no CORS answer at all, so a browser elsewhere cannot read it
+  // (its secret would be in the page), and a stray Origin header is not an error there.
+  app.use((req, res, next) => (req.path.startsWith('/api/v1/') || req.path === '/api/v1' ? next() : siteCors(req, res, next)));
   /*
    * Fresh database connections after a quiet spell, and a ceiling on how
    * long a request may hang: past it the client gets a clear error well

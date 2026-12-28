@@ -55,6 +55,7 @@ const TranscriptPage = lazy(() => import('@/features/transcript/TranscriptPage')
 const CitationPage = lazy(() => import('@/features/tools/CitationPage'));
 const WhiteboardPage = lazy(() => import('@/features/tools/WhiteboardPage'));
 const KagitPage = lazy(() => import('@/features/kagit/KagitPage'));
+const ApiToolPage = lazy(() => import('@/features/apiKeys/ApiToolPage'));
 const VotePage = lazy(() => import('@/features/votes/VotePage'));
 const ShrinePage = lazy(() => import('@/features/shrine/ShrinePage'));
 const VotesListPage = lazy(() => import('@/features/votes/VotesListPage'));
@@ -181,6 +182,7 @@ export default function App() {
           <Route path="tools/citation" element={<Suspense fallback={null}><CitationPage /></Suspense>} />
           <Route path="tools/whiteboard" element={<Suspense fallback={null}><WhiteboardPage /></Suspense>} />
           <Route path="tools/kagit" element={<Suspense fallback={null}><KagitPage /></Suspense>} />
+          <Route path="tools/api" element={<Suspense fallback={null}><ApiToolPage /></Suspense>} />
           <Route path="tools/votes" element={<Suspense fallback={null}><VotesListPage /></Suspense>} />
           <Route path="tools/votes/new" element={<Suspense fallback={null}><VoteEditorPage /></Suspense>} />
           <Route path="tools/votes/:id/edit" element={<Suspense fallback={null}><VoteEditorPage /></Suspense>} />

@@ -14,6 +14,7 @@ import {
   Contact,
   MonitorCheck,
   Flame,
+  KeyRound,
   type LucideIcon,
 } from 'lucide-react';
 import type { ToolArtName } from '@/components/illustrations/ToolArt';
@@ -196,6 +197,16 @@ export const TOOLS: Tool[] = [
     icon: PenTool,
     tone: 'amber',
     art: 'pe',
+    tag: NEW,
+    group: 'utility',
+  },
+  {
+    to: '/app/tools/api',
+    label: 'Kaned API',
+    description: 'Tạo khoá để web khác đọc môn học, ngành, trường… Chỉ đọc, dữ liệu gốc không đổi',
+    icon: KeyRound,
+    tone: 'blue',
+    art: 'vec',
     tag: NEW,
     group: 'utility',
   },

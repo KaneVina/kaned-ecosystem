@@ -31,6 +31,7 @@ export const ROUTE_TITLES: [string, string][] = [
   ['/app/tools/citation', 'Trích dẫn'],
   ['/app/tools/whiteboard', 'Bảng trắng'],
   ['/app/tools/kagit', 'KaGit'],
+  ['/app/tools/api', 'Kaned API'],
   ['/app/tools/votes/new', 'Tạo biểu quyết'],
   ['/app/tools/votes/:id/edit', 'Sửa biểu quyết'],
   ['/app/tools/votes', 'Biểu quyết cộng đồng'],

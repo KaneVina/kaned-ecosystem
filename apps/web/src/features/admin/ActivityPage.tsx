@@ -21,6 +21,7 @@ const ENTITIES: Array<[string, string]> = [
   ['folder', 'Thư mục'],
   ['user', 'Người dùng'],
   ['student', 'Sinh viên'],
+  ['apiKey', 'Khoá API'],
   ['shrine', 'Lời nguyện'],
 ];
 

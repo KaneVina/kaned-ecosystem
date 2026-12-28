@@ -25,6 +25,8 @@ import { timetableRouter } from './modules/timetable/timetable.routes.js';
 import { transcriptsRouter } from './modules/transcripts/transcripts.routes.js';
 import { tasksRouter } from './modules/tasks/tasks.routes.js';
 import { remindersRouter } from './modules/reminders/reminders.routes.js';
+import { apiKeysRouter } from './modules/apiKeys/apiKeys.routes.js';
+import { v1Router } from './modules/apiKeys/v1.routes.js';
 
 /**
  * One place that shows the whole surface of the API. A new module is one
@@ -59,3 +61,6 @@ api.use('/translate', translateRouter);
 api.use('/users', usersRouter);
 api.use('/vec', vecRouter);
 api.use('/shrine', shrineRouter);
+// Kaned API (a tool): the keys, and the read-only API other sites and apps call with them.
+api.use('/api-keys', apiKeysRouter);
+api.use('/v1', v1Router);

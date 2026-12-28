@@ -17,6 +17,7 @@ export type ActivityEntity =
   | 'timetable'
   | 'shrine'
   | 'student'
+  | 'apiKey'
   | 'user';
 
 /** Records what an admin did. Never fails the request it describes. */
