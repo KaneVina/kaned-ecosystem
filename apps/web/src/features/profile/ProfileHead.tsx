@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { Award, BadgeCheck, Check, ChevronRight, Copy, Download, FileText, Menu, Pencil, Plus, Star } from 'lucide-react';
-import { parseStudentId, termAt, type CurrentUserDto } from '@kaned/shared';
+import { Award, BadgeCheck, Check, ChevronRight, Copy, Download, FileText, Menu, Pencil, Plus, ShieldCheck, Star } from 'lucide-react';
+import { STAFF_ROLES, parseStudentId, termAt, type CurrentUserDto } from '@kaned/shared';
 import { Avatar } from '@/components/ui/Avatar';
 import { SkyBackdrop } from '@/features/dashboard/Sky';
 import { RibbonInline } from '@/features/certificates/Ribbons';
@@ -67,6 +67,12 @@ export function ProfileHead({ user, onEdit, onTab, counts, tabs }: { user: Curre
                 Sửa hồ sơ
               </button>
               <AccountButton />
+              {STAFF_ROLES.includes(user.role) && (
+                <Link to="/admin" className="btn btn-secondary pf-admin">
+                  <ShieldCheck className="ic ic-sm" aria-hidden />
+                  Quản trị
+                </Link>
+              )}
             </div>
             <HeadStats user={user} counts={counts} onTab={onTab} />
             <NowStudying user={user} />

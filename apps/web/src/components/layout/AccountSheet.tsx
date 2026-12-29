@@ -103,6 +103,13 @@ export function AccountSheet({ open, onClose, onSignOut }: { open: boolean; onCl
         </section>
 
         <div className="as-card as-list">
+          {STAFF_ROLES.includes(user.role) && (
+            <Link to="/admin" className="as-row">
+              <ShieldCheck className="ic" aria-hidden />
+              <span>Trang quản trị</span>
+              <ChevronRight className="ic ic-sm" aria-hidden />
+            </Link>
+          )}
           {!isInstalled() && (
             <Link to="/install" className="as-row">
               <Smartphone className="ic" aria-hidden />
@@ -115,13 +122,6 @@ export function AccountSheet({ open, onClose, onSignOut }: { open: boolean; onCl
             <span>Cài đặt tài khoản</span>
             <ChevronRight className="ic ic-sm" aria-hidden />
           </Link>
-          {STAFF_ROLES.includes(user.role) && (
-            <Link to="/admin" className="as-row">
-              <ShieldCheck className="ic" aria-hidden />
-              <span>Trang quản trị</span>
-              <ChevronRight className="ic ic-sm" aria-hidden />
-            </Link>
-          )}
           <button
             type="button"
             className="as-row is-danger"

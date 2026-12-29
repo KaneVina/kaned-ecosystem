@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState, type CSSProperties, type MouseEvent } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ArrowRight, Search, X } from 'lucide-react';
+import { ArrowRight, Search, ShieldCheck, X } from 'lucide-react';
+import { STAFF_ROLES } from '@kaned/shared';
 import { ToolArt } from '@/components/illustrations/ToolArt';
 import { fold } from '@/lib/exactSearch';
 import { cn } from '@/lib/cn';
+import { useAuth } from '@/providers/AuthProvider';
 import { Sheet } from './Sheet';
 import { TOOLS, TOOL_GROUPS, type Tool } from './tools';
 
@@ -38,9 +40,10 @@ function AppTile({ tool, i, current }: { tool: Tool; i: number; current: boolean
 /**
  * The phone "Công cụ" sheet: a launcher, not a menu. The featured tools as two picture cards, the rest
  * as an app grid in their groups, a search that narrows the grid as you type and hands over to the
- * site-wide search for anything else.
+ * site-wide search for anything else. Staff find the way to the admin area at its top.
  */
 export function ToolsSheet({ open, onClose, onSearch }: { open: boolean; onClose: () => void; onSearch: (q: string) => void }) {
+  const { user } = useAuth();
   const { pathname } = useLocation();
   const [q, setQ] = useState('');
   useEffect(() => {
@@ -56,6 +59,15 @@ export function ToolsSheet({ open, onClose, onSearch }: { open: boolean; onClose
   const onPick = (e: MouseEvent) => {
     if ((e.target as Element).closest('a[href]')) onClose();
   };
+
+  const staff = Boolean(user && STAFF_ROLES.includes(user.role));
+  const adminRow = staff && (!text || fold('Trang quản trị admin').includes(text)) && (
+    <Link to="/admin" className="ts-all ts-admin">
+      <ShieldCheck className="ic ic-sm" aria-hidden />
+      <span>Trang quản trị</span>
+      <ArrowRight className="ic ic-sm" aria-hidden />
+    </Link>
+  );
 
   let n = 0;
   return (
@@ -97,6 +109,7 @@ export function ToolsSheet({ open, onClose, onSearch }: { open: boolean; onClose
       )}
     >
       <div className="ts-body" onClick={onPick}>
+        {adminRow}
         {text ? (
           <section className="ts-group" aria-label="Kết quả">
             {found.length ? (
@@ -105,7 +118,7 @@ export function ToolsSheet({ open, onClose, onSearch }: { open: boolean; onClose
                   <AppTile key={t.label} tool={t} i={n++} current={isHere(t, pathname)} />
                 ))}
               </div>
-            ) : (
+            ) : adminRow ? null : (
               <p className="ts-empty">Không có công cụ nào khớp “{q.trim()}”.</p>
             )}
             <button type="button" className="ts-all" onClick={() => onSearch(q.trim())}>
