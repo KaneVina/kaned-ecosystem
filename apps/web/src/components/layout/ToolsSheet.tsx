@@ -77,12 +77,12 @@ export function ToolsSheet({ open, onClose, onSearch }: { open: boolean; onClose
       title="Công cụ"
       className="ts"
       head={(id) => (
-        <div className="sheet-head ts-head">
+        <div className="bsheet-head ts-head">
           <div className="ts-title">
             <h2 id={id}>Công cụ</h2>
             <p>{count} công cụ cho việc học của bạn</p>
           </div>
-          <button type="button" className="sheet-x" onClick={onClose} aria-label="Đóng">
+          <button type="button" className="bsheet-x" onClick={onClose} aria-label="Đóng">
             <X className="ic" />
           </button>
           <label className="ts-search">

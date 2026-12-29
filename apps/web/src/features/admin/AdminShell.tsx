@@ -18,6 +18,7 @@ import { Megaphone,
   Route as RouteIcon,
   Search,
   Users,
+  X,
   type LucideIcon,
   GraduationCap,
   UsersRound,
@@ -30,7 +31,10 @@ import { useOverview } from './api';
 import { ActionMenu } from './ui';
 import { CommandPalette } from './CommandPalette';
 import { cn } from '@/lib/cn';
+import { useScrollLock } from '@/lib/scrollLock';
+import { usePhoneTables } from './phoneTables';
 import '@/styles/admin.css';
+import '@/styles/admin-phone.css';
 
 /* ─────────────────────────────── crumbs ─────────────────────────────── */
 
@@ -103,6 +107,13 @@ export function AdminShell() {
   const isAdmin = user?.role === 'ADMIN';
   const groups = useMemo(() => NAV.map((g) => ({ ...g, items: g.items.filter((i) => isAdmin || !i.adminOnly) })).filter((g) => g.items.length), [isAdmin]);
 
+  usePhoneTables();
+  useScrollLock(navOpen);
+  // The menu is longer than a phone: it opens at the page you are on.
+  useEffect(() => {
+    if (navOpen) document.querySelector('.adm-side .adm-link.active')?.scrollIntoView({ block: 'nearest' });
+  }, [navOpen]);
+
   useEffect(() => {
     setNavOpen(false);
     setPalette(false);
@@ -111,6 +122,7 @@ export function AdminShell() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setNavOpen(false);
       const typing = /^(INPUT|TEXTAREA|SELECT)$/.test((e.target as HTMLElement)?.tagName ?? '');
       if ((e.key === 'k' && (e.metaKey || e.ctrlKey)) || (e.key === '/' && !typing && !document.querySelector('.sheet-wrap, .dlg-wrap'))) {
         e.preventDefault();
@@ -136,6 +148,9 @@ export function AdminShell() {
               <Wordmark />
             </Link>
             <span className="adm-brand-tag">Quản trị</span>
+            <button type="button" className="icon-btn adm-side-x" onClick={() => setNavOpen(false)} aria-label="Đóng menu">
+              <X className="ic" />
+            </button>
           </div>
 
           <button type="button" className="adm-search-btn" onClick={() => setPalette(true)}>
@@ -202,6 +217,7 @@ export function AdminShell() {
             </nav>
             <span className="spacer" />
             <ActionMenu
+              className="adm-new"
               button={{ text: 'Tạo mới', icon: Plus, variant: 'primary' }}
               items={[
                 { label: 'Tài liệu hoặc liên kết', icon: FilePlus2, onSelect: () => navigate('/admin/documents?new=1') },

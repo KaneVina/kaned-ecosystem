@@ -27,7 +27,7 @@ import { cn } from '@/lib/cn';
 import { fmtDateTime, fmtInt, fmtRelative } from '@/lib/format';
 import { useOnChange, usePageParams } from '@/lib/usePageParams';
 import { useBlacklistStudent, useDeleteStudent, useImportStudents, useSaveStudent, useStudentCodeHits, useStudentStats, useStudents, useUniversitiesAdmin } from './api';
-import { ActionMenu, AdminHead, ConfirmDialog, CopyButton, Dialog, EmptyBlock, EmptyRow, Pager, SearchBox, Sheet, StatCard, TableSkeleton, useDebounced, type ConfirmState } from './ui';
+import { ActionMenu, AdminHead, ConfirmDialog, CopyButton, Dialog, EmptyBlock, EmptyRow, FilterBar, Pager, SearchBox, Sheet, StatCard, TableSkeleton, useDebounced, type ConfirmState } from './ui';
 import { useAdminCrumbs } from './AdminShell';
 import { Picker } from '@/components/ui/Picker';
 
@@ -135,8 +135,7 @@ export function StudentsPage() {
         <StatCard icon={ShieldBan} label="Blacklist" value={s?.blacklisted} attention={Boolean(s?.blacklisted)} sub={s?.blacklisted ? 'Bấm để xem danh sách' : 'Chưa có ai'} onClick={() => setList(list === 'only' ? '' : 'only')} active={list === 'only'} />
       </div>
       <section className="adm-panel">
-        <div className="adm-toolbar stu-filters">
-          <SearchBox value={q} onChange={setQ} placeholder="Tìm tên, MSSV, email, số điện thoại…" />
+        <FilterBar className="stu-filters" active={[uni, status, cohort, gender, missing, account, list].filter(Boolean).length} search={<SearchBox value={q} onChange={setQ} placeholder="Tìm tên, MSSV, email, số điện thoại…" />}>
           <Picker className={cn('select', uni && 'is-on')} style={{ maxWidth: 240 }} value={uni} onChange={(e) => setUni(e.target.value)} aria-label="Lọc theo trường">
             <option value="">Tất cả trường</option>
             {universities.map((u) => (
@@ -181,7 +180,7 @@ export function StudentsPage() {
               <span>Bỏ lọc</span>
             </button>
           )}
-        </div>
+        </FilterBar>
         <div className="adm-toolbar stu-quick">
           <div className="stu-pick">
             <span id="stu-f-acc">Tài khoản</span>

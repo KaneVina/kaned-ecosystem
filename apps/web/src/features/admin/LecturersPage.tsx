@@ -26,7 +26,7 @@ import { fmtInt } from '@/lib/format';
 import { cn } from '@/lib/cn';
 import { LecturerAvatar } from '@/features/lecturers/LecturerProfile';
 import { useDeleteLecturer, useImportLecturers, useLecturersAdmin, useSaveLecturer, useUniversitiesAdmin } from './api';
-import { ActionMenu, AdminHead, ConfirmDialog, Dialog, EmptyBlock, EmptyRow, Pager, SearchBox, Sheet, TableSkeleton, useDebounced, type ConfirmState } from './ui';
+import { ActionMenu, AdminHead, ConfirmDialog, Dialog, EmptyBlock, EmptyRow, FilterBar, Pager, SearchBox, Sheet, TableSkeleton, useDebounced, type ConfirmState } from './ui';
 import { useAdminCrumbs } from './AdminShell';
 import '@/features/lecturers/lecturers.css';
 import { Picker } from '@/components/ui/Picker';
@@ -90,8 +90,7 @@ export function LecturersPage() {
         }
       />
       <section className="adm-panel">
-        <div className="adm-toolbar">
-          <SearchBox value={q} onChange={setQ} placeholder="Tìm theo tên, mã, bộ môn, email…" />
+        <FilterBar active={[uni, kind].filter(Boolean).length} search={<SearchBox value={q} onChange={setQ} placeholder="Tìm theo tên, mã, bộ môn, email…" />}>
           <Picker className="select" style={{ maxWidth: 260 }} value={uni} onChange={(e) => setUni(e.target.value)} aria-label="Lọc theo trường">
             <option value="">Tất cả trường</option>
             {universities.map((u) => (
@@ -107,7 +106,7 @@ export function LecturersPage() {
               </button>
             ))}
           </div>
-        </div>
+        </FilterBar>
         <div className="adm-table-wrap">
           <table className="adm-table is-clickable">
             <thead>

@@ -11,7 +11,7 @@ import { fmtDate, fmtInt } from '@/lib/format';
 import { cn } from '@/lib/cn';
 import { useOnlineUsers, useSetRole, useUniversitiesAdmin, useUsersAdmin } from './api';
 import { Presence } from './presence';
-import { AdminHead, ConfirmDialog, EmptyBlock, EmptyRow, Pager, RoleBadge, SearchBox, Swatch, TableSkeleton, useDebounced, type ConfirmState } from './ui';
+import { AdminHead, ConfirmDialog, EmptyBlock, EmptyRow, FilterBar, Pager, RoleBadge, SearchBox, Swatch, TableSkeleton, useDebounced, type ConfirmState } from './ui';
 import { SearchX } from 'lucide-react';
 import { useAdminCrumbs } from './AdminShell';
 import { Picker } from '@/components/ui/Picker';
@@ -83,8 +83,7 @@ export function UsersPage() {
             </button>
           ))}
         </div>
-        <div className="adm-toolbar">
-          <SearchBox value={q} onChange={setQ} placeholder="Tìm theo tên hoặc email…" />
+        <FilterBar active={[role, universityId].filter(Boolean).length} search={<SearchBox value={q} onChange={setQ} placeholder="Tìm theo tên hoặc email…" />}>
           <Picker className="select" value={role} onChange={(e) => setRole(e.target.value as Role | '')} aria-label="Quyền">
             <option value="">Mọi quyền</option>
             {ROLES.map((r) => (
@@ -101,7 +100,7 @@ export function UsersPage() {
               </option>
             ))}
           </Picker>
-        </div>
+        </FilterBar>
         <div className="adm-table-wrap">
           <table className="adm-table is-clickable">
             <thead>

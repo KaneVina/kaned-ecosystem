@@ -33,7 +33,7 @@ export function UserLogPage() {
     <>
       <AdminHead title="Nhật ký người dùng" count={data?.total} description="Mọi việc người dùng làm: đăng nhập, mọi ô tìm kiếm, câu hỏi cho Kai, công cụ đã dùng và dùng thế nào, tải và đăng tài liệu, xác thực. Mới nhất trước." />
       <section className="adm-panel">
-        <EventFilters value={filters} onChange={onFilters}>
+        <EventFilters value={filters} onChange={onFilters} on={[user.trim(), span].filter(Boolean).length}>
           <input className="input ev-q" type="search" placeholder="Người dùng: tên, email, MSSV" value={user} onChange={(e) => (setUser(e.target.value), setPage(1))} aria-label="Người dùng" />
           <Picker className="select" value={span} onChange={(e) => (setSpan(e.target.value), setPage(1))} aria-label="Thời gian">
             {SPANS.map(([v, l]) => (

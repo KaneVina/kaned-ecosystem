@@ -117,7 +117,7 @@ export function Sheet({
       y0 = touch.clientY;
       dy = 0;
       samples = [[e.timeStamp, y0]];
-      const onTop = Boolean(t.closest('.sheet-grab, .sheet-head'));
+      const onTop = Boolean(t.closest('.bsheet-grab, .bsheet-head'));
       mode = onTop || (body.current?.scrollTop ?? 0) <= 0 ? 'maybe' : 'off';
     };
     const move = (e: TouchEvent) => {
@@ -168,14 +168,14 @@ export function Sheet({
 
   if (!mounted) return null;
   return createPortal(
-    <div ref={wrap} className={cn('sheet-wrap', shown && open && 'open')}>
-      <div className="sheet-backdrop" onClick={onClose} aria-hidden />
-      <div ref={panel} className={cn('sheet', className)} role="dialog" aria-modal="true" aria-labelledby={head ? labelId : undefined} aria-label={head ? undefined : title} tabIndex={-1}>
-        <div className="sheet-grab" aria-hidden>
+    <div ref={wrap} className={cn('bsheet-wrap', shown && open && 'open')}>
+      <div className="bsheet-backdrop" onClick={onClose} aria-hidden />
+      <div ref={panel} className={cn('bsheet', className)} role="dialog" aria-modal="true" aria-labelledby={head ? labelId : undefined} aria-label={head ? undefined : title} tabIndex={-1}>
+        <div className="bsheet-grab" aria-hidden>
           <i />
         </div>
         {head ? head(labelId) : null}
-        <div ref={body} className="sheet-body">
+        <div ref={body} className="bsheet-body">
           {children}
         </div>
       </div>

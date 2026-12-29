@@ -34,6 +34,7 @@ import {
   type UserEventDto,
   type UserEventType,
 } from '@kaned/shared';
+import { FilterBar } from './ui';
 import { Picker } from '@/components/ui/Picker';
 import { cn } from '@/lib/cn';
 import { fmtDateTime, fmtInt, fmtRelative } from '@/lib/format';
@@ -222,7 +223,7 @@ export interface EventFilterState {
 }
 
 /** Kind, tool and words; the words wait until typing stops. */
-export function EventFilters({ value, onChange, children }: { value: EventFilterState; onChange: (v: EventFilterState) => void; children?: ReactNode }) {
+export function EventFilters({ value, onChange, on = 0, children }: { value: EventFilterState; onChange: (v: EventFilterState) => void; /** How many of `children` are filtering. */ on?: number; children?: ReactNode }) {
   const [q, setQ] = useState(value.q);
   useEffect(() => {
     if (q === value.q) return;
@@ -230,8 +231,7 @@ export function EventFilters({ value, onChange, children }: { value: EventFilter
     return () => window.clearTimeout(t);
   }, [q, value, onChange]);
   return (
-    <div className="adm-toolbar ev-filters">
-      <input className="input ev-q" type="search" placeholder="Từ khoá, tên tệp, câu hỏi, MSSV…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Lọc theo nội dung" />
+    <FilterBar className="ev-filters" active={(value.type ? 1 : 0) + on} search={<input className="input ev-q" type="search" placeholder="Từ khoá, tên tệp, câu hỏi, MSSV…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Lọc theo nội dung" />}>
       <Picker className={cn('select', value.type && 'is-on')} value={value.type} onChange={(e) => onChange({ ...value, type: e.target.value as UserEventType | '', tool: e.target.value === 'tool' ? value.tool : '' })} aria-label="Loại hoạt động">
         <option value="">Mọi hoạt động</option>
         {USER_EVENT_TYPES.map((t) => (
@@ -249,7 +249,7 @@ export function EventFilters({ value, onChange, children }: { value: EventFilter
         ))}
       </Picker>
       {children}
-    </div>
+    </FilterBar>
   );
 }
 

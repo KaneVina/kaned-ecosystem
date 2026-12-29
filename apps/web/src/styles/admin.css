@@ -119,8 +119,10 @@
 @media (max-width: 1000px) {
   .adm { grid-template-columns: minmax(0, 1fr); }
   .adm-side { position: fixed; left: 0; top: 0; bottom: 0; width: 272px; transform: translateX(-102%); transition: transform .28s var(--ease-out); box-shadow: var(--a-sh-pop); height: auto; max-height: 100dvh; padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+  /* Above the quote strip at the top of the page, which would cover the menu's head. */
+  .adm-side { z-index: 70; }
   .adm.nav-open .adm-side { transform: none; }
-  .adm-scrim { display: block; position: fixed; inset: 0; z-index: 35; background: rgba(16, 20, 28, .32); opacity: 0; pointer-events: none; transition: opacity .2s; }
+  .adm-scrim { display: block; position: fixed; inset: 0; z-index: 65; background: rgba(16, 20, 28, .32); opacity: 0; pointer-events: none; transition: opacity .2s; }
   .adm.nav-open .adm-scrim { opacity: 1; pointer-events: auto; }
   .adm-burger { display: inline-grid; margin-left: -6px; }
   .adm-top { padding: 0 16px; }

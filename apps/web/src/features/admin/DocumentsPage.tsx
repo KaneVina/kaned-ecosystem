@@ -27,7 +27,7 @@ import {
   AdminHead,
   ConfirmDialog,
   EmptyBlock,
-  EmptyRow,
+  EmptyRow, FilterBar,
   Pager,
   SearchBox,
   StatusBadge,
@@ -228,8 +228,7 @@ export function DocumentsPage() {
             </button>
           ))}
         </div>
-        <div className="adm-toolbar">
-          <SearchBox value={q} onChange={setQ} placeholder="Tìm tiêu đề, mã môn, người đăng…" />
+        <FilterBar active={[universityId, type, format, sort !== 'recent'].filter(Boolean).length} search={<SearchBox value={q} onChange={setQ} placeholder="Tìm tiêu đề, mã môn, người đăng…" />}>
           <Picker className={cn('select', universityId && 'is-on')} value={universityId} onChange={(e) => patch({ universityId: e.target.value || undefined })} aria-label="Trường">
             <option value="">Mọi trường</option>
             {universities.map((u) => (
@@ -268,7 +267,7 @@ export function DocumentsPage() {
             <option value="downloads">Tải nhiều nhất</option>
             <option value="title">Tên A–Z</option>
           </Picker>
-        </div>
+        </FilterBar>
 
         <div className="adm-table-wrap">
           <table className="adm-table is-clickable" aria-busy={isFetching}>

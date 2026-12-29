@@ -126,7 +126,7 @@ export function OverviewPage() {
         }
       />
 
-      <div className="adm-stats">
+      <div className="adm-stats is-grid">
         <StatCard icon={Files} label="Tài liệu" value={data?.counts.documents} sub={data && `${fmtInt(data.documentsByStatus.PUBLISHED)} đang hiển thị`} to="/admin/documents" />
         <StatCard
           icon={Clock}

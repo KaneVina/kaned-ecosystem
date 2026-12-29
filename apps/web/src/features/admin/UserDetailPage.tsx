@@ -608,7 +608,7 @@ export function UserDetailPage() {
         </div>
       )}
 
-      <div className="adm-stats">
+      <div className="adm-stats is-grid">
         <MetricCard icon={Clock} label="Hôm nay" value={s ? fmtDuration(s.activeSecondsToday) : '…'} sub={s ? `7 ngày qua: ${fmtDuration(s.activeSeconds7d)}` : undefined} />
         <MetricCard
           icon={CalendarClock}
@@ -670,7 +670,7 @@ export function UserDetailPage() {
         </section>
       </div>
 
-      <section className="adm-panel">
+      <section className="adm-panel ud-detail">
         <div className="adm-tabs" role="tablist" aria-label="Chi tiết người dùng">
           {TABS.map((t) => (
             <button key={t.id} type="button" role="tab" className="adm-tab" aria-selected={tab === t.id} onClick={() => setParams({ tab: t.id }, { replace: true })}>

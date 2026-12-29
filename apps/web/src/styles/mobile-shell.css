@@ -130,7 +130,7 @@
   html .vt-ed-bar > .btn:nth-child(3):last-child { grid-column: 1 / -1; }
   html .vt-ed { padding-bottom: 130px; }
   html .wb-page { height: calc(100dvh - var(--wb-top, 100px) - var(--tabbar-space)); }
-  body:has(.sheet-wrap) :is(.kai-launcher, .kai-greet) { visibility: hidden; }
+  body:has(.bsheet-wrap) :is(.kai-launcher, .kai-greet) { visibility: hidden; }
   /* Bars that stick to the bottom of their page stop above the tab bar instead of under it. */
   html :is(.bt-out, .vt-submit) { bottom: calc(var(--tabbar-space) + 4px); }
   html :is(.dk-min .dk-qfoot, .vec-submitbar) { bottom: var(--tabbar-space); }
@@ -145,28 +145,28 @@
   100% { transform: none; }
 }
 
-/* ── Bottom sheet ──────────────────────────────────────────────────── */
-.sheet-wrap { position: fixed; inset: 0; z-index: 86; }
-.sheet-backdrop { position: absolute; inset: 0; background: rgba(10, 14, 26, .4); opacity: 0; transition: opacity .34s ease; -webkit-tap-highlight-color: transparent; }
-.sheet-wrap.open .sheet-backdrop { opacity: calc(1 - var(--sheet-pull, 0)); }
-.sheet-wrap.is-drag .sheet-backdrop { transition: none; }
-.sheet {
+/* ── Bottom sheet (its own names: .sheet is the admin's side panel, styles/admin.css) ──────────────────────────────────────────────────── */
+.bsheet-wrap { position: fixed; inset: 0; z-index: 86; }
+.bsheet-backdrop { position: absolute; inset: 0; background: rgba(10, 14, 26, .4); opacity: 0; transition: opacity .34s ease; -webkit-tap-highlight-color: transparent; }
+.bsheet-wrap.open .bsheet-backdrop { opacity: calc(1 - var(--sheet-pull, 0)); }
+.bsheet-wrap.is-drag .bsheet-backdrop { transition: none; }
+.bsheet {
   position: absolute; left: 0; right: 0; bottom: 0; max-width: 640px; margin: 0 auto;
   max-height: calc(100dvh - max(24px, env(safe-area-inset-top) + 12px)); display: flex; flex-direction: column;
   background: var(--paper); border-radius: 28px 28px 0 0; outline: none;
   box-shadow: 0 -1px 0 rgba(18, 24, 38, .04), 0 -18px 50px -20px rgba(10, 14, 26, .38);
   transform: translate3d(0, 100%, 0); transition: transform .34s cubic-bezier(.4, 0, .9, .6); will-change: transform;
 }
-.sheet-wrap.open .sheet { transform: none; transition: transform .52s cubic-bezier(.2, 1, .3, 1); }
-.sheet.is-drag { transition: none !important; }
-.sheet-grab { flex: none; display: grid; place-items: center; height: 22px; touch-action: none; }
-.sheet-grab i { width: 38px; height: 5px; border-radius: 99px; background: var(--line-2); }
-.sheet-head { position: relative; flex: none; padding: 0 16px 10px; }
-.sheet-head h2 { font-size: 22px; font-weight: 700; letter-spacing: -.022em; line-height: 1.25; color: var(--ink); }
-.sheet-x { position: absolute; top: -2px; right: 14px; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--sunk); color: var(--ink-2); transition: background .15s, transform .15s; }
-.sheet-x:active { transform: scale(.92); background: var(--line); }
-.sheet-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 4px 16px calc(var(--tabbar-space) + 16px); scrollbar-width: none; }
-.sheet-body::-webkit-scrollbar { display: none; }
+.bsheet-wrap.open .bsheet { transform: none; transition: transform .52s cubic-bezier(.2, 1, .3, 1); }
+.bsheet.is-drag { transition: none !important; }
+.bsheet-grab { flex: none; display: grid; place-items: center; height: 22px; touch-action: none; }
+.bsheet-grab i { width: 38px; height: 5px; border-radius: 99px; background: var(--line-2); }
+.bsheet-head { position: relative; flex: none; padding: 0 16px 10px; }
+.bsheet-head h2 { font-size: 22px; font-weight: 700; letter-spacing: -.022em; line-height: 1.25; color: var(--ink); }
+.bsheet-x { position: absolute; top: -2px; right: 14px; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--sunk); color: var(--ink-2); transition: background .15s, transform .15s; }
+.bsheet-x:active { transform: scale(.92); background: var(--line); }
+.bsheet-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 4px 16px calc(var(--tabbar-space) + 16px); scrollbar-width: none; }
+.bsheet-body::-webkit-scrollbar { display: none; }
 
 /* ── Công cụ: a launcher ───────────────────────────────────────────── */
 .ts-head { padding-top: 2px; }
@@ -225,7 +225,7 @@
 .ts-admin:active { background: var(--brand-100); }
 .ts-empty { padding: 14px 4px 2px; text-align: center; font-size: 14px; color: var(--ink-3); }
 
-.sheet-wrap.open :is(.ts-app, .ts-feat-card) { animation: ts-in .5s cubic-bezier(.2, 1, .3, 1) backwards; animation-delay: calc(var(--i, 0) * 14ms + 90ms); }
+.bsheet-wrap.open :is(.ts-app, .ts-feat-card) { animation: ts-in .5s cubic-bezier(.2, 1, .3, 1) backwards; animation-delay: calc(var(--i, 0) * 14ms + 90ms); }
 @keyframes ts-in {
   from { opacity: 0; transform: translateY(12px) scale(.94); }
   to { opacity: 1; transform: none; }
@@ -262,8 +262,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   html { transition: none !important; }
-  .nav, .tabbar-pill.is-ready, .tab-ic, .tab-av, .sheet, .sheet-wrap.open .sheet, .sheet-backdrop { transition-duration: .01ms !important; }
-  .tab.is-on .tab-ic, .sheet-wrap.open :is(.ts-app, .ts-feat-card) { animation: none; }
+  .nav, .tabbar-pill.is-ready, .tab-ic, .tab-av, .bsheet, .bsheet-wrap.open .bsheet, .bsheet-backdrop { transition-duration: .01ms !important; }
+  .tab.is-on .tab-ic, .bsheet-wrap.open :is(.ts-app, .ts-feat-card) { animation: none; }
 }
 
 /* Tab rows that scroll sideways (profile, school info, decks, votes…) fade out at the edge that has more

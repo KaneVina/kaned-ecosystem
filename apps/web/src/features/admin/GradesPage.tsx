@@ -7,7 +7,7 @@ import { Avatar } from '@/components/ui/Avatar';
 import { fmtDate, fmtInt } from '@/lib/format';
 import { cn } from '@/lib/cn';
 import { useGradesOverview, useUniversitiesAdmin } from './api';
-import { AdminHead, EmptyBlock, EmptyRow, Pager, SearchBox, TableSkeleton, useDebounced } from './ui';
+import { AdminHead, EmptyBlock, EmptyRow, FilterBar, Pager, SearchBox, TableSkeleton, useDebounced } from './ui';
 import { useAdminCrumbs } from './AdminShell';
 import { Picker } from '@/components/ui/Picker';
 
@@ -93,8 +93,7 @@ export function GradesPage() {
             </button>
           ))}
         </div>
-        <div className="adm-toolbar">
-          <SearchBox value={q} onChange={setQ} placeholder="Tìm theo tên, email hoặc mã ngành…" />
+        <FilterBar active={[universityId, sort !== 'updated'].filter(Boolean).length} search={<SearchBox value={q} onChange={setQ} placeholder="Tìm theo tên, email hoặc mã ngành…" />}>
           <Picker className="select" value={universityId} onChange={(e) => setUniversityId(e.target.value)} aria-label="Trường">
             <option value="">Mọi trường</option>
             {universities.map((u) => (
@@ -109,7 +108,7 @@ export function GradesPage() {
             <option value="gpa_asc">GPA thấp → cao</option>
             <option value="name">Tên A → Z</option>
           </Picker>
-        </div>
+        </FilterBar>
         <div className="adm-table-wrap">
           <table className="adm-table is-clickable">
             <thead>

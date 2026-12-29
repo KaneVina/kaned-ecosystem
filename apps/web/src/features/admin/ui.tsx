@@ -3,7 +3,7 @@ import { Pagination } from '@/components/ui/Pagination';
 import { useScrollLock } from '@/lib/scrollLock';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
-import { AlertTriangle, Check, ChevronDown, Copy, MoreHorizontal, Search, X, type LucideIcon } from 'lucide-react';
+import { AlertTriangle, Check, ChevronDown, Copy, MoreHorizontal, Search, SlidersHorizontal, X, type LucideIcon } from 'lucide-react';
 import { DOCUMENT_STATUS_LABELS, ROLE_LABELS, type DocumentStatus, type Role } from '@kaned/shared';
 import { cn } from '@/lib/cn';
 import { useToast } from '@/providers/ToastProvider';
@@ -217,6 +217,25 @@ export function SearchBox({ value, onChange, placeholder }: { value: string; onC
   );
 }
 
+/**
+ * The search box and filters above a list. On phones only the search box stays in sight; the filters fold behind a
+ * "Bộ lọc" button that says how many are on.
+ */
+export function FilterBar({ search, active, className, children }: { search?: ReactNode; active: number; className?: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className={cn('adm-toolbar adm-filters', !search && 'no-search', open && 'is-open', className)}>
+      {search}
+      <button type="button" className={cn('btn btn-secondary adm-filter-btn', active > 0 && 'is-on')} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        <SlidersHorizontal className="ic" />
+        Bộ lọc
+        {active > 0 && <em>{active}</em>}
+      </button>
+      {children}
+    </div>
+  );
+}
+
 export function TableCheck({ checked, onChange, label, indeterminate }: { checked: boolean; onChange: () => void; label: string; indeterminate?: boolean }) {
   const ref = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -364,7 +383,7 @@ export function ActionMenu({
         className={cn(button ? `btn btn-${button.variant ?? 'secondary'} btn-sm` : 'icon-btn row-menu-btn', className)}
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={button ? undefined : label}
+        aria-label={button ? button.text : label}
         onClick={(e) => {
           e.stopPropagation();
           setOpen((o) => !o);
@@ -373,8 +392,8 @@ export function ActionMenu({
         {button ? (
           <>
             {button.icon && <button.icon className="ic" />}
-            {button.text}
-            <ChevronDown className="ic" style={{ width: 13, height: 13, marginRight: -2 }} />
+            <span className="btn-label">{button.text}</span>
+            <ChevronDown className="ic btn-chev" style={{ width: 13, height: 13, marginRight: -2 }} />
           </>
         ) : (
           <MoreHorizontal className="ic" />

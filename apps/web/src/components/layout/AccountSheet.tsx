@@ -49,9 +49,9 @@ export function AccountSheet({ open, onClose, onSignOut }: { open: boolean; onCl
       title="Tài khoản"
       className="as"
       head={(id) => (
-        <div className="sheet-head as-head">
+        <div className="bsheet-head as-head">
           <h2 id={id}>Tài khoản</h2>
-          <button type="button" className="sheet-x" onClick={onClose} aria-label="Đóng">
+          <button type="button" className="bsheet-x" onClick={onClose} aria-label="Đóng">
             <X className="ic" />
           </button>
         </div>

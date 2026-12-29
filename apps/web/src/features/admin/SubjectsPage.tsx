@@ -12,7 +12,7 @@ import { toApiError } from '@/lib/api';
 import { fmtInt } from '@/lib/format';
 import { cn } from '@/lib/cn';
 import { useDeleteSubject, useFacultiesAdmin, useSaveSubject, useSubjectsAdmin, useUniversitiesAdmin } from './api';
-import { ActionMenu, AdminHead, ConfirmDialog, EmptyBlock, EmptyRow, Pager, SearchBox, Sheet, Swatch, TableSkeleton, useDebounced, type ConfirmState } from './ui';
+import { ActionMenu, AdminHead, ConfirmDialog, EmptyBlock, EmptyRow, FilterBar, Pager, SearchBox, Sheet, Swatch, TableSkeleton, useDebounced, type ConfirmState } from './ui';
 import { applyServerErrors, schemaResolver } from './forms';
 import { useAdminCrumbs } from './AdminShell';
 import { Picker } from '@/components/ui/Picker';
@@ -72,8 +72,7 @@ export function SubjectsPage() {
         }
       />
       <section className="adm-panel">
-        <div className="adm-toolbar">
-          <SearchBox value={q} onChange={setQ} placeholder="Tìm mã hoặc tên môn…" />
+        <FilterBar active={universityId ? 1 : 0} search={<SearchBox value={q} onChange={setQ} placeholder="Tìm mã hoặc tên môn…" />}>
           <Picker
             className={cn('select', universityId && 'is-on')}
             value={universityId}
@@ -92,7 +91,7 @@ export function SubjectsPage() {
               </option>
             ))}
           </Picker>
-        </div>
+        </FilterBar>
         <div className="adm-table-wrap">
           <table className="adm-table is-clickable">
             <thead>
