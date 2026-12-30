@@ -15,6 +15,7 @@ import {
   MonitorCheck,
   Flame,
   KeyRound,
+  Repeat2,
   type LucideIcon,
 } from 'lucide-react';
 import type { ToolArtName } from '@/components/illustrations/ToolArt';
@@ -151,9 +152,20 @@ export const TOOLS: Tool[] = [
     group: 'study',
   },
   {
+    to: '/app/tools/convert',
+    label: 'Đổi định dạng tệp',
+    short: 'Đổi định dạng',
+    description: 'Ảnh, PDF, Word, Excel, video, âm thanh: đổi, nén, cắt ngay trên máy',
+    icon: Repeat2,
+    tone: 'violet',
+    art: 'convert',
+    tag: NEW,
+    group: 'utility',
+  },
+  {
     to: '/app/tools/pdf',
     label: 'Công cụ PDF',
-    description: 'Ghép, tách, xoay, sắp xếp trang và chuyển ảnh thành PDF',
+    description: 'Ghép, tách, xoay, nén và xuất PDF ra ảnh, Word, chữ',
     icon: FileStack,
     tone: 'blue',
     art: 'library',

@@ -5,6 +5,7 @@ import { OCR_LIMITS, fitScale } from '@kaned/shared';
 import { EmptyState } from '@/components/ui/Feedback';
 import { useToast } from '@/providers/ToastProvider';
 import { DropZone, fmtMB, saveBlob } from './DropZone';
+import { useSentFiles } from './handoff';
 import { filesInfo, logTool } from '@/lib/track';
 import './tools.css';
 
@@ -71,6 +72,7 @@ export function ImageToText({ active }: { active: boolean }) {
     });
     setError(errs.length ? errs.join(' ') : null);
   }, []);
+  useSentFiles('/app/tools/ocr', add);
 
   const run = async () => {
     logTool('ocr', 'read', { lang, ...filesInfo(images.map((i) => ({ name: i.name, size: i.file.size }))) });

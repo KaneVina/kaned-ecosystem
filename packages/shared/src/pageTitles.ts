@@ -25,6 +25,7 @@ export const ROUTE_TITLES: [string, string][] = [
   ['/app/tools/gpa', 'Tính GPA'],
   ['/app/timetable', 'Thời khoá biểu'],
   ['/app/tools/pathway', 'Lộ trình tốt nghiệp'],
+  ['/app/tools/convert', 'Đổi định dạng tệp'],
   ['/app/tools/pdf', 'Công cụ PDF'],
   ['/app/tools/ocr', 'Chuyển đổi ảnh'],
   ['/app/tools/transcript', 'Video thành lời thoại'],

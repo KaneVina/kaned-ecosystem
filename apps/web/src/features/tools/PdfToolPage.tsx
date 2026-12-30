@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Download, FileStack, Loader2, RotateCw, Scissors, Trash2, X } from 'lucide-react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { ArrowLeft, ArrowRight, Download, FileStack, Loader2, Repeat2, RotateCw, Scissors, Trash2, X } from 'lucide-react';
 import { PDFDocument, degrees } from 'pdf-lib';
 import * as pdfjs from 'pdfjs-dist';
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
@@ -9,8 +9,11 @@ import { PageHead } from '@/components/ui/Panel';
 import { EmptyState } from '@/components/ui/Feedback';
 import { cn } from '@/lib/cn';
 import { DropZone, fmtMB, saveBlob } from './DropZone';
+import { useSentFiles } from './handoff';
 import { filesInfo, logTool } from '@/lib/track';
 import './tools.css';
+
+const PdfExport = lazy(() => import('../convert/PdfExport'));
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
 
@@ -121,6 +124,8 @@ export function PdfToolPage() {
   const [range, setRange] = useState('');
   const [drag, setDrag] = useState<number | null>(null);
   const cancel = useRef(false);
+  /** The PDF as arranged now, on its way to be made lighter or into another format. */
+  const [exporting, setExporting] = useState<File | null>(null);
 
   const add = useCallback(
     async (files: File[]) => {
@@ -173,6 +178,7 @@ export function PdfToolPage() {
     },
     [pages.length],
   );
+  useSentFiles('/app/tools/pdf', add);
 
   /** Builds one PDF from the given pages, in order, keeping the first PDF's title and author. */
   const build = async (list: PageItem[]) => {
@@ -228,6 +234,7 @@ export function PdfToolPage() {
       const list = rangeIdx ? rangeIdx.map((i) => pages[i]!) : chosen;
       saveBlob(new Blob([(await build(list)) as BlobPart], { type: 'application/pdf' }), `${baseName}-trich.pdf`);
     });
+  const exportAs = () => run('Đang chuẩn bị…', async () => setExporting(new File([(await build(pages)) as BlobPart], `${baseName}.pdf`, { type: 'application/pdf' })));
   const splitEach = () =>
     run('Đang tách từng trang…', async () => {
       const files: Record<string, Uint8Array> = {};
@@ -257,7 +264,7 @@ export function PdfToolPage() {
       <PageHead
         crumbs={[{ label: 'Công cụ' }, { label: 'Công cụ PDF' }]}
         title="Công cụ PDF"
-        description="Ghép, tách, xoay, sắp xếp trang và chuyển ảnh thành PDF. Tệp chỉ được xử lý trong trình duyệt của bạn, không tải lên máy chủ."
+        description="Ghép, tách, xoay, sắp xếp trang, chuyển ảnh thành PDF, nén nhẹ hoặc xuất ra ảnh, Word, PowerPoint. Tệp chỉ được xử lý trong trình duyệt của bạn, không tải lên máy chủ."
       />
       <DropZone accept="application/pdf,.pdf,image/png,image/jpeg,image/webp,image/gif,image/bmp" onFiles={add} title="Kéo thả PDF hoặc ảnh vào đây" hint={`Tối đa ${PDF_LIMITS.files} tệp, ${fmtMB(PDF_LIMITS.fileBytes)} mỗi tệp, ${PDF_LIMITS.pages} trang.`} paste />
 
@@ -365,6 +372,9 @@ export function PdfToolPage() {
             <button type="button" className="btn btn-primary" disabled={Boolean(busy)} onClick={exportAll}>
               <FileStack className="ic ic-sm" /> Tải PDF ({pages.length} trang)
             </button>
+            <button type="button" className="btn btn-soft" disabled={Boolean(busy)} onClick={exportAs}>
+              <Repeat2 className="ic ic-sm" /> Nén hoặc đổi dạng
+            </button>
             <div className="bt-range">
               <label htmlFor="pdf-range">Trích trang</label>
               <input id="pdf-range" className="input" placeholder={selected.size ? 'các trang đã chọn' : 'vd: 1-3, 5'} value={range} onChange={(e) => setRange(e.target.value)} aria-invalid={Boolean(range.trim() && !rangeIdx) || undefined} />
@@ -382,6 +392,11 @@ export function PdfToolPage() {
             )}
           </div>
         </>
+      )}
+      {exporting && (
+        <Suspense fallback={null}>
+          <PdfExport file={exporting} onClose={() => setExporting(null)} />
+        </Suspense>
       )}
     </div>
   );

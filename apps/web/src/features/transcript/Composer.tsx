@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ArrowRight, AudioLines, FileVideo, HardDriveDownload, ShieldCheck, X } from 'lucide-react';
 import { TRANSCRIPT_LANGS, TRANSCRIPT_LANG_LABELS, TRANSCRIPT_LIMITS, type TranscriptLang } from '@kaned/shared';
 import { DropZone } from '@/features/tools/DropZone';
+import { useSentFiles } from '@/features/tools/handoff';
 import { fmtBytes } from '@/lib/format';
 import { modelMB, modelReady } from './engine/models';
 import { startJob, targetLabel } from './job';
@@ -32,6 +33,7 @@ export function Composer({ initial }: { initial?: { file: File; lang: Transcript
     setError(files.length > 1 ? 'Mỗi lần chuyển một tệp, nên chỉ lấy tệp đầu tiên.' : null);
     setFile(f);
   }, []);
+  useSentFiles('/app/tools/transcript', pick);
 
   const Icon = file && isSoundOnly(file) ? AudioLines : FileVideo;
   return (

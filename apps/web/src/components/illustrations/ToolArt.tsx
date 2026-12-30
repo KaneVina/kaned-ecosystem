@@ -25,7 +25,7 @@ const C = {
   line: '#D4DDF3',
 };
 
-export type ToolArtName = 'library' | 'gpa' | 'subjects' | 'roadmap' | 'flashcards' | 'lecturers' | 'vec' | 'timetable' | 'meet' | 'shrine' | 'empty' | 'error' | 'student' | 'lecturer' | 'fe' | 'pe' | 'transcript';
+export type ToolArtName = 'library' | 'gpa' | 'subjects' | 'roadmap' | 'flashcards' | 'lecturers' | 'vec' | 'timetable' | 'meet' | 'shrine' | 'empty' | 'error' | 'student' | 'lecturer' | 'fe' | 'pe' | 'transcript' | 'convert';
 
 /* ── shared pieces ─────────────────────────────────────────────── */
 
@@ -635,6 +635,54 @@ const SCENES: Record<ToolArtName, { title: string; draw: () => ReactNode }> = {
         </g>
         <Leaf x={364} y={274} s={0.9} r={16} dark />
         <Sparks x={300} y={56} r={20} />
+      </>
+    ),
+  },
+  convert: {
+    title: 'Đổi định dạng tệp',
+    draw: () => (
+      <>
+        <Ribbon d="M-10 214C60 176 96 262 170 236S300 176 410 226" />
+        <g transform="rotate(-9 72 118)">
+          <rect x="32" y="72" width="80" height="92" rx="10" fill={C.navy} opacity=".12" transform="translate(4 6)" />
+          <rect x="32" y="72" width="80" height="92" rx="10" fill={C.paper} stroke={C.line} strokeWidth="1.5" />
+          <rect x="41" y="81" width="62" height="54" rx="6" fill={C.sky} />
+          <circle cx="86" cy="96" r="7" fill={C.amber} />
+          <path d="M41 129l18-22 13 14 9-8 22 22H47a6 6 0 0 1-6-6z" fill={C.leaf} />
+          <Lines x={45} y={149} w={44} n={1} />
+        </g>
+        <circle cx="206" cy="142" r="104" fill={C.navy} opacity=".08" transform="translate(3 6)" />
+        <circle cx="206" cy="142" r="102" fill={C.mist} />
+        <path d="M160.2 57.6A96 96 0 0 1 251.8 57.6L223.8 106.2A40 40 0 0 0 188.2 106.2Z" fill={C.paper} stroke={C.line} strokeWidth="1.5" strokeLinejoin="round" />
+        <path d="M263.9 55.6A96 96 0 0 1 309.8 135.0L253.7 135.0A40 40 0 0 0 235.9 104.2Z" fill={C.cobalt} stroke={C.cobalt} strokeWidth="1.5" strokeLinejoin="round" />
+        <path d="M302.0 144.5A96 96 0 0 1 256.1 223.9L228.1 175.3A40 40 0 0 0 245.9 144.5Z" fill={C.paper} stroke={C.line} strokeWidth="1.5" strokeLinejoin="round" />
+        <path d="M251.8 226.4A96 96 0 0 1 160.2 226.4L188.2 177.8A40 40 0 0 0 223.8 177.8Z" fill={C.paper} stroke={C.line} strokeWidth="1.5" strokeLinejoin="round" />
+        <path d="M155.9 223.9A96 96 0 0 1 110.0 144.5L166.1 144.5A40 40 0 0 0 183.9 175.3Z" fill={C.paper} stroke={C.line} strokeWidth="1.5" strokeLinejoin="round" />
+        <path d="M110.0 139.5A96 96 0 0 1 155.9 60.1L183.9 108.7A40 40 0 0 0 166.1 139.5Z" fill={C.paper} stroke={C.line} strokeWidth="1.5" strokeLinejoin="round" />
+        <path d="M185.3 57.5A87 87 0 0 1 226.7 57.5" stroke={C.coral} strokeWidth="6" strokeLinecap="round" fill="none" />
+        <path d="M197.0 77.0h18" stroke={C.mist} strokeWidth="6" strokeLinecap="round" />
+        <path d="M276.6 77.3A87 87 0 0 1 297.3 113.2" stroke={C.paper} strokeWidth="6" strokeLinecap="round" fill="none" />
+        <path d="M262.0 105.5h18" stroke={C.paper} strokeWidth="6" strokeLinecap="round" />
+        <path d="M289.5 166.3A87 87 0 0 1 268.8 202.2" stroke={C.green} strokeWidth="6" strokeLinecap="round" fill="none" />
+        <path d="M254.2 176.0h18" stroke={C.mist} strokeWidth="6" strokeLinecap="round" />
+        <path d="M226.7 226.5A87 87 0 0 1 185.3 226.5" stroke={C.amber} strokeWidth="6" strokeLinecap="round" fill="none" />
+        <path d="M197.0 209.0h18" stroke={C.mist} strokeWidth="6" strokeLinecap="round" />
+        <path d="M143.2 202.2A87 87 0 0 1 122.5 166.3" stroke={C.sky} strokeWidth="6" strokeLinecap="round" fill="none" />
+        <path d="M139.8 176.0h18" stroke={C.mist} strokeWidth="6" strokeLinecap="round" />
+        <path d="M122.5 117.7A87 87 0 0 1 143.2 81.8" stroke={C.leaf} strokeWidth="6" strokeLinecap="round" fill="none" />
+        <path d="M139.8 110.0h18" stroke={C.mist} strokeWidth="6" strokeLinecap="round" />
+        <circle cx="206" cy="142" r="33" fill={C.cobalt} />
+        <path d="M193 142h24m-9-10 10 10-10 10" stroke={C.paper} strokeWidth="5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+        <g transform="rotate(8 346 122)">
+          <path d="M314 76h48l20 20v72a8 8 0 0 1-8 8h-60a8 8 0 0 1-8-8V84a8 8 0 0 1 8-8z" fill={C.navy} opacity=".12" transform="translate(4 6)" />
+          <path d="M314 76h48l20 20v72a8 8 0 0 1-8 8h-60a8 8 0 0 1-8-8V84a8 8 0 0 1 8-8z" fill={C.paper} stroke={C.line} strokeWidth="1.5" />
+          <path d="M362 76l20 20h-14a6 6 0 0 1-6-6z" fill={C.mist} />
+          <Lines x={320} y={112} w={46} n={3} />
+          <rect x="298" y="148" width="42" height="18" rx="5" fill={C.coral} />
+        </g>
+        <Leaf x={34} y={262} r={-14} />
+        <Leaf x={52} y={266} r={16} s={0.8} dark />
+        <Sparks x={352} y={58} r={14} />
       </>
     ),
   },

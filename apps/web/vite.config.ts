@@ -56,9 +56,11 @@ function vendorAssets(): Plugin {
     'vendor/ocr/worker': () => ({ dir: join(pkg('tesseract.js'), 'dist'), keep: (f) => /^worker\.min\.js$/.test(f) }),
     'vendor/ocr/core': () => ({ dir: pkg('tesseract.js-core'), keep: (f) => /^tesseract-core(-simd|-relaxedsimd)?-lstm\.wasm\.js$/.test(f) }),
     'vendor/ocr/lang': () => ({ dir: ['vie', 'eng'].map((l) => join(pkg(`@tesseract.js-data/${l}`), '4.0.0_best_int')) }),
+    // Fonts and picture decoders (JPEG 2000, JBIG2) some PDFs need; fetched only when one does.
+    'vendor/pdf': () => ({ dir: pkg('pdfjs-dist'), keep: (f) => /^(standard_fonts|cmaps|iccs|wasm)$/.test(f) }),
     'vendor/excalidraw': () => ({ dir: join(pkg('@excalidraw/excalidraw'), 'dist', 'prod') , keep: (f) => f === 'fonts' }),
   };
-  const TYPES: Record<string, string> = { '.js': 'text/javascript', '.wasm': 'application/wasm', '.gz': 'application/gzip', '.woff2': 'font/woff2', '.ttf': 'font/ttf' };
+  const TYPES: Record<string, string> = { '.js': 'text/javascript', '.wasm': 'application/wasm', '.gz': 'application/gzip', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.pfb': 'application/octet-stream', '.bcmap': 'application/octet-stream' };
   return {
     name: 'kaned-vendor-assets',
     configureServer(server) {
@@ -172,7 +174,10 @@ export default defineConfig(({ mode }) => ({
     },
   },
   // citation-js plugins must share one pre-bundled core in dev, or they register on a copy.
-  optimizeDeps: { include: ['@citation-js/core', '@citation-js/plugin-doi', '@citation-js/plugin-bibtex', '@citation-js/plugin-csl'] },
+  // The converter fetches its libraries only when a format needs them; found late, they would reload the page and lose the files.
+  optimizeDeps: {
+    include: ['@citation-js/core', '@citation-js/plugin-doi', '@citation-js/plugin-bibtex', '@citation-js/plugin-csl', 'mammoth/mammoth.browser', 'turndown', 'gifenc', 'utif2', 'heic-to', '@pdf-lib/fontkit', 'mediabunny', '@mediabunny/mp3-encoder', 'docx-preview', 'html-to-image', 'marked', 'dompurify', 'pdf-lib', 'pdfjs-dist', 'fflate'],
+  },
   // Kai's on-device model runs in a module worker that loads its runtime on demand.
   worker: { format: 'es' },
   build: {

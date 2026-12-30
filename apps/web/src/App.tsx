@@ -50,6 +50,7 @@ const InstallPage = lazy(() => import('@/features/install/InstallPage'));
 const OfflinePage = lazy(() => import('@/features/offline/OfflinePage'));
 const OfflineViewerPage = lazy(() => import('@/features/offline/OfflineViewerPage'));
 const PdfToolPage = lazy(() => import('@/features/tools/PdfToolPage'));
+const ConvertPage = lazy(() => import('@/features/convert/ConvertPage'));
 const OcrPage = lazy(() => import('@/features/tools/OcrPage'));
 const TranscriptPage = lazy(() => import('@/features/transcript/TranscriptPage'));
 const CitationPage = lazy(() => import('@/features/tools/CitationPage'));
@@ -176,6 +177,7 @@ export default function App() {
           <Route path="tools/gpa" element={<GpaPage />} />
           <Route path="timetable" element={<Suspense fallback={null}><TimetablePage /></Suspense>} />
           <Route path="tools/pathway" element={<PathwayPage />} />
+          <Route path="tools/convert" element={<Suspense fallback={null}><ConvertPage /></Suspense>} />
           <Route path="tools/pdf" element={<Suspense fallback={null}><PdfToolPage /></Suspense>} />
           <Route path="tools/ocr" element={<Suspense fallback={null}><OcrPage /></Suspense>} />
           <Route path="tools/transcript" element={<Suspense fallback={null}><TranscriptPage /></Suspense>} />
