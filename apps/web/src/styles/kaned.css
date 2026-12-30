@@ -424,12 +424,12 @@ kbd { font-family: var(--font); font-size: 11px; font-weight: 600; color: var(--
 @media (prefers-reduced-motion: reduce) { .wm-fx, .wm-line { display: none; } }
 .footer .brand .wm-k { font-size: 22px; }
 .footer .brand .wm-e { font-size: 10.5px; }
-.nav-links { display: flex; gap: 2px; margin-left: 10px; }
+.nav-links { display: flex; flex: none; gap: 2px; margin-left: 10px; white-space: nowrap; }
 .nav-links a { padding: 7px 11px; border-radius: 7px; font-size: 14px; font-weight: 500; color: var(--ink-2); transition: color .15s, background .15s; }
 .nav-links a:hover { color: var(--ink); background: rgba(26, 32, 43, .045); }
 .nav-links a.active { color: var(--brand-700); background: var(--brand-50); }
 .nav-search {
-  margin-left: auto; display: flex; align-items: center; gap: 8px; height: 36px; width: 290px; padding: 0 7px 0 12px;
+  margin-left: auto; display: flex; align-items: center; gap: 8px; height: 36px; width: 290px; min-width: 0; padding: 0 7px 0 12px;
   border-radius: 8px; background: var(--paper); border: 1px solid var(--line-2); color: var(--ink-3); font-size: 13.5px;
   box-shadow: var(--sh-1); transition: border-color .15s, opacity .25s, transform .25s var(--ease-out);
 }
@@ -437,7 +437,7 @@ kbd { font-family: var(--font); font-size: 11px; font-weight: 600; color: var(--
 .nav-search:hover { border-color: #C2C9D6; color: var(--ink-2); }
 .nav-search.is-hidden { opacity: 0; pointer-events: none; transform: translateY(-4px); }
 .nav.past-hero .nav-search.is-hidden { opacity: 1; pointer-events: auto; transform: none; }
-.nav-apps { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 11px 0 9px; border-radius: 8px; font-size: 13.5px; font-weight: 500; color: var(--ink-2); border: 1px solid transparent; transition: all .15s var(--ease); }
+.nav-apps { display: inline-flex; align-items: center; white-space: nowrap; gap: 7px; height: 32px; padding: 0 11px 0 9px; border-radius: 8px; font-size: 13.5px; font-weight: 500; color: var(--ink-2); border: 1px solid transparent; transition: all .15s var(--ease); }
 .nav-apps .ic { color: var(--ink-3); transition: color .15s; }
 .nav-apps:hover { background: var(--paper); border-color: var(--line-2); color: var(--ink); box-shadow: var(--sh-1); }
 .nav-apps:hover .ic { color: var(--brand); }
@@ -1640,7 +1640,6 @@ legend.label { padding: 0; margin-bottom: 8px; }
   /* Mid widths: the burger never leaves the screen. The search shrinks first, then turns into an icon,
      then "Tải lên" does; logo, "Công cụ" and the account stay whole. */
   .nav-in > a:first-child, .nav-apps, .nav-actions { flex: none; }
-  .nav-apps { white-space: nowrap; }
   .nav-search { flex: 1 1 0; min-width: 0; width: auto; max-width: 260px; }
   .explore-layout { grid-template-columns: minmax(0, 1fr); }
   .filters { position: fixed; top: 0; left: 0; bottom: 0; width: min(360px, 90vw); max-height: none; border-radius: 0; z-index: 95; transform: translateX(-102%); transition: transform .3s var(--ease-out); border: 0; box-shadow: var(--sh-pop); }
@@ -1836,7 +1835,10 @@ legend.label { padding: 0; margin-bottom: 8px; }
 .sf-app .btn:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 
 /* It stands on the bottom edge of the block and rises above the top one. */
-.sf-app-phone { align-self: end; height: 316px; margin-top: -56px; overflow: hidden; user-select: none; }
+.sf-app-phone { position: relative; align-self: end; height: 316px; margin-top: -56px; clip-path: inset(-90px -90px 0); user-select: none; }
+.sf-app-phone::before { content: ""; position: absolute; inset: 0 -84px -60px; background: radial-gradient(closest-side, rgba(214, 226, 255, .42), transparent); opacity: 0; }
+.sf-app-phone.is-lit::before { opacity: 1; }
+.sf-rise { position: relative; }
 .sf-phone { width: 252px; height: 440px; padding: 7px; border-radius: 42px; background: #0B1020; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .3); }
 .sf-screen { position: relative; display: grid; justify-items: center; align-content: start; height: 100%; padding: 38px 10px 0; overflow: hidden; border-radius: 35px; color: #121826;
   background: linear-gradient(rgba(36, 72, 216, .11) 1px, transparent 1px) 0 -1px / 16px 16px, linear-gradient(90deg, rgba(36, 72, 216, .11) 1px, transparent 1px) -1px 0 / 16px 16px, #F9FBFF; }
@@ -1848,9 +1850,33 @@ legend.label { padding: 0; margin-bottom: 8px; }
 .sf-note-in img { display: block; border-radius: 7px; }
 .sf-note-in b { display: block; font-weight: 700; white-space: nowrap; }
 .sf-note-in p { white-space: pre; color: #3D4657; font-variant-numeric: tabular-nums; }
+/* Asleep: the same clock, a minute earlier and barely lit. */
+.sf-asleep { position: absolute; inset: 0; z-index: 2; padding: 38px 10px 0; background: #05070E; color: #8D97AE; opacity: 0; }
+.sf-app-phone:not(.is-lit) .sf-asleep { opacity: 1; }
+.sf-asleep > div { display: grid; justify-items: center; }
+.sf-app-phone:is(.is-lit, .is-dark) .sf-asleep > div { display: none; }
+.sf-asleep .sf-day { color: inherit; }
+.sf-asleep .sf-clock { font-weight: 500; }
+.sf-screen::before { z-index: 3; }
+
+/* It comes up, buzzes and lights up, and the reminder lands (InstallPhone.tsx keeps the time). */
 @media (prefers-reduced-motion: no-preference) {
-  .sf-app .sf-note-in { opacity: 0; transform: translateY(-46px) scale(.92); }
-  .sf-app.is-seen .sf-note-in { opacity: 1; transform: none; transition: opacity .25s .45s, transform .7s .45s cubic-bezier(.2, 1.3, .4, 1); }
+  .sf-app-phone::before { transition: opacity .6s; }
+  .sf-asleep { transition: opacity .34s; }
+  .sf-asleep > div { animation: sfDim .5s both; }
+  .is-away .sf-rise { transform: translateY(330px); }
+  .sf-app-phone:not(.is-away) .sf-rise { transition: transform 1s var(--ease-out); }
+  .sf-phone { transform-origin: 50% 70%; }
+  .is-lit .sf-phone { animation: sfBuzz .55s linear; }
+  .is-lit .sf-note-in { animation: sfLand .75s .32s cubic-bezier(.2, 1.25, .4, 1) both; }
+}
+@keyframes sfDim { from { opacity: 0; } }
+@keyframes sfLand { 0% { opacity: 0; transform: translateY(-30px) scale(.8); } 40% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+@keyframes sfBuzz {
+  10%, 50% { transform: translateX(-3px) rotate(-1.4deg); }
+  20%, 60% { transform: translateX(3px) rotate(1.4deg); }
+  30%, 70% { transform: translateX(-2px) rotate(-.9deg); }
+  40%, 80% { transform: translateX(2px) rotate(.9deg); }
 }
 
 .sf-app-code { display: grid; justify-items: center; gap: 12px; width: 148px; }
