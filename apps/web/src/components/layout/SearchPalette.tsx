@@ -68,11 +68,11 @@ interface Row {
 const tile = (tone: string, icon: ReactNode) => <span className={`pal-tile tone-${tone}`}>{icon}</span>;
 
 /**
- * The site-wide palette (header search, "/", Ctrl/Cmd+K): pages, tools, tabs and actions from one registry, plus
+ * The site-wide search (the header, "/", Ctrl/Cmd+K): pages, tools, tabs and actions from one registry, plus
  * subjects, decks, documents and lecturers from the API. Pages match as you type; data waits a beat and each group
  * loads on its own. Rows from an older query that no longer match are dropped, never shown.
  */
-export function SearchPalette({ open, onClose, initialQuery = '' }: { open: boolean; onClose: () => void; /** Text to start with (the phone tools sheet hands over what was typed there). */ initialQuery?: string }) {
+export function SearchBox({ open, onClose, initialQuery = '' }: { open: boolean; onClose: () => void; /** Text to start with (the phone tools sheet hands over what was typed there). */ initialQuery?: string }) {
   const navigate = useNavigate();
   const { user } = useAuth();
   const history = useSearchHistory();
@@ -215,110 +215,117 @@ export function SearchPalette({ open, onClose, initialQuery = '' }: { open: bool
 
   let prev: Row['group'] | null = null;
   return (
-    <Modal open={open} onClose={onClose} title="Tìm trong Kaned" bare className="modal-palette palette pal2">
-      <div className="modal-body">
-        <div className="pal-input">
-          <Search className="ic ic-lg" />
-          <input
-            ref={input}
-            type="search"
-            placeholder="Tìm trang, công cụ, môn học, bộ đề, tài liệu, giảng viên…"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            onKeyDown={onKeyDown}
-            role="combobox"
-            aria-expanded="true"
-            aria-controls="pal-suggest"
-            aria-activedescendant={rows[active] ? `pal-o-${active}` : undefined}
-            aria-autocomplete="list"
-            autoComplete="off"
-          />
-          <kbd className="pal-esc">Esc</kbd>
-          {/* Touch screens have no Esc: a plain "Huỷ" beside the field, as in phone search bars. */}
-          <button type="button" className="pal-cancel" onClick={onClose}>
-            Huỷ
-          </button>
+    <div className="modal-body">
+      <div className="pal-input">
+        <Search className="ic ic-lg" />
+        <input
+          ref={input}
+          type="search"
+          placeholder="Tìm trang, công cụ, môn học, bộ đề, tài liệu, giảng viên…"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          onKeyDown={onKeyDown}
+          role="combobox"
+          aria-expanded="true"
+          aria-controls="pal-suggest"
+          aria-activedescendant={rows[active] ? `pal-o-${active}` : undefined}
+          aria-autocomplete="list"
+          autoComplete="off"
+        />
+        <kbd className="pal-esc">Esc</kbd>
+        {/* Touch screens have no Esc: a plain "Huỷ" beside the field, as in phone search bars. */}
+        <button type="button" className="pal-cancel" onClick={onClose}>
+          Huỷ
+        </button>
+      </div>
+      {text && (
+        <div className="pal-chips" role="tablist" aria-label="Lọc kết quả">
+          {chips.map((c) => (
+            <button key={c} type="button" role="tab" aria-selected={filter === c} className={cn('chip', filter === c && 'is-on')} onClick={() => setFilter(c)} tabIndex={-1}>
+              {c === 'all' ? 'Tất cả' : GROUPS.find((g) => g.id === c)!.label}
+            </button>
+          ))}
         </div>
-        {text && (
-          <div className="pal-chips" role="tablist" aria-label="Lọc kết quả">
-            {chips.map((c) => (
-              <button key={c} type="button" role="tab" aria-selected={filter === c} className={cn('chip', filter === c && 'is-on')} onClick={() => setFilter(c)} tabIndex={-1}>
-                {c === 'all' ? 'Tất cả' : GROUPS.find((g) => g.id === c)!.label}
-              </button>
-            ))}
-          </div>
-        )}
-        <div className="suggest suggest-static pal-list" id="pal-suggest" role="listbox" aria-label="Kết quả" ref={list}>
-          {rows.map((r, i) => {
-            const head = r.group !== prev && label(r.group);
-            prev = r.group;
-            const g = GROUPS.find((x) => x.id === r.group);
-            const lastOfGroup = rows[i + 1]?.group !== r.group;
-            return (
-              <div key={r.key} className="pal-row-wrap">
-                {head && <div className="sg-label pal-sticky">{head}</div>}
-                <div id={`pal-o-${i}`} role="option" aria-selected={i === active} className={cn('sg-item pal-item', i === active && 'active')} onMouseEnter={() => setActive(i)} onClick={() => open_(r)}>
-                  {r.icon}
-                  <span className="sg-text">
-                    <b>{text ? <Hl text={r.title} q={text} /> : r.title}</b>
-                    {r.sub && <small>{r.sub}</small>}
-                  </span>
-                  {r.history && r.group !== 'recent' && <Clock className="ic ic-xs pal-hist" aria-label="Đã tìm trước đây" />}
-                  {r.history ? (
-                    <button
-                      type="button"
-                      className="sg-remove"
-                      aria-label={`Xoá “${r.history}” khỏi lịch sử`}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        history.remove(r.history!);
-                      }}
-                    >
-                      <X className="ic ic-xs" />
-                    </button>
-                  ) : (
-                    i === active && <ChevronRight className="ic ic-sm sg-go" aria-hidden />
-                  )}
-                </div>
-                {text && lastOfGroup && g && g.id !== 'pages' && filter === 'all' && (
-                  <button type="button" className="pal-all" onClick={() => open_({ key: `all:${g.id}`, group: 'all', to: g.all(text), title: '', icon: null, remember: text })}>
-                    Xem tất cả {g.label.toLowerCase()}
+      )}
+      <div className="suggest suggest-static pal-list" id="pal-suggest" role="listbox" aria-label="Kết quả" ref={list}>
+        {rows.map((r, i) => {
+          const head = r.group !== prev && label(r.group);
+          prev = r.group;
+          const g = GROUPS.find((x) => x.id === r.group);
+          const lastOfGroup = rows[i + 1]?.group !== r.group;
+          return (
+            <div key={r.key} className="pal-row-wrap">
+              {head && <div className="sg-label pal-sticky">{head}</div>}
+              <div id={`pal-o-${i}`} role="option" aria-selected={i === active} className={cn('sg-item pal-item', i === active && 'active')} onMouseEnter={() => setActive(i)} onClick={() => open_(r)}>
+                {r.icon}
+                <span className="sg-text">
+                  <b>{text ? <Hl text={r.title} q={text} /> : r.title}</b>
+                  {r.sub && <small>{r.sub}</small>}
+                </span>
+                {r.history && r.group !== 'recent' && <Clock className="ic ic-xs pal-hist" aria-label="Đã tìm trước đây" />}
+                {r.history ? (
+                  <button
+                    type="button"
+                    className="sg-remove"
+                    aria-label={`Xoá “${r.history}” khỏi lịch sử`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      history.remove(r.history!);
+                    }}
+                  >
+                    <X className="ic ic-xs" />
                   </button>
+                ) : (
+                  i === active && <ChevronRight className="ic ic-sm sg-go" aria-hidden />
                 )}
               </div>
-            );
-          })}
-          {text &&
-            (['subjects', 'decks', 'docs', 'people'] as GroupId[])
-              .filter((g) => loading(g) && !rows.some((r) => r.group === g))
-              .map((g) => (
-                <div key={g} className="pal-skel" aria-hidden>
-                  <div className="sg-label">{GROUPS.find((x) => x.id === g)!.label}</div>
-                  <Skeleton style={{ height: 36, margin: '4px 10px' }} />
-                </div>
-              ))}
-          {text && fresh && rows.length <= 1 && !(['subjects', 'decks', 'docs', 'people'] as GroupId[]).some(loading) && (
-            <div className="sg-empty">Chưa có kết quả cho “{text}”. Nhấn Enter để tìm trong toàn bộ thư viện.</div>
-          )}
-        </div>
-        <div className="pal-foot">
-          <span>
-            <kbd>↑</kbd>
-            <kbd>↓</kbd> chọn
-          </span>
-          <span>
-            <kbd>Enter</kbd> mở
-          </span>
-          {text && (
-            <span>
-              <kbd>Tab</kbd> đổi nhóm
-            </span>
-          )}
-          <span className="pal-foot-hint">
-            <Zap className="ic ic-xs" /> Gõ không dấu cũng được: “tkb”, “gpa”
-          </span>
-        </div>
+              {text && lastOfGroup && g && g.id !== 'pages' && filter === 'all' && (
+                <button type="button" className="pal-all" onClick={() => open_({ key: `all:${g.id}`, group: 'all', to: g.all(text), title: '', icon: null, remember: text })}>
+                  Xem tất cả {g.label.toLowerCase()}
+                </button>
+              )}
+            </div>
+          );
+        })}
+        {text &&
+          (['subjects', 'decks', 'docs', 'people'] as GroupId[])
+            .filter((g) => loading(g) && !rows.some((r) => r.group === g))
+            .map((g) => (
+              <div key={g} className="pal-skel" aria-hidden>
+                <div className="sg-label">{GROUPS.find((x) => x.id === g)!.label}</div>
+                <Skeleton style={{ height: 36, margin: '4px 10px' }} />
+              </div>
+            ))}
+        {text && fresh && rows.length <= 1 && !(['subjects', 'decks', 'docs', 'people'] as GroupId[]).some(loading) && (
+          <div className="sg-empty">Chưa có kết quả cho “{text}”. Nhấn Enter để tìm trong toàn bộ thư viện.</div>
+        )}
       </div>
+      <div className="pal-foot">
+        <span>
+          <kbd>↑</kbd>
+          <kbd>↓</kbd> chọn
+        </span>
+        <span>
+          <kbd>Enter</kbd> mở
+        </span>
+        {text && (
+          <span>
+            <kbd>Tab</kbd> đổi nhóm
+          </span>
+        )}
+        <span className="pal-foot-hint">
+          <Zap className="ic ic-xs" /> Gõ không dấu cũng được: “tkb”, “gpa”
+        </span>
+      </div>
+    </div>
+  );
+}
+
+/** The search as a dialog of its own (phones). */
+export function SearchPalette(props: { open: boolean; onClose: () => void; initialQuery?: string }) {
+  return (
+    <Modal open={props.open} onClose={props.onClose} title="Tìm trong Kaned" bare className="modal-palette palette pal2">
+      <SearchBox {...props} />
     </Modal>
   );
 }

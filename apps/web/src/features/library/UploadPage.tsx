@@ -36,6 +36,7 @@ import { PageHead } from "@/components/ui/Panel";
 import { FileIcon } from "@/components/ui/FileBadge";
 import { DocCard } from "@/components/library/DocCard";
 import { useCreateDocument, useLinkPreview, uploadToCloudinary } from "./queries";
+import { live } from "@/components/layout/pill/live";
 import { LinkCheck } from "@/components/library/LinkCheck";
 import { InternalFields, type InternalValue } from "@/components/library/InternalFields";
 import { CountField, countError, countPayload, emptyCount, suggestCount, type CountValue } from "@/components/library/CountField";
@@ -332,8 +333,12 @@ export function UploadPage() {
           sourceFields = { format: "GITHUB", fileUrl: normalizeGithubInput(ghUrl), filePublicId: "", fileBytes: 0, guide: guide.trim() || null };
         } else {
           if (uploaded.current?.file !== file!.file) {
-            setProgress(0);
-            const result = await uploadToCloudinary(file!.file, setProgress);
+            const progress = (pct: number) => {
+              setProgress(pct);
+              live.uploading(file!.file.name, pct);
+            };
+            progress(0);
+            const result = await uploadToCloudinary(file!.file, progress);
             uploaded.current = { file: file!.file, url: result.url, publicId: result.publicId, bytes: result.bytes, pages: result.pages, thumb: result.thumbnailUrl };
           }
           const u = uploaded.current!;
@@ -355,12 +360,14 @@ export function UploadPage() {
         };
         const created = await createDocument.mutateAsync({ input, idempotencyKey: idempotency.keyFor(input) });
         idempotency.done();
+        if (source === "file") live.done("Đã đăng tài liệu");
         toast.success(
           "Đã đăng tài liệu",
           "Cảm ơn bạn đã chia sẻ.",
         );
         navigate(`/app/library/${created.id}`);
       } catch (error) {
+        live.clear();
         const err = toApiError(error);
         if (err.fields)
           for (const [f, m] of Object.entries(err.fields))

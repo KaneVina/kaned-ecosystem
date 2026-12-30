@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 
 /**
- * Makes the "selected" mark of segmented controls, tabs and the top nav glide
+ * Makes the "selected" mark of segmented controls and tabs glide
  * from the old choice to the new one instead of jumping.
  *
  * It watches the page for these groups, adds one absolutely placed element to
@@ -11,11 +11,10 @@ import { useEffect } from 'react';
  * offsetLeft/Top, so a scrolling tab strip carries the glider with it.
  */
 
-type Kind = 'pill' | 'line' | 'nav';
+type Kind = 'pill' | 'line';
 const GROUPS: Array<{ sel: string; kind: Kind; active: string }> = [
   { sel: '.seg, .vec-seg', kind: 'pill', active: '[aria-pressed="true"], [aria-checked="true"], [aria-selected="true"], .is-on' },
   { sel: '.tabs, .adm-tabs', kind: 'line', active: '[aria-selected="true"], [aria-current="page"], .active' },
-  { sel: '.nav-links', kind: 'nav', active: '.active, [aria-current="page"]' },
 ];
 const ALL = GROUPS.map((g) => g.sel).join(', ');
 const WATCH = ['aria-pressed', 'aria-checked', 'aria-selected', 'aria-current', 'class'];

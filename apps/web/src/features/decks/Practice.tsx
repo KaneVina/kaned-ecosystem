@@ -14,6 +14,7 @@ import { beep, CONFIDENCE, fmtWait, LET, makePerm, qLabel, sameSet, type StudyQu
 import { HoldRing, useCardHold } from './useCardHold';
 import { Banner, FilterBar, SeenTags, Inline, KindTags, Notes, PaperCard, QuestionText, StudyAids, StudyEmpty, HintToggle } from './parts';
 import { marksOf, PeQuestion, PeTools, PeWorkspace, splitLang, usePeView, type SelfScale } from './pe';
+import { headerBottom } from '@/lib/headerBottom';
 
 export function Practice() {
   const { deck, m, state, settings, setSetting, practice: P, setPractice, startPractice, progress, go, setExam } = useDeckCtx();
@@ -82,7 +83,7 @@ export function Practice() {
     const align = () => {
       const main = mainRef.current;
       if (!main) return;
-      const head = document.querySelector('.nav')?.getBoundingClientRect().bottom ?? 64;
+      const head = headerBottom();
       const top = main.getBoundingClientRect().top;
       const line = head + 12;
       if (top < line - 1) window.scrollTo({ top: window.scrollY + top - line, behavior: 'instant' as ScrollBehavior });

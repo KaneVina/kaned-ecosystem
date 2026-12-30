@@ -1,0 +1,282 @@
+/*
+ * The header as one pill (PillHeader.tsx, PublicPill.tsx).
+ *
+ * data-mode on .pz-isl: wide (top of the page), live (folded), say (tells you something), open (data-panel says what).
+ * Each mode sets --t and --e once; the pill, the logo, the timetable line and the ring all move on that one clock,
+ * so their distances never go wrong halfway. The curves are springs worked out from damping and response.
+ */
+:root {
+  --pz-open: cubic-bezier(.3, 1.2, .4, 1);
+  --pz-calm: cubic-bezier(.2, .9, .25, 1);
+  --pz-fold: cubic-bezier(.25, 1, .35, 1);
+  --pz-pop: cubic-bezier(.3, 1.35, .4, 1);
+}
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    --pz-open: linear(0,0.032,0.1113,0.217,0.334,0.4513,0.5619,0.6614,0.7476,0.8198,0.8784,0.9244,0.9595,0.9851,1.003,1.0146,1.0214,1.0247,1.0254,1.0243,1.0221,1.0193,1.0164,1.0134,1.0106,1.0082,1.006,1.0043,1.0028,1.0017,1.0009,1.0003,0.9999,0.9996,0.9994,0.9994,0.9994,0.9994,0.9995,0.9995,0.9996,0.9997,0.9997,0.9998,1);
+    --pz-calm: linear(0,0.0213,0.0743,0.1459,0.227,0.3111,0.3937,0.4721,0.5446,0.6104,0.6691,0.7208,0.7659,0.8048,0.8382,0.8665,0.8904,0.9105,0.9273,0.9412,0.9526,0.9621,0.9697,0.976,0.9811,0.9852,0.9884,0.991,0.9931,0.9947,0.996,0.997,0.9978,0.9984,0.9989,0.9992,0.9995,0.9996,0.9998,0.9999,1,1,1,1.0001,1);
+    --pz-fold: linear(0,0.0271,0.0943,0.1844,0.285,0.3874,0.4858,0.5765,0.6576,0.7283,0.7885,0.8388,0.88,0.9132,0.9394,0.9597,0.9751,0.9865,0.9946,1.0003,1.004,1.0062,1.0073,1.0077,1.0076,1.0071,1.0064,1.0057,1.0049,1.0041,1.0034,1.0027,1.0022,1.0017,1.0013,1.001,1.0007,1.0005,1.0003,1.0002,1.0001,1.0001,1,1,1);
+    --pz-pop: linear(0,0.0324,0.1134,0.2228,0.3449,0.4683,0.5851,0.6902,0.781,0.8564,0.9167,0.963,0.997,1.0204,1.0351,1.0431,1.0459,1.045,1.0417,1.0369,1.0313,1.0256,1.0202,1.0152,1.0109,1.0073,1.0044,1.0021,1.0004,0.9993,0.9985,0.9981,0.9979,0.9979,0.998,0.9983,0.9985,0.9988,0.999,0.9993,0.9995,0.9996,0.9998,0.9999,1);
+  }
+}
+
+/* Bars that stick under the header sit just below the small pill; a page starts below the wide one. */
+html:has(.pz) { --nav-h: 68px; --pill-h: 88px; }
+html.exam-live:has(.pz) { --nav-h: 0px; --pill-h: 0px; }
+html.exam-live .pz { display: none; }
+.pz-space { height: var(--pill-h, 0px); }
+/* A page's own scenery runs up behind the pill to the top of the window. */
+.pz-space + #app > .page-head:first-child { margin-top: calc(-1 * var(--pill-h)); padding-top: calc(var(--pill-h) + 14px); }
+.pz-space + #app .page-head .sky-art { top: calc(var(--pill-h) - 6px); }
+
+.pz { position: sticky; top: 0; z-index: 50; height: 0; }
+.pz.is-open { z-index: 96; }
+/* What scrolls under the small pill fades out instead of being cut. */
+.pz::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 92px; pointer-events: none; background: linear-gradient(var(--bg) 22%, transparent); opacity: 0; transition: opacity .35s; }
+.pz.is-down::before { opacity: 1; }
+.pz-veil { position: fixed; inset: 0; background: rgba(10, 14, 30, .42); opacity: 0; visibility: hidden; transition: opacity .32s, visibility 0s .32s; }
+.pz-veil.is-on { opacity: 1; visibility: visible; transition: opacity .32s; }
+
+/* ── Black and white ─────────────────────────────────────────────────── */
+.pz-isl, .pz-sat { background: var(--pz-bg); color: var(--ink); box-shadow: var(--pz-shadow); }
+.pz :is([data-theme='dark']) {
+  color-scheme: dark;
+  --pz-bg: #08090D; --pz-fill: rgba(255, 255, 255, .1); --pz-fill-2: rgba(255, 255, 255, .19); --pz-lit: #fff; --pz-lit-ink: #0D1220; --pz-ring: #7FA4FF; --pz-ok: #6EE7A8;
+  --pz-shadow: inset 0 0 0 1px rgba(255, 255, 255, .11), 0 20px 44px -22px rgba(8, 12, 30, .7);
+  --bg: #08090D; --paper: #08090D; --paper-2: #101218; --sunk: rgba(255, 255, 255, .1); --line: rgba(255, 255, 255, .11); --line-2: rgba(255, 255, 255, .2);
+  --ink: #fff; --ink-2: #CBD2E1; --ink-3: #A5ADBF; --ink-4: #7C859A;
+  --brand: #7FA4FF; --brand-600: #A3BCFF; --brand-700: #BFD0FF; --brand-50: rgba(91, 132, 255, .17); --brand-100: rgba(91, 132, 255, .28); --brand-200: rgba(91, 132, 255, .42); --blue-50: rgba(91, 132, 255, .17);
+  --amber-50: rgba(227, 154, 39, .18); --amber-700: #f0c27a; --green: #6EE7A8; --green-50: rgba(63, 191, 131, .18); --red: #E5484D; --red-50: rgba(255, 107, 97, .18);
+  --pdf-50: rgba(207, 63, 53, .22); --docx-50: rgba(45, 99, 207, .26); --pptx-50: rgba(207, 95, 34, .24); --xlsx-50: rgba(28, 127, 79, .26);
+}
+.pz :is([data-theme='light']) {
+  --pz-bg: #fff; --pz-fill: #EFF2F8; --pz-fill-2: #E2E7F1; --pz-lit: #121826; --pz-lit-ink: #fff; --pz-ring: #2448D8; --pz-ok: #13794B;
+  --pz-shadow: inset 0 0 0 1px rgba(18, 24, 38, .07), 0 1px 2px rgba(18, 24, 38, .05), 0 20px 44px -24px rgba(24, 40, 110, .5);
+}
+.pz :is(.pz-isl, .pz-sat, .pz-rd, .pz-tile, .pz-find) { --fade: background-color .3s, color .3s; }
+
+/* ── The pill and what travels with it ───────────────────────────────── */
+.pz-isl {
+  --t: .8s; --e: var(--pz-fold); --ww: min(1200px, calc(100vw - 48px)); --pw: 820px;
+  position: absolute; left: 0; right: 0; top: 14px; margin: 0 auto; width: 324px; height: 46px; border-radius: 23px; overflow: hidden; contain: layout style; transform: translateX(-27px);
+  transition: width var(--t) var(--e), height var(--t) var(--e), border-radius .5s var(--ease-out), transform var(--t) var(--e), box-shadow .4s, background-color .3s, color .3s;
+}
+.pz-isl[data-mode='wide'] { --t: .68s; --e: var(--pz-calm); width: var(--ww); height: 60px; border-radius: 30px; transform: none; }
+.pz-isl:is([data-mode='open'], [data-mode='say']) { --t: .87s; --e: var(--pz-open); width: min(var(--pw), calc(100vw - 32px)); height: min(var(--ph, 200px), calc(100dvh - 28px)); border-radius: 36px; transform: none; }
+.pz-isl[data-mode='say'] { --pw: 468px; border-radius: 35px; }
+.pz-isl[data-panel='menu'] { border-radius: 42px; }
+.pz-isl[data-panel='search'] { --pw: 720px; border-radius: 32px; }
+.pz-isl[data-panel='bell'] { --pw: 440px; border-radius: 30px; }
+.pz-isl[data-panel='me'] { --pw: 336px; border-radius: 30px; }
+.pz-isl[data-mode='live']:has(.pz-core:hover) { width: 340px; height: 50px; border-radius: 25px; }
+
+.pz-kic, .pz-ring { position: absolute; pointer-events: none; transition: left var(--t) var(--e), right var(--t) var(--e), top var(--t) var(--e), width var(--t) var(--e), height var(--t) var(--e), border-radius .4s, opacity .25s; }
+.pz-kic { left: 9px; top: 9px; width: 28px; height: 28px; border-radius: 10px; overflow: hidden; }
+.pz-kic img { display: block; width: 100%; height: 100%; }
+.pz-ring { right: 11px; top: 10px; width: 26px; height: 26px; }
+.pz-ring svg { display: block; width: 100%; height: 100%; }
+.pz-ring :is(circle, path) { transition: stroke-dashoffset .5s var(--ease-out), stroke .3s; }
+.pz-ring-track { stroke: var(--pz-fill-2); }
+.pz-ring-value { stroke: var(--pz-ring); }
+.pz-ring-tick { stroke: var(--pz-ok); }
+.pz-ring.is-done .pz-ring-value { stroke: var(--pz-ok); }
+.pz-ring b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; opacity: 0; transition: opacity .15s; }
+[data-mode='live']:has(.pz-core:hover) .pz-kic { left: 11px; top: 11px; }
+[data-mode='live']:has(.pz-core:hover) .pz-ring { right: 13px; top: 12px; }
+[data-mode='wide'] .pz-kic { left: 10px; top: 10px; width: 40px; height: 40px; border-radius: 14px; }
+[data-mode='wide'] .pz-ring { right: calc(var(--er, 280px) + 9px); top: 17px; }
+[data-mode='say'] .pz-kic { left: 14px; top: 14px; width: 42px; height: 42px; border-radius: 14px; }
+[data-mode='say'] .pz-ring { right: 19px; top: 20px; opacity: 0; }
+[data-panel='menu'] .pz-kic { left: 22px; top: 20px; width: 48px; height: 48px; border-radius: 16px; }
+[data-panel='menu'] .pz-ring { right: 22px; top: 18px; width: 52px; height: 52px; }
+[data-panel='menu'] .pz-ring b { opacity: 1; transition: opacity .25s .2s; }
+[data-panel='menu'] .pz-ring:has(b:empty) { opacity: 0; }
+[data-panel='search'] .pz-kic { left: 16px; top: 13px; width: 34px; height: 34px; border-radius: 12px; }
+[data-panel='bell'] .pz-kic { left: 16px; top: 13px; }
+[data-panel='me'] .pz-kic, :is([data-panel='search'], [data-panel='bell'], [data-panel='me']) .pz-ring { opacity: 0; }
+
+/* The timetable line: anchored to the right edge in every mode, so it can never slide under the logo. */
+.pz-tx {
+  position: absolute; left: calc(100% - 276px); right: 47px; top: 0; height: 46px; display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 14px; white-space: nowrap; pointer-events: none;
+  opacity: 0; filter: blur(6px); transform: translateY(9px) scale(.96); transition: opacity .09s, filter .09s, transform .4s var(--ease-out), left var(--t) var(--e), right var(--t) var(--e), top var(--t) var(--e);
+}
+.pz-tx.gone { transform: translateY(-9px) scale(.96); }
+.pz-tx.on { opacity: 1; filter: none; transform: none; transition: opacity .2s .09s, filter .25s .09s, transform .5s var(--ease-out) .09s, left var(--t) var(--e), right var(--t) var(--e), top var(--t) var(--e); }
+[data-mode='wide'] .pz-tx.on { transition-delay: .2s, .2s, .2s, 0s, 0s, 0s; }
+.pz-tx b { font-weight: 600; }
+.pz-what { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.pz-tx i { flex: none; margin-left: auto; font-style: normal; font-size: 13.5px; color: var(--ink-3); transition: opacity .3s .28s; }
+.pz-tx .pz-pct { color: var(--ink); font-variant-numeric: tabular-nums; }
+[data-mode='live']:has(.pz-core:hover) .pz-tx { left: calc(100% - 290px); right: 49px; top: 2px; }
+[data-mode='wide'] .pz-tx { left: calc(100% - var(--er, 280px) - 222px); right: calc(var(--er, 280px) + 43px); top: 7px; }
+[data-mode='wide'] .pz-tx i { opacity: 0; width: 0; margin: 0 0 0 -8px; transition: opacity .08s; }
+
+.pz-core { position: absolute; inset: 0; border-radius: 21px; }
+[data-mode='wide'] .pz-core { inset: 9px var(--er, 280px) 9px auto; width: 236px; transition: background-color .2s; }
+[data-mode='wide'] .pz-core:hover { background: var(--pz-fill); }
+:is([data-mode='open'], [data-mode='say']) .pz-core { visibility: hidden; }
+.pz :is(a, button):focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.pz-core:focus-visible { outline-offset: -3px !important; }
+
+/* ── Wide: everything in one row, kept in place while the edges sweep over it ── */
+.pz-bar { position: absolute; left: 50%; top: 0; display: flex; align-items: center; gap: 6px; width: var(--ww); height: 60px; padding: 0 10px 0 62px; transform: translateX(-50%); pointer-events: none; }
+[data-mode='wide'] .pz-bar > :not(.pz-slot) { pointer-events: auto; }
+.pz-slot { flex: none; width: 236px; margin-left: auto; }
+/* Last in and first out for what sits at the ends, so the logo never crosses it. */
+.pz-m { transition: transform .8s var(--pz-open), opacity .3s, filter .3s, color .25s; transition-delay: var(--in), var(--in), var(--in), 0s; }
+.pz-isl:not([data-mode='wide']) .pz-m { opacity: 0; visibility: hidden; filter: blur(7px); transform: translateX(var(--d)) scale(.86); transition: transform .5s var(--pz-calm), opacity var(--out), filter .2s, visibility 0s .24s; }
+.pz-logo { flex: none; border-radius: 10px; }
+.pz-logo .wm-k { font-size: 18px; }
+.pz-logo .wm-e { font-size: 8.5px; }
+.pz-links { position: relative; display: flex; margin-left: 4px; }
+.pz-lit { position: absolute; left: 0; top: 3px; width: var(--w, 0); height: 38px; border-radius: 19px; background: var(--pz-lit); transform: translateX(var(--x, 0)); transition: transform .5s var(--ease-out), width .5s var(--ease-out), opacity .25s .2s, background-color .3s; }
+.pz-isl:not([data-mode='wide']) .pz-lit { opacity: 0; transition: opacity .1s; }
+.pz-links.no-hl .pz-lit { opacity: 0; }
+.pz-lk { position: relative; display: flex; align-items: center; gap: 5px; height: 44px; padding: 0 13px; border-radius: 19px; font-size: 14.5px; font-weight: 500; color: var(--ink-2); white-space: nowrap; }
+.pz-lk:hover { color: var(--ink); }
+.pz-lk[data-lit] { color: var(--pz-lit-ink); }
+.pz-lk .ic { transition: transform .3s var(--ease-out); }
+.pz-lk[aria-expanded='true'] .ic { transform: rotate(180deg); }
+.pz-rd { position: relative; display: grid; place-items: center; flex: none; width: 42px; height: 42px; border-radius: 21px; background: var(--pz-fill); color: var(--ink); transition: var(--fade); }
+.pz-rd:hover { background: var(--pz-fill-2); }
+.pz-rd .nav-bell-n { top: 0; right: -1px; box-shadow: 0 0 0 2px var(--pz-bg); }
+.pz-up { display: flex; align-items: center; justify-content: center; gap: 8px; flex: none; height: 42px; padding: 0 17px 0 14px; border-radius: 21px; background: #2448D8; color: #fff; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.pz-up:hover { background: #3159EE; color: #fff; }
+.pz-av { display: block; flex: none; border-radius: 50%; }
+.pz-av .avatar { display: grid; width: 40px; height: 40px; font-size: 13.5px; }
+.pz-sat { position: absolute; left: 50%; top: 14px; display: grid; place-items: center; width: 46px; height: 46px; margin-left: 144px; border-radius: 23px; opacity: 0; visibility: hidden; transform: translateX(-72px) scale(.3); transition: transform .32s var(--ease-out), opacity .16s .06s, visibility 0s .3s, background-color .3s, color .3s; }
+.pz-sat[data-on='true'] { opacity: 1; visibility: visible; transform: none; transition: transform .95s var(--pz-pop) .1s, opacity .2s .1s, visibility 0s, background-color .3s, color .3s; }
+.pz-sat[data-on='true']:hover { transform: scale(1.08); transition-delay: 0s; }
+
+/* ── Open ────────────────────────────────────────────────────────────── */
+/* As wide as it will be from the start: nothing inside reflows while the pill grows around it. */
+.pz-body { position: absolute; left: 50%; top: 0; width: min(var(--pw), calc(100vw - 32px)); max-height: calc(100dvh - 28px); transform: translateX(-50%); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; outline: 0; }
+.pz-body.is-menu { --pw: 820px; padding: 18px; }
+.pz-body.is-search { --pw: 720px; overflow: hidden; }
+.pz-body.is-bell { --pw: 440px; overflow: hidden; }
+.pz-body.is-me { --pw: 336px; padding: 8px; }
+.pz-body.is-say { --pw: 468px; min-height: 70px; padding: 14px 62px 14px 70px; }
+.pz-body.is-leaving { pointer-events: none; opacity: 0; filter: blur(6px); transition: opacity .13s, filter .13s; }
+.pz-r { animation: pz-row .6s var(--ease-out) both; animation-delay: calc(190ms + var(--i) * 40ms); }
+@keyframes pz-row { from { opacity: 0; filter: blur(6px); transform: translateY(16px) scale(.98); } }
+
+.pz-ev { display: grid; align-content: center; gap: 1px; min-height: 56px; margin: 0; padding: 2px 74px 2px 66px; border-radius: 16px; color: var(--ink); }
+.pz-ev b { font-size: 17px; font-weight: 600; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pz-ev span { font-size: 14px; line-height: 1.45; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+a.pz-ev:hover b { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
+.pz-ev.is-quote { padding-right: 12px; }
+:is(.pz-ev, .pz-say) q { quotes: none; font-size: 15px; font-weight: 500; line-height: 1.5; text-wrap: pretty; }
+:is(.pz-ev, .pz-say) cite { font-style: normal; font-size: 13px; color: var(--ink-3); }
+.pz-tiles { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 18px; }
+.pz-hl { position: absolute; left: 0; top: 0; width: calc((100% - 30px) / 4); height: 100%; border-radius: 24px; background: var(--pz-lit); transform: translateX(calc(var(--n) * (100% + 10px))); transition: transform .6s var(--pz-open), background-color .3s; }
+.pz-tile { position: relative; display: flex; flex-direction: column; justify-content: space-between; height: 98px; padding: 16px; border-radius: 24px; background: var(--pz-fill); color: var(--ink); font-size: 14.5px; font-weight: 600; white-space: nowrap; transition: var(--fade), transform .3s var(--ease-out); }
+.pz-tile .ic { width: 24px; height: 24px; stroke-width: 1.8; }
+.pz-tile:hover { background: var(--pz-fill-2); color: var(--ink); }
+.pz-tile.active { background: transparent; color: var(--pz-lit-ink); }
+.pz-tools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px 10px; margin-top: 12px; }
+.pz-tool { display: flex; align-items: center; gap: 11px; height: 44px; padding: 0 12px 0 14px; border-radius: 16px; font-size: 14px; font-weight: 500; color: var(--ink-2); white-space: nowrap; transition: background-color .2s, color .2s; }
+.pz-tool > span:not(.tool-pill) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.pz-tool > .ic { flex: none; color: var(--brand); }
+.pz-tool .tool-pill { flex: none; margin-left: auto; }
+.pz-tool:hover, .pz-tool.active { background: var(--pz-fill); color: var(--ink); }
+.pz-tool.is-soon { opacity: .6; }
+[data-theme='dark'] .pz-tool .tool-pill { background: rgba(110, 231, 168, .14); color: #8FEDBD; border-color: transparent; }
+[data-theme='dark'] .pz-tool .badge-amber { background: rgba(240, 194, 122, .16); color: #F5CD8C; }
+[data-theme='dark'] .pz-tool .badge-gray { background: var(--pz-fill); color: var(--ink-3); }
+.pz-foot { display: flex; gap: 8px; margin-top: 14px; }
+.pz-foot :is(.pz-rd, .pz-find, .pz-up) { height: 50px; border-radius: 25px; }
+.pz-foot .pz-rd { width: 50px; }
+.pz-foot .pz-up { padding: 0 20px 0 17px; }
+.pz-foot .pz-av .avatar { width: 50px; height: 50px; font-size: 15px; }
+.pz-find { display: flex; align-items: center; gap: 11px; flex: 1; min-width: 0; padding: 0 12px 0 18px; background: var(--pz-fill); color: var(--ink-3); font-size: 14px; text-align: left; white-space: nowrap; transition: var(--fade); }
+.pz-find:hover { background: var(--pz-fill-2); color: var(--ink-2); }
+.pz-find > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.pz-find .ic { flex: none; }
+.pz-find kbd { margin-left: auto; background: var(--pz-bg); border-color: transparent; box-shadow: none; color: var(--ink-3); }
+
+.pz-say { display: grid; align-content: center; gap: 2px; min-height: 42px; margin: 0; font-size: 13.5px; line-height: 1.45; }
+.pz-say :is(b, a) { font-size: 15px; font-weight: 600; color: var(--ink); }
+.pz-say a::after { content: ''; position: absolute; inset: 0; }
+.pz-say span { color: var(--ink-3); overflow-wrap: anywhere; }
+.pz-hush { position: absolute; right: 16px; top: 19px; width: 32px; height: 32px; }
+
+/* The search, notifications and account keep their own styles; the pill is their frame. */
+.pz-pal .modal-body { max-height: none; background: none; }
+.pz-pal .pal-input { padding: 12px 18px 12px 62px; }
+.pz-pal .pal-input > .ic-lg { display: none; }
+.pz-pal .pal-input input { height: 36px; }
+.pz-pal .pal-list { max-height: min(520px, calc(100dvh - 200px)); overscroll-behavior: contain; }
+.pz-pal .pal-chips .chip.is-on { background: var(--pz-lit); border-color: var(--pz-lit); color: var(--pz-lit-ink); }
+.pz-pal .pal-foot { border-radius: 0; background: none; }
+.pz .menu-notif { width: auto; max-width: none; }
+.pz .menu-notif .menu-head { height: 54px; padding: 0 20px 0 54px; font-size: 15px; }
+.pz .menu-notif .notif-list { max-height: min(460px, calc(100dvh - 120px)); overscroll-behavior: contain; }
+.pz .menu-notif .notif { padding-inline: 20px; }
+.pz .menu-notif .notif.unread { background: linear-gradient(90deg, var(--brand-50), transparent 80%); }
+.pz .menu-notif .notif:hover { background: var(--pz-fill); }
+.pz .pz-me { position: static; width: auto; max-width: none; min-width: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; opacity: 1; transform: none; }
+.pz .pz-me [role='menuitem'] { padding: 10px 12px; border-radius: 14px; }
+.pz .pz-me .menu-me { padding: 10px 10px 14px; }
+.pz-theme { display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 12px; font-size: 14px; color: var(--ink-2); }
+.pz-theme > span { margin-right: auto; }
+.pz-theme button { display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 11px; border-radius: 17px; font-size: 13px; font-weight: 500; color: var(--ink-2); transition: background-color .25s, color .25s; }
+.pz-theme button:hover { background: var(--pz-fill); }
+.pz-theme button[aria-pressed='true'] { background: var(--pz-lit); color: var(--pz-lit-ink); }
+
+/* ── Visitors ────────────────────────────────────────────────────────── */
+.pz.is-public .pz-isl { --cw: 188px; }
+.pz.is-public.is-in .pz-isl { --cw: 176px; }
+.pz.is-public .pz-isl[data-mode='live'] { width: var(--cw); transform: none; }
+.pz.is-public .pz-bar { padding-right: 168px; }
+.pz.is-public .pz-login { margin-left: auto; }
+.pz-cta { position: absolute; right: 9px; top: 9px; padding: 0 18px; transition: left var(--t) var(--e), right var(--t) var(--e), top var(--t) var(--e), height var(--t) var(--e), background-color .2s; }
+[data-mode='live'] .pz-cta { right: 5px; top: 5px; height: 36px; }
+.landing > .hero { padding-top: calc(var(--pill-h, 0px) + 40px); }
+
+/* ── Narrower windows: the words go first, never the actions ─────────── */
+.pz-short { display: none; }
+@media (max-width: 1260px) { .pz-bar .pz-up { width: 42px; padding: 0; } .pz-bar .pz-up span { display: none; } }
+@media (max-width: 1200px) and (min-width: 981px) {
+  .pz-slot { width: 44px; }
+  [data-mode='wide'] .pz-core { width: 44px; }
+  [data-mode='wide'] .pz-tx { opacity: 0 !important; transition: opacity .06s, left var(--t) var(--e), right var(--t) var(--e), top var(--t) var(--e) !important; }
+}
+/* The four pages move into the menu, which then says what it is. */
+@media (max-width: 980px) {
+  .pz:not(.is-public) .pz-links > a.pz-lk { display: none; }
+  .pz-links .pz-short { display: inline; }
+  .pz-links .pz-long { display: none; }
+}
+@media (max-width: 760px) {
+  .pz.is-public .pz-isl { --ww: calc(100vw - 24px); }
+  .pz.is-public .pz-links { display: none; }
+  .pz.is-public .pz-bar { gap: 0; padding-right: 108px; }
+  .pz.is-public:not(.is-in) .pz-isl { --cw: 150px; }
+  .pz-cta .pz-long { display: none; }
+  .pz-cta .pz-short { display: inline; }
+  .pz-login { padding: 0 12px; }
+}
+@media (max-width: 420px) {
+  .pz.is-public .pz-bar { padding-right: 96px; }
+  .pz.is-public:not(.is-in) .pz-isl { --cw: 136px; }
+  .pz-login { padding: 0 9px; font-size: 13.5px; }
+  .pz-cta { padding: 0 15px; font-size: 13.5px; }
+}
+/* The smallest phones have room for the name or the K, so the K waits until the header is folded. */
+@media (max-width: 380px) {
+  .pz.is-public .pz-bar { padding-left: 20px; }
+  .pz.is-public [data-mode='wide'] .pz-kic { opacity: 0; }
+}
+/* Signing up says where to sign in. */
+@media (max-width: 345px) { .pz-login { display: none; } }
+
+/* A page change that spreads from the click (lib/useRevealNav.ts): the pill stays above it, live, and finishes its own move. */
+html.vt-reveal .pz-isl { view-transition-name: pz-isl; }
+html.vt-reveal .pz-sat { view-transition-name: pz-sat; }
+html.vt-reveal::view-transition-group(pz-isl), html.vt-reveal::view-transition-group(pz-sat) { animation: none; z-index: 2; }
+html.vt-reveal::view-transition-old(pz-isl), html.vt-reveal::view-transition-old(pz-sat) { display: none; }
+html.vt-reveal::view-transition-new(pz-isl), html.vt-reveal::view-transition-new(pz-sat) { animation: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pz *, .pz::before { animation: none !important; transition-duration: .01ms !important; transition-delay: 0s !important; }
+}

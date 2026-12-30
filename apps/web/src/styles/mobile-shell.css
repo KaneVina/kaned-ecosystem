@@ -53,7 +53,6 @@
   .nav.is-shell .nav-in > :not(.nav-logo) { display: none !important; }
   .nav-logo { display: inline-flex; padding: 6px 10px; border-radius: 12px; -webkit-tap-highlight-color: transparent; }
   .nav-logo .wm-k { font-size: 21px; }
-  body:has(.nav.is-shell) .drawer-wrap { display: none !important; }
 
   body:has(.nav.is-shell) #app { min-height: calc(100dvh - var(--mnav-h)); }
 

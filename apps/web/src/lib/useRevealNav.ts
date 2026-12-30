@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 
 /** Links inside these areas open the next page as a circle growing from the click. */
-const AREAS = 'header.nav, .menu-tools, .drawer';
+const AREAS = 'header.nav, .pz';
 
 type VT = { ready: Promise<void>; finished: Promise<void> };
 type DocVT = Document & { startViewTransition?: (cb: () => void) => VT };
@@ -12,7 +12,7 @@ type DocVT = Document & { startViewTransition?: (cb: () => void) => VT };
 const SOFT = typeof CSS !== 'undefined' && (CSS.supports('mask-image', 'radial-gradient(#000, transparent)') || CSS.supports('-webkit-mask-image', 'radial-gradient(#000, transparent)'));
 
 /**
- * Page change from the header, the tools menu and the phone drawer: the new page spreads out
+ * Page change from the header: the new page spreads out
  * from where you clicked with a soft, ink-like edge while the old one settles back a touch.
  * Falls back to a plain navigation where the browser lacks View Transitions or motion is reduced.
  */

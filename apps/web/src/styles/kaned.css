@@ -424,31 +424,7 @@ kbd { font-family: var(--font); font-size: 11px; font-weight: 600; color: var(--
 @media (prefers-reduced-motion: reduce) { .wm-fx, .wm-line { display: none; } }
 .footer .brand .wm-k { font-size: 22px; }
 .footer .brand .wm-e { font-size: 10.5px; }
-.nav-links { display: flex; flex: none; gap: 2px; margin-left: 10px; white-space: nowrap; }
-.nav-links a { padding: 7px 11px; border-radius: 7px; font-size: 14px; font-weight: 500; color: var(--ink-2); transition: color .15s, background .15s; }
-.nav-links a:hover { color: var(--ink); background: rgba(26, 32, 43, .045); }
-.nav-links a.active { color: var(--brand-700); background: var(--brand-50); }
-.nav-search {
-  margin-left: auto; display: flex; align-items: center; gap: 8px; height: 36px; width: 290px; min-width: 0; padding: 0 7px 0 12px;
-  border-radius: 8px; background: var(--paper); border: 1px solid var(--line-2); color: var(--ink-3); font-size: 13.5px;
-  box-shadow: var(--sh-1); transition: border-color .15s, opacity .25s, transform .25s var(--ease-out);
-}
-.nav-search span { flex: 1; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.nav-search:hover { border-color: #C2C9D6; color: var(--ink-2); }
-.nav-search.is-hidden { opacity: 0; pointer-events: none; transform: translateY(-4px); }
-.nav.past-hero .nav-search.is-hidden { opacity: 1; pointer-events: auto; transform: none; }
-.nav-apps { display: inline-flex; align-items: center; white-space: nowrap; gap: 7px; height: 32px; padding: 0 11px 0 9px; border-radius: 8px; font-size: 13.5px; font-weight: 500; color: var(--ink-2); border: 1px solid transparent; transition: all .15s var(--ease); }
-.nav-apps .ic { color: var(--ink-3); transition: color .15s; }
-.nav-apps:hover { background: var(--paper); border-color: var(--line-2); color: var(--ink); box-shadow: var(--sh-1); }
-.nav-apps:hover .ic { color: var(--brand); }
-.drawer-hub { color: var(--brand) !important; }
-.drawer-hub .ic:last-child { margin-left: auto; opacity: .6; }
-.nav-actions { display: flex; align-items: center; gap: 4px; flex: none; }
-.nav-upload { margin-right: 6px; }
-.avatar-btn { border-radius: 50%; padding: 2px; margin-left: 4px; transition: box-shadow .15s; }
-.avatar-btn:hover, .avatar-btn[aria-expanded="true"] { box-shadow: 0 0 0 3px var(--brand-100); }
 .dot-badge { position: absolute; top: 7px; right: 8px; width: 8px; height: 8px; border-radius: 50%; background: var(--margin); box-shadow: 0 0 0 2px var(--bg); }
-.nav-burger { display: none; }
 
 .menu-anchor { position: relative; }
 .menu {
@@ -485,7 +461,6 @@ html.amb-page .role-pill.role-admin, [data-theme='dark'] .role-pill.role-admin {
 .menu-notif .notif { text-decoration: none; }
 .menu-notif .notif p { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 .notif-empty { margin: 0; padding: 22px 16px; text-align: center; font-size: 13.5px; color: var(--ink-3); }
-.nav-bell { position: relative; }
 .nav-bell-n { position: absolute; top: 2px; right: 1px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 99px; background: var(--red); color: #fff; font-size: 10px; font-weight: 700; line-height: 16px; text-align: center; box-shadow: 0 0 0 2px var(--bg); }
 .menu-head { display: flex; justify-content: space-between; align-items: center; padding: 13px 16px; border-bottom: 1px solid var(--line); font-size: 14px; }
 .notif { display: flex; gap: 12px; padding: 13px 16px; border-bottom: 1px solid var(--line); font-size: 13.5px; color: var(--ink-2); position: relative; line-height: 1.5; }
@@ -496,24 +471,6 @@ html.amb-page .role-pill.role-admin, [data-theme='dark'] .role-pill.role-admin {
 .notif p { padding-right: 12px; }
 .notif p span { display: block; font-size: 12px; color: var(--ink-3); margin-top: 2px; }
 .notif-ic { width: 30px; height: 30px; border-radius: 8px; background: var(--sunk); display: grid; place-items: center; color: var(--ink-2); flex: none; }
-
-.drawer-wrap { position: fixed; inset: 0; z-index: 90; }
-.drawer-backdrop { position: absolute; inset: 0; background: rgba(26, 32, 43, .32); opacity: 0; transition: opacity .24s; }
-.drawer {
-  position: absolute; right: 0; top: 0; bottom: 0; width: min(360px, 88vw); background: var(--paper); box-shadow: var(--sh-pop);
-  transform: translateX(100%); transition: transform .3s var(--ease-out); display: flex; flex-direction: column; gap: 14px; padding: 14px 16px 20px; overflow-y: auto;
-}
-.drawer-wrap.open .drawer-backdrop { opacity: 1; }
-.drawer-wrap.open .drawer { transform: none; }
-.drawer-head { display: flex; justify-content: space-between; align-items: center; }
-.drawer-search { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px; border-radius: var(--r); border: 1px solid var(--line-2); color: var(--ink-3); font-size: 14.5px; text-align: left; }
-.drawer-nav a { display: flex; align-items: center; gap: 12px; padding: 11px 10px; border-radius: 8px; font-size: 15.5px; font-weight: 500; color: var(--ink); }
-.drawer-nav a .ic { color: var(--ink-3); }
-.drawer-nav a:hover { background: var(--sunk); }
-.drawer-me { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-md); margin-top: auto; }
-.drawer-me b { display: block; font-size: 14.5px; }
-.drawer-me div > span { font-size: 13px; color: var(--ink-3); }
-.drawer-me > .ic { margin-left: auto; color: var(--ink-3); }
 
 .footer { margin-top: 80px; border-top: 1px solid var(--line); background: var(--paper); }
 .footer-top { display: grid; grid-template-columns: 1.1fr 2fr; gap: 48px; padding: 52px 0 40px; }
@@ -1626,7 +1583,6 @@ legend.label { padding: 0; margin-bottom: 8px; }
   .grid-4 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .grid-4 > :nth-child(4) { display: none; }
   .dp-section .grid-4 > :nth-child(4), .profile-body .grid-4 > :nth-child(4) { display: flex; }
-  .nav-search { width: 230px; }
   .uni-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .lb-row { grid-template-columns: 28px 40px minmax(0, 1fr) 72px 88px 88px 96px; }
   .lb-badges { display: none; }
@@ -1634,13 +1590,7 @@ legend.label { padding: 0; margin-bottom: 8px; }
   .hero-art { height: 500px; }
 }
 @media (max-width: 1024px) {
-  .nav-links { display: none; }
-  .nav-burger { display: inline-grid; flex: none; width: 40px; height: 40px; }
-  .nav-actions .icon-btn { width: 40px; height: 40px; }
-  /* Mid widths: the burger never leaves the screen. The search shrinks first, then turns into an icon,
-     then "Tải lên" does; logo, "Công cụ" and the account stay whole. */
-  .nav-in > a:first-child, .nav-apps, .nav-actions { flex: none; }
-  .nav-search { flex: 1 1 0; min-width: 0; width: auto; max-width: 260px; }
+  .nav-in > a:first-child { flex: none; }
   .explore-layout { grid-template-columns: minmax(0, 1fr); }
   .filters { position: fixed; top: 0; left: 0; bottom: 0; width: min(360px, 90vw); max-height: none; border-radius: 0; z-index: 95; transform: translateX(-102%); transition: transform .3s var(--ease-out); border: 0; box-shadow: var(--sh-pop); }
   .filters.open { transform: none; }
@@ -1709,24 +1659,12 @@ legend.label { padding: 0; margin-bottom: 8px; }
 @media (max-width: 1024px) and (min-width: 641px) {
   .nav-in { gap: 12px; }
 }
-@media (max-width: 780px) and (min-width: 641px) {
-  .nav-search { flex: none; width: 40px; height: 40px; max-width: none; padding: 0; justify-content: center; }
-  .nav-search span, .nav-search kbd { display: none; }
-}
-@media (max-width: 720px) and (min-width: 641px) {
-  .nav-upload { width: 40px; height: 40px; padding: 0; justify-content: center; margin-right: 2px; }
-  .nav-upload .nav-upload-label { display: none; }
-}
 @media (max-width: 640px) {
   body { font-size: 14.5px; }
   .container { padding: 0 18px; }
   .section { padding: 44px 0; }
   .section-head { flex-direction: column; align-items: flex-start; gap: 10px; }
   .nav-in { gap: 8px; }
-  .nav-actions { margin-left: auto; }
-  .nav-search { display: none; }
-  .nav-apps { display: none; }
-  .nav-upload { display: none; }
   .grid-4, .grid-3 { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .uni-grid, .uni-grid-3, .subject-index { grid-template-columns: minmax(0, 1fr); }
   .hero { padding-top: 32px; }

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { headerBottom } from './headerBottom';
 
 /**
  * Keeps a bar visible while the page scrolls: once its slot passes under the site header the bar
@@ -15,9 +16,7 @@ export function useStuck<T extends HTMLElement>() {
       raf = requestAnimationFrame(() => {
         const el = slot.current;
         if (!el) return;
-        const header = document.querySelector<HTMLElement>('header.nav');
-        const hs = header ? getComputedStyle(header) : null;
-        const top = header && hs && (hs.position === 'sticky' || hs.position === 'fixed') ? Math.max(0, header.getBoundingClientRect().bottom) : 0;
+        const top = headerBottom();
         const r = el.getBoundingClientRect();
         if (r.top < top + 8) setBox({ top: top + 8, left: r.left, width: r.width, height: r.height });
         else setBox(null);

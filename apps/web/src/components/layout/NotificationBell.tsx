@@ -2,7 +2,6 @@ import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Bell, CalendarCheck, Clock3, Lock, Vote } from 'lucide-react';
 import type { UserNotificationDto } from '@kaned/shared';
-import { Dropdown } from '@/components/ui/Dropdown';
 import { fmtRelative } from '@/lib/format';
 import { cn } from '@/lib/cn';
 import { notificationsApi } from '@/features/votes/api';
@@ -26,7 +25,7 @@ export function useNotifications() {
   return { list, unread, read, isError: q.isError, isLoading: q.isLoading };
 }
 
-/** The rows of the notification list: the bell's menu and the phone account sheet both show it. */
+/** The rows of the notification list: the header and the phone account sheet both show it. */
 export function NotificationList({ n, limit, role }: { n: ReturnType<typeof useNotifications>; limit?: number; role?: 'menuitem' }) {
   if (n.isError) return <p className="notif-empty">Không tải được thông báo.</p>;
   if (n.isLoading) return <p className="notif-empty">Đang tải…</p>;
@@ -60,34 +59,5 @@ export function NotificationList({ n, limit, role }: { n: ReturnType<typeof useN
         );
       })}
     </>
-  );
-}
-
-/** In-app notifications (votes for now): a bell in the header with the unread count. */
-export function NotificationBell() {
-  const n = useNotifications();
-  return (
-    <Dropdown
-      className="menu-notif"
-      portal
-      trigger={(props) => (
-        <button type="button" className="icon-btn nav-bell" aria-label={n.unread ? `Thông báo, ${n.unread} chưa đọc` : 'Thông báo'} {...props}>
-          <Bell className="ic ic-sm" />
-          {n.unread > 0 && <span className="nav-bell-n">{n.unread > 9 ? '9+' : n.unread}</span>}
-        </button>
-      )}
-    >
-      <div className="menu-head">
-        <b>Thông báo</b>
-        {n.unread > 0 && (
-          <button type="button" className="vt-linkbtn" onClick={() => void n.read('all')}>
-            Đánh dấu đã đọc
-          </button>
-        )}
-      </div>
-      <div className="notif-list">
-        <NotificationList n={n} role="menuitem" />
-      </div>
-    </Dropdown>
   );
 }

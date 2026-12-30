@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useLocation } from 'react-router-dom';
 import { X } from 'lucide-react';
 import { http } from '@/lib/api';
+import { useMobileShell } from '@/lib/mobileShell';
 import { QUOTES, nextQuote } from './quotes';
 
 const KEY = 'kaned.announcement.closed';
@@ -32,6 +33,7 @@ const BARE = ['/mieu'];
  * A line scrolling right to left across the top of every page (but the immersive ones). Each pass shows a
  * random quote about learning; when the API has an announcement, it takes every
  * other pass. Closing hides the announcement for good and the quotes for this visit.
+ * Where the header is the pill it says the quotes itself, so only announcements come here.
  */
 export function AnnouncementBar() {
   const { pathname } = useLocation();
@@ -51,8 +53,11 @@ export function AnnouncementBar() {
   });
 
   const notice = data?.text && closed !== data.id ? data : null;
-  const showNotice = Boolean(notice) && (quotesClosed || pass % 2 === 0);
-  const visible = showNotice || !quotesClosed;
+  const mobile = useMobileShell();
+  const pill = pathname === '/' || (pathname.startsWith('/app') && !mobile);
+  const noQuotes = quotesClosed || pill;
+  const showNotice = Boolean(notice) && (noQuotes || pass % 2 === 0);
+  const visible = showNotice || !noQuotes;
   const [text, author] = QUOTES[quote]!;
 
   // A constant speed, whatever the length of the line.

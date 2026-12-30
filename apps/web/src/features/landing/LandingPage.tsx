@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { SiteFooter } from '@/components/layout/SiteFooter';
 import { ArrowRight, ChevronRight, Download, Flame, Search, Star } from 'lucide-react';
 import { DOCUMENT_TYPES, DOCUMENT_TYPE_LABELS, SEMESTERS, SEMESTER_LABELS, STUDY_YEARS } from '@kaned/shared';
-import { Wordmark } from '@/components/ui/Wordmark';
+import { PublicPill } from '@/components/layout/pill/PublicPill';
 import { Avatar } from '@/components/ui/Avatar';
 import { FileIcon } from '@/components/ui/FileBadge';
 import { Stars, StarDefs } from '@/components/ui/Stars';
@@ -76,35 +76,7 @@ export function LandingPage() {
   return (
     <div className="landing">
       <StarDefs />
-      <header className="nav scrolled">
-        <div className="container nav-in">
-          <Link to="/" aria-label="Kaned — trang chủ">
-            <Wordmark />
-          </Link>
-          <nav className="nav-links" aria-label="Chính">
-            <a href="#modules">Hệ sinh thái</a>
-            <a href="#subjects-tool">Môn học & điều kiện</a>
-          </nav>
-          <span className="spacer" />
-          <div className="nav-actions">
-            {user ? (
-              <Link className="btn btn-primary btn-sm" to="/app">
-                Vào không gian học tập
-                <ArrowRight className="ic ic-sm" />
-              </Link>
-            ) : (
-              <>
-                <Link className="btn btn-ghost btn-sm" to="/login">
-                  Đăng nhập
-                </Link>
-                <Link className="btn btn-primary btn-sm" to="/register">
-                  Tạo tài khoản
-                </Link>
-              </>
-            )}
-          </div>
-        </div>
-      </header>
+      <PublicPill signedIn={Boolean(user)} />
 
       <section className="hero">
         <div className="hero-paper" aria-hidden />
