@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, CloudUpload, Calculator } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import { Wordmark } from '@/components/ui/Wordmark';
 import { useUniversities } from '@/features/catalog/queries';
+import { InstallStrip } from '@/features/install/InstallStrip';
 import { cn } from '@/lib/cn';
 
 type Health = { state: 'checking' | 'ok' | 'slow' | 'down'; ms?: number };
@@ -62,7 +63,7 @@ export interface FooterLink {
 }
 
 /**
- * The closing block of every page: a nudge to contribute, the map of the
+ * The closing block of every page: the app to install, the map of the
  * product, a live server status and a way back to the top.
  */
 export function SiteFooter({ columns, compact = false }: { columns?: Array<{ title: string; links: FooterLink[] }>; compact?: boolean }) {
@@ -77,24 +78,7 @@ export function SiteFooter({ columns, compact = false }: { columns?: Array<{ tit
     <footer className={cn('sf', compact && 'sf-compact')} ref={ref}>
       <div className="sf-grid" aria-hidden />
       <div className="container sf-in">
-        {!compact && (
-          <div className="sf-cta">
-            <div>
-              <h2>Có tài liệu hay? Chia sẻ để cả lớp cùng học.</h2>
-              <p>Đề cũ, slide hay ghi chép của bạn sẽ giúp các khoá sau học dễ hơn.</p>
-            </div>
-            <div className="sf-cta-actions">
-              <Link to="/app/upload" className="btn btn-primary">
-                <CloudUpload className="ic ic-sm" />
-                Đăng tài liệu
-              </Link>
-              <Link to="/app/tools/gpa" className="btn sf-btn-ghost">
-                <Calculator className="ic ic-sm" />
-                Tính GPA
-              </Link>
-            </div>
-          </div>
-        )}
+        {!compact && <InstallStrip />}
 
         <div className="sf-main">
           <div className="sf-brand">

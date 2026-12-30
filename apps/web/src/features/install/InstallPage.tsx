@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, BellRing, BookOpen, Check, ChevronLeft, ChevronRight, Copy, CopyPlus, Download, EllipsisVertical, Ellipsis, Info, MonitorSmartphone, Search, Share, SquarePlus, Star, TriangleAlert } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
@@ -7,6 +7,7 @@ import { cn } from '@/lib/cn';
 import { inAppBrowser, iosVersion, isAndroid, isInstalled, isIos, useInstall } from '@/lib/pwa';
 import { useAuth } from '@/providers/AuthProvider';
 import { useToast } from '@/providers/ToastProvider';
+import { InstallQr } from './InstallQr';
 import './install.css';
 
 const HOST = window.location.host;
@@ -338,17 +339,9 @@ function AndroidGuide() {
 
 /** On a computer: the way onto the phone. */
 function PhoneCode() {
-  const [svg, setSvg] = useState('');
-  useEffect(() => {
-    let live = true;
-    void import('qrcode').then((q) => q.toString(`${window.location.origin}/install`, { type: 'svg', margin: 0, errorCorrectionLevel: 'M', color: { dark: '#121826', light: '#FFFFFF' } }).then((s) => live && setSvg(s)));
-    return () => {
-      live = false;
-    };
-  }, []);
   return (
     <aside className="ins-code">
-      <div role="img" aria-label="Mã QR mở trang này trên điện thoại" dangerouslySetInnerHTML={{ __html: svg }} />
+      <InstallQr />
       <p>
         <b>Mở trên điện thoại</b>
         Quét mã bằng máy ảnh để mở trang này ngay trên máy cần cài.
