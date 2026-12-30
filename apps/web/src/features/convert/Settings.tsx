@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { TRANSCRIPT_LANGS, TRANSCRIPT_LANG_LABELS } from '@kaned/shared';
+import { modelMB, modelReady } from '../transcript/engine/models';
 import { fmtTime, parseTime, type Control, type Options } from './formats';
 
 type Set = <K extends keyof Options>(k: K, v: Options[K]) => void;
@@ -8,7 +10,7 @@ export function Settings({ controls, value, onChange, media, disabled }: { contr
   return (
     <fieldset className="cvo" disabled={disabled}>
       <legend className="sr-only">Tuỳ chọn</legend>
-      {controls.map((c) => (
+      {controls.filter((c) => c.kind !== 'pick' || !c.when || c.when(value)).map((c) => (
         <div key={c.key + c.kind} className={`cvo-row is-${c.kind}`}>
           {c.kind === 'pick' && (
             <>
@@ -24,6 +26,7 @@ export function Settings({ controls, value, onChange, media, disabled }: { contr
               </div>
             </>
           )}
+          {c.kind === 'speech' && <Speech label={c.label} busy={disabled} value={value.speech} onChange={(v) => onChange('speech', v)} />}
           {c.kind === 'slide' && (
             <label className="cvo-slide">
               <span className="cvo-label">
@@ -56,6 +59,33 @@ export function Settings({ controls, value, onChange, media, disabled }: { contr
         </div>
       ))}
     </fieldset>
+  );
+}
+
+/** Which language to listen for. Each has its own model, downloaded the first time it is used. */
+function Speech({ label, busy, value, onChange }: { label: string; busy?: boolean; value: Options['speech']; onChange: (v: Options['speech']) => void }) {
+  const [ready, setReady] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (busy) return; // looked up again when the work ends: by then it may be here
+    let on = true;
+    setReady(null);
+    void modelReady(value).then((r) => on && setReady(r));
+    return () => void (on = false);
+  }, [value, busy]);
+  return (
+    <>
+      <span className="cvo-label" id="cvo-speech">
+        {label}
+      </span>
+      <div className="seg cvo-seg" role="group" aria-labelledby="cvo-speech">
+        {TRANSCRIPT_LANGS.map((l) => (
+          <button key={l} type="button" aria-pressed={value === l} onClick={() => onChange(l)}>
+            {TRANSCRIPT_LANG_LABELS[l]}
+          </button>
+        ))}
+      </div>
+      {ready === false && !busy && <p className="cvo-note">Lần đầu cần tải bộ nhận dạng ({modelMB(value)} MB), những lần sau dùng ngay.</p>}
+    </>
   );
 }
 

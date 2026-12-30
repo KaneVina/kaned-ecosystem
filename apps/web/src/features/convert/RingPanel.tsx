@@ -58,7 +58,7 @@ export function RingPanel({ c, onStart, onDone }: { c: Converter; onStart: (t: T
           <button type="button" className="cvm is-go" key={target.id} onClick={() => onStart(target)}>
             <b className={cn(target.label.length > 9 && 'is-long')}>{target.label}</b>
             <span>
-              {target.goes ? 'Mở công cụ' : target.id === 'crop' ? 'Mở khung cắt' : target.face ? 'Bắt đầu' : 'Đổi ngay'}
+              {target.id === 'speech' ? 'Bắt đầu' : target.goes ? 'Mở công cụ' : target.id === 'crop' ? 'Mở khung cắt' : target.face ? 'Bắt đầu' : 'Đổi ngay'}
               <ArrowRight className="ic ic-sm" aria-hidden />
             </span>
           </button>
@@ -70,9 +70,10 @@ export function RingPanel({ c, onStart, onDone }: { c: Converter; onStart: (t: T
           </div>
         )}
       </Ring>
-      <p className="cvp-hint" aria-live="polite">
-        {job ? 'Đang làm ngay trên máy của bạn' : mine ? (mine.bad ? `${mine.bad} tệp chưa đổi được, xem lý do ở danh sách.` : 'Xong. Bấm giữa vòng để tải về.') : say ? say.hint : 'Chọn một ô trên vòng tròn'}
+      <p className="cvp-hint" aria-live={job?.say ? 'off' : 'polite'}>
+        {job ? (job.say ?? 'Đang làm ngay trên máy của bạn') : mine ? (mine.bad ? `${mine.bad} tệp chưa đổi được, xem lý do ở danh sách.` : 'Xong. Bấm giữa vòng để tải về.') : say ? say.hint : 'Chọn một ô trên vòng tròn'}
       </p>
+      {job?.words && <p className="cvp-words">{job.words}</p>}
       {target?.controls && !target.goes && <Settings key={`${family}${target.id}`} controls={target.controls} value={c.options} onChange={c.setOption} media={family === 'video' || family === 'audio' ? (group[0]?.file ?? null) : null} disabled={Boolean(job)} />}
     </section>
   );

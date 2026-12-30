@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { keepAwake } from '@/lib/awake';
 import { filesInfo, logTool } from '@/lib/track';
 import { saveBlob } from '../tools/DropZone';
-import { adviceFor, DEFAULTS, familyOf, FAMILY_ORDER, fmtSize, PRESET, TARGETS, targetsFor, uniqueNames, type Can, type Family, type Options, type Target, type TargetId } from './formats';
+import { adviceFor, DEFAULTS, familyOf, FAMILY_ORDER, fmtSize, PRESET, TARGETS, extOf, targetsFor, uniqueNames, type Can, type Family, type Options, type Target, type TargetId } from './formats';
 import type { Frame } from './engine/image';
 import type { Out } from './engine/types';
 
@@ -31,9 +32,11 @@ type Act =
   | { t: 'add'; items: Item[] }
   | { t: 'drop'; ids: string[] }
   | { t: 'set'; id: string; patch: Partial<Item> }
-  | { t: 'results'; id: string; to: TargetId; list: Result[] }
+  | { t: 'results'; id: string; list: Result[] }
   | { t: 'forget'; id: string; result: string }
   | { t: 'move'; from: number; to: number };
+/** Results that stand for the same choice; the words of a video can be kept as several kinds of file. */
+const kindOf = (r: Pick<Result, 'to' | 'name'>) => (r.to === 'speech' ? `speech:${extOf(r.name)}` : r.to);
 function reducer(s: Item[], a: Act): Item[] {
   switch (a.t) {
     case 'add':
@@ -44,7 +47,7 @@ function reducer(s: Item[], a: Act): Item[] {
       return s.map((i) => (i.id === a.id ? { ...i, ...a.patch } : i));
     case 'results':
       // Converting to the same thing again replaces the earlier result.
-      return s.map((i) => (i.id === a.id ? { ...i, state: 'done', progress: 1, error: undefined, results: [...i.results.filter((r) => r.to !== a.to), ...a.list] } : i));
+      return s.map((i) => (i.id === a.id ? { ...i, state: 'done', progress: 1, error: undefined, results: [...i.results.filter((r) => !a.list.some((n) => kindOf(n) === kindOf(r))), ...a.list] } : i));
     case 'forget':
       return s.map((i) => (i.id === a.id ? { ...i, results: i.results.filter((r) => r.id !== a.result) } : i));
     case 'move': {
@@ -63,6 +66,11 @@ export interface Job {
   progress: number;
   done: number;
   total: number;
+  /** What it is doing, for long work, and the newest words heard. */
+  say?: string;
+  words?: string;
+  /** Asked to end early and keep what there is. */
+  ending?: boolean;
 }
 
 const SAVE_KEY = 'kaned.convert.autosave';
@@ -90,6 +98,8 @@ export function useConvert(from: 'convert' | 'pdf' = 'convert', skip?: TargetId[
   const [fresh, setFresh] = useState<{ family: Family; to: TargetId; list: Out[]; bad: number } | null>(null);
   const [autoSave, setAutoSaveState] = useState(readSave);
   const abort = useRef<AbortController | null>(null);
+  /** Ending early keeps the words heard so far; `can` is true once there are some. */
+  const early = useRef({ can: false, asked: false });
   const chosen = useRef(picks);
   chosen.current = picks;
 
@@ -142,7 +152,7 @@ export function useConvert(from: 'convert' | 'pdf' = 'convert', skip?: TargetId[
       const fam = familyOf(file);
       const max = fam === 'video' || fam === 'audio' ? LIMIT.video : LIMIT.other;
       if (!file.size) return bad.push(`“${file.name}” trống, hoặc là một thư mục. Hãy chọn các tệp bên trong.`), [];
-      if (file.size > max) return bad.push(`“${file.name}” nặng ${fmtSize(file.size)}, quá ${fmtSize(max)}.`), [];
+      if (file.size > max) return bad.push(`“${file.name}” nặng ${fmtSize(file.size)}, quá ${fmtSize(max)}.${max === LIMIT.video ? ' Nếu cần lời thoại, công cụ Video thành lời thoại nhận tệp tới 4 GB.' : ''}`), [];
       const advice = adviceFor(file.name);
       if (advice) bad.push(`“${file.name}”: ${advice}`);
       const seen = fam === 'image' && !/\.(hei[cf]|tiff?)$/i.test(file.name);
@@ -180,6 +190,8 @@ export function useConvert(from: 'convert' | 'pdf' = 'convert', skip?: TargetId[
       abort.current = ac;
       setFresh(null);
       setNotes([]);
+      early.current = { can: false, asked: false };
+      const rest = keepAwake();
       const total = work.length;
       setJob({ family: fam, target: t, progress: 0, done: 0, total });
       const made: Out[] = [];
@@ -190,9 +202,14 @@ export function useConvert(from: 'convert' | 'pdf' = 'convert', skip?: TargetId[
         const now = performance.now();
         if (now - drawn < 40 && p < 1) return;
         drawn = now;
-        setJob({ family: fam, target: t, progress: (done + p) / total, done, total });
+        setJob((j) => ({ ...(j?.done === done ? j : {}), family: fam, target: t, progress: (done + p) / total, done, total }));
       };
-      const log = (ok: boolean) => logTool(from, `${fam} → ${t.id}`, { ...filesInfo(work.map((i) => i.file)), made: made.length, ok });
+      const tell = (text: string, words?: string) => {
+        if (words) early.current.can = true;
+        setJob((j) => j && !j.ending ? { ...j, say: text, words: words ?? j.words } : j);
+      };
+      // What was listened to is nobody else's business: the log gets no name for it, as in "Video thành lời thoại".
+      const log = (ok: boolean) => logTool(from, `${fam} → ${t.id}`, { ...(t.id === 'speech' ? {} : filesInfo(work.map((i) => i.file))), made: made.length, ok });
       try {
         const engine = await import('./engine/run');
         const asResults = (outs: Out[], was: number): Result[] => {
@@ -204,7 +221,7 @@ export function useConvert(from: 'convert' | 'pdf' = 'convert', skip?: TargetId[
           try {
             const outs = await engine.together(work.map((i) => i.file), fam, t.id, o, { signal: ac.signal, progress: (p) => show(0, p * total) });
             made.push(...outs);
-            send({ t: 'results', id: work[0]!.id, to: t.id, list: asResults(outs, work.reduce((a, i) => a + i.file.size, 0)) });
+            send({ t: 'results', id: work[0]!.id, list: asResults(outs, work.reduce((a, i) => a + i.file.size, 0)) });
             for (const i of work.slice(1)) send({ t: 'set', id: i.id, patch: { state: 'done', progress: 1 } });
           } catch (e) {
             if (ac.signal.aborted) throw e;
@@ -214,7 +231,8 @@ export function useConvert(from: 'convert' | 'pdf' = 'convert', skip?: TargetId[
           }
         } else {
           for (const [n, i] of work.entries()) {
-            if (ac.signal.aborted) break;
+            if (ac.signal.aborted || early.current.asked) break;
+            early.current.can = false;
             send({ t: 'set', id: i.id, patch: { state: 'busy', progress: 0.02, error: undefined } });
             let seen = 0;
             const progress = (p: number) => {
@@ -222,9 +240,9 @@ export function useConvert(from: 'convert' | 'pdf' = 'convert', skip?: TargetId[
               show(n, p);
             };
             try {
-              const outs = frames ? await (await import('./engine/image')).crop(i.file, frames[i.id] ?? { x: 0, y: 0, w: 1, h: 1 }) : await engine.convert(i.file, fam, t.id, o, { signal: ac.signal, progress });
+              const outs = frames ? await (await import('./engine/image')).crop(i.file, frames[i.id] ?? { x: 0, y: 0, w: 1, h: 1 }) : await engine.convert(i.file, fam, t.id, o, { signal: ac.signal, progress, say: tell, enough: () => early.current.asked });
               made.push(...outs);
-              send({ t: 'results', id: i.id, to: t.id, list: asResults(outs, i.file.size) });
+              send({ t: 'results', id: i.id, list: asResults(outs, i.file.size) });
             } catch (e) {
               if (ac.signal.aborted) throw e;
               bad++;
@@ -237,6 +255,7 @@ export function useConvert(from: 'convert' | 'pdf' = 'convert', skip?: TargetId[
         const names = uniqueNames(made.map((x) => x.name));
         const outs = made.map((x, i) => ({ ...x, name: names[i]! }));
         if (outs.length) setFresh({ family: fam, to: t.id, list: outs, bad });
+        if (early.current.asked && outs.length) setNotes(['Đã dừng giữa chừng. Tệp lời thoại chỉ có phần đã nghe được.']);
         log(!bad);
         if (outs.length && readSave()) await save(outs);
         return outs;
@@ -245,6 +264,7 @@ export function useConvert(from: 'convert' | 'pdf' = 'convert', skip?: TargetId[
         if (!ac.signal.aborted) setNotes([say(e).text]);
         return [];
       } finally {
+        rest();
         abort.current = null;
         setJob(null);
       }
@@ -273,7 +293,13 @@ export function useConvert(from: 'convert' | 'pdf' = 'convert', skip?: TargetId[
     move: (a: number, b: number) => send({ t: 'move', from: a, to: b }),
     forget: (id: string, result: string) => send({ t: 'forget', id, result }),
     run,
-    stop: () => abort.current?.abort(),
+    /** Ends the work. Words already heard are kept, unless it is asked twice. */
+    stop: () => {
+      const e = early.current;
+      if (!e.can || e.asked) return abort.current?.abort();
+      e.asked = true;
+      setJob((j) => j && { ...j, ending: true, say: 'Đang dừng, giữ lại phần đã nghe…' });
+    },
     job,
     notes,
     setNotes,

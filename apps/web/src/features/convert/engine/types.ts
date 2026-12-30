@@ -1,13 +1,21 @@
+import type { TranscriptLang } from '@kaned/shared';
+import type { Heard } from '../../transcript/engine/listen';
 import type { Options } from '../formats';
 
 export interface Out {
   name: string;
   blob: Blob;
+  /** The words behind it when it was made by listening, so it can be opened for corrections and translation. */
+  talk?: { file: File; lang: TranscriptLang; heard: Heard };
 }
 export interface Ctx {
   /** 0 to 1 for the file being worked on. */
   progress: (value: number) => void;
   signal: AbortSignal;
+  /** What it is doing now, for long work, and the newest words heard. */
+  say?: (text: string, words?: string) => void;
+  /** True once the person wants to end early and keep what there is. */
+  enough?: () => boolean;
 }
 export type Job = (file: File, o: Options, ctx: Ctx) => Promise<Out[]>;
 export type GroupJob = (files: File[], o: Options, ctx: Ctx) => Promise<Out[]>;

@@ -1,6 +1,6 @@
 import { ConvertError, inert } from './types';
 
-interface Cue {
+export interface Cue {
   start: number;
   end: number;
   text: string;
@@ -33,6 +33,31 @@ const bare = (s: string) => s.replace(/<[^>]*>|\{\\[^}]*\}/g, '').replace(/&amp;
 
 export const writeSrt = (cues: Cue[]) => `\ufeff${cues.map((c, i) => `${i + 1}\r\n${stamp(c.start, ',')} --> ${stamp(c.end, ',')}\r\n${srtText(c.text).replace(/\n/g, '\r\n')}\r\n`).join('\r\n')}`;
 export const writeVtt = (cues: Cue[]) => `WEBVTT\n\n${cues.map((c) => `${stamp(c.start, '.')} --> ${stamp(c.end, '.')}\n${srtText(c.text)}\n`).join('\n')}`;
+
+const LINE = 42; // letters a line of subtitles can hold and still be read in time
+/** The space nearest to the middle, so two lines come out about as long. */
+function halve(t: string): number {
+  const mid = t.length / 2;
+  let best = -1;
+  for (let i = t.indexOf(' '); i >= 0; i = t.indexOf(' ', i + 1)) if (best < 0 || Math.abs(i - mid) < Math.abs(best - mid)) best = i;
+  return best;
+}
+/** Lines of speech (times in seconds) as subtitles: at most two short lines at a time, a long line shared out by its length. */
+export function cuesOf(lines: { s: number; e: number; t: string }[]): Cue[] {
+  const out: Cue[] = [];
+  const add = (s: number, e: number, t: string) => {
+    const cut = t.length > LINE ? halve(t) : -1;
+    if (t.length > LINE * 2 && cut > 0) {
+      const m = s + ((e - s) * cut) / t.length;
+      add(s, m, t.slice(0, cut));
+      add(m, e, t.slice(cut + 1));
+    } else out.push({ start: Math.round(s * 1000), end: Math.round(Math.max(e, s + 0.5) * 1000), text: cut > 0 ? `${t.slice(0, cut)}\n${t.slice(cut + 1)}` : t });
+  };
+  for (const l of lines) if (l.t) add(l.s, l.e, l.t);
+  // One is gone before the next comes.
+  out.forEach((c, i) => out[i + 1] && c.end > out[i + 1]!.start && (c.end = Math.max(c.start, out[i + 1]!.start)));
+  return out;
+}
 
 /** Only what is said: cues that follow closely make one paragraph. Lines rolled over by YouTube are said once. */
 export function readSubs(cues: Cue[]): HTMLElement {

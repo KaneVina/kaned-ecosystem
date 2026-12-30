@@ -6,7 +6,7 @@ import { keepInside, sliceAt, slicePath } from '../src/features/convert/ringShap
 import { cutPages } from '../src/features/convert/engine/cuts';
 import { formatNumber, parseCsv, toObjects, typed, writeCsv, type Table } from '../src/features/convert/engine/sheet';
 import { findGrids, gridCells, openTables, repeated, toLines, type PageContent, type Piece } from '../src/features/convert/engine/pdfText';
-import { parseSubs, writeSrt, writeVtt } from '../src/features/convert/engine/subs';
+import { cuesOf, parseSubs, writeSrt, writeVtt } from '../src/features/convert/engine/subs';
 import { slimTtf } from '../src/features/convert/engine/slimFont';
 
 const ALL: Can = { webp: true, h264: true, vp9: true, aac: true, opus: true, media: true };
@@ -164,4 +164,28 @@ test('a slimmed font keeps the letters asked for and the marks they are built fr
   assert.ok(size(slim, made) > 0 && size(slim, part) > 0);
   assert.equal(size(slim, [...Array(n).keys()].find((g) => g > 40 && g !== made && g !== part && size(font, g) > 0)!), 0);
   assert.equal(table(slim, 'cmap'), null);
+});
+
+test('speech becomes subtitles a person can read: two short lines at most, in order, never overlapping', () => {
+  const long = 'Hôm nay chúng ta học về giao dịch trong cơ sở dữ liệu, vì sao cần nó và chuyện gì xảy ra khi hai người cùng sửa một dòng ở cùng một lúc.';
+  const cues = cuesOf([
+    { s: 0, e: 2, t: 'Xin chào các bạn.' },
+    { s: 1.9, e: 11.9, t: long },
+    { s: 12, e: 12, t: 'Hết.' },
+    { s: 13, e: 14, t: '' },
+  ]);
+  assert.equal(cues[0]!.end, 1900);
+  assert.ok(cues.length > 3);
+  for (const c of cues) assert.ok(c.text.split('\n').length <= 2 && c.text.split('\n').every((l) => l.length <= 50), c.text);
+  cues.forEach((c, i) => assert.ok(c.end > c.start && (!i || c.start >= cues[i - 1]!.end)));
+  assert.equal(cues.slice(1, -1).map((c) => c.text.replace('\n', ' ')).join(' '), long);
+  assert.deepEqual(parseSubs(writeSrt(cues)), cues);
+});
+
+test('words can be taken from video and sound, next to the other formats', () => {
+  for (const f of ['video', 'audio'] as const) {
+    const t = targetsFor(f, ['a.mp4'], ALL).find((x) => x.id === 'speech')!;
+    assert.equal(t.face, 0);
+    assert.ok(t.asks, 'the language is set before it starts');
+  }
 });

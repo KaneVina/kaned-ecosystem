@@ -4,6 +4,8 @@
  * entry in TARGETS plus its code in engine/.
  */
 
+import type { TranscriptLang } from '@kaned/shared';
+
 export type Family = 'image' | 'pdf' | 'word' | 'sheet' | 'slide' | 'text' | 'subtitle' | 'video' | 'audio' | 'archive' | 'other';
 
 export const FAMILIES: Record<Family, { label: string; one: string; ext: string[]; mime: RegExp | null }> = {
@@ -75,6 +77,12 @@ export interface Options {
   end: number;
   gifWidth: number;
   gifFps: number;
+  /** The language spoken in the file. */
+  speech: TranscriptLang;
+  /** The file its words are written to. */
+  words: 'txt' | 'docx' | 'md' | 'srt';
+  /** Put the time in front of each line. */
+  times: boolean;
 }
 export const DEFAULTS: Options = {
   quality: 85,
@@ -98,10 +106,14 @@ export const DEFAULTS: Options = {
   end: 0,
   gifWidth: 480,
   gifFps: 12,
+  speech: 'vi',
+  words: 'txt',
+  times: false,
 };
 
 export type Control =
-  | { key: keyof Options; label: string; kind: 'pick'; choices: { value: Options[keyof Options]; label: string }[]; note?: string }
+  | { key: keyof Options; label: string; kind: 'pick'; choices: { value: Options[keyof Options]; label: string }[]; note?: string; when?: (o: Options) => boolean }
+  | { key: 'speech'; label: string; kind: 'speech'; note?: string }
   | { key: keyof Options; label: string; kind: 'slide'; min: number; max: number; step: number; unit: string; note?: string }
   | { key: 'resize'; label: string; kind: 'size'; note?: string }
   | { key: 'pages'; label: string; kind: 'pages'; note?: string }
@@ -130,7 +142,7 @@ export type TargetId =
   | 'jpg' | 'png' | 'webp' | 'gif' | 'bmp' | 'ico' | 'pdf' | 'docx' | 'pptx' | 'txt' | 'md' | 'html' | 'xlsx' | 'csv' | 'json' | 'srt' | 'vtt'
   | 'mp4' | 'webm' | 'mp3' | 'm4a' | 'wav' | 'ogg'
   | 'shrink' | 'resize' | 'crop' | 'turn' | 'gray' | 'join' | 'cut' | 'zip' | 'unzip' | 'mute'
-  | 'to-ocr' | 'to-pdf-tool' | 'to-transcript';
+  | 'speech' | 'to-ocr' | 'to-pdf-tool';
 
 export interface Target {
   id: TargetId;
@@ -149,6 +161,8 @@ export interface Target {
   together?: boolean;
   /** Sends the files to another Kaned tool instead. */
   goes?: string;
+  /** Dropping a file on it only chooses it: something has to be set before it starts. */
+  asks?: boolean;
   /** Needs the browser to be able to write this. */
   needs?: keyof Can;
 }
@@ -180,7 +194,14 @@ const SOUND: Target[] = [
   { id: 'wav', label: 'WAV', hint: 'Tiếng gốc, không nén', face: 0, controls: [TRIM] },
   { id: 'ogg', label: 'OGG', hint: 'Tiếng nén Opus, rất nhẹ', face: 0, controls: [KBPS, TRIM], needs: 'opus' },
 ];
-const TRANSCRIPT: Target = { id: 'to-transcript', label: 'Lời thoại', sub: 'thành chữ', hint: 'Mở công cụ Video thành lời thoại', face: 1, goes: '/app/tools/transcript' };
+const SPEECH: Target = {
+  id: 'speech', label: 'Lời thoại', sub: 'thành chữ', hint: 'Nghe và chép lại lời nói thành chữ hoặc phụ đề', face: 0, asks: true,
+  controls: [
+    { key: 'speech', label: 'Tiếng nói trong tệp', kind: 'speech' },
+    pick('words', 'Lưu thành', [['txt', 'TXT'], ['docx', 'Word'], ['md', 'Markdown'], ['srt', 'Phụ đề']]),
+    { ...pick('times', 'Mốc thời gian đầu mỗi câu', [[false, 'Không'], [true, 'Có']]), when: (o: Options) => o.words !== 'srt' } as Control,
+  ],
+};
 
 export const TARGETS: Record<Family, Target[]> = {
   image: [
@@ -257,13 +278,13 @@ export const TARGETS: Record<Family, Target[]> = {
     { ...SOUND[1]!, sub: 'tách tiếng', hint: 'Chỉ lấy phần tiếng, nhẹ hơn MP3' },
     { ...SOUND[2]!, sub: 'tách tiếng', hint: 'Chỉ lấy phần tiếng, không nén' },
     { id: 'gif', label: 'GIF', sub: 'ảnh động', hint: 'Một đoạn ngắn, tối đa 15 giây', face: 0, controls: [TRIM, pick('gifWidth', 'Chiều rộng', [[320, '320'], [480, '480'], [720, '720']])], needs: 'media' },
+    SPEECH,
     { id: 'shrink', label: 'Nén video', sub: 'cho nhẹ', hint: 'Giảm cỡ hình và chất lượng', face: 1, controls: [pick('height', 'Cỡ hình', [[720, '720p'], [480, '480p'], [0, 'Giữ nguyên']]), LOOK_LESS], needs: 'media' },
     { id: 'cut', label: 'Cắt đoạn', hint: 'Chỉ giữ một đoạn của video', face: 1, controls: [TRIM], needs: 'media' },
     { id: 'mute', label: 'Bỏ tiếng', hint: 'Giữ hình, xoá phần tiếng', face: 1, needs: 'media' },
-    TRANSCRIPT,
     ZIP,
   ],
-  audio: [...SOUND, { id: 'shrink', label: 'Nén tiếng', sub: 'cho nhẹ', hint: 'Thành MP3 nhẹ, đủ nghe giọng nói', face: 1, controls: [pick('kbps', 'Mức nhẹ', [[128, 'Nhạc'], [64, 'Giọng nói'], [32, 'Nhẹ nhất']])] }, { id: 'cut', label: 'Cắt đoạn', hint: 'Chỉ giữ một đoạn', face: 1, controls: [TRIM] }, TRANSCRIPT, ZIP],
+  audio: [...SOUND, SPEECH, { id: 'shrink', label: 'Nén tiếng', sub: 'cho nhẹ', hint: 'Thành MP3 nhẹ, đủ nghe giọng nói', face: 1, controls: [pick('kbps', 'Mức nhẹ', [[128, 'Nhạc'], [64, 'Giọng nói'], [32, 'Nhẹ nhất']])] }, { id: 'cut', label: 'Cắt đoạn', hint: 'Chỉ giữ một đoạn', face: 1, controls: [TRIM] }, ZIP],
   archive: [{ id: 'unzip', label: 'Giải nén', hint: 'Lấy các tệp bên trong ra', face: 0 }],
   other: [{ ...ZIP, face: 0 }],
 };

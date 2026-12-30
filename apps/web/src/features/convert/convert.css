@@ -79,6 +79,7 @@
 .cvp .cvr { width: min(100%, 380px, calc(100dvh - 330px)); min-width: min(100%, 290px); }
 .cvp-faces button { min-width: 116px; justify-content: center; }
 .cvp-hint { min-height: 21px; margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--ink-3); text-align: center; }
+.cvp-words { max-width: 100%; margin: -4px 0 0; padding: 10px 14px; border-radius: 12px; background: var(--sunk); font-size: 14px; line-height: 1.5; color: var(--ink); text-align: center; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; box-sizing: border-box; }
 
 /* Settings */
 .cvo { width: 100%; min-width: 0; display: grid; gap: 14px; margin: 0; padding: 16px 0 0; border: 0; border-top: 1px solid var(--line); animation: cvo-in .3s var(--ease-out); }
@@ -164,6 +165,11 @@
 .cvf-turn { flex: none; color: var(--green); }
 .cvf-ext { flex: none; min-width: 40px; padding: 0 6px; border-radius: 5px; background: color-mix(in srgb, var(--hue) 13%, var(--paper)); font-size: 11px; font-weight: 700; line-height: 20px; text-align: center; color: var(--hue); }
 .cvf-out b { flex: 1 1 60px; min-width: 40px; overflow: hidden; font-size: 13.5px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.cvf-talk { display: flex; align-items: center; gap: 12px; margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, #5B4BC4 7%, var(--paper)); }
+.cvf-talk > .ic { flex: none; color: #5B4BC4; }
+.cvf-talk p { flex: 1; min-width: 0; margin: 0; font-size: 13.5px; font-weight: 600; line-height: 1.45; }
+.cvf-talk small { display: block; font-size: 12.5px; font-weight: 400; color: var(--ink-3); }
+.cvf-talk .btn { flex: none; }
 .cvf-size { flex: none; font-size: 13px; color: var(--ink-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .cvf-size em { margin-left: 6px; font-style: normal; font-weight: 600; color: var(--green); }
 .cvf-size em.is-same { font-weight: 500; color: var(--ink-3); }

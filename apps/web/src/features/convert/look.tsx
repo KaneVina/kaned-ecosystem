@@ -26,8 +26,9 @@ export const HUE: Partial<Record<TargetId, string>> = {
   m4a: '#C97A16',
   wav: '#A8741B',
   ogg: '#8A6A1E',
+  speech: '#5B4BC4',
 };
 export const FAMILY_HUE: Record<Family, string> = { image: '#0A7EA4', pdf: 'var(--pdf)', word: 'var(--docx)', sheet: 'var(--xlsx)', slide: 'var(--pptx)', text: '#4A5468', subtitle: '#5B4BC4', video: '#C8455F', audio: '#B9790F', archive: '#7A5BC4', other: '#7A8395' };
 export const FAMILY_ICON: Record<Family, LucideIcon> = { image: Image, pdf: FileText, word: FileType2, sheet: Table2, slide: Presentation, text: FileText, subtitle: Captions, video: Film, audio: AudioLines, archive: Archive, other: FileIcon };
-export const ACTION_ICON: Partial<Record<TargetId, LucideIcon>> = { shrink: Minimize2, resize: Scaling, crop: Crop, turn: RotateCw, gray: Contrast, join: Combine, cut: Scissors, mute: VolumeX, zip: FolderArchive, unzip: FolderArchive, 'to-ocr': ScanText, 'to-pdf-tool': SlidersHorizontal, 'to-transcript': Captions };
+export const ACTION_ICON: Partial<Record<TargetId, LucideIcon>> = { shrink: Minimize2, resize: Scaling, crop: Crop, turn: RotateCw, gray: Contrast, join: Combine, cut: Scissors, mute: VolumeX, zip: FolderArchive, unzip: FolderArchive, 'to-ocr': ScanText, 'to-pdf-tool': SlidersHorizontal };
 export const SHAPES = Shapes;

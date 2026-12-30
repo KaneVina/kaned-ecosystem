@@ -110,6 +110,7 @@ async function make(file: File, family: Family, to: TargetId, o: Options, ctx: C
     }
     case 'video':
     case 'audio': {
+      if (to === 'speech') return (await import('./speech')).toWords(file, o, ctx);
       const m = await import('./media');
       if (to === 'mp4' || to === 'webm') return m.toVideo(file, to, o, ctx);
       if (to === 'gif') return m.videoToGif(file, o, ctx);

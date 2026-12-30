@@ -1,9 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowDownToLine, ArrowDown, ArrowUp, CornerDownRight, Eye, FolderArchive, Plus, Repeat2, Share2, ShieldCheck, Trash2, TriangleAlert, X } from 'lucide-react';
+import { ArrowDownToLine, ArrowDown, ArrowUp, Captions, CornerDownRight, Eye, FolderArchive, Plus, Repeat2, Share2, ShieldCheck, Trash2, TriangleAlert, X } from 'lucide-react';
 import { PageHead } from '@/components/ui/Panel';
 import { Toggle } from '@/components/ui/Toggle';
+import { toApiError } from '@/lib/api';
 import { cn } from '@/lib/cn';
+import { useToast } from '@/providers/ToastProvider';
+import { useRefreshTranscripts } from '../transcript/api';
+import { keepTranscript, targetLabel } from '../transcript/job';
 import { saveBlob } from '../tools/DropZone';
 import { sendFiles, useSentFiles } from '../tools/handoff';
 import { CropDialog } from './CropDialog';
@@ -105,7 +109,7 @@ export function ConvertPage() {
     const real = targetsFor(family, work.map((i) => i.file.name), c.can).find((x) => x.id === t.id);
     if (!work.length || !real) return;
     c.pick(family, real);
-    start(family, real, work);
+    if (!real.asks) start(family, real, work);
   };
 
   const some = c.items.length > 0;
@@ -322,6 +326,7 @@ function Row({ i, busy, open, place, onOpen, onRemove, onForget, onAgain, onSend
   const [sending, setSending] = useState(false);
   const shown = open ? i.results : [];
   const sum = i.results.reduce((a, r) => a + r.blob.size, 0);
+  const talk = [...i.results].reverse().find((r) => r.talk)?.talk;
   return (
     <li className={cn('cvf-row', `is-${i.state}`)}>
       <div className="cvf-main">
@@ -385,7 +390,39 @@ function Row({ i, busy, open, place, onOpen, onRemove, onForget, onAgain, onSend
           ))}
         </ul>
       )}
+      {talk && !busy && <Talk talk={talk} />}
     </li>
+  );
+}
+
+/** Words that were heard can be opened next to their video, to be corrected line by line or translated. */
+function Talk({ talk }: { talk: NonNullable<Result['talk']> }) {
+  const navigate = useNavigate();
+  const toast = useToast();
+  const refresh = useRefreshTranscripts();
+  const [opening, setOpening] = useState(false);
+  const open = async () => {
+    setOpening(true);
+    try {
+      const id = await keepTranscript(talk.file, talk.lang, talk.heard);
+      refresh();
+      navigate(`/app/tools/transcript?id=${id}`);
+    } catch (e) {
+      toast.error('Chưa mở được bản lời thoại', toApiError(e).message);
+      setOpening(false);
+    }
+  };
+  return (
+    <div className="cvf-talk">
+      <Captions className="ic" aria-hidden />
+      <p>
+        Nghe lại, sửa từng câu hoặc dịch sang {targetLabel(talk.lang)}
+        <small>Phần chữ được lưu trên Kaned 1 ngày rồi tự xoá, tệp gốc vẫn ở máy bạn.</small>
+      </p>
+      <button type="button" className="btn btn-secondary btn-sm" disabled={opening} onClick={() => void open()}>
+        {opening ? 'Đang mở…' : 'Mở để sửa'}
+      </button>
+    </div>
   );
 }
 

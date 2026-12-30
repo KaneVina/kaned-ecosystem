@@ -1,11 +1,10 @@
 import { useSyncExternalStore } from 'react';
 import { TRANSCRIPT_LIMITS, transcriptTarget, type TranscriptLang, type TranscriptLine } from '@kaned/shared';
 import { newIdempotencyKey, toApiError } from '@/lib/api';
+import { keepAwake } from '@/lib/awake';
 import { saveTranscript, translateNext } from './api';
-import type { FromWorker, ToWorker } from './engine/speech.worker';
-import type { SoundWindow } from './engine/cutter';
-import { SoundError, openSound } from './engine/sound';
-import { joinLines, type Span } from './engine/words';
+import { listen, type Heard } from './engine/listen';
+import { SoundError } from './engine/sound';
 
 /**
  * The conversion under way. It lives outside React, so moving to another page of Kaned does not stop it; there is
@@ -51,143 +50,50 @@ const files = new Map<string, File>();
 export const fileOf = (id: string) => files.get(id) ?? null;
 export const forgetFile = (id: string) => files.delete(id);
 
-/* ── the recogniser: one worker, or two side by side on a computer with room for both ── */
-
-const DOWNLOAD_ERROR = 'Chưa tải được bộ nhận dạng giọng nói. Kiểm tra mạng rồi thử lại.';
-const START_ERROR = 'Máy không đủ bộ nhớ để chạy bộ nhận dạng. Đóng bớt tab hoặc dùng máy tính rồi thử lại.';
-
-class Recogniser {
-  private waiting = new Map<number, { resolve: (l: Span[]) => void; reject: (e: Error) => void }>();
-  private next = 0;
-  private constructor(private worker: Worker) {}
-
-  static start(lang: TranscriptLang, onProgress: (done: number, total: number) => void): Promise<Recogniser> {
-    const worker = new Worker(new URL('./engine/speech.worker.ts', import.meta.url), { type: 'module' });
-    const me = new Recogniser(worker);
-    return new Promise((resolve, reject) => {
-      const fail = (message: string) => {
-        const e = new SoundError(message);
-        reject(e);
-        me.waiting.forEach((w) => w.reject(e));
-        me.waiting.clear();
-        worker.terminate();
-      };
-      worker.onerror = () => fail(START_ERROR);
-      worker.onmessage = ({ data }: MessageEvent<FromWorker>) => {
-        if (data.type === 'progress') onProgress(data.done, data.total);
-        else if (data.type === 'ready') resolve(me);
-        else if (data.type === 'lines') {
-          me.waiting.get(data.id)?.resolve(data.lines);
-          me.waiting.delete(data.id);
-        } else fail(data.stage === 'download' ? DOWNLOAD_ERROR : START_ERROR);
-      };
-      me.post({ type: 'load', lang });
-    });
-  }
-  private post(m: ToWorker, transfer: Transferable[] = []) {
-    this.worker.postMessage(m, transfer);
-  }
-  read(pcm: Float32Array): Promise<Span[]> {
-    const id = this.next++;
-    return new Promise((resolve, reject) => {
-      this.waiting.set(id, { resolve, reject });
-      this.post({ type: 'window', id, pcm }, [pcm.buffer]);
-    });
-  }
-  close() {
-    this.worker.terminate();
-  }
-}
-
-/** Phones and small laptops get one; two halve the time where there are cores and memory to spare. */
-const lanes = () => ((navigator.hardwareConcurrency ?? 2) >= 6 && ((navigator as { deviceMemory?: number }).deviceMemory ?? 0) >= 8 ? 2 : 1);
-
 /* ── the run ── */
 
 let run = 0;
-let closers: (() => void)[] = [];
+let work: AbortController | null = null;
 let stopAsked = false;
 let saveKey = '';
-class Cancelled extends Error {}
 
 const guard = (e: BeforeUnloadEvent) => e.preventDefault();
-let wake: { release(): Promise<void> } | null = null;
-/** While it works: warn before the tab is closed, and keep a phone's screen from sleeping (which would pause it). */
-async function hold(on: boolean) {
-  if (on) window.addEventListener('beforeunload', guard);
-  else window.removeEventListener('beforeunload', guard);
-  try {
-    if (on) wake = (await (navigator as { wakeLock?: { request(t: 'screen'): Promise<{ release(): Promise<void> }> } }).wakeLock?.request('screen')) ?? null;
-    else {
-      await wake?.release();
-      wake = null;
-    }
-  } catch {
-    /* Not allowed right now (hidden tab, low battery): the work goes on without it. */
-  }
+let rest: (() => void) | null = null;
+/** While it works: warn before the tab is closed, and keep a phone's screen on. */
+function hold() {
+  window.addEventListener('beforeunload', guard);
+  rest = keepAwake();
 }
 function cleanUp() {
-  closers.forEach((c) => c());
-  closers = [];
-  void hold(false);
+  work?.abort();
+  work = null;
+  window.removeEventListener('beforeunload', guard);
+  rest?.();
+  rest = null;
 }
 
 export async function startJob(file: File, options: { lang: TranscriptLang; translate: boolean }) {
   cleanUp();
   const me = ++run;
-  const alive = () => {
-    if (me !== run) throw new Cancelled();
-  };
+  const mine = (work = new AbortController());
   stopAsked = false;
   saveKey = newIdempotencyKey();
   set({ ...IDLE, phase: 'opening', file, ...options });
-  void hold(true);
+  hold();
   try {
-    const sound = await openSound(file);
-    alive();
-    if (!(sound.seconds > 0.2)) throw new SoundError('Tệp này không có tiếng để chuyển.');
-    if (sound.seconds > TRANSCRIPT_LIMITS.seconds) throw new SoundError(`Tệp dài hơn ${TRANSCRIPT_LIMITS.seconds / 3600} giờ. Cắt thành nhiều phần rồi chuyển từng phần.`);
-    set({ phase: 'model', seconds: sound.seconds });
-
-    // The first one downloads the model; the second then finds it in the browser's store.
-    const first = await Recogniser.start(options.lang, (done, total) => me === run && set({ model: { done, total } }));
-    closers.push(() => first.close());
-    alive();
-    const team = [first];
-    if (lanes() > 1 && sound.seconds > 60) {
-      const second = await Recogniser.start(options.lang, () => undefined).catch(() => null);
-      if (second) {
-        closers.push(() => second.close());
-        alive();
-        team.push(second);
-      }
-    }
-    set({ phase: 'running', since: Date.now() });
-
-    const queue: { w: SoundWindow; lines: Promise<Span[]> }[] = [];
-    const settle = async () => {
-      const { w, lines } = queue.shift()!;
-      const got = (await lines).map((l) => ({ s: w.start + l.s, e: w.start + l.e, t: l.t }));
-      alive();
-      const done = state.lines.map((l) => ({ ...l }));
-      set({ lines: [...done, ...joinLines(done, got)], at: Math.min(state.seconds, w.start + w.seconds) });
-    };
-    let n = 0;
-    for await (const w of sound.windows()) {
-      alive();
-      if (stopAsked) break;
-      const lines = w.pcm ? team[n++ % team.length]!.read(w.pcm) : Promise.resolve([]);
-      lines.catch(() => undefined); // reported when its turn comes
-      queue.push({ w, lines });
-      if (queue.length > team.length) await settle();
-      if (stopAsked) break;
-    }
-    // On stop, what is already being read is dropped: the person wants it to end now.
-    while (queue.length && !stopAsked) await settle();
-    alive();
-    closers.forEach((c) => c());
-    closers = [];
-    if (!state.lines.length) throw new SoundError(stopAsked ? 'Đã dừng trước khi có lời thoại nào.' : 'Không nghe thấy lời nói nào trong tệp này. Nếu tệp có tiếng nói, hãy kiểm tra lại ngôn ngữ đã chọn.');
+    await listen(
+      file,
+      options.lang,
+      {
+        opened: (seconds) => set({ phase: 'model', seconds }),
+        model: (done, total) => set({ model: { done, total } }),
+        started: () => set({ phase: 'running', since: Date.now() }),
+        heard: (lines, at) => set({ lines, at }),
+        enough: () => stopAsked,
+      },
+      mine.signal,
+    );
+    if (me !== run) return;
     set({ stopped: stopAsked });
     await save(me);
   } catch (e) {
@@ -200,20 +106,26 @@ export async function startJob(file: File, options: { lang: TranscriptLang; tran
 }
 
 const round = (n: number) => Math.round(n * 100) / 100;
+/** What was heard, as the server takes it. */
+const asInput = (file: File, lang: TranscriptLang, heard: Heard) => ({
+  title: (file.name.replace(/\.[^.]{1,5}$/, '').trim() || 'Lời thoại').slice(0, 160),
+  seconds: round(heard.at),
+  lang,
+  lines: heard.lines.slice(0, TRANSCRIPT_LIMITS.lines).map((l) => ({ s: round(l.s), e: round(l.e), t: l.t.slice(0, 2000) })),
+});
+/** Keeps a transcript made elsewhere in Kaned for a day, so it can be opened here with its file next to it. */
+export async function keepTranscript(file: File, lang: TranscriptLang, heard: Heard): Promise<string> {
+  const { id } = await saveTranscript(asInput(file, lang, heard), newIdempotencyKey());
+  files.set(id, file);
+  return id;
+}
+
 async function save(me: number) {
   const { file, lang, seconds, stopped, at } = state;
   set({ phase: 'saving', error: null });
   let id: string;
   try {
-    const saved = await saveTranscript(
-      {
-        title: (file!.name.replace(/\.[^.]{1,5}$/, '').trim() || 'Lời thoại').slice(0, 160),
-        seconds: round(stopped ? at : seconds),
-        lang,
-        lines: state.lines.slice(0, TRANSCRIPT_LIMITS.lines).map((l) => ({ s: round(l.s), e: round(l.e), t: l.t.slice(0, 2000) })),
-      },
-      saveKey,
-    );
+    const saved = await saveTranscript(asInput(file!, lang, { lines: state.lines, seconds, at: stopped ? at : seconds }), saveKey);
     id = saved.id;
   } catch (e) {
     if (me !== run) return;

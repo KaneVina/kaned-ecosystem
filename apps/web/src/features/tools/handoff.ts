@@ -1,8 +1,8 @@
 import { useEffect } from 'react';
 
 /*
- * Files on their way from one tool to another: the converter hands photos to "Chuyển đổi ảnh", a video to "Video
- * thành lời thoại", and the PDF tool gets PDFs back. They stay in this tab's memory and are taken once.
+ * Files on their way from one tool to another: the converter hands photos to "Chuyển đổi ảnh" and PDFs to the PDF
+ * tool. They stay in this tab's memory and are taken once.
  */
 let parcel: { to: string; files: File[] } | null = null;
 
