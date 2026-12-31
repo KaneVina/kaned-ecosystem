@@ -137,13 +137,16 @@ Sau khi đăng nhập, `/app` là không gian học tập:
     Mã phân tích phỏng theo gitmanual (MIT), xem `THIRD_PARTY_NOTICES.md`
   - *Công cụ PDF*, *Chuyển đổi ảnh* (OCR tiếng Việt / Anh, và tiện ích chuyển ảnh đề thành bộ đề `.md`, xem `extension/README.md`), *Trích dẫn* (APA 7, IEEE), *Bảng trắng* (Excalidraw) —
     chạy hoàn toàn trong trình duyệt, tệp không tải lên máy chủ; mỗi công cụ là một chunk tải khi mở.
-  - *Video thành lời thoại* (`/app/tools/transcript`) — chọn video hoặc tệp tiếng (mp4, mov, webm, mkv, mp3, m4a, wav…),
-    nhận lời thoại tiếng Việt / tiếng Anh có mốc thời gian, tải về `.md` hoặc `.txt`, dịch Anh – Việt.
-    Bấm vào câu bất kỳ để sửa lời gốc hoặc bản dịch ngay theo mốc thời gian (tự lưu); tệp tải về là bản đã sửa.
+  - *Đổi định dạng tệp* (`/app/tools/convert`) — ảnh, PDF, Word, Excel, PowerPoint, văn bản, phụ đề, video, âm thanh: chọn
+    định dạng trên vòng tròn (máy tính: kéo tệp vào trang, vòng mở tại con trỏ), nén, đổi cỡ, cắt, xoay, ghép. Chạy trong
+    trình duyệt (`features/convert/engine`), đi sang trang khác thì việc vẫn chạy tiếp
+  - *Lời thoại* là một ô trong vòng của video và âm thanh (trước là công cụ riêng "Video thành lời thoại"; liên kết cũ
+    `/app/tools/transcript` tự chuyển sang): tiếng Việt / tiếng Anh, lưu thành TXT, Word, Markdown hoặc `.srt`. "Mở để sửa"
+    đưa sang `/app/tools/convert/transcript?id=…` để nghe lại, sửa từng câu (tự lưu) và dịch Anh – Việt.
     Nhận dạng chạy trong trình duyệt (`features/transcript/engine`), không dùng dịch vụ AI hay khoá API nào và không tải
     tệp lên: tiếng Việt dùng viet-asr, tiếng Anh dùng Whisper base, mỗi bộ khoảng 80 MB tải một lần từ Hugging Face
-    (khoá theo phiên bản và SHA-256). Máy chủ chỉ giữ phần chữ (bảng `transcripts`) đúng 1 ngày rồi xoá cứng; người
-    dùng xoá được bất cứ lúc nào
+    (khoá theo phiên bản và SHA-256). Máy chủ chỉ giữ phần chữ (bảng `transcripts`) khi người dùng mở để sửa, đúng 1 ngày
+    rồi xoá cứng; người dùng xoá được bất cứ lúc nào
   - Với các công cụ chạy trong trình duyệt, worker OCR, dữ liệu ngôn ngữ và font của bảng trắng được phục vụ từ `/vendor/…` (plugin trong `vite.config.ts`)
 - **Tìm kiếm** — nút tìm trên thanh trên, phím `/` hoặc Ctrl/⌘+K: trang, công cụ, thẻ, thao tác, môn học, bộ đề,
   tài liệu, giảng viên; gõ không dấu, viết tắt (`tkb`, `gpa`) đều được
@@ -382,3 +385,17 @@ thiết bị khác bị đăng xuất. Người dùng cũ đã đăng nhập Goo
 
 Xem [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) cho các bước đầy đủ (Render + Vercel + Neon),
 và [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) cho quyết định kỹ thuật và cách mở rộng thêm module.
+
+---
+
+## Bản quyền
+
+© 2026 Nguyễn Phúc Khang (KaneVina). Giữ mọi quyền.
+
+**Mã nguồn này không phải mã nguồn mở và không được dùng miễn phí.** Khi chưa có văn bản đồng ý của tác giả, không cá nhân,
+tổ chức hay công cụ AI nào được sao chép, sửa đổi, phân phối, triển khai, bán, tạo lại một sản phẩm tương tự từ mã nguồn,
+giao diện, nội dung của dự án, hoặc dùng chúng làm dữ liệu huấn luyện AI. Các thư viện bên thứ ba giữ giấy phép riêng của
+chúng, xem [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+
+*All rights reserved. This source code is proprietary: no person, organization or AI system may copy, modify, distribute,
+deploy, sell, recreate it, or use it as AI training data without the author's prior written permission.*
