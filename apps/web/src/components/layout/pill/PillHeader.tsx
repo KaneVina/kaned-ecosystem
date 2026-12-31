@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent, type ReactNode } from 'react';
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
-import { Bell, Bookmark, Calculator, CalendarDays, ChevronDown, CloudUpload, Compass, GraduationCap, HardDriveDownload, House, LogOut, Moon, Search, ShieldCheck, Smartphone, Sun, User, X } from 'lucide-react';
+import { Bell, Bookmark, Calculator, CalendarDays, ChevronDown, ChevronRight, CloudUpload, Compass, GraduationCap, HardDriveDownload, House, LogOut, Moon, Search, ShieldCheck, Smartphone, Sun, User, X } from 'lucide-react';
 import { ROLE_LABELS, STAFF_ROLES, addDays, maskEmail, routeTitle, weekStart, type UserNotificationDto } from '@kaned/shared';
 import { cn } from '@/lib/cn';
 import { isInstalled } from '@/lib/pwa';
@@ -41,6 +41,9 @@ const LEAVE = 240;
 /** Resting on "Công cụ" this long opens the menu; away from it this long closes it, enough to cut a corner. */
 const HOVER_IN = 110;
 const HOVER_OUT = 320;
+/** The longest the line may get in the wide header before it is cut with "…"; shorter where the open tool is named too. */
+const LINE_MAX = 222;
+const LINE_MAX_TOOL = 176;
 
 /** Something the header says by itself for a moment, then folds back. */
 type Say = { key: string; kind: 'quote'; text: string; by: string } | { key: string; kind: 'news'; title: string; body: string | null; to: string | null };
@@ -84,7 +87,9 @@ const row = (i: number) => ({ '--i': i }) as CSSProperties;
  * its full width while its row stays. Uploads and new notifications change its size for a moment too. Phones keep
  * their own shell (lib/mobileShell.ts).
  *
- * The line and the ring: your timetable on the pages about it, and everywhere once something starts within the hour;
+ * On a tool's page "Công cụ" is lit and goes on to say which one ("Công cụ › Kaned API"), wide or folded.
+ *
+ * The line and the ring, side by side: your timetable on the pages about it, and everywhere once something starts within the hour;
  * what a page tells through line.ts (the question you are at); otherwise the time, and the ring counts down to Kai's
  * next eye break.
  *
@@ -245,12 +250,22 @@ export function PillHeader({ panel, onPanel, onSignOut }: { panel: PillPanel | n
   }, [body, panel]);
 
   // ── The highlight under the links, and where the timetable line sits ──
+  /** Wide, the line and its ring share a box just as wide as the words need. */
+  const fitLine = useCallback(() => {
+    const el = pill.current;
+    const said = el?.dataset.mode === 'wide' && el.querySelector<HTMLElement>('.pz-tx.on');
+    if (!said) return;
+    const parts = [...said.children].filter((c): c is HTMLElement => c instanceof HTMLElement && c.tagName !== 'I');
+    const most = el.querySelector('.pz-here') ? LINE_MAX_TOOL : LINE_MAX;
+    if (parts.length) el.style.setProperty('--lw', `${Math.min(most, 1 + parts.reduce((w, c) => w + c.scrollWidth, 0))}px`);
+  }, []);
   const over = useRef<HTMLElement | null>(null);
   const place = useCallback(() => {
     const box = links.current;
     const b = bar.current;
     const slot = b?.querySelector<HTMLElement>('.pz-slot');
     if (!box || !b || !slot) return;
+    fitLine();
     pill.current?.style.setProperty('--er', `${b.offsetWidth - slot.offsetLeft - slot.offsetWidth}px`);
     const el = over.current ?? box.querySelector<HTMLElement>('.pz-menu[aria-expanded=true]') ?? box.querySelector<HTMLElement>('.active');
     box.querySelectorAll<HTMLElement>('.pz-lk').forEach((l) => l.toggleAttribute('data-lit', l === el));
@@ -258,8 +273,10 @@ export function PillHeader({ panel, onPanel, onSignOut }: { panel: PillPanel | n
     if (!el) return;
     box.style.setProperty('--x', `${el.offsetLeft}px`);
     box.style.setProperty('--w', `${el.offsetWidth}px`);
-  }, []);
+  }, [fitLine]);
   useLayoutEffect(place, [place, pathname, panel]);
+  // The words change with the page, the minute and the mode: measured whenever the header is drawn again.
+  useLayoutEffect(fitLine);
   useEffect(() => {
     const ro = new ResizeObserver(place);
     if (bar.current) ro.observe(bar.current);
@@ -285,8 +302,22 @@ export function PillHeader({ panel, onPanel, onSignOut }: { panel: PillPanel | n
   if (!user) return null;
 
   const mode = dropped ? 'wide' : panel ? 'open' : say && !activity ? 'say' : folded || activity ? 'live' : 'wide';
-  const page = NAV.find((n) => (n.end ? pathname === n.to : pathname.startsWith(n.to))) ?? MENU_TOOLS().find((t) => t.to && pathname.startsWith(t.to));
-  const pageName = page?.label ?? routeTitle(pathname) ?? '';
+  const tools = MENU_TOOLS();
+  const tile = NAV.findIndex((n) => (n.end ? pathname === n.to : pathname.startsWith(n.to)));
+  const tool = tile < 0 ? tools.find((t) => t.to && pathname.startsWith(t.to)) : undefined;
+  const toolName = tool?.short ?? tool?.label;
+  /** Folded: the page you are on, a tool after the menu it belongs to. */
+  const where = tool ? (
+    <span className="pz-what pz-where">
+      <span>
+        Công cụ
+        <ChevronRight className="ic ic-xs" />
+      </span>
+      <b>{toolName}</b>
+    </span>
+  ) : (
+    <b className="pz-what">{NAV[tile]?.label ?? routeTitle(pathname) ?? ''}</b>
+  );
   const noClasses = classes.data?.length === 0;
   // The timetable speaks on the pages about it, and anywhere once something is about to start.
   const plan = pathname === '/app' || pathname.startsWith('/app/timetable') || Boolean(next?.soon);
@@ -296,8 +327,6 @@ export function PillHeader({ panel, onPanel, onSignOut }: { panel: PillPanel | n
   const done = !panel && activity?.kind === 'done';
   const spoken = mode === 'say' || (panel && !dropped) ? 'gone' : null;
   const line = (on: boolean) => cn('pz-tx', spoken ?? (on && 'on'));
-  const tools = MENU_TOOLS();
-  const tile = NAV.findIndex((n) => (n.end ? pathname === n.to : pathname.startsWith(n.to)));
   const swap = theme === 'dark' ? 'light' : 'dark';
 
   const bell = (
@@ -509,10 +538,18 @@ export function PillHeader({ panel, onPanel, onSignOut }: { panel: PillPanel | n
                 {n.label}
               </NavLink>
             ))}
-            <button type="button" className="pz-m pz-lk pz-menu" aria-expanded={panel === 'menu'} style={item(0.24, 0.07, 12)} onClick={toggleMenu}>
+            <button type="button" className={cn('pz-m pz-lk pz-menu', tool && 'active')} aria-current={tool ? 'page' : undefined} aria-expanded={panel === 'menu'} style={item(0.24, 0.07, 12)} onClick={toggleMenu}>
               <span className="pz-long">Công cụ</span>
               <span className="pz-short">Menu</span>
-              <ChevronDown className="ic ic-xs" aria-hidden />
+              {tool && (
+                <span className="pz-here" key={tool.label}>
+                  <span>
+                    <ChevronRight className="ic ic-xs" aria-hidden />
+                    <b>{toolName}</b>
+                  </span>
+                </span>
+              )}
+              <ChevronDown className="ic ic-xs pz-more" aria-hidden />
             </button>
           </nav>
           <span className="pz-slot" aria-hidden />
@@ -534,29 +571,32 @@ export function PillHeader({ panel, onPanel, onSignOut }: { panel: PillPanel | n
         </div>
 
         <span className={line(!activity)} aria-hidden>
-          {told ? (
-            <span className="pz-what">
-              {told.text} <b>{told.strong}</b>
-            </span>
-          ) : plan && next ? (
-            <>
+          {/* New words fade in where they belong; what they replace is not dragged along. */}
+          <Fragment key={`${folded}-${told ? 'page' : plan ? 'plan' : 'time'}`}>
+            {told ? (
               <span className="pz-what">
-                {next.lead} <b>{next.what}</b>
+                {told.text} <b>{told.strong}</b>
               </span>
-              {next.room && <i>{next.room}</i>}
-            </>
-          ) : plan ? (
-            <span className="pz-what">{folded && page ? <b>{page.label}</b> : ready ? (noClasses ? 'Chọn lớp để nhắc lịch' : 'Hôm nay trống lịch') : ''}</span>
-          ) : folded ? (
-            <>
-              <b className="pz-what">{pageName}</b>
-              <i>
-                <Clock />
-              </i>
-            </>
-          ) : (
-            <Clock seconds />
-          )}
+            ) : plan && next ? (
+              <>
+                <span className="pz-what">
+                  {next.lead} <b>{next.what}</b>
+                </span>
+                {next.room && <i>{next.room}</i>}
+              </>
+            ) : plan ? (
+              <span className="pz-what">{folded && tile >= 0 ? <b>{NAV[tile]!.label}</b> : ready ? (noClasses ? 'Chọn lớp để nhắc lịch' : 'Hôm nay trống lịch') : ''}</span>
+            ) : folded ? (
+              <>
+                {where}
+                <i>
+                  <Clock />
+                </i>
+              </>
+            ) : (
+              <Clock seconds />
+            )}
+          </Fragment>
         </span>
         <span className={line(activity?.kind === 'up')} role="status">
           {activity?.kind === 'up' && (

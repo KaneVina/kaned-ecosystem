@@ -60,7 +60,7 @@ html.exam-live .pz { display: none; }
 
 /* ── The pill and what travels with it ───────────────────────────────── */
 .pz-isl {
-  --t: .8s; --e: var(--pz-fold); --ww: min(1200px, calc(100vw - 48px)); --pw: 820px;
+  --t: .8s; --e: var(--pz-fold); --ww: min(1200px, calc(100vw - 48px)); --pw: 820px; --lw: 66px; --rg: 42px;
   position: absolute; left: 0; right: 0; top: 14px; margin: 0 auto; width: 324px; height: 46px; border-radius: 23px; overflow: hidden; contain: layout style; transform: translateX(-27px);
   transition: width var(--t) var(--e), height var(--t) var(--e), border-radius .5s var(--ease-out), transform var(--t) var(--e), box-shadow .4s, background-color var(--ground, .3s), color .3s;
 }
@@ -91,7 +91,8 @@ html.exam-live .pz { display: none; }
 [data-mode='live']:has(.pz-core:hover) .pz-ring { right: 13px; top: 12px; }
 /* The wide one carries the whole name, so the K waits until it is folded. */
 [data-mode='wide'] .pz-kic { left: 14px; top: 14px; width: 32px; height: 32px; border-radius: 12px; opacity: 0; transform: scale(.6); }
-[data-mode='wide'] .pz-ring { right: calc(var(--er, 280px) + 9px); top: 17px; }
+[data-mode='wide'] .pz-ring { right: calc(var(--er, 280px) + 8px); top: 17px; }
+[data-mode='wide'] .pz-ring-track { stroke: color-mix(in srgb, var(--pz-ring) 20%, transparent); }
 [data-mode='say'] .pz-kic { left: 14px; top: 14px; width: 42px; height: 42px; border-radius: 14px; }
 [data-mode='say'] .pz-ring { right: 19px; top: 20px; opacity: 0; }
 [data-panel='menu'] .pz-kic { left: 18px; top: 17px; width: 38px; height: 38px; border-radius: 13px; }
@@ -104,22 +105,32 @@ html.exam-live .pz { display: none; }
 [data-panel='bell'] .pz-kic { left: 16px; top: 13px; }
 [data-panel='me'] .pz-kic, :is([data-panel='search'], [data-panel='bell'], [data-panel='me']) .pz-ring { opacity: 0; }
 
-/* The timetable line: anchored to the right edge in every mode, so it can never slide under the logo. */
+/* The timetable line: it hangs on the ring's left side in every mode and moves with it. Its width is set at once, so the words never squeeze on the way. */
 .pz-tx {
-  position: absolute; left: calc(100% - 276px); right: 47px; top: 0; height: 46px; display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 14px; white-space: nowrap; pointer-events: none;
-  opacity: 0; filter: blur(6px); transform: translateY(9px) scale(.96); transition: opacity .09s, filter .09s, transform .4s var(--ease-out), left var(--t) var(--e), right var(--t) var(--e), top var(--t) var(--e);
+  position: absolute; right: 47px; top: 0; width: 229px; height: 46px; display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 14px; white-space: nowrap; pointer-events: none;
+  opacity: 0; filter: blur(6px); transform: translateY(9px) scale(.96); transition: opacity .09s, filter .09s, transform .4s var(--ease-out), right var(--t) var(--e), top var(--t) var(--e);
 }
 .pz-tx.gone { transform: translateY(-9px) scale(.96); }
-.pz-tx.on { opacity: 1; filter: none; transform: none; transition: opacity .2s .09s, filter .25s .09s, transform .5s var(--ease-out) .09s, left var(--t) var(--e), right var(--t) var(--e), top var(--t) var(--e); }
-[data-mode='wide'] .pz-tx.on { transition-delay: .2s, .2s, .2s, 0s, 0s, 0s; }
+.pz-tx.on { opacity: 1; filter: none; transform: none; transition: opacity .2s .09s, filter .25s .09s, transform .5s var(--ease-out) .09s, right var(--t) var(--e), top var(--t) var(--e); }
+[data-mode='wide'] .pz-tx.on { transition-delay: .2s, .2s, .2s, 0s, 0s; }
+.pz-tx > * { animation: pz-in .26s .07s backwards; }
 .pz-tx b { font-weight: 600; }
-.pz-what { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.pz-what { min-width: 0; overflow: hidden; text-overflow: ellipsis; transition: transform var(--t) var(--e); }
 .pz-tx i { flex: none; margin-left: auto; font-style: normal; font-size: 13.5px; color: var(--ink-3); transition: opacity .3s .28s; }
 .pz-clock { font-variant-numeric: tabular-nums; font-feature-settings: 'tnum'; letter-spacing: .01em; }
-[data-mode='wide'] .pz-tx > .pz-clock { font-size: 15.5px; font-weight: 600; }
+[data-mode='wide'] .pz-tx > .pz-clock { font-size: 14.5px; font-weight: 600; }
 .pz-tx .pz-pct { color: var(--ink); font-variant-numeric: tabular-nums; }
-[data-mode='live']:has(.pz-core:hover) .pz-tx { left: calc(100% - 290px); right: 49px; top: 2px; }
-[data-mode='wide'] .pz-tx { left: calc(100% - var(--er, 280px) - 222px); right: calc(var(--er, 280px) + 43px); top: 7px; }
+[data-mode='live']:has(.pz-core:hover) .pz-tx { right: 49px; top: 2px; }
+[data-mode='live']:has(.pz-core:hover) .pz-what { transform: translateX(-12px); }
+/* --lw: how wide the words are, --rg: the ring and its margins. */
+[data-mode='wide'] .pz-tx { right: calc(var(--er, 280px) + var(--rg)); top: 7px; width: var(--lw); }
+/* The eye reminder is off: no ring, so no room kept for it. */
+.pz-isl:has(.pz-ring.is-off) { --rg: 16px; }
+.pz-isl:not([data-mode='wide']):has(.pz-ring.is-off) .pz-tx { right: 20px; width: 256px; }
+/* A tool after the menu it belongs to. Both on one line; when they do not fit, the line of the name is the one that shows. */
+.pz-where { display: flex; flex-wrap: wrap-reverse; align-content: flex-end; height: 22px; line-height: 22px; }
+.pz-where > span { display: flex; align-items: center; gap: 3px; margin-right: 3px; color: var(--ink-3); }
+.pz-where > b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 [data-mode='wide'] .pz-tx i { opacity: 0; width: 0; margin: 0 0 0 -8px; transition: opacity .08s; }
 
 /* ── Stepping back ── see-through like a pane of glass, so the page is what you see and the words still read. */
@@ -129,8 +140,10 @@ html.exam-live .pz { display: none; }
 .pz.is-calm::before { opacity: 0; }
 
 .pz-core { position: absolute; inset: 0; border-radius: 21px; }
-[data-mode='wide'] .pz-core { inset: 9px var(--er, 280px) auto auto; width: 236px; height: 42px; transition: background-color .2s; }
-[data-mode='wide'] .pz-core:hover { background: var(--pz-fill); }
+/* Wide: a small pill of its own around the line and the ring, the same shape the whole header folds into. */
+[data-mode='wide'] .pz-core { inset: 9px var(--er, 280px) auto auto; width: calc(16px + var(--lw) + var(--rg)); height: 42px; background: var(--pz-fill); animation: pz-in .3s .2s both; transition: width .45s var(--pz-calm), background-color .2s; }
+[data-mode='wide'] .pz-core:hover { background: var(--pz-fill-2); }
+@keyframes pz-in { from { opacity: 0; } }
 :is([data-mode='open'], [data-mode='say']) .pz-core { visibility: hidden; }
 .pz :is(a, button):focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 .pz-core:focus-visible { outline-offset: -3px !important; }
@@ -138,22 +151,30 @@ html.exam-live .pz { display: none; }
 /* ── Wide: everything in one row, kept in place while the edges sweep over it ── */
 .pz-bar { position: absolute; left: 50%; top: 0; display: flex; align-items: center; gap: 6px; width: var(--ww); height: 60px; padding: 0 10px 0 24px; transform: translateX(-50%); pointer-events: none; }
 [data-mode='wide'] .pz-bar > :not(.pz-slot) { pointer-events: auto; }
-.pz-slot { flex: none; width: 236px; margin-left: auto; }
+.pz-slot { flex: none; width: calc(16px + var(--lw) + var(--rg)); margin-left: auto; }
 /* Last in and first out for what sits at the ends, so the logo never crosses it. */
 .pz-m { transition: transform .8s var(--pz-open), opacity .3s, filter .3s, color .25s; transition-delay: var(--in), var(--in), var(--in), 0s; }
 .pz-isl:not([data-mode='wide']) .pz-m { opacity: 0; visibility: hidden; filter: blur(7px); transform: translateX(var(--d)) scale(.86); transition: transform .5s var(--pz-calm), opacity var(--out), filter .2s, visibility 0s .24s; }
 .pz-logo { flex: none; border-radius: 10px; }
 .pz-logo .wm-k { font-size: 18px; }
 .pz-logo .wm-e { font-size: 8.5px; }
-.pz-links { position: relative; display: flex; margin-left: 4px; }
+.pz-links { position: relative; display: flex; min-width: 0; margin-left: 4px; }
 .pz-lit { position: absolute; left: 0; top: 3px; width: var(--w, 0); height: 38px; border-radius: 19px; background: var(--pz-lit); transform: translateX(var(--x, 0)); transition: transform .5s var(--ease-out), width .5s var(--ease-out), opacity .25s .2s, background-color .3s; }
 .pz-isl:not([data-mode='wide']) .pz-lit { opacity: 0; transition: opacity .1s; }
 .pz-links.no-hl .pz-lit { opacity: 0; }
 .pz-lk { position: relative; display: flex; align-items: center; gap: 5px; height: 44px; padding: 0 13px; border-radius: 19px; font-size: 14.5px; font-weight: 500; color: var(--ink-2); white-space: nowrap; }
 .pz-lk:hover { color: var(--ink); }
 .pz-lk[data-lit] { color: var(--pz-lit-ink); }
-.pz-lk .ic { transition: transform .3s var(--ease-out); }
-.pz-lk[aria-expanded='true'] .ic { transform: rotate(180deg); }
+.pz-menu { min-width: 0; }
+.pz-menu > :not(.pz-here) { flex: none; }
+.pz-more { transition: transform .3s var(--ease-out); }
+.pz-lk[aria-expanded='true'] .pz-more { transform: rotate(180deg); }
+/* The open tool, cut with "…" in a tight row and left out when there is no room to read any of it. */
+.pz-here { display: flex; flex-wrap: wrap; min-width: 0; height: 24px; line-height: 24px; overflow: hidden; animation: pz-in .3s .12s both; }
+.pz-here::before { content: ''; width: 0; height: 24px; }
+.pz-here > span { display: flex; align-items: center; gap: 5px; flex: 1 1 56px; min-width: 0; max-width: max-content; }
+.pz-here .ic { flex: none; opacity: .7; }
+.pz-here b { min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
 .pz-rd { position: relative; display: grid; place-items: center; flex: none; width: 42px; height: 42px; border-radius: 21px; background: var(--pz-fill); color: var(--ink); transition: var(--fade); }
 .pz-rd:hover { background: var(--pz-fill-2); }
 .pz-rd .nav-bell-n { top: 0; right: -1px; box-shadow: 0 0 0 2px var(--pz-bg); }
@@ -271,11 +292,11 @@ a.pz-ev:hover b { text-decoration: underline; text-decoration-thickness: 1.5px; 
 /* ── Narrower windows: the words go first, never the actions ─────────── */
 .pz-short { display: none; }
 @media (max-width: 1260px) { .pz-bar .pz-up { width: 42px; padding: 0; } .pz-bar .pz-up span { display: none; } }
-@media (max-width: 1200px) and (min-width: 981px) {
-  .is-drop .pz-tools { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .pz-slot { width: 44px; }
-  [data-mode='wide'] .pz-core { width: 44px; }
-  [data-mode='wide'] .pz-tx { opacity: 0 !important; transition: opacity .06s, left var(--t) var(--e), right var(--t) var(--e), top var(--t) var(--e) !important; }
+@media (max-width: 1200px) { .is-drop .pz-tools { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 1140px) and (min-width: 981px) {
+  .pz-slot { width: 42px; }
+  [data-mode='wide'] .pz-core { width: 42px; border-radius: 21px; }
+  [data-mode='wide'] .pz-tx { opacity: 0 !important; transition: opacity .06s, right var(--t) var(--e), top var(--t) var(--e) !important; }
 }
 /* The four pages move into the menu, which then says what it is. */
 @media (max-width: 980px) {
@@ -284,6 +305,8 @@ a.pz-ev:hover b { text-decoration: underline; text-decoration-thickness: 1.5px; 
   .is-drop .pz-tools { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .pz-links .pz-short { display: inline; }
   .pz-links .pz-long { display: none; }
+  .pz-menu.active .pz-long { display: inline; }
+  .pz-menu.active .pz-short { display: none; }
 }
 @media (max-width: 760px) {
   .pz.is-public .pz-isl { --ww: calc(100vw - 24px); }
