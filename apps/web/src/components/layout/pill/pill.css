@@ -2,6 +2,7 @@
  * The header as one pill (PillHeader.tsx, PublicPill.tsx).
  *
  * data-mode on .pz-isl: wide (top of the page), live (folded), say (tells you something), open (data-panel says what).
+ * data-drop: the wide one with the tools hanging out of it; data-calm: the folded one stepping back while you read.
  * Each mode sets --t and --e once; the pill, the logo, the timetable line and the ring all move on that one clock,
  * so their distances never go wrong halfway. The curves are springs worked out from damping and response.
  */
@@ -36,6 +37,8 @@ html.exam-live .pz { display: none; }
 .pz.is-down::before { opacity: 1; }
 .pz-veil { position: fixed; inset: 0; background: rgba(10, 14, 30, .42); opacity: 0; visibility: hidden; transition: opacity .32s, visibility 0s .32s; }
 .pz-veil.is-on { opacity: 1; visibility: visible; transition: opacity .32s; }
+/* Under the drop-down it only catches the click that closes it: the page stays as it was. */
+.pz-veil.is-clear { background: none; }
 
 /* ── Black and white ─────────────────────────────────────────────────── */
 .pz-isl, .pz-sat { background: var(--pz-bg); color: var(--ink); box-shadow: var(--pz-shadow); }
@@ -59,38 +62,44 @@ html.exam-live .pz { display: none; }
 .pz-isl {
   --t: .8s; --e: var(--pz-fold); --ww: min(1200px, calc(100vw - 48px)); --pw: 820px;
   position: absolute; left: 0; right: 0; top: 14px; margin: 0 auto; width: 324px; height: 46px; border-radius: 23px; overflow: hidden; contain: layout style; transform: translateX(-27px);
-  transition: width var(--t) var(--e), height var(--t) var(--e), border-radius .5s var(--ease-out), transform var(--t) var(--e), box-shadow .4s, background-color .3s, color .3s;
+  transition: width var(--t) var(--e), height var(--t) var(--e), border-radius .5s var(--ease-out), transform var(--t) var(--e), box-shadow .4s, background-color var(--ground, .3s), color .3s;
 }
+/* Opened while see-through, it is solid before it has grown. */
+.pz-isl:is([data-mode='open'], [data-mode='say']) { --ground: .08s; }
 .pz-isl[data-mode='wide'] { --t: .68s; --e: var(--pz-calm); width: var(--ww); height: 60px; border-radius: 30px; transform: none; }
 .pz-isl:is([data-mode='open'], [data-mode='say']) { --t: .87s; --e: var(--pz-open); width: min(var(--pw), calc(100vw - 32px)); height: min(var(--ph, 200px), calc(100dvh - 28px)); border-radius: 36px; transform: none; }
 .pz-isl[data-mode='say'] { --pw: 468px; border-radius: 35px; }
-.pz-isl[data-panel='menu'] { border-radius: 42px; }
+.pz-isl[data-drop] { --t: .5s; height: min(calc(60px + var(--ph, 200px)), calc(100dvh - 28px)); }
+.pz-isl[data-panel='menu'] { --pw: 700px; border-radius: 32px; }
 .pz-isl[data-panel='search'] { --pw: 720px; border-radius: 32px; }
 .pz-isl[data-panel='bell'] { --pw: 440px; border-radius: 30px; }
 .pz-isl[data-panel='me'] { --pw: 336px; border-radius: 30px; }
 .pz-isl[data-mode='live']:has(.pz-core:hover) { width: 340px; height: 50px; border-radius: 25px; }
 
-.pz-kic, .pz-ring { position: absolute; pointer-events: none; transition: left var(--t) var(--e), right var(--t) var(--e), top var(--t) var(--e), width var(--t) var(--e), height var(--t) var(--e), border-radius .4s, opacity .25s; }
+.pz-kic, .pz-ring { position: absolute; pointer-events: none; transition: left var(--t) var(--e), right var(--t) var(--e), top var(--t) var(--e), width var(--t) var(--e), height var(--t) var(--e), border-radius .4s, opacity .25s, transform .5s var(--ease-out); }
 .pz-kic { left: 9px; top: 9px; width: 28px; height: 28px; border-radius: 10px; overflow: hidden; }
 .pz-kic img { display: block; width: 100%; height: 100%; }
 .pz-ring { right: 11px; top: 10px; width: 26px; height: 26px; }
 .pz-ring svg { display: block; width: 100%; height: 100%; }
-.pz-ring :is(circle, path) { transition: stroke-dashoffset .5s var(--ease-out), stroke .3s; }
+.pz-ring [class^='pz-ring-']:is(circle, path) { transition: stroke-dashoffset .5s var(--ease-out), stroke .3s; }
 .pz-ring-track { stroke: var(--pz-fill-2); }
 .pz-ring-value { stroke: var(--pz-ring); }
 .pz-ring-tick { stroke: var(--pz-ok); }
 .pz-ring.is-done .pz-ring-value { stroke: var(--pz-ok); }
-.pz-ring b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; opacity: 0; transition: opacity .15s; }
+.pz-ring b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; opacity: 0; transition: opacity .15s; }
 [data-mode='live']:has(.pz-core:hover) .pz-kic { left: 11px; top: 11px; }
 [data-mode='live']:has(.pz-core:hover) .pz-ring { right: 13px; top: 12px; }
-[data-mode='wide'] .pz-kic { left: 10px; top: 10px; width: 40px; height: 40px; border-radius: 14px; }
+/* The wide one carries the whole name, so the K waits until it is folded. */
+[data-mode='wide'] .pz-kic { left: 14px; top: 14px; width: 32px; height: 32px; border-radius: 12px; opacity: 0; transform: scale(.6); }
 [data-mode='wide'] .pz-ring { right: calc(var(--er, 280px) + 9px); top: 17px; }
 [data-mode='say'] .pz-kic { left: 14px; top: 14px; width: 42px; height: 42px; border-radius: 14px; }
 [data-mode='say'] .pz-ring { right: 19px; top: 20px; opacity: 0; }
-[data-panel='menu'] .pz-kic { left: 22px; top: 20px; width: 48px; height: 48px; border-radius: 16px; }
-[data-panel='menu'] .pz-ring { right: 22px; top: 18px; width: 52px; height: 52px; }
+[data-panel='menu'] .pz-kic { left: 18px; top: 17px; width: 38px; height: 38px; border-radius: 13px; }
+[data-panel='menu'] .pz-ring { right: 18px; top: 16px; width: 40px; height: 40px; }
 [data-panel='menu'] .pz-ring b { opacity: 1; transition: opacity .25s .2s; }
-[data-panel='menu'] .pz-ring:has(b:empty) { opacity: 0; }
+.pz-ring.is-off { opacity: 0; }
+.pz-ring .pz-ring-eye { position: absolute; left: 25%; top: 25%; width: 50%; height: 50%; color: var(--ink-3); opacity: 0; transition: opacity .25s; }
+.pz-ring.is-eyes .pz-ring-eye { opacity: 1; }
 [data-panel='search'] .pz-kic { left: 16px; top: 13px; width: 34px; height: 34px; border-radius: 12px; }
 [data-panel='bell'] .pz-kic { left: 16px; top: 13px; }
 [data-panel='me'] .pz-kic, :is([data-panel='search'], [data-panel='bell'], [data-panel='me']) .pz-ring { opacity: 0; }
@@ -106,20 +115,28 @@ html.exam-live .pz { display: none; }
 .pz-tx b { font-weight: 600; }
 .pz-what { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .pz-tx i { flex: none; margin-left: auto; font-style: normal; font-size: 13.5px; color: var(--ink-3); transition: opacity .3s .28s; }
+.pz-clock { font-variant-numeric: tabular-nums; font-feature-settings: 'tnum'; letter-spacing: .01em; }
+[data-mode='wide'] .pz-tx > .pz-clock { font-size: 15.5px; font-weight: 600; }
 .pz-tx .pz-pct { color: var(--ink); font-variant-numeric: tabular-nums; }
 [data-mode='live']:has(.pz-core:hover) .pz-tx { left: calc(100% - 290px); right: 49px; top: 2px; }
 [data-mode='wide'] .pz-tx { left: calc(100% - var(--er, 280px) - 222px); right: calc(var(--er, 280px) + 43px); top: 7px; }
 [data-mode='wide'] .pz-tx i { opacity: 0; width: 0; margin: 0 0 0 -8px; transition: opacity .08s; }
 
+/* ── Stepping back ── see-through like a pane of glass, so the page is what you see and the words still read. */
+.pz-isl[data-calm] { background: color-mix(in srgb, var(--pz-bg) 30%, transparent); box-shadow: none; -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px); transition: width var(--t) var(--e), height var(--t) var(--e), border-radius .5s var(--ease-out), transform var(--t) var(--e), box-shadow .5s, background-color .5s, color .3s; }
+.pz-isl[data-calm] :is(.pz-kic, .pz-ring, .pz-tx.on) { opacity: .62; }
+.pz-isl[data-calm] .pz-ring.is-off { opacity: 0; }
+.pz.is-calm::before { opacity: 0; }
+
 .pz-core { position: absolute; inset: 0; border-radius: 21px; }
-[data-mode='wide'] .pz-core { inset: 9px var(--er, 280px) 9px auto; width: 236px; transition: background-color .2s; }
+[data-mode='wide'] .pz-core { inset: 9px var(--er, 280px) auto auto; width: 236px; height: 42px; transition: background-color .2s; }
 [data-mode='wide'] .pz-core:hover { background: var(--pz-fill); }
 :is([data-mode='open'], [data-mode='say']) .pz-core { visibility: hidden; }
 .pz :is(a, button):focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 .pz-core:focus-visible { outline-offset: -3px !important; }
 
 /* ── Wide: everything in one row, kept in place while the edges sweep over it ── */
-.pz-bar { position: absolute; left: 50%; top: 0; display: flex; align-items: center; gap: 6px; width: var(--ww); height: 60px; padding: 0 10px 0 62px; transform: translateX(-50%); pointer-events: none; }
+.pz-bar { position: absolute; left: 50%; top: 0; display: flex; align-items: center; gap: 6px; width: var(--ww); height: 60px; padding: 0 10px 0 24px; transform: translateX(-50%); pointer-events: none; }
 [data-mode='wide'] .pz-bar > :not(.pz-slot) { pointer-events: auto; }
 .pz-slot { flex: none; width: 236px; margin-left: auto; }
 /* Last in and first out for what sits at the ends, so the logo never crosses it. */
@@ -158,30 +175,36 @@ html.exam-live .pz { display: none; }
 /* ── Open ────────────────────────────────────────────────────────────── */
 /* As wide as it will be from the start: nothing inside reflows while the pill grows around it. */
 .pz-body { position: absolute; left: 50%; top: 0; width: min(var(--pw), calc(100vw - 32px)); max-height: calc(100dvh - 28px); transform: translateX(-50%); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; outline: 0; }
-.pz-body.is-menu { --pw: 820px; padding: 18px; }
+.pz-body.is-menu { --pw: 700px; padding: 14px; }
+.pz-body.is-drop { top: 60px; width: var(--ww); max-height: calc(100dvh - 88px); padding: 6px 14px 12px; }
+.pz-body.is-drop .pz-r { animation-duration: .42s; animation-delay: calc(50ms + var(--i) * 40ms); }
 .pz-body.is-search { --pw: 720px; overflow: hidden; }
 .pz-body.is-bell { --pw: 440px; overflow: hidden; }
 .pz-body.is-me { --pw: 336px; padding: 8px; }
 .pz-body.is-say { --pw: 468px; min-height: 70px; padding: 14px 62px 14px 70px; }
+.pz .pz-body:focus-visible { outline: none; }
 .pz-body.is-leaving { pointer-events: none; opacity: 0; filter: blur(6px); transition: opacity .13s, filter .13s; }
 .pz-r { animation: pz-row .6s var(--ease-out) both; animation-delay: calc(190ms + var(--i) * 40ms); }
 @keyframes pz-row { from { opacity: 0; filter: blur(6px); transform: translateY(16px) scale(.98); } }
 
-.pz-ev { display: grid; align-content: center; gap: 1px; min-height: 56px; margin: 0; padding: 2px 74px 2px 66px; border-radius: 16px; color: var(--ink); }
-.pz-ev b { font-size: 17px; font-weight: 600; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pz-ev span { font-size: 14px; line-height: 1.45; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pz-ev { display: grid; align-content: center; gap: 1px; min-height: 44px; margin: 0; padding: 0 56px 0 54px; border-radius: 14px; color: var(--ink); }
+.pz-ev b { font-size: 15.5px; font-weight: 600; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pz-ev span { font-size: 13.5px; line-height: 1.45; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 a.pz-ev:hover b { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
-.pz-ev.is-quote { padding-right: 12px; }
-:is(.pz-ev, .pz-say) q { quotes: none; font-size: 15px; font-weight: 500; line-height: 1.5; text-wrap: pretty; }
+:is(.pz-ev, .pz-say) q { quotes: none; font-size: 14.5px; font-weight: 500; line-height: 1.45; text-wrap: pretty; }
 :is(.pz-ev, .pz-say) cite { font-style: normal; font-size: 13px; color: var(--ink-3); }
-.pz-tiles { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 18px; }
-.pz-hl { position: absolute; left: 0; top: 0; width: calc((100% - 30px) / 4); height: 100%; border-radius: 24px; background: var(--pz-lit); transform: translateX(calc(var(--n) * (100% + 10px))); transition: transform .6s var(--pz-open), background-color .3s; }
-.pz-tile { position: relative; display: flex; flex-direction: column; justify-content: space-between; height: 98px; padding: 16px; border-radius: 24px; background: var(--pz-fill); color: var(--ink); font-size: 14.5px; font-weight: 600; white-space: nowrap; transition: var(--fade), transform .3s var(--ease-out); }
-.pz-tile .ic { width: 24px; height: 24px; stroke-width: 1.8; }
+/* The four pages, shaped like the links of the wide header: one highlight sliding behind words of the same height. */
+.pz-tiles { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 12px; }
+.pz-tiles.is-extra { display: none; }
+.pz-hl { position: absolute; left: 0; top: 0; width: calc((100% - 18px) / 4); height: 100%; border-radius: 21px; background: var(--pz-lit); transform: translateX(calc(var(--n) * (100% + 6px))); transition: transform .5s var(--ease-out), background-color .3s; }
+.pz-tile { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; height: 42px; padding: 0 12px; border-radius: 21px; background: var(--pz-fill); color: var(--ink); font-size: 14px; font-weight: 500; white-space: nowrap; transition: var(--fade); }
+.pz-tile > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.pz-tile .ic { flex: none; }
 .pz-tile:hover { background: var(--pz-fill-2); color: var(--ink); }
 .pz-tile.active { background: transparent; color: var(--pz-lit-ink); }
-.pz-tools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px 10px; margin-top: 12px; }
-.pz-tool { display: flex; align-items: center; gap: 11px; height: 44px; padding: 0 12px 0 14px; border-radius: 16px; font-size: 14px; font-weight: 500; color: var(--ink-2); white-space: nowrap; transition: background-color .2s, color .2s; }
+.pz-tools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px 6px; margin-top: 10px; }
+.is-drop .pz-tools { grid-template-columns: repeat(5, minmax(0, 1fr)); margin-top: 0; }
+.pz-tool { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 10px 0 12px; border-radius: 13px; font-size: 14px; font-weight: 500; color: var(--ink-2); white-space: nowrap; transition: background-color .2s, color .2s; }
 .pz-tool > span:not(.tool-pill) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .pz-tool > .ic { flex: none; color: var(--brand); }
 .pz-tool .tool-pill { flex: none; margin-left: auto; }
@@ -190,11 +213,16 @@ a.pz-ev:hover b { text-decoration: underline; text-decoration-thickness: 1.5px; 
 [data-theme='dark'] .pz-tool .tool-pill { background: rgba(110, 231, 168, .14); color: #8FEDBD; border-color: transparent; }
 [data-theme='dark'] .pz-tool .badge-amber { background: rgba(240, 194, 122, .16); color: #F5CD8C; }
 [data-theme='dark'] .pz-tool .badge-gray { background: var(--pz-fill); color: var(--ink-3); }
-.pz-foot { display: flex; gap: 8px; margin-top: 14px; }
-.pz-foot :is(.pz-rd, .pz-find, .pz-up) { height: 50px; border-radius: 25px; }
-.pz-foot .pz-rd { width: 50px; }
-.pz-foot .pz-up { padding: 0 20px 0 17px; }
-.pz-foot .pz-av .avatar { width: 50px; height: 50px; font-size: 15px; }
+.pz-foot { display: flex; gap: 6px; margin-top: 12px; }
+.pz-find { height: 42px; border-radius: 21px; }
+/* Under the tools of the drop-down: what is next, and when the eyes are due a rest. */
+.pz-under { display: flex; align-items: center; gap: 10px 24px; margin-top: 8px; padding: 10px 12px 0; border-top: 1px solid var(--line); }
+.pz-under .pz-ev { display: flex; flex: 1; align-items: baseline; gap: 10px; min-width: 0; min-height: 0; padding: 0; animation: none; }
+.pz-under .pz-ev b { flex: none; font-size: 14px; }
+.pz-under .pz-ev span { font-size: 13.5px; }
+.pz-under .pz-ev q { min-width: 0; overflow: hidden; font-size: 13.5px; font-weight: 400; color: var(--ink-2); text-overflow: ellipsis; white-space: nowrap; }
+.pz-under .pz-ev cite { flex: none; }
+.pz-eye { display: inline-flex; align-items: center; flex: none; gap: 6px; font-size: 13px; color: var(--ink-3); }
 .pz-find { display: flex; align-items: center; gap: 11px; flex: 1; min-width: 0; padding: 0 12px 0 18px; background: var(--pz-fill); color: var(--ink-3); font-size: 14px; text-align: left; white-space: nowrap; transition: var(--fade); }
 .pz-find:hover { background: var(--pz-fill-2); color: var(--ink-2); }
 .pz-find > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -244,6 +272,7 @@ a.pz-ev:hover b { text-decoration: underline; text-decoration-thickness: 1.5px; 
 .pz-short { display: none; }
 @media (max-width: 1260px) { .pz-bar .pz-up { width: 42px; padding: 0; } .pz-bar .pz-up span { display: none; } }
 @media (max-width: 1200px) and (min-width: 981px) {
+  .is-drop .pz-tools { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .pz-slot { width: 44px; }
   [data-mode='wide'] .pz-core { width: 44px; }
   [data-mode='wide'] .pz-tx { opacity: 0 !important; transition: opacity .06s, left var(--t) var(--e), right var(--t) var(--e), top var(--t) var(--e) !important; }
@@ -251,6 +280,8 @@ a.pz-ev:hover b { text-decoration: underline; text-decoration-thickness: 1.5px; 
 /* The four pages move into the menu, which then says what it is. */
 @media (max-width: 980px) {
   .pz:not(.is-public) .pz-links > a.pz-lk { display: none; }
+  .pz-tiles.is-extra { display: grid; margin: 0 0 8px; }
+  .is-drop .pz-tools { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .pz-links .pz-short { display: inline; }
   .pz-links .pz-long { display: none; }
 }
@@ -268,11 +299,6 @@ a.pz-ev:hover b { text-decoration: underline; text-decoration-thickness: 1.5px; 
   .pz.is-public:not(.is-in) .pz-isl { --cw: 136px; }
   .pz-login { padding: 0 9px; font-size: 13.5px; }
   .pz-cta { padding: 0 15px; font-size: 13.5px; }
-}
-/* The smallest phones have room for the name or the K, so the K waits until the header is folded. */
-@media (max-width: 380px) {
-  .pz.is-public .pz-bar { padding-left: 20px; }
-  .pz.is-public [data-mode='wide'] .pz-kic { opacity: 0; }
 }
 /* Signing up says where to sign in. */
 @media (max-width: 345px) { .pz-login { display: none; } }

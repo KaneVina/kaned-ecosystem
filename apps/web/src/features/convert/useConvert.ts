@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { TRANSCRIPT_LIMITS } from '@kaned/shared';
 import { keepAwake } from '@/lib/awake';
 import { filesInfo, logTool } from '@/lib/track';
+import { headerJob } from '@/components/layout/pill/line';
 import { useAuth } from '@/providers/AuthProvider';
 import { saveBlob } from '../tools/DropZone';
 import { adviceFor, DEFAULTS, familyOf, FAMILY_ORDER, fmtSize, PRESET, TARGETS, extOf, targetsFor, uniqueNames, type Can, type Family, type Options, type Target, type TargetId } from './formats';
@@ -208,6 +209,9 @@ export function useConvert(from: 'convert' | 'pdf' = 'convert', skip?: TargetId[
         const now = performance.now();
         if (now - drawn < 40 && p < 1) return;
         drawn = now;
+        // On any page: how far a long conversion has come.
+        const pct = Math.round(((done + p) / total) * 100);
+        headerJob({ text: t.id === 'speech' ? 'Đang nghe' : 'Đang đổi tệp', strong: `${pct}%`, ring: pct / 100 });
         setJob((j) => ({ ...(j?.done === done ? j : {}), family: fam, target: t, progress: (done + p) / total, done, total }));
       };
       const tell = (text: string, words?: string) => {
@@ -271,6 +275,7 @@ export function useConvert(from: 'convert' | 'pdf' = 'convert', skip?: TargetId[
         return [];
       } finally {
         rest();
+        headerJob(null);
         removeEventListener('beforeunload', warn);
         desk.abort = null;
         setJob(null);

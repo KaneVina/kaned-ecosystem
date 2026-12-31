@@ -13,6 +13,8 @@ export interface NextUp {
   sub: string;
   /** How much of the ring is filled, 0 to 1: the last hour before it starts, or what is left of it once it has. */
   ring: number;
+  /** It starts within the hour: worth showing on every page. */
+  soon: boolean;
   /** In the middle of the big ring: "25", "3h", "Mai" */
   badge: string;
   to: string;
@@ -42,7 +44,7 @@ export function nextUp(items: CalItem[], now: { date: string; min: number }): Ne
 
   if (live && !(next && next.start - now.min <= TAKES_OVER)) {
     const left = live.end - now.min;
-    return { ...about(live), lead: `Đang ${verb(live)}`, title: `Đang ${verb(live)} ${name(live)}`, sub: cap(list(place(live), `còn ${left} phút, đến ${fmtClock(live.end)}`)), ring: left / (live.end - live.start), badge: short(left) };
+    return { ...about(live), lead: `Đang ${verb(live)}`, title: `Đang ${verb(live)} ${name(live)}`, sub: cap(list(place(live), `còn ${left} phút, đến ${fmtClock(live.end)}`)), ring: left / (live.end - live.start), soon: false, badge: short(left) };
   }
   if (next) {
     const wait = next.start - now.min;
@@ -54,6 +56,7 @@ export function nextUp(items: CalItem[], now: { date: string; min: number }): Ne
       title: at,
       sub: cap(list(place(next), until(next)) || full(next) || 'Trong thời khoá biểu của bạn'),
       ring: soon ? wait / COUNTDOWN : 0,
+      soon,
       badge: short(wait),
     };
   }
@@ -66,6 +69,7 @@ export function nextUp(items: CalItem[], now: { date: string; min: number }): Ne
     title: first.kind === 'task' ? `${name(first)}: ngày mai lúc ${fmtClock(first.start)}` : `${name(first)} ngày mai lúc ${fmtClock(first.start)}`,
     sub: cap(list(place(first), until(first)) || full(first) || 'Trong thời khoá biểu của bạn'),
     ring: 0,
+    soon: false,
     badge: 'Mai',
   };
 }

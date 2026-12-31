@@ -47,6 +47,7 @@ import { UnlockPanel, isLocked } from './UnlockDeck';
 import { KeepDeck } from '@/features/offline/OfflineButton';
 import { VaultError } from '@/features/offline/vault/crypto';
 import { DeckMetaRow, DeckTitle, OutOfSourceDonuts } from './DeckHeader';
+import { useHeaderLine } from '@/components/layout/pill/line';
 import './decks.css';
 import { Picker } from '@/components/ui/Picker';
 
@@ -328,6 +329,11 @@ function DeckStudy({ deck, mode }: { deck: DeckDetailDto; mode: Mode }) {
     if ((practice.finished && !was.practice) || (flipDone && !was.flip) || (exam.phase === 'result' && was.exam === 'run')) sfx('finish');
     ended.current = { practice: practice.finished, flip: flipDone, exam: exam.phase };
   }, [practice.finished, flip.idx, flip.ids.length, exam.phase]);
+
+  // While studying, the header counts questions instead of the time.
+  const at = mode === 'practice' && !practice.finished ? practice : mode === 'flip' && flip.idx < flip.ids.length ? flip : null;
+  const total = at?.ids.length ?? 0;
+  useHeaderLine(at && total ? { text: at === practice ? 'Câu' : 'Thẻ', strong: `${at.idx + 1}/${total}`, ring: (at.idx + 1) / total } : null);
 
   const ctx: DeckCtx = {
     deck,

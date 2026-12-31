@@ -13,7 +13,7 @@ try {
 }
 
 // On a page that has gone dark (a video's light, see lib/ambientPref.ts) a white header would glare.
-const pageDark = () => document.documentElement.classList.contains('amb-page');
+export const pageDark = () => document.documentElement.classList.contains('amb-page');
 
 const subscribe = (cb: () => void) => {
   listeners.add(cb);

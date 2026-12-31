@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { Bell, Bookmark, Calculator, CalendarDays, ChevronDown, CloudUpload, Compass, GraduationCap, HardDriveDownload, House, LogOut, Moon, Search, ShieldCheck, Smartphone, Sun, User, X } from 'lucide-react';
-import { ROLE_LABELS, STAFF_ROLES, addDays, maskEmail, weekStart, type UserNotificationDto } from '@kaned/shared';
+import { ROLE_LABELS, STAFF_ROLES, addDays, maskEmail, routeTitle, weekStart, type UserNotificationDto } from '@kaned/shared';
 import { cn } from '@/lib/cn';
 import { isInstalled } from '@/lib/pwa';
 import { useAuth } from '@/providers/AuthProvider';
@@ -18,8 +18,11 @@ import { SearchBox } from '../SearchPalette';
 import { QUOTES, nextQuote } from '../quotes';
 import { MENU_TOOLS, ToolPill } from '../tools';
 import { nextUp } from './nextUp';
-import { useBarTheme } from './barTheme';
+import { pageDark, useBarTheme } from './barTheme';
+import { useToldLine } from './line';
 import { useLive } from './live';
+import { Clock, EyeNote, Ring, eyeWords } from './Tick';
+import { useCalm } from './useCalm';
 import { useFolded } from './useFolded';
 import './pill.css';
 
@@ -35,6 +38,9 @@ const PANELS: PillPanel[] = ['menu', 'search', 'bell', 'me'];
 const PANEL_NAME: Record<PillPanel, string> = { menu: 'Công cụ và các trang', search: 'Tìm trong Kaned', bell: 'Thông báo', me: 'Tài khoản' };
 /** How long what is leaving stays drawn, so it can fade. */
 const LEAVE = 240;
+/** Resting on "Công cụ" this long opens the menu; away from it this long closes it, enough to cut a corner. */
+const HOVER_IN = 110;
+const HOVER_OUT = 320;
 
 /** Something the header says by itself for a moment, then folds back. */
 type Say = { key: string; kind: 'quote'; text: string; by: string } | { key: string; kind: 'news'; title: string; body: string | null; to: string | null };
@@ -69,28 +75,18 @@ function useNextUp() {
   return { ready: Boolean(items) && !tasks.isLoading, next: useMemo(() => (items ? nextUp(items, now) : null), [items, now]) };
 }
 
-/** The ring that travels with the pill: a countdown, an upload, or a tick once something is done. */
-function Ring({ value, done, badge }: { value: number; done: boolean; badge: string }) {
-  return (
-    <span className={cn('pz-ring', done && 'is-done')} aria-hidden>
-      <svg viewBox="0 0 36 36" fill="none" strokeWidth="4">
-        <circle className="pz-ring-track" cx="18" cy="18" r="15" />
-        {/* A dash of no length still paints its round caps, so an empty ring has none. */}
-        <circle className="pz-ring-value" cx="18" cy="18" r="15" strokeLinecap={value > 0 || done ? 'round' : 'butt'} strokeDasharray="94.3" strokeDashoffset={done ? 0 : 94.3 * (1 - Math.min(1, value))} transform="rotate(-90 18 18)" />
-        <path className="pz-ring-tick" d="m12 18.5 4 4 8-8.5" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="19" strokeDashoffset={done ? 0 : 19.5} />
-      </svg>
-      <b>{badge}</b>
-    </span>
-  );
-}
-
 const row = (i: number) => ({ '--i': i }) as CSSProperties;
 
 /**
  * The header of the signed-in site: one pill. At the top of the page it is wide and holds everything; scrolling
- * down folds it into a small one that keeps saying what is next on your timetable; opening it grows that same pill
- * into the pages and tools, the search, the notifications or the account. Uploads and new notifications change its
- * size for a moment too. Phones keep their own shell (lib/mobileShell.ts).
+ * down folds it into a small one that steps back while you read (useCalm.ts); opening it grows that same pill into
+ * the pages and tools, the search, the notifications or the account. From the wide one, the tools drop out of it at
+ * its full width while its row stays. Uploads and new notifications change its size for a moment too. Phones keep
+ * their own shell (lib/mobileShell.ts).
+ *
+ * The line and the ring: your timetable on the pages about it, and everywhere once something starts within the hour;
+ * what a page tells through line.ts (the question you are at); otherwise the time, and the ring counts down to Kai's
+ * next eye break.
  *
  * Nothing is swapped along the way: the logo, the timetable line and the ring are single elements that move with the
  * pill's edges on one shared clock (--t and --e in pill.css), and everything else fades around them.
@@ -106,6 +102,7 @@ export function PillHeader({ panel, onPanel, onSignOut }: { panel: PillPanel | n
   const activity = useLive();
   const [theme, setTheme] = useBarTheme();
   const folded = useFolded();
+  const told = useToldLine();
 
   const root = useRef<HTMLElement>(null);
   const pill = useRef<HTMLDivElement>(null);
@@ -169,10 +166,45 @@ export function PillHeader({ panel, onPanel, onSignOut }: { panel: PillPanel | n
 
   const close = useCallback(() => onPanel(null), [onPanel]);
   const opener = useRef<HTMLElement | null>(null);
-  const open = (p: PillPanel) => {
-    opener.current = document.activeElement as HTMLElement | null;
+  // At the top of the page the menu drops out of the wide pill; `hovered`: the pointer opened it, so it leaves with it.
+  const [drop, setDrop] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const timer = useRef(0);
+  const later = (ms: number, then: () => void) => {
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(then, ms);
+  };
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const open = (p: PillPanel, byPointer = false) => {
+    window.clearTimeout(timer.current);
+    if (!byPointer) opener.current = document.activeElement as HTMLElement | null;
     if (p === 'menu') setQuote((q) => nextQuote(q));
+    setDrop(p === 'menu' && !folded);
+    setHovered(byPointer);
     onPanel(p);
+  };
+  const dropped = panel === 'menu' && drop;
+  /** A click keeps open what the pointer had only opened in passing; the next one closes it. */
+  const toggleMenu = () => {
+    if (!dropped) return open('menu');
+    if (!hovered) return close();
+    window.clearTimeout(timer.current);
+    setHovered(false);
+  };
+  const onRoam = (e: RPointerEvent) => {
+    if (e.pointerType !== 'mouse') return;
+    const at = e.target as Element;
+    if (at.closest('.pz-menu')) {
+      if (dropped) window.clearTimeout(timer.current);
+      else if (!panel && !folded) later(HOVER_IN, () => open('menu', true));
+    } else if (at.closest('.is-drop')) window.clearTimeout(timer.current);
+    else if (dropped && hovered) later(HOVER_OUT, close);
+    else if (!panel) window.clearTimeout(timer.current);
+  };
+  const onGone = (e: RPointerEvent) => {
+    if (e.pointerType !== 'mouse') return;
+    if (dropped && hovered) later(HOVER_OUT, close);
+    else if (!panel) window.clearTimeout(timer.current);
   };
   useEffect(() => {
     if (!panel) return;
@@ -204,10 +236,12 @@ export function PillHeader({ panel, onPanel, onSignOut }: { panel: PillPanel | n
     if (!body || !el) return;
     const fit = () => pill.current?.style.setProperty('--ph', `${el.offsetHeight}px`);
     fit();
-    if (panel && panel !== 'search') el.focus({ preventScroll: true });
+    if (panel && panel !== 'search' && !hovered) el.focus({ preventScroll: true });
     const ro = new ResizeObserver(fit);
     ro.observe(el);
     return () => ro.disconnect();
+    // The pointer leaving `hovered` behind must not take the focus either.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [body, panel]);
 
   // ── The highlight under the links, and where the timetable line sits ──
@@ -218,14 +252,14 @@ export function PillHeader({ panel, onPanel, onSignOut }: { panel: PillPanel | n
     const slot = b?.querySelector<HTMLElement>('.pz-slot');
     if (!box || !b || !slot) return;
     pill.current?.style.setProperty('--er', `${b.offsetWidth - slot.offsetLeft - slot.offsetWidth}px`);
-    const el = over.current ?? box.querySelector<HTMLElement>('.active');
+    const el = over.current ?? box.querySelector<HTMLElement>('.pz-menu[aria-expanded=true]') ?? box.querySelector<HTMLElement>('.active');
     box.querySelectorAll<HTMLElement>('.pz-lk').forEach((l) => l.toggleAttribute('data-lit', l === el));
     box.classList.toggle('no-hl', !el);
     if (!el) return;
     box.style.setProperty('--x', `${el.offsetLeft}px`);
     box.style.setProperty('--w', `${el.offsetWidth}px`);
   }, []);
-  useLayoutEffect(place, [place, pathname]);
+  useLayoutEffect(place, [place, pathname, panel]);
   useEffect(() => {
     const ro = new ResizeObserver(place);
     if (bar.current) ro.observe(bar.current);
@@ -246,13 +280,21 @@ export function PillHeader({ panel, onPanel, onSignOut }: { panel: PillPanel | n
     place();
   };
 
+  const { calm, near } = useCalm(folded, Boolean(panel || say || activity));
+
   if (!user) return null;
 
-  const mode = panel ? 'open' : say && !activity ? 'say' : folded || activity ? 'live' : 'wide';
+  const mode = dropped ? 'wide' : panel ? 'open' : say && !activity ? 'say' : folded || activity ? 'live' : 'wide';
   const page = NAV.find((n) => (n.end ? pathname === n.to : pathname.startsWith(n.to))) ?? MENU_TOOLS().find((t) => t.to && pathname.startsWith(t.to));
+  const pageName = page?.label ?? routeTitle(pathname) ?? '';
   const noClasses = classes.data?.length === 0;
+  // The timetable speaks on the pages about it, and anywhere once something is about to start.
+  const plan = pathname === '/app' || pathname.startsWith('/app/timetable') || Boolean(next?.soon);
+  const counting = plan && next && next.ring > 0 ? next : panel === 'menu' && !dropped ? next : null;
+  // Black on a white page needs its own ground; see-through, it takes the colours of the page.
+  const look = calm && !pageDark() ? 'light' : theme;
   const done = !panel && activity?.kind === 'done';
-  const spoken = mode === 'say' || panel ? 'gone' : null;
+  const spoken = mode === 'say' || (panel && !dropped) ? 'gone' : null;
   const line = (on: boolean) => cn('pz-tx', spoken ?? (on && 'on'));
   const tools = MENU_TOOLS();
   const tile = NAV.findIndex((n) => (n.end ? pathname === n.to : pathname.startsWith(n.to)));
@@ -270,35 +312,37 @@ export function PillHeader({ panel, onPanel, onSignOut }: { panel: PillPanel | n
     </button>
   );
 
+  /** The next thing on the timetable, or a line about learning on a day without any. */
+  const about = next ? (
+    <Link className="pz-ev pz-r" style={row(0)} to={next.to}>
+      <b>{next.title}</b>
+      <span>{next.sub}</span>
+    </Link>
+  ) : noClasses ? (
+    <Link className="pz-ev pz-r" style={row(0)} to="/app/timetable">
+      <b>Chọn lớp của bạn</b>
+      <span>Header sẽ nhắc buổi học, buổi thi và hạn chót sắp tới</span>
+    </Link>
+  ) : (
+    <p className="pz-ev is-quote pz-r" style={row(0)}>
+      <q>{text}</q>
+      <cite>{author}</cite>
+    </p>
+  );
   const contents: Record<PillPanel, () => ReactNode> = {
     menu: () => (
       <>
-        {next ? (
-          <Link className="pz-ev pz-r" style={row(0)} to={next.to}>
-            <b>{next.title}</b>
-            <span>{next.sub}</span>
-          </Link>
-        ) : noClasses ? (
-          <Link className="pz-ev pz-r" style={row(0)} to="/app/timetable">
-            <b>Chọn lớp của bạn</b>
-            <span>Header sẽ nhắc buổi học, buổi thi và hạn chót sắp tới</span>
-          </Link>
-        ) : (
-          <p className="pz-ev is-quote pz-r" style={row(0)}>
-            <q>{text}</q>
-            <cite>{author}</cite>
-          </p>
-        )}
-        <nav className="pz-tiles pz-r" style={row(1)} aria-label="Trang chính">
+        {!drop && about}
+        <nav className={cn('pz-tiles pz-r', drop && 'is-extra')} style={row(1)} aria-label="Trang chính">
           {tile >= 0 && <span className="pz-hl" style={{ '--n': tile } as CSSProperties} />}
           {NAV.map((n) => (
             <NavLink key={n.to} to={n.to} end={n.end} className="pz-tile">
-              <n.icon className="ic" aria-hidden />
-              {n.label}
+              <n.icon className="ic ic-sm" aria-hidden />
+              <span>{n.label}</span>
             </NavLink>
           ))}
         </nav>
-        <nav className="pz-tools pz-r" style={row(2)} aria-label="Công cụ">
+        <nav className="pz-tools pz-r" style={row(drop ? 0 : 2)} aria-label="Công cụ">
           {tools.map((t) =>
             t.to ? (
               <NavLink key={t.label} to={t.to} className="pz-tool" title={t.description}>
@@ -315,22 +359,29 @@ export function PillHeader({ panel, onPanel, onSignOut }: { panel: PillPanel | n
             ),
           )}
         </nav>
-        <div className="pz-foot pz-r" style={row(3)}>
-          <button type="button" className="pz-find" onClick={() => open('search')}>
-            <Search className="ic ic-sm" aria-hidden />
-            <span>Tìm tài liệu, môn học, bộ đề</span>
-            <kbd aria-hidden>/</kbd>
-          </button>
-          <Link className="pz-up" to="/app/upload">
-            <CloudUpload className="ic ic-sm" aria-hidden />
-            Tải lên
-          </Link>
-          <button type="button" className="pz-rd" aria-label={swap === 'light' ? 'Đổi header sang nền sáng' : 'Đổi header sang nền tối'} title={swap === 'light' ? 'Nền sáng' : 'Nền tối'} onClick={() => setTheme(swap)}>
-            {swap === 'light' ? <Sun className="ic ic-sm" /> : <Moon className="ic ic-sm" />}
-          </button>
-          {bell}
-          {me}
-        </div>
+        {drop ? (
+          <div className="pz-under pz-r" style={row(1)}>
+            {about}
+            <EyeNote />
+          </div>
+        ) : (
+          <div className="pz-foot pz-r" style={row(3)}>
+            <button type="button" className="pz-find" onClick={() => open('search')}>
+              <Search className="ic ic-sm" aria-hidden />
+              <span>Tìm tài liệu, môn học, bộ đề</span>
+              <kbd aria-hidden>/</kbd>
+            </button>
+            <Link className="pz-up" to="/app/upload">
+              <CloudUpload className="ic ic-sm" aria-hidden />
+              Tải lên
+            </Link>
+            <button type="button" className="pz-rd" aria-label={swap === 'light' ? 'Đổi header sang nền sáng' : 'Đổi header sang nền tối'} title={swap === 'light' ? 'Nền sáng' : 'Nền tối'} onClick={() => setTheme(swap)}>
+              {swap === 'light' ? <Sun className="ic ic-sm" /> : <Moon className="ic ic-sm" />}
+            </button>
+            {bell}
+            {me}
+          </div>
+        )}
       </>
     ),
     search: () => (
@@ -415,15 +466,37 @@ export function PillHeader({ panel, onPanel, onSignOut }: { panel: PillPanel | n
   const item = (wait: number, out: number, from: number) => ({ '--in': `${wait}s`, '--out': `${out}s`, '--d': `${from}px` }) as CSSProperties;
 
   return (
-    <header className={cn('pz', folded && 'is-down', panel && 'is-open')} ref={root}>
-      <div className={cn('pz-veil', panel && 'is-on')} onPointerDown={close} aria-hidden />
-      <button type="button" className="pz-sat" data-theme={theme} data-on={mode === 'live'} aria-label="Tìm trong Kaned" onClick={() => open('search')}>
+    <header className={cn('pz', folded && 'is-down', calm && 'is-calm', panel && 'is-open')} ref={root}>
+      <div className={cn('pz-veil', panel && !(dropped && hovered) && 'is-on', dropped && 'is-clear')} onPointerDown={close} aria-hidden />
+      <button type="button" className="pz-sat" data-theme={theme} data-on={mode === 'live' && !calm} aria-label="Tìm trong Kaned" onClick={() => open('search')} {...near}>
         <Search className="ic ic-sm" />
       </button>
 
-      <div className="pz-isl" ref={pill} data-theme={theme} data-mode={mode} data-panel={panel ?? undefined}>
-        {/* The timetable line when wide, the whole pill when folded. */}
-        <button type="button" className="pz-core" aria-expanded={panel === 'menu'} aria-label={next ? `${next.title}. Mở bảng chọn` : 'Mở bảng chọn của Kaned'} onClick={() => open('menu')} />
+      <div
+        className="pz-isl"
+        ref={pill}
+        data-theme={look}
+        data-mode={mode}
+        data-panel={dropped ? undefined : (panel ?? undefined)}
+        data-drop={dropped || undefined}
+        data-calm={calm || undefined}
+        onPointerOver={onRoam}
+        onPointerEnter={near.onPointerEnter}
+        onPointerLeave={(e) => {
+          near.onPointerLeave();
+          onGone(e);
+        }}
+        onFocus={near.onFocus}
+      >
+        {/* The line and the ring when wide, the whole pill when folded. */}
+        <button
+          type="button"
+          className="pz-core"
+          aria-expanded={panel === 'menu'}
+          aria-label={next ? `${next.title}. Mở bảng chọn` : 'Mở bảng chọn của Kaned'}
+          onPointerEnter={(e) => (e.currentTarget.title = counting || told || activity ? '' : eyeWords())}
+          onClick={toggleMenu}
+        />
 
         <div className="pz-bar" ref={bar}>
           <Link className="pz-m pz-logo" to="/" aria-label="Kaned — trang chủ" style={item(0.27, 0.07, 12)}>
@@ -436,7 +509,7 @@ export function PillHeader({ panel, onPanel, onSignOut }: { panel: PillPanel | n
                 {n.label}
               </NavLink>
             ))}
-            <button type="button" className="pz-m pz-lk" aria-expanded={panel === 'menu'} style={item(0.24, 0.07, 12)} onClick={() => open('menu')}>
+            <button type="button" className="pz-m pz-lk pz-menu" aria-expanded={panel === 'menu'} style={item(0.24, 0.07, 12)} onClick={toggleMenu}>
               <span className="pz-long">Công cụ</span>
               <span className="pz-short">Menu</span>
               <ChevronDown className="ic ic-xs" aria-hidden />
@@ -461,15 +534,28 @@ export function PillHeader({ panel, onPanel, onSignOut }: { panel: PillPanel | n
         </div>
 
         <span className={line(!activity)} aria-hidden>
-          {next ? (
+          {told ? (
+            <span className="pz-what">
+              {told.text} <b>{told.strong}</b>
+            </span>
+          ) : plan && next ? (
             <>
               <span className="pz-what">
                 {next.lead} <b>{next.what}</b>
               </span>
               {next.room && <i>{next.room}</i>}
             </>
-          ) : (
+          ) : plan ? (
             <span className="pz-what">{folded && page ? <b>{page.label}</b> : ready ? (noClasses ? 'Chọn lớp để nhắc lịch' : 'Hôm nay trống lịch') : ''}</span>
+          ) : folded ? (
+            <>
+              <b className="pz-what">{pageName}</b>
+              <i>
+                <Clock />
+              </i>
+            </>
+          ) : (
+            <Clock seconds />
           )}
         </span>
         <span className={line(activity?.kind === 'up')} role="status">
@@ -526,7 +612,7 @@ export function PillHeader({ panel, onPanel, onSignOut }: { panel: PillPanel | n
           p === panel || p === leaving ? (
             <div
               key={p}
-              className={cn('pz-body', `is-${p}`, p !== panel && 'is-leaving')}
+              className={cn('pz-body', `is-${p}`, p === 'menu' && drop && 'is-drop', p !== panel && 'is-leaving')}
               role={p === panel ? 'dialog' : undefined}
               aria-label={PANEL_NAME[p]}
               aria-hidden={p !== panel || undefined}
@@ -542,7 +628,7 @@ export function PillHeader({ panel, onPanel, onSignOut }: { panel: PillPanel | n
         <span className="pz-kic" aria-hidden>
           <img src="/icons/icon-192.png" alt="" width={48} height={48} />
         </span>
-        <Ring value={activity?.kind === 'up' && !panel ? activity.pct / 100 : (next?.ring ?? 0)} done={done} badge={next?.badge ?? ''} />
+        <Ring value={activity?.kind === 'up' && !panel ? activity.pct / 100 : (told?.ring ?? counting?.ring ?? 0)} done={done} badge={counting?.badge ?? ''} eyes={!activity && !told && !counting} />
       </div>
     </header>
   );

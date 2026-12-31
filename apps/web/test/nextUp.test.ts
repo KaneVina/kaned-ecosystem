@@ -16,6 +16,7 @@ test('counts down in the last hour', () => {
   assert.equal(n.sub, 'Phòng BE-300, học đến 14:45');
   assert.equal(n.badge, '25');
   assert.ok(Math.abs(n.ring - 25 / 60) < 1e-9);
+  assert.ok(n.soon, 'shown on every page now');
   assert.equal(n.to, `/app/timetable?date=${D}`);
 });
 
@@ -23,6 +24,7 @@ test('gives the hour when it is further away', () => {
   const n = nextUp([cls], { date: D, min: at(7) })!;
   assert.equal(`${n.lead} ${n.what}`, '12:30 học PRJ301');
   assert.equal(n.badge, '6h');
+  assert.ok(!n.soon, 'other pages keep the clock');
   assert.equal(n.ring, 0);
 });
 
