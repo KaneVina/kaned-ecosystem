@@ -1,5 +1,5 @@
 import { unzipSync, zip, type AsyncZippable } from 'fflate';
-import { extOf, familyOf, stemOf, uniqueNames, type Can, type Family, type Options, type TargetId } from '../formats';
+import { extOf, familyOf, fmtSize, stemOf, uniqueNames, type Can, type Family, type Options, type TargetId } from '../formats';
 import { blobOf, ConvertError, inert, MIME, stop, type Ctx, type Out } from './types';
 
 export type { Out } from './types';
@@ -111,6 +111,7 @@ async function make(file: File, family: Family, to: TargetId, o: Options, ctx: C
     case 'video':
     case 'audio': {
       if (to === 'speech') return (await import('./speech')).toWords(file, o, ctx);
+      notTooHeavy(file);
       const m = await import('./media');
       if (to === 'mp4' || to === 'webm') return m.toVideo(file, to, o, ctx);
       if (to === 'gif') return m.videoToGif(file, o, ctx);
@@ -137,8 +138,15 @@ async function make(file: File, family: Family, to: TargetId, o: Options, ctx: C
   }
 }
 
+/** Heavier ones are only listened to, which reads them piece by piece; everything else needs room for the result. */
+const HEAVY = 1024 ** 3;
+function notTooHeavy(file: File) {
+  if (file.size > HEAVY) throw new ConvertError(`“${file.name}” nặng ${fmtSize(file.size)}. Đổi, cắt và nén nhận tệp tới 1 GB, riêng Lời thoại nhận tới 4 GB.`);
+}
+
 /** Several files to one result. */
 export async function together(files: File[], family: Family, to: TargetId, o: Options, ctx: Ctx): Promise<Out[]> {
+  files.forEach(notTooHeavy);
   if (to === 'zip') return [{ name: files.length > 1 ? 'kaned-tep-nen.zip' : `${stemOf(files[0]!.name)}.zip`, blob: await pack(files.map((f) => ({ name: f.name, blob: f })), ctx) }];
   if (family === 'pdf') return (await import('./pdf')).joinPdfs(files, ctx);
   const img = await import('./image');

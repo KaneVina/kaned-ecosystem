@@ -1,8 +1,11 @@
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { TRANSCRIPT_LIMITS } from '@kaned/shared';
 import { keepAwake } from '@/lib/awake';
 import { filesInfo, logTool } from '@/lib/track';
+import { useAuth } from '@/providers/AuthProvider';
 import { saveBlob } from '../tools/DropZone';
 import { adviceFor, DEFAULTS, familyOf, FAMILY_ORDER, fmtSize, PRESET, TARGETS, extOf, targetsFor, uniqueNames, type Can, type Family, type Options, type Target, type TargetId } from './formats';
+import { clearDesk, keptDesk, newDesk, useCell } from './desk';
 import type { Frame } from './engine/image';
 import type { Out } from './engine/types';
 
@@ -24,7 +27,7 @@ export interface Item {
   results: Result[];
 }
 
-const LIMIT = { files: 60, video: 1024 ** 3, other: 200 * 1024 ** 2 };
+const LIMIT = { files: 60, video: TRANSCRIPT_LIMITS.fileBytes, other: 200 * 1024 ** 2 };
 let seq = 0;
 const nextId = () => `c${++seq}`;
 
@@ -82,36 +85,38 @@ const readSave = () => {
   }
 };
 
-/** The files, what is chosen for each kind, and the work itself. `from`: which tool's log it goes to; `skip`: what not to offer. */
+const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+
+/**
+ * The files, what is chosen for each kind, and the work itself. `from`: which tool's log it goes to; `skip`: what not
+ * to offer. The tool of its own keeps going while another page is shown; inside the PDF tool it ends with the dialog.
+ */
 export function useConvert(from: 'convert' | 'pdf' = 'convert', skip?: TargetId[]) {
-  const [items, send] = useReducer(reducer, []);
-  const list = useRef(items);
-  list.current = items;
+  const { user } = useAuth();
+  const owner = user?.id ?? '';
+  const [own] = useState(newDesk);
+  const desk = from === 'convert' ? keptDesk(owner) : own;
+  const items = useCell(desk.items);
+  const tab = useCell(desk.tab);
+  const face = useCell(desk.face);
+  const picks = useCell(desk.picks);
+  const opts = useCell(desk.opts);
+  const job = useCell(desk.job);
+  const notes = useCell(desk.notes);
+  const fresh = useCell(desk.fresh);
+  const { setTab, setFace, setPicks, setOpts, setJob, setNotes, setFresh, send } = useMemo(
+    () => ({ setTab: desk.tab.set, setFace: desk.face.set, setPicks: desk.picks.set, setOpts: desk.opts.set, setJob: desk.job.set, setNotes: desk.notes.set, setFresh: desk.fresh.set, send: (a: Act) => desk.items.set((s) => reducer(s, a)) }),
+    [desk],
+  );
   const [can, setCan] = useState<Can | null>(null);
-  const [tab, setTab] = useState<Family | null>(null);
-  const [face, setFace] = useState<0 | 1>(0);
-  const [picks, setPicks] = useState<Partial<Record<Family, TargetId>>>({});
-  const [opts, setOpts] = useState<Record<string, Partial<Options>>>({});
-  const [job, setJob] = useState<Job | null>(null);
-  const [notes, setNotes] = useState<string[]>([]);
-  /** What the last run made, for the button in the middle of the ring. */
-  const [fresh, setFresh] = useState<{ family: Family; to: TargetId; list: Out[]; bad: number } | null>(null);
   const [autoSave, setAutoSaveState] = useState(readSave);
-  const abort = useRef<AbortController | null>(null);
-  /** Ending early keeps the words heard so far; `can` is true once there are some. */
-  const early = useRef({ can: false, asked: false });
-  const chosen = useRef(picks);
-  chosen.current = picks;
 
   useEffect(() => {
     let dead = false;
     void import('./engine/run').then((r) => r.whatCan()).then((c) => !dead && setCan(c), () => undefined);
-    return () => {
-      dead = true;
-      abort.current?.abort();
-      for (const i of list.current) if (i.url) URL.revokeObjectURL(i.url);
-    };
+    return () => void (dead = true);
   }, []);
+  useEffect(() => () => clearDesk(own), [own]);
 
   const families = useMemo(() => FAMILY_ORDER.filter((f) => items.some((i) => i.family === f)), [items]);
   const family = tab && families.includes(tab) ? tab : (families[0] ?? null);
@@ -139,20 +144,20 @@ export function useConvert(from: 'convert' | 'pdf' = 'convert', skip?: TargetId[
   /** Shows one kind of file, on the side of the ring where its choice is. */
   const open = (f: Family) => {
     setTab(f);
-    setFace(TARGETS[f].find((t) => t.id === chosen.current[f])?.face ?? 0);
+    setFace(TARGETS[f].find((t) => t.id === desk.picks.value[f])?.face ?? 0);
     setFresh(null);
   };
 
   /** Takes files in; what cannot be used is explained. Returns the new items. */
   const add = useCallback((files: File[]): Item[] => {
     const bad: string[] = [];
-    const room = LIMIT.files - list.current.length;
+    const room = LIMIT.files - desk.items.value.length;
     if (files.length > room) bad.push(`Tối đa ${LIMIT.files} tệp mỗi lần, ${files.length - Math.max(0, room)} tệp chưa được thêm.`);
     const made = files.slice(0, Math.max(0, room)).flatMap((file): Item[] => {
       const fam = familyOf(file);
       const max = fam === 'video' || fam === 'audio' ? LIMIT.video : LIMIT.other;
       if (!file.size) return bad.push(`“${file.name}” trống, hoặc là một thư mục. Hãy chọn các tệp bên trong.`), [];
-      if (file.size > max) return bad.push(`“${file.name}” nặng ${fmtSize(file.size)}, quá ${fmtSize(max)}.${max === LIMIT.video ? ' Nếu cần lời thoại, công cụ Video thành lời thoại nhận tệp tới 4 GB.' : ''}`), [];
+      if (file.size > max) return bad.push(`“${file.name}” nặng ${fmtSize(file.size)}, quá ${fmtSize(max)}.`), [];
       const advice = adviceFor(file.name);
       if (advice) bad.push(`“${file.name}”: ${advice}`);
       const seen = fam === 'image' && !/\.(hei[cf]|tiff?)$/i.test(file.name);
@@ -169,7 +174,7 @@ export function useConvert(from: 'convert' | 'pdf' = 'convert', skip?: TargetId[
   }, []);
 
   const remove = useCallback((ids: string[]) => {
-    for (const i of list.current) if (ids.includes(i.id) && i.url) URL.revokeObjectURL(i.url);
+    for (const i of desk.items.value) if (ids.includes(i.id) && i.url) URL.revokeObjectURL(i.url);
     send({ t: 'drop', ids });
     setFresh(null);
     setNotes([]);
@@ -185,13 +190,14 @@ export function useConvert(from: 'convert' | 'pdf' = 'convert', skip?: TargetId[
   /** Does the work, one file after another. `frames`: the part to keep of each picture (crop). */
   const run = useCallback(
     async (fam: Family, t: Target, work: Item[], o: Options, frames?: Record<string, Frame>) => {
-      if (abort.current || !work.length) return [];
+      if (desk.abort || !work.length) return [];
       const ac = new AbortController();
-      abort.current = ac;
+      desk.abort = ac;
       setFresh(null);
       setNotes([]);
-      early.current = { can: false, asked: false };
+      desk.early = { can: false, asked: false };
       const rest = keepAwake();
+      addEventListener('beforeunload', warn);
       const total = work.length;
       setJob({ family: fam, target: t, progress: 0, done: 0, total });
       const made: Out[] = [];
@@ -205,10 +211,10 @@ export function useConvert(from: 'convert' | 'pdf' = 'convert', skip?: TargetId[
         setJob((j) => ({ ...(j?.done === done ? j : {}), family: fam, target: t, progress: (done + p) / total, done, total }));
       };
       const tell = (text: string, words?: string) => {
-        if (words) early.current.can = true;
+        if (words) desk.early.can = true;
         setJob((j) => j && !j.ending ? { ...j, say: text, words: words ?? j.words } : j);
       };
-      // What was listened to is nobody else's business: the log gets no name for it, as in "Video thành lời thoại".
+      // What was listened to is nobody else's business: the log gets no name for it, and no words.
       const log = (ok: boolean) => logTool(from, `${fam} → ${t.id}`, { ...(t.id === 'speech' ? {} : filesInfo(work.map((i) => i.file))), made: made.length, ok });
       try {
         const engine = await import('./engine/run');
@@ -231,8 +237,8 @@ export function useConvert(from: 'convert' | 'pdf' = 'convert', skip?: TargetId[
           }
         } else {
           for (const [n, i] of work.entries()) {
-            if (ac.signal.aborted || early.current.asked) break;
-            early.current.can = false;
+            if (ac.signal.aborted || desk.early.asked) break;
+            desk.early.can = false;
             send({ t: 'set', id: i.id, patch: { state: 'busy', progress: 0.02, error: undefined } });
             let seen = 0;
             const progress = (p: number) => {
@@ -240,7 +246,7 @@ export function useConvert(from: 'convert' | 'pdf' = 'convert', skip?: TargetId[
               show(n, p);
             };
             try {
-              const outs = frames ? await (await import('./engine/image')).crop(i.file, frames[i.id] ?? { x: 0, y: 0, w: 1, h: 1 }) : await engine.convert(i.file, fam, t.id, o, { signal: ac.signal, progress, say: tell, enough: () => early.current.asked });
+              const outs = frames ? await (await import('./engine/image')).crop(i.file, frames[i.id] ?? { x: 0, y: 0, w: 1, h: 1 }) : await engine.convert(i.file, fam, t.id, o, { signal: ac.signal, progress, say: tell, enough: () => desk.early.asked });
               made.push(...outs);
               send({ t: 'results', id: i.id, list: asResults(outs, i.file.size) });
             } catch (e) {
@@ -255,17 +261,18 @@ export function useConvert(from: 'convert' | 'pdf' = 'convert', skip?: TargetId[
         const names = uniqueNames(made.map((x) => x.name));
         const outs = made.map((x, i) => ({ ...x, name: names[i]! }));
         if (outs.length) setFresh({ family: fam, to: t.id, list: outs, bad });
-        if (early.current.asked && outs.length) setNotes(['Đã dừng giữa chừng. Tệp lời thoại chỉ có phần đã nghe được.']);
+        if (desk.early.asked && outs.length) setNotes(['Đã dừng giữa chừng. Tệp lời thoại chỉ có phần đã nghe được.']);
         log(!bad);
         if (outs.length && readSave()) await save(outs);
         return outs;
       } catch (e) {
-        for (const i of list.current) if (i.state === 'busy') send({ t: 'set', id: i.id, patch: { state: i.results.length ? 'done' : 'idle', progress: 0 } });
+        for (const i of desk.items.value) if (i.state === 'busy') send({ t: 'set', id: i.id, patch: { state: i.results.length ? 'done' : 'idle', progress: 0 } });
         if (!ac.signal.aborted) setNotes([say(e).text]);
         return [];
       } finally {
         rest();
-        abort.current = null;
+        removeEventListener('beforeunload', warn);
+        desk.abort = null;
         setJob(null);
       }
     },
@@ -295,8 +302,8 @@ export function useConvert(from: 'convert' | 'pdf' = 'convert', skip?: TargetId[
     run,
     /** Ends the work. Words already heard are kept, unless it is asked twice. */
     stop: () => {
-      const e = early.current;
-      if (!e.can || e.asked) return abort.current?.abort();
+      const e = desk.early;
+      if (!e.can || e.asked) return desk.abort?.abort();
       e.asked = true;
       setJob((j) => j && { ...j, ending: true, say: 'Đang dừng, giữ lại phần đã nghe…' });
     },

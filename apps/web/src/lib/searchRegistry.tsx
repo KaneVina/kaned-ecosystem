@@ -56,10 +56,9 @@ const TOOL_WORDS: Record<string, string[]> = {
   '/app/tools/kagit': ['github', 'cài đặt', 'git', 'repo'],
   '/app/timetable': ['TKB', 'lịch học', 'lịch thi'],
   '/mieu': ['miếu', 'qua môn', 'xin xăm', 'thắp hương'],
-  '/app/tools/convert': ['đổi đuôi tệp', 'chuyển đổi file', 'convert', 'heic sang jpg', 'word sang pdf', 'pdf sang word', 'nén ảnh', 'cắt ảnh', 'đổi cỡ ảnh', 'mp4 sang mp3', 'tách nhạc', 'cắt video', 'video sang chữ', 'lời thoại', 'phụ đề', 'srt', 'excel sang pdf', 'csv', 'webp', 'gif'],
+  '/app/tools/convert': ['đổi đuôi tệp', 'chuyển đổi file', 'convert', 'heic sang jpg', 'word sang pdf', 'pdf sang word', 'nén ảnh', 'cắt ảnh', 'đổi cỡ ảnh', 'mp4 sang mp3', 'tách nhạc', 'cắt video', 'Video thành lời thoại', 'video sang chữ', 'lời thoại', 'phụ đề', 'srt', 'transcript', 'speech to text', 'chuyển giọng nói', 'gỡ băng', 'ghi âm', 'dịch video', 'excel sang pdf', 'csv', 'webp', 'gif'],
   '/app/tools/pdf': ['ghép pdf', 'tách pdf', 'merge', 'split', 'xoay trang', 'nén pdf', 'pdf sang ảnh', 'pdf sang word'],
   '/app/tools/ocr': ['Ảnh thành chữ', 'ocr', 'nhận dạng chữ', 'scan', 'quét chữ', 'ảnh đề', 'bộ đề md', 'fuexam', 'tiện ích', 'extension'],
-  '/app/tools/transcript': ['lời thoại', 'phụ đề', 'transcript', 'speech to text', 'chuyển giọng nói', 'gỡ băng', 'ghi âm', 'mp3', 'm4a', 'mp4', 'video thành chữ', 'dịch video'],
   '/app/tools/citation': ['APA', 'IEEE', 'tài liệu tham khảo', 'bibtex', 'DOI', 'cite'],
   '/app/tools/whiteboard': ['vẽ', 'sơ đồ', 'excalidraw', 'draw'],
 };

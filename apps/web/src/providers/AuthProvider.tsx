@@ -154,6 +154,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(null);
         setOfflineSession(false);
         queryClient.clear();
+        window.dispatchEvent(new Event('kaned:signout')); // tools let go of this person's files
       },
     }),
     [user, initialising, offlineSession, openOffline, apply],

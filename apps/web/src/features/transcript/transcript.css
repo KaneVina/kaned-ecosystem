@@ -1,55 +1,8 @@
-/* Video thành lời thoại. Shares .bt-* with the other tools (features/tools/tools.css). */
-.tr-compose { display: grid; gap: 12px; }
-.tr-compose .bt-drop { padding: 34px 24px; }
-.tr-private { display: flex; align-items: flex-start; gap: 8px; margin: 0; font-size: 13px; line-height: 1.55; color: var(--ink-3); }
-.tr-private .ic { flex: none; margin-top: 3px; color: var(--green); }
-
-.tr-card { overflow: hidden; }
-.tr-file { display: flex; align-items: center; gap: 14px; padding: 16px 20px; }
+/* Saved transcripts, and the page where one is corrected. Shares .bt-* with the other tools (features/tools/tools.css). */
 .tr-file-ic { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 12px; }
-.tr-file-text { flex: 1; min-width: 0; }
-.tr-file-text b { display: block; font-size: 15px; font-weight: 600; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tr-file-text small { font-size: 13px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
-
-.tr-options { border-top: 1px solid var(--line); padding: 4px 20px; }
-.tr-option { display: flex; align-items: center; justify-content: space-between; gap: 10px 20px; flex-wrap: wrap; padding: 14px 0; }
-.tr-option + .tr-option { border-top: 1px solid var(--line); }
-label.tr-option { cursor: pointer; flex-wrap: nowrap; }
-.tr-option b { display: block; font-size: 14px; font-weight: 600; }
-.tr-option small { display: block; font-size: 13px; color: var(--ink-3); }
-.tr-go { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; padding: 14px 20px; border-top: 1px solid var(--line); background: var(--paper-2); }
-.tr-note { display: flex; align-items: flex-start; gap: 8px; margin: 0; font-size: 13px; line-height: 1.5; color: var(--ink-3); }
-.tr-note .ic { flex: none; margin-top: 2px; }
-.tr-go .btn { flex: none; }
-
-/* Under way */
-.tr-progress { display: grid; gap: 10px; padding: 14px 20px 16px; border-top: 1px solid var(--line); }
-.tr-steps { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--ink-4); }
-.tr-steps li { display: flex; align-items: center; gap: 7px; }
-.tr-steps li > span { display: grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--line-2); transition: background .2s, border-color .2s; }
-.tr-steps .is-on { color: var(--ink); font-weight: 600; }
-.tr-steps .is-on > span { border: 5px solid var(--brand); }
-.tr-steps .is-done { color: var(--ink-3); }
-.tr-steps .is-done > span { border-color: var(--green); background: var(--green); color: #fff; }
-.tr-steps .is-done .ic { width: 10px; height: 10px; stroke-width: 3.5; }
-.tr-status { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 2px 16px; margin: 0; font-size: 13.5px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
-.tr-status .num { color: var(--ink-3); }
-.tr-fail { display: grid; gap: 12px; padding: 0 20px 18px; }
-.tr-wave { display: flex; align-items: center; gap: 3px; height: 20px; }
-.tr-wave i { width: 3px; height: 100%; border-radius: 2px; background: currentColor; transform: scaleY(.35); animation: tr-wave 1s ease-in-out infinite; }
-.tr-wave i:nth-child(2) { animation-delay: .15s; }
-.tr-wave i:nth-child(3) { animation-delay: .3s; }
-.tr-wave i:nth-child(4) { animation-delay: .45s; }
-@keyframes tr-wave { 50% { transform: scaleY(1); } }
-.tr-live { max-height: min(46vh, 420px); overflow-y: auto; overscroll-behavior: contain; padding: 14px 20px; border-top: 1px solid var(--line); background: var(--paper-2); }
-.tr-live p { display: grid; grid-template-columns: 58px minmax(0, 1fr); margin: 0; padding: 5px 0; font-size: 14.5px; line-height: 1.6; color: var(--ink); }
-.tr-live p:last-child { animation: tr-in .3s var(--ease-out); }
-.tr-live time { font-size: 12.5px; line-height: 1.9; color: var(--ink-3); font-variant-numeric: tabular-nums; }
-.tr-live em { display: block; font-style: normal; color: var(--ink-3); }
-@keyframes tr-in { from { opacity: 0; transform: translateY(4px); } }
 
 /* Saved ones */
-.tr-saved { display: grid; gap: 10px; margin-top: 12px; }
+.tr-saved { display: grid; gap: 10px; margin-top: 28px; }
 .tr-saved ul { display: grid; gap: 8px; }
 .tr-item { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 8px 16px; padding: 12px 14px; transition: border-color .15s; }
 .tr-item:hover { border-color: var(--brand-200); }
@@ -112,16 +65,6 @@ button.tr-time:hover { background: var(--brand-50); }
   .tr-item-open { grid-column: 1 / -1; }
 }
 @media (max-width: 640px) {
-  .tr-compose .bt-drop { padding: 24px 18px; }
-  .tr-file { padding: 14px 16px; }
-  .tr-options { padding: 2px 16px; }
-  .tr-option .seg { width: 100%; }
-  .tr-option .seg button { flex: 1; justify-content: center; height: 36px; }
-  .tr-go { flex-direction: column; align-items: stretch; padding: 14px 16px; }
-  .tr-go .btn { justify-content: center; --h: 44px; }
-  .tr-note:empty { display: none; }
-  .tr-progress, .tr-live { padding-inline: 16px; }
-  .tr-fail { padding-inline: 16px; }
   .tr-item { grid-template-columns: minmax(0, 1fr); }
   .tr-item-acts .btn { flex: 1; justify-content: center; }
   .tr-doc-head { padding: 16px 16px 12px; }
@@ -138,8 +81,4 @@ button.tr-time:hover { background: var(--brand-50); }
 }
 @media (hover: none) {
   .tr-keys { display: none; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .tr-wave i, .tr-live p:last-child { animation: none; }
-  .tr-wave i:nth-child(odd) { transform: scaleY(.7); }
 }

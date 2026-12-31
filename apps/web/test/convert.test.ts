@@ -44,6 +44,7 @@ test('names, sizes and times', () => {
   assert.deepEqual(uniqueNames(['a.pdf', 'A.pdf', 'b.pdf', 'a.pdf']), ['a.pdf', 'A (2).pdf', 'b.pdf', 'a (3).pdf']);
   assert.equal(fmtSize(340 * 1024), '340 KB');
   assert.equal(fmtSize(1.25 * 1024 * 1024), '1,3 MB');
+  assert.equal(fmtSize(4 * 1024 ** 3), '4 GB');
   assert.equal(change(1000, 270), -73);
   assert.equal(change(1000, 1004), null);
   assert.equal(parseTime('1:05'), 65);

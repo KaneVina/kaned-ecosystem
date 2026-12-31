@@ -180,7 +180,8 @@ export default function App() {
           <Route path="tools/convert" element={<Suspense fallback={null}><ConvertPage /></Suspense>} />
           <Route path="tools/pdf" element={<Suspense fallback={null}><PdfToolPage /></Suspense>} />
           <Route path="tools/ocr" element={<Suspense fallback={null}><OcrPage /></Suspense>} />
-          <Route path="tools/transcript" element={<Suspense fallback={null}><TranscriptPage /></Suspense>} />
+          <Route path="tools/convert/transcript" element={<Suspense fallback={null}><TranscriptPage /></Suspense>} />
+          <Route path="tools/transcript" element={<OldTranscript />} />
           <Route path="tools/citation" element={<Suspense fallback={null}><CitationPage /></Suspense>} />
           <Route path="tools/whiteboard" element={<Suspense fallback={null}><WhiteboardPage /></Suspense>} />
           <Route path="tools/kagit" element={<Suspense fallback={null}><KagitPage /></Suspense>} />
@@ -267,6 +268,12 @@ export default function App() {
 function ParamRedirect({ to }: { to: (p: Readonly<Record<string, string | undefined>>) => string }) {
   const params = useParams();
   return <Navigate to={to(params)} replace />;
+}
+
+/** "Video thành lời thoại" is part of "Đổi định dạng tệp" now; a link to one transcript still opens it. */
+function OldTranscript() {
+  const { search } = useLocation();
+  return <Navigate to={`/app/tools/convert/transcript${search}`} replace />;
 }
 
 /** /app/lecturers?q=… → the lecturers tab of the school-info page, keeping the search. */

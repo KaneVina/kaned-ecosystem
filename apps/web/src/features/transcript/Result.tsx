@@ -8,10 +8,9 @@ import { toApiError } from '@/lib/api';
 import { logTool } from '@/lib/track';
 import { saveBlob } from '@/features/tools/DropZone';
 import { oneKey, translateLine, translateNext } from './api';
-import { isSoundOnly } from './Composer';
 import { apply, correct, settled, useSaveState } from './edits';
 import { EditText, ReadText } from './LineText';
-import { fileOf, targetLabel } from './job';
+import { fileOf, isSoundOnly, targetLabel } from './files';
 import { timeLeft, useTimes } from './prefs';
 
 const VIEWS: { id: TranscriptView; label: string }[] = [
@@ -201,7 +200,7 @@ export function Result({ tr, onBack, onDelete }: { tr: TranscriptDto; onBack: ()
   return (
     <article className="tr-result">
       <button type="button" className="btn btn-ghost btn-sm tr-back" onClick={onBack}>
-        <ArrowLeft className="ic ic-sm" /> Chuyển tệp khác
+        <ArrowLeft className="ic ic-sm" /> Về Đổi định dạng tệp
       </button>
       <div className={cn('tr-layout', url && playable && 'has-media')}>
         {url && playable && (

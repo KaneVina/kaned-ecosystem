@@ -340,6 +340,7 @@ export function fmtSize(bytes: number): string {
   const kb = bytes / 1024;
   if (kb < 1000) return `${Math.max(1, Math.round(kb))} KB`;
   const mb = kb / 1024;
+  if (mb >= 1000) return `${(mb / 1024).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} GB`;
   return `${mb.toLocaleString('vi-VN', { maximumFractionDigits: mb < 10 ? 1 : 0 })} MB`;
 }
 

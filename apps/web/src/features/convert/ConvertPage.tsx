@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowDownToLine, ArrowDown, ArrowUp, Captions, CornerDownRight, Eye, FolderArchive, Plus, Repeat2, Share2, ShieldCheck, Trash2, TriangleAlert, X } from 'lucide-react';
 import { PageHead } from '@/components/ui/Panel';
@@ -7,7 +7,7 @@ import { toApiError } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { useToast } from '@/providers/ToastProvider';
 import { useRefreshTranscripts } from '../transcript/api';
-import { keepTranscript, targetLabel } from '../transcript/job';
+import { keepTranscript, targetLabel } from '../transcript/files';
 import { saveBlob } from '../tools/DropZone';
 import { sendFiles, useSentFiles } from '../tools/handoff';
 import { CropDialog } from './CropDialog';
@@ -21,6 +21,7 @@ import '../tools/tools.css';
 import './convert.css';
 
 const HERE = '/app/tools/convert';
+const SavedList = lazy(() => import('../transcript/SavedList'));
 
 /** What each kind of file is, for the first screen; pointing at a line turns the ring to it. */
 const SHOW: { family: Family; from: string }[] = [
@@ -92,15 +93,6 @@ export function ConvertPage() {
     addEventListener('paste', paste);
     return () => removeEventListener('paste', paste);
   }, [c]);
-
-  // Leaving with work under way or results not saved would lose them.
-  const risky = Boolean(c.job);
-  useEffect(() => {
-    if (!risky) return;
-    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
-    addEventListener('beforeunload', warn);
-    return () => removeEventListener('beforeunload', warn);
-  }, [risky]);
 
   const dropped = (files: File[], t: Target | null, family: Family | null) => {
     const made = c.add(files);
@@ -178,6 +170,10 @@ export function ConvertPage() {
         </section>
       )}
       {c.notes.length > 0 && !some && <Notes c={c} />}
+
+      <Suspense fallback={null}>
+        <SavedList />
+      </Suspense>
 
       <DragRing can={c.can} onDrop={dropped} off={Boolean(c.job) || Boolean(crop)} />
       {crop && (
@@ -406,7 +402,7 @@ function Talk({ talk }: { talk: NonNullable<Result['talk']> }) {
     try {
       const id = await keepTranscript(talk.file, talk.lang, talk.heard);
       refresh();
-      navigate(`/app/tools/transcript?id=${id}`);
+      navigate(`${HERE}/transcript?id=${id}`);
     } catch (e) {
       toast.error('Chưa mở được bản lời thoại', toApiError(e).message);
       setOpening(false);
