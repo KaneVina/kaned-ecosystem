@@ -154,6 +154,14 @@
   .ev-list .ev-text { grid-column: 2 / -1; font-size: 14px; overflow: visible; }
   .ev-list time { grid-column: 2; grid-row: 2; text-align: left; }
   .ev-list .ev-ip { display: block; grid-column: 3; grid-row: 2; text-align: left; }
+  .ev-list.is-pick li { grid-template-columns: 22px 34px auto minmax(0, 1fr) 40px; padding-inline: 14px; }
+  .ev-list.is-pick li > .check { grid-row: 1; align-self: start; padding-top: 7px; }
+  .ev-list.is-pick .ev-ic { grid-column: 2; }
+  .ev-list.is-pick .ev-text { grid-column: 3 / -1; }
+  .ev-list.is-pick time { grid-column: 3; }
+  .ev-list.is-pick .ev-ip { grid-column: 4; }
+  .ev-list.is-pick .ev-del { grid-column: 5; grid-row: 2; width: 40px; height: 36px; opacity: 1; }
+  .ev-all { padding: 12px 14px; font-size: 13.5px; }
 
   /* ── One person: their records right after the figures, charts below ── */
   .adm-page:has(> .ud-detail) { display: flex; flex-direction: column; }

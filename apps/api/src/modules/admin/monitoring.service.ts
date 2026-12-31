@@ -4,7 +4,10 @@ import {
   type UserHistoryKind,
   OAUTH_PROVIDERS,
   ONLINE_WINDOW_SECONDS,
+  TOOL_LABELS,
+  USER_EVENT_LABELS,
   type ActivitySessionDto,
+  type AdminEventsDelete,
   type AdminEventsQuery,
   type AdminUserDetailDto,
   type CurrentViewDto,
@@ -305,13 +308,18 @@ export async function userEventList(userId: string, query: UserEventsQuery): Pro
   );
 }
 
-/** Everyone's activity, newest first: what was searched, asked, opened with which tool, signed in from where. */
-export async function allEvents(query: AdminEventsQuery): Promise<Paginated<UserEventDto>> {
+/** The same with a person's name, email or student code; needs `users` joined. */
+function allEventsWhere(query: Omit<AdminEventsQuery, 'page' | 'pageSize'>) {
   const who = query.user?.trim();
-  const where = and(
+  return and(
     eventFilters(query),
     who ? or(ilike(users.name, `%${who}%`), ilike(users.email, `%${who}%`), ilike(users.studentCode, `%${who}%`)) : undefined,
   );
+}
+
+/** Everyone's activity, newest first: what was searched, asked, opened with which tool, signed in from where. */
+export async function allEvents(query: AdminEventsQuery): Promise<Paginated<UserEventDto>> {
+  const where = allEventsWhere(query);
   const [[total], rows] = await Promise.all([
     db.select({ n: count() }).from(userEvents).innerJoin(users, eq(users.id, userEvents.userId)).where(where),
     db
@@ -329,6 +337,24 @@ export async function allEvents(query: AdminEventsQuery): Promise<Paginated<User
     query.page,
     query.pageSize,
   );
+}
+
+/**
+ * Hard delete: the rows leave the database for good. The change log keeps who deleted how many and of which kind,
+ * never what the rows said.
+ */
+export async function deleteEvents(actorId: string | undefined, input: AdminEventsDelete) {
+  const which =
+    'ids' in input
+      ? inArray(userEvents.id, [...new Set(input.ids)])
+      : inArray(userEvents.id, db.select({ id: userEvents.id }).from(userEvents).innerJoin(users, eq(users.id, userEvents.userId)).where(allEventsWhere(input.filter)));
+  const gone = await db.delete(userEvents).where(which).returning({ id: userEvents.id });
+  if (gone.length) {
+    const f = 'filter' in input ? input.filter : null;
+    const kind = f?.tool ? TOOL_LABELS[f.tool] : f?.type ? USER_EVENT_LABELS[f.type] : null;
+    await logActivity(actorId, 'delete', 'userLog', null, `Xoá vĩnh viễn ${gone.length} mục nhật ký người dùng${kind ? ` (${kind})` : ''}`);
+  }
+  return { removed: gone.length };
 }
 
 /* ────────────────────────────── everyone online ────────────────────────────── */

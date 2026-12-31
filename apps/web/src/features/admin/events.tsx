@@ -17,6 +17,7 @@ import {
   ShieldOff,
   ShieldX,
   Star,
+  Trash2,
   Upload,
   UserPlus,
   Wrench,
@@ -34,7 +35,7 @@ import {
   type UserEventDto,
   type UserEventType,
 } from '@kaned/shared';
-import { FilterBar } from './ui';
+import { FilterBar, TableCheck } from './ui';
 import { Picker } from '@/components/ui/Picker';
 import { cn } from '@/lib/cn';
 import { fmtDateTime, fmtInt, fmtRelative } from '@/lib/format';
@@ -253,13 +254,22 @@ export function EventFilters({ value, onChange, on = 0, children }: { value: Eve
   );
 }
 
-export function EventList({ items, withUser = false }: { items: UserEventDto[]; withUser?: boolean }) {
+/** Choosing rows, and deleting one. */
+export interface EventPick {
+  has: (id: string) => boolean;
+  toggle: (id: string) => void;
+  onDelete: (e: UserEventDto) => void;
+}
+
+export function EventList({ items, withUser = false, pick }: { items: UserEventDto[]; withUser?: boolean; pick?: EventPick }) {
   return (
-    <ul className={cn('ev-list', withUser && 'has-user')}>
+    <ul className={cn('ev-list', withUser && 'has-user', pick && 'is-pick')}>
       {items.map((e) => {
         const Icon = EVENT_ICON[e.type] ?? Activity;
+        const what = `${USER_EVENT_LABELS[e.type] ?? 'mục'}${e.user ? ` của ${e.user.name}` : ''} lúc ${fmtDateTime(e.createdAt)}`;
         return (
-          <li key={e.id}>
+          <li key={e.id} className={pick?.has(e.id) ? 'is-selected' : undefined}>
+            {pick && <TableCheck checked={pick.has(e.id)} label={`Chọn ${what}`} onChange={() => pick.toggle(e.id)} />}
             <span className={cn('ev-ic', `ev-${e.type}`)}>
               <Icon className="ic" />
             </span>
@@ -273,6 +283,11 @@ export function EventList({ items, withUser = false }: { items: UserEventDto[]; 
             </span>
             {e.ip && <span className="ev-ip ip-text">{e.ip}</span>}
             <time title={fmtDateTime(e.createdAt)}>{withUser ? fmtDateTime(e.createdAt) : fmtRelative(e.createdAt)}</time>
+            {pick && (
+              <button type="button" className="icon-btn is-danger ev-del" onClick={() => pick.onDelete(e)} aria-label={`Xoá vĩnh viễn ${what}`} title="Xoá vĩnh viễn">
+                <Trash2 className="ic ic-sm" />
+              </button>
+            )}
           </li>
         );
       })}

@@ -67,6 +67,7 @@ import type {
   TopDocumentDto,
   TrackedKind,
   UserEventDto,
+  AdminEventsDelete,
   UserEventType,
   AdminGradesOverviewDto,
   AdminGradesQuery,
@@ -455,7 +456,8 @@ export const useApproveUser = () => useWrite((id: string, key) => send<AdminVeri
 export const useCreateInviteCode = () => useWrite((_: void, key) => send<{ code: string; expiresAt: string }>('post', '/invite-codes', key));
 
 /** Everyone's activity (Nhật ký người dùng). */
-export const useAllEvents = (p: { type?: UserEventType; tool?: string; q?: string; user?: string; from?: string; page: number; pageSize?: number }) =>
+export const useDeleteEvents = () => useWrite((input: AdminEventsDelete, key) => send<{ removed: number }>('post', '/events/delete', key, input));
+export const useAllEvents = (p: { type?: UserEventType; tool?: string; q?: string; user?: string; from?: string; to?: string; page: number; pageSize?: number }) =>
   useQuery({
     queryKey: ['admin', 'all-events', p] as const,
     queryFn: () => get<Paginated<UserEventDto>>('/events', p),

@@ -129,6 +129,16 @@ export const adminEventsQuerySchema = z.object({
 });
 export type AdminEventsQuery = z.infer<typeof adminEventsQuerySchema>;
 
+/**
+ * Hard delete from the log: chosen rows, or everything a filter matches. A filter says up to when (`to`), so what
+ * comes in after the admin looked stays; an unknown key is refused rather than ignored, which would delete more.
+ */
+export const adminEventsDeleteSchema = z.union([
+  z.object({ ids: z.array(z.string().uuid()).min(1, 'Chọn ít nhất một mục.').max(200) }).strict(),
+  z.object({ filter: adminEventsQuerySchema.omit({ page: true, pageSize: true }).extend({ to: z.string().datetime() }).strict() }).strict(),
+]);
+export type AdminEventsDelete = z.infer<typeof adminEventsDeleteSchema>;
+
 export const ACTIVITY_FILTERS = ['online', 'today', 'week', 'idle30', 'never'] as const;
 export type ActivityFilter = (typeof ACTIVITY_FILTERS)[number];
 export const ACTIVITY_FILTER_LABELS: Record<ActivityFilter, string> = {

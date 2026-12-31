@@ -66,6 +66,8 @@ import {
   userEventsQuerySchema,
   adminEventsQuerySchema,
   type AdminEventsQuery,
+  adminEventsDeleteSchema,
+  type AdminEventsDelete,
   userViewsQuerySchema,
   type UserEventsQuery,
   type UserViewsQuery,
@@ -504,6 +506,10 @@ adminRouter.get('/users/:id/decks/:deckId', adminOnly, async (req, res) => res.j
 /** Everyone's activity in one log, filterable by person, kind, tool, words and time. */
 adminRouter.get('/events', adminOnly, validateQuery(adminEventsQuerySchema), async (req, res) =>
   res.json(await monitoring.allEvents(parsedQuery<AdminEventsQuery>(res))),
+);
+/** Rows leave the log for good: chosen ones, or all that a filter matches. */
+adminRouter.post('/events/delete', adminOnly, validateBody(adminEventsDeleteSchema), async (req, res) =>
+  res.json(await monitoring.deleteEvents(actor(req), req.body as AdminEventsDelete)),
 );
 adminRouter.get('/users/:id/events', adminOnly, validateQuery(userEventsQuerySchema), async (req, res) =>
   res.json(await monitoring.userEventList(req.params.id, parsedQuery<UserEventsQuery>(res))),

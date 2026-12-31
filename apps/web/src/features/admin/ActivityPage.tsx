@@ -23,6 +23,7 @@ const ENTITIES: Array<[string, string]> = [
   ['student', 'Sinh viên'],
   ['apiKey', 'Khoá API'],
   ['shrine', 'Lời nguyện'],
+  ['userLog', 'Nhật ký người dùng'],
 ];
 
 const SIZES = [30, 60, 100] as const;
