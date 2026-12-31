@@ -451,10 +451,10 @@ export function PillHeader({ panel, onPanel, onSignOut }: { panel: PillPanel | n
           <span className="pz-m" style={item(0.25, 0.08, -8)}>
             {bell}
           </span>
-          <Link className="pz-m pz-up" to="/app/upload" aria-label="Tải lên tài liệu" style={item(0.25, 0.08, -8)}>
+          <NavLink className="pz-m pz-up" to="/app/upload" aria-label="Tải lên tài liệu" style={item(0.25, 0.08, -8)}>
             <CloudUpload className="ic ic-sm" aria-hidden />
             <span>Tải lên</span>
-          </Link>
+          </NavLink>
           <span className="pz-m" style={item(0.25, 0.07, -8)}>
             {me}
           </span>

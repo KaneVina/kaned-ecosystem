@@ -1,15 +1,15 @@
 import { useCallback, useSyncExternalStore } from 'react';
 
-/** The header in black or in white. Black by default; the choice is kept on this device. */
+/** The header in white or in black. White by default; the choice is kept on this device. */
 export type BarTheme = 'dark' | 'light';
 const KEY = 'kaned.bar';
 const listeners = new Set<() => void>();
 
-let picked: BarTheme = 'dark';
+let picked: BarTheme = 'light';
 try {
-  if (window.localStorage.getItem(KEY) === 'light') picked = 'light';
+  if (window.localStorage.getItem(KEY) === 'dark') picked = 'dark';
 } catch {
-  /* storage unavailable: black */
+  /* storage unavailable: white */
 }
 
 // On a page that has gone dark (a video's light, see lib/ambientPref.ts) a white header would glare.
@@ -21,7 +21,7 @@ const subscribe = (cb: () => void) => {
   watch.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
   const onStorage = (e: StorageEvent) => {
     if (e.key !== KEY) return;
-    picked = e.newValue === 'light' ? 'light' : 'dark';
+    picked = e.newValue === 'dark' ? 'dark' : 'light';
     cb();
   };
   window.addEventListener('storage', onStorage);
@@ -36,7 +36,7 @@ export function useBarTheme() {
   const theme = useSyncExternalStore<BarTheme>(
     subscribe,
     () => (pageDark() ? 'dark' : picked),
-    () => 'dark',
+    () => 'light',
   );
   const setTheme = useCallback((next: BarTheme) => {
     picked = next;
