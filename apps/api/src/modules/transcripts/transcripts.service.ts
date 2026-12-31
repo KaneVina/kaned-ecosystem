@@ -42,7 +42,7 @@ export async function list(userId: string): Promise<TranscriptSummaryDto[]> {
 
 async function rowOf(userId: string, id: string): Promise<Row> {
   const [row] = await db.select().from(transcripts).where(and(eq(transcripts.id, id), live(userId)));
-  if (!row) throw ApiError.notFound('Bản lời thoại này không còn. Mỗi bản tự xoá sau 1 ngày.');
+  if (!row) throw ApiError.notFound('Bản lời thoại này không còn. Mỗi bản tự xoá sau 3 ngày.');
   return row;
 }
 export const get = async (userId: string, id: string) => full(await rowOf(userId, id));
@@ -86,7 +86,7 @@ const waits = (l: TranscriptLine) => Boolean(l.t) && l.v === undefined;
 async function change(userId: string, id: string, edit: (lines: TranscriptLine[]) => void): Promise<TranscriptLine[]> {
   return db.transaction(async (tx) => {
     const [row] = await tx.select({ lines: transcripts.lines }).from(transcripts).where(and(eq(transcripts.id, id), live(userId))).for('update');
-    if (!row) throw ApiError.notFound('Bản lời thoại này không còn. Mỗi bản tự xoá sau 1 ngày.');
+    if (!row) throw ApiError.notFound('Bản lời thoại này không còn. Mỗi bản tự xoá sau 3 ngày.');
     edit(row.lines);
     const translated = row.lines.some((l) => l.t && l.v !== undefined) && !row.lines.some(waits);
     await tx.update(transcripts).set({ lines: row.lines, translated }).where(eq(transcripts.id, id));

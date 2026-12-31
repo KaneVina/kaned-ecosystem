@@ -6,6 +6,7 @@ import { headerJob } from '@/components/layout/pill/line';
 import { useAuth } from '@/providers/AuthProvider';
 import { saveBlob } from '../tools/DropZone';
 import { adviceFor, DEFAULTS, familyOf, FAMILY_ORDER, fmtSize, PRESET, TARGETS, extOf, targetsFor, uniqueNames, type Can, type Family, type Options, type Target, type TargetId } from './formats';
+import { discard, keep } from './shelf';
 import { clearDesk, keptDesk, newDesk, useCell } from './desk';
 import type { Frame } from './engine/image';
 import type { Out } from './engine/types';
@@ -15,6 +16,7 @@ export interface Result extends Out {
   to: TargetId;
   /** Size of what it was made from. */
   was: number;
+  madeAt: number;
 }
 export interface Item {
   id: string;
@@ -224,14 +226,27 @@ export function useConvert(from: 'convert' | 'pdf' = 'convert', skip?: TargetId[
         const engine = await import('./engine/run');
         const asResults = (outs: Out[], was: number): Result[] => {
           const names = uniqueNames(outs.map((x) => x.name));
-          return outs.map((x, i) => ({ ...x, name: names[i]!, id: nextId(), to: t.id, was }));
+          return outs.map((x, i) => ({ ...x, name: names[i]!, id: crypto.randomUUID(), to: t.id, was, madeAt: Date.now() }));
+        };
+        let warned = false;
+        /** Shows results under their file and, in the tool itself, keeps them on this machine for 3 days. */
+        const put = (i: Item, list: Result[], source: string) => {
+          const same = desk.items.value.find((x) => x.id === i.id)?.results.filter((r) => list.some((n) => kindOf(n) === kindOf(r))) ?? [];
+          send({ t: 'results', id: i.id, list });
+          if (from !== 'convert') return;
+          void discard(same.map((r) => r.id)).catch(() => undefined);
+          void keep(owner, list.map((r) => ({ id: r.id, name: r.name, from: source, blob: r.blob, madeAt: r.madeAt }))).then((ok) => {
+            if (ok || warned) return;
+            warned = true;
+            setNotes((n) => [...n, 'Trình duyệt không còn chỗ, hoặc không cho phép, giữ kết quả trong 3 ngày. Hãy tải về trước khi đóng trang.']);
+          });
         };
         if (t.together) {
           for (const i of work) send({ t: 'set', id: i.id, patch: { state: 'busy', progress: 0, error: undefined } });
           try {
             const outs = await engine.together(work.map((i) => i.file), fam, t.id, o, { signal: ac.signal, progress: (p) => show(0, p * total) });
             made.push(...outs);
-            send({ t: 'results', id: work[0]!.id, list: asResults(outs, work.reduce((a, i) => a + i.file.size, 0)) });
+            put(work[0]!, asResults(outs, work.reduce((a, i) => a + i.file.size, 0)), work.length > 1 ? `${work.length} tệp` : work[0]!.file.name);
             for (const i of work.slice(1)) send({ t: 'set', id: i.id, patch: { state: 'done', progress: 1 } });
           } catch (e) {
             if (ac.signal.aborted) throw e;
@@ -252,7 +267,7 @@ export function useConvert(from: 'convert' | 'pdf' = 'convert', skip?: TargetId[
             try {
               const outs = frames ? await (await import('./engine/image')).crop(i.file, frames[i.id] ?? { x: 0, y: 0, w: 1, h: 1 }) : await engine.convert(i.file, fam, t.id, o, { signal: ac.signal, progress, say: tell, enough: () => desk.early.asked });
               made.push(...outs);
-              send({ t: 'results', id: i.id, list: asResults(outs, i.file.size) });
+              put(i, asResults(outs, i.file.size), i.file.name);
             } catch (e) {
               if (ac.signal.aborted) throw e;
               bad++;
@@ -281,7 +296,7 @@ export function useConvert(from: 'convert' | 'pdf' = 'convert', skip?: TargetId[
         setJob(null);
       }
     },
-    [from, save],
+    [from, save, desk, owner],
   );
 
   return {
@@ -303,7 +318,12 @@ export function useConvert(from: 'convert' | 'pdf' = 'convert', skip?: TargetId[
     add,
     remove,
     move: (a: number, b: number) => send({ t: 'move', from: a, to: b }),
-    forget: (id: string, result: string) => send({ t: 'forget', id, result }),
+    /** Deletes a result for good, here and where it is kept. */
+    forget: (id: string, result: string) => {
+      send({ t: 'forget', id, result });
+      setFresh(null);
+      void discard([result]).catch(() => undefined);
+    },
     run,
     /** Ends the work. Words already heard are kept, unless it is asked twice. */
     stop: () => {

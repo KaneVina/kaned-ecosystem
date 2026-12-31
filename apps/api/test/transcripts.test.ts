@@ -8,7 +8,7 @@ import { apiEnv, tempDatabase } from './helpers.js';
 const env = apiEnv();
 const skip = env ? false : 'no DATABASE_URL in apps/api/.env';
 
-test('transcripts: private, translated in steps, gone after a day or when deleted, with nothing left behind', { skip }, async () => {
+test('transcripts: private, translated in steps, gone after 3 days or when deleted, with nothing left behind', { skip }, async () => {
   const db = await tempDatabase(env!.DATABASE_URL);
   const realFetch = globalThis.fetch;
   try {
@@ -49,7 +49,7 @@ test('transcripts: private, translated in steps, gone after a day or when delete
       assert.equal((await call('', me, 'POST', { ...input, lines: [] })).status, 400);
       const key = randomUUID();
       const made = (await (await call('', me, 'POST', input, key)).json()) as { id: string; createdAt: string; expiresAt: string };
-      assert.equal(new Date(made.expiresAt).getTime() - new Date(made.createdAt).getTime() > 23.9 * 3_600_000, true);
+      assert.equal(new Date(made.expiresAt).getTime() - new Date(made.createdAt).getTime() > 71.9 * 3_600_000, true);
       const again = (await (await call('', me, 'POST', input, key)).json()) as { id: string };
       assert.equal(again.id, made.id, 'the same save sent twice is kept once');
 

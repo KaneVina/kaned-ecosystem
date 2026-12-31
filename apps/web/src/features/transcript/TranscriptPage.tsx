@@ -29,7 +29,7 @@ export function TranscriptPage() {
         <EmptyState
           compact
           title="Bản lời thoại này không còn"
-          description="Mỗi bản tự xoá hẳn sau 1 ngày, hoặc đã được bạn xoá."
+          description="Mỗi bản tự xoá hẳn sau 3 ngày, hoặc đã được bạn xoá."
           action={
             <button type="button" className="btn btn-primary" onClick={back}>
               Về Đổi định dạng tệp

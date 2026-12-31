@@ -2289,7 +2289,7 @@ export const inviteCodes = pgTable(
 
 /**
  * "Video thành lời thoại": the finished text of a video or sound file (never the file itself, which stays in the
- * browser). Deleted for good at expires_at, one day after it was made, or when its owner deletes it.
+ * browser). Deleted for good at expires_at, 3 days after it was made, or when its owner deletes it.
  */
 export const transcripts = pgTable(
   'transcripts',

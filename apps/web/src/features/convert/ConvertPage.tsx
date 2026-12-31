@@ -1,10 +1,12 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowDownToLine, ArrowDown, ArrowUp, Captions, CornerDownRight, Eye, FolderArchive, Plus, Repeat2, Share2, ShieldCheck, Trash2, TriangleAlert, X } from 'lucide-react';
 import { PageHead } from '@/components/ui/Panel';
 import { Toggle } from '@/components/ui/Toggle';
 import { toApiError } from '@/lib/api';
 import { cn } from '@/lib/cn';
+import { isExpired } from '@/lib/toolStore';
+import { useAuth } from '@/providers/AuthProvider';
 import { useToast } from '@/providers/ToastProvider';
 import { useRefreshTranscripts } from '../transcript/api';
 import { keepTranscript, targetLabel } from '../transcript/files';
@@ -13,9 +15,12 @@ import { sendFiles, useSentFiles } from '../tools/handoff';
 import { CropDialog } from './CropDialog';
 import { DragRing } from './DragRing';
 import { ACCEPT, change, DEFAULTS, extOf, FAMILIES, fmtSize, targetsFor, type Family, type Target } from './formats';
-import { FAMILY_HUE, FAMILY_ICON, HUE } from './look';
+import { KeptList } from './KeptList';
+import { FAMILY_HUE, FAMILY_ICON, hueOf } from './look';
 import { Ring } from './Ring';
 import { RingPanel } from './RingPanel';
+import { openShelf, sweepShelf } from './shelf';
+import { canShare, openFile, VIEW } from './view';
 import { useConvert, type Converter, type Item, type Result } from './useConvert';
 import '../tools/tools.css';
 import './convert.css';
@@ -34,15 +39,6 @@ const SHOW: { family: Family; from: string }[] = [
   { family: 'video', from: 'MP4, MOV, MKV, WEBM' },
   { family: 'audio', from: 'MP3, M4A, WAV, FLAC, OGG' },
 ];
-
-const canShare = (f: File) => {
-  try {
-    return matchMedia('(pointer: coarse)').matches && Boolean(navigator.canShare?.({ files: [f] }));
-  } catch {
-    return false;
-  }
-};
-const VIEW = /^(pdf|jpe?g|png|webp|gif|svg|txt|mp4|webm|mp3|m4a|wav|ogg)$/;
 
 /** Photos other tools cannot open (HEIC, TIFF, SVG) go to them as JPG. */
 async function ready(work: Item[]): Promise<File[]> {
@@ -79,6 +75,23 @@ export function ConvertPage() {
     },
     [c, navigate],
   );
+
+  const { user } = useAuth();
+  const owner = user?.id ?? '';
+  useEffect(() => openShelf(owner), [owner]);
+  // Results still on the desk have their 3 days too, however long the tab stays open.
+  const now = useRef(c);
+  now.current = c;
+  useEffect(() => {
+    const tidy = () => {
+      for (const i of now.current.items) for (const r of i.results) if (isExpired(r.madeAt)) now.current.forget(i.id, r.id);
+      void sweepShelf();
+    };
+    tidy();
+    const t = window.setInterval(tidy, 60_000);
+    return () => window.clearInterval(t);
+  }, []);
+  const onDesk = useMemo(() => new Set(c.items.flatMap((i) => i.results.map((r) => r.id))), [c.items]);
 
   const take = useCallback((files: File[]) => void c.add(files), [c]);
   useSentFiles(HERE, take);
@@ -153,7 +166,7 @@ export function ConvertPage() {
             </ul>
             <p className="cvs-safe">
               <ShieldCheck className="ic" aria-hidden />
-              Tệp được xử lý ngay trên máy bạn, không gửi lên máy chủ nào.
+              Tệp được xử lý ngay trên máy bạn, không gửi lên máy chủ nào. Kết quả nằm trên máy này 3 ngày rồi tự xoá hẳn.
             </p>
           </div>
           <div className="cvs-ring">
@@ -171,6 +184,14 @@ export function ConvertPage() {
       )}
       {c.notes.length > 0 && !some && <Notes c={c} />}
 
+      <KeptList
+        hide={onDesk}
+        busy={Boolean(c.job)}
+        onAgain={(f) => {
+          c.add([f]);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+      />
       <Suspense fallback={null}>
         <SavedList />
       </Suspense>
@@ -287,6 +308,7 @@ function Files({ c, onAdd, onSend }: { c: Converter; onAdd: () => void; onSend: 
             {made.length > 1 ? <FolderArchive className="ic ic-sm" /> : <ArrowDownToLine className="ic ic-sm" />}
             {made.length > 1 ? `Tải cả ${made.length} tệp (.zip)` : 'Tải về'}
           </button>
+          <p>Kết quả được giữ trên máy này 3 ngày rồi tự xoá hẳn.</p>
         </footer>
       )}
     </section>
@@ -413,7 +435,7 @@ function Talk({ talk }: { talk: NonNullable<Result['talk']> }) {
       <Captions className="ic" aria-hidden />
       <p>
         Nghe lại, sửa từng câu hoặc dịch sang {targetLabel(talk.lang)}
-        <small>Phần chữ được lưu trên Kaned 1 ngày rồi tự xoá, tệp gốc vẫn ở máy bạn.</small>
+        <small>Phần chữ được lưu trên Kaned 3 ngày rồi tự xoá, tệp gốc vẫn ở máy bạn.</small>
       </p>
       <button type="button" className="btn btn-secondary btn-sm" disabled={opening} onClick={() => void open()}>
         {opening ? 'Đang mở…' : 'Mở để sửa'}
@@ -429,15 +451,10 @@ function Made({ r, weigh, busy, onForget, onAgain }: { r: Result; weigh: boolean
   const diff = weigh ? change(r.was, r.blob.size) : null;
   const ext = extOf(r.name);
   const file = new File([r.blob], r.name, { type: r.blob.type });
-  const view = () => {
-    const url = URL.createObjectURL(r.blob);
-    window.open(url, '_blank', 'noopener');
-    setTimeout(() => URL.revokeObjectURL(url), 60_000);
-  };
   return (
     <li>
       <CornerDownRight className="ic ic-sm cvf-turn" aria-hidden />
-      <span className="cvf-ext" style={{ '--hue': (HUE as Record<string, string>)[ext] ?? 'var(--ink-3)' } as React.CSSProperties}>
+      <span className="cvf-ext" style={{ '--hue': hueOf(ext) } as React.CSSProperties}>
         {ext.toUpperCase()}
       </span>
       <b title={r.name}>{r.name}</b>
@@ -448,7 +465,7 @@ function Made({ r, weigh, busy, onForget, onAgain }: { r: Result; weigh: boolean
       </span>
       <span className="cvf-acts">
         {VIEW.test(ext) && (
-          <button type="button" className="icon-btn" aria-label={`Xem “${r.name}”`} title="Xem" onClick={view}>
+          <button type="button" className="icon-btn" aria-label={`Xem “${r.name}”`} title="Xem" onClick={() => openFile(r.blob)}>
             <Eye className="ic ic-sm" />
           </button>
         )}
@@ -460,7 +477,7 @@ function Made({ r, weigh, busy, onForget, onAgain }: { r: Result; weigh: boolean
         <button type="button" className="icon-btn cvf-again" aria-label={`Đổi tiếp “${r.name}”`} title="Đổi tiếp tệp này" disabled={busy} onClick={onAgain}>
           <Repeat2 className="ic ic-sm" />
         </button>
-        <button type="button" className="icon-btn cvf-x" aria-label={`Bỏ “${r.name}”`} title="Bỏ kết quả" disabled={busy} onClick={onForget}>
+        <button type="button" className="icon-btn cvf-x" aria-label={`Xoá hẳn “${r.name}”`} title="Xoá hẳn kết quả" disabled={busy} onClick={onForget}>
           <X className="ic ic-sm" />
         </button>
         <button type="button" className="btn btn-soft btn-sm" onClick={() => saveBlob(r.blob, r.name)}>

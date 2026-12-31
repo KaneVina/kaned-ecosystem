@@ -4,7 +4,7 @@ import { z } from 'zod';
  * "Video thành lời thoại": what is said in a video or sound file, as .md or .txt. The speech is recognised in the
  * browser; the server only keeps the finished text, for one day.
  */
-export const TRANSCRIPT_KEEP_HOURS = 24;
+export const TRANSCRIPT_KEEP_HOURS = 72;
 export const TRANSCRIPT_LIMITS = { fileBytes: 4 * 1024 ** 3, seconds: 3 * 3600, lines: 6000, saved: 30 } as const;
 export const TRANSCRIPT_LANGS = ['vi', 'en'] as const;
 export type TranscriptLang = (typeof TRANSCRIPT_LANGS)[number];

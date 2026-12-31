@@ -139,13 +139,15 @@ Sau khi đăng nhập, `/app` là không gian học tập:
     chạy hoàn toàn trong trình duyệt, tệp không tải lên máy chủ; mỗi công cụ là một chunk tải khi mở.
   - *Đổi định dạng tệp* (`/app/tools/convert`) — ảnh, PDF, Word, Excel, PowerPoint, văn bản, phụ đề, video, âm thanh: chọn
     định dạng trên vòng tròn (máy tính: kéo tệp vào trang, vòng mở tại con trỏ), nén, đổi cỡ, cắt, xoay, ghép. Chạy trong
-    trình duyệt (`features/convert/engine`), đi sang trang khác thì việc vẫn chạy tiếp
+    trình duyệt (`features/convert/engine`), đi sang trang khác thì việc vẫn chạy tiếp.
+    Kết quả nằm trong IndexedDB của trình duyệt (`shelf.ts`) 3 ngày rồi xoá hẳn; người dùng xoá được bất cứ lúc nào, đăng
+    xuất thì xoá hết
   - *Lời thoại* là một ô trong vòng của video và âm thanh (trước là công cụ riêng "Video thành lời thoại"; liên kết cũ
     `/app/tools/transcript` tự chuyển sang): tiếng Việt / tiếng Anh, lưu thành TXT, Word, Markdown hoặc `.srt`. "Mở để sửa"
     đưa sang `/app/tools/convert/transcript?id=…` để nghe lại, sửa từng câu (tự lưu) và dịch Anh – Việt.
     Nhận dạng chạy trong trình duyệt (`features/transcript/engine`), không dùng dịch vụ AI hay khoá API nào và không tải
     tệp lên: tiếng Việt dùng viet-asr, tiếng Anh dùng Whisper base, mỗi bộ khoảng 80 MB tải một lần từ Hugging Face
-    (khoá theo phiên bản và SHA-256). Máy chủ chỉ giữ phần chữ (bảng `transcripts`) khi người dùng mở để sửa, đúng 1 ngày
+    (khoá theo phiên bản và SHA-256). Máy chủ chỉ giữ phần chữ (bảng `transcripts`) khi người dùng mở để sửa, đúng 3 ngày
     rồi xoá cứng; người dùng xoá được bất cứ lúc nào
   - Với các công cụ chạy trong trình duyệt, worker OCR, dữ liệu ngôn ngữ và font của bảng trắng được phục vụ từ `/vendor/…` (plugin trong `vite.config.ts`)
 - **Tìm kiếm** — nút tìm trên thanh trên, phím `/` hoặc Ctrl/⌘+K: trang, công cụ, thẻ, thao tác, môn học, bộ đề,

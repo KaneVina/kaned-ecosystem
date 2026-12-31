@@ -20,6 +20,7 @@ import type { CertificateDto, CertificateKind } from '@kaned/shared';
 export { MENU_TOOLS, TOOLS, TOOL_GROUPS, type Tool, type ToolGroup } from './tools';
 import { OfflineBar, OfflineGate } from '@/features/offline/OfflineGate';
 import { useOffline } from '@/features/offline/offline';
+import { countShelf } from '@/features/convert/shelf';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { ShellContext, useMobileShell, useShellThemeColor, useTuckingNav, type ShellApi } from '@/lib/mobileShell';
@@ -118,12 +119,17 @@ export function AppShell() {
     window.scrollTo({ top: 0 });
   }, [pageKey]);
 
-  // Copies that only this browser unlocks are deleted on sign-out: say so first.
+  // Copies that only this browser unlocks, and converted files, are deleted on sign-out: say so first.
   const kept = useOffline();
   const loses = kept.mode === 'device' ? kept.files.length : 0;
   const [leaving, setLeaving] = useState(false);
+  const [made, setMade] = useState(0);
   const signOut = async (sure?: unknown) => {
-    if (loses && sure !== true) return setLeaving(true);
+    if (sure !== true) {
+      const files = await countShelf(user?.id ?? '');
+      setMade(files);
+      if (loses || files) return setLeaving(true);
+    }
     setLeaving(false);
     await logout();
     toast.info('Đã đăng xuất', 'Hẹn gặp lại bạn.');
@@ -173,7 +179,7 @@ export function AppShell() {
         onClose={() => setLeaving(false)}
         size="sm"
         title="Đăng xuất?"
-        description={`${loses} mục đã lưu ngoại tuyến trên máy này sẽ bị xoá để người dùng máy sau không mở được. Đặt mật khẩu kho nếu muốn giữ lại.`}
+        description={`${[loses && `${loses} mục đã lưu ngoại tuyến`, made && `${made} tệp đã đổi định dạng`].filter(Boolean).join(' và ')} trên máy này sẽ bị xoá để người dùng máy sau không mở được.${loses ? ' Đặt mật khẩu kho nếu muốn giữ lại mục ngoại tuyến.' : ''}${made ? ' Tải về những tệp bạn còn cần trước khi đăng xuất.' : ''}`}
         footer={
           <>
             <Button variant="ghost" onClick={() => setLeaving(false)}>

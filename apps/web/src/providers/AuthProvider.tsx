@@ -4,6 +4,7 @@ import { bootstrapSession, getAccessToken, http, onConsentRequired, onUnauthenti
 import { offline, type Resumed } from '@/features/offline/offline';
 import { queryClient } from '@/lib/queryClient';
 import { forgetPush, syncPush } from '@/features/reminders/push';
+import { emptyShelf } from '@/features/convert/shelf';
 
 interface AuthContextValue {
   user: CurrentUserDto | null;
@@ -150,6 +151,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await forgetPush();
         await http.post('/auth/logout').catch(() => undefined);
         await offline.signOut();
+        // Files the converter kept here are not encrypted: they leave with their owner.
+        if (user) await emptyShelf(user.id).catch(() => undefined);
         setAccessToken(null);
         setUser(null);
         setOfflineSession(false);

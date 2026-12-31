@@ -13,6 +13,7 @@ import { queryClient } from '@/lib/queryClient';
 import { AuthProvider } from '@/providers/AuthProvider';
 import { ToastProvider } from '@/providers/ToastProvider';
 import { startPwa } from '@/lib/pwa';
+import { watchShelf } from '@/features/convert/shelf';
 import '@/styles/kaned.css';
 import { SearchTracker } from '@/components/layout/SearchTracker';
 import '@/styles/app.css';
@@ -21,6 +22,7 @@ import '@/features/subjects/pathway.css';
 import '@/styles/mobile-shell.css';
 
 startPwa();
+watchShelf();
 
 const container = document.getElementById('root');
 if (!container) throw new Error('Missing #root element in index.html');
