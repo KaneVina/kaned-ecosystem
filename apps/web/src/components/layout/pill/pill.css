@@ -179,13 +179,14 @@ html.exam-live .pz { display: none; }
 .pz-rd { position: relative; display: grid; place-items: center; flex: none; width: 42px; height: 42px; border-radius: 21px; background: var(--pz-fill); color: var(--ink); transition: var(--fade); }
 .pz-rd:hover { background: var(--pz-fill-2); }
 .pz-rd .nav-bell-n { top: 0; right: -1px; box-shadow: 0 0 0 2px var(--pz-bg); }
-.pz-up { display: flex; align-items: center; justify-content: center; gap: 8px; flex: none; height: 42px; padding: 0 17px 0 14px; border-radius: 21px; box-shadow: inset 0 0 0 1.5px var(--pz-line); color: var(--pz-line); font-size: 14px; font-weight: 600; white-space: nowrap; }
+.pz-up { display: flex; align-items: center; justify-content: center; gap: 8px; flex: none; height: 42px; padding: 0 17px 0 14px; border-radius: 21px; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--pz-line) 30%, transparent); color: color-mix(in srgb, var(--pz-line) 82%, var(--pz-bg)); font-size: 14px; font-weight: 600; white-space: nowrap; }
 /* Whatever is chosen or pointed at is filled with the same blue. */
 .pz-up:is(:active, .active), .pz-cta { background: var(--pz-lit); box-shadow: none; color: var(--pz-lit-ink); }
 .pz-cta:hover { background: #3159EE; color: #fff; }
 .pz-bar .pz-rd:active { background: var(--pz-lit); color: var(--pz-lit-ink); }
 @media (hover: hover) {
-  .pz-up:not(.pz-cta):hover { background: var(--pz-lit); box-shadow: none; color: var(--pz-lit-ink); }
+  /* Pale at rest, its full blue under the pointer; filled only while pressed and on its own page. */
+  .pz-up:not(.pz-cta, .active, :active):hover { box-shadow: inset 0 0 0 1.5px var(--pz-line); color: var(--pz-line); }
   .pz-bar .pz-rd:hover { background: var(--pz-lit); color: var(--pz-lit-ink); }
 }
 .pz-av { display: block; flex: none; border-radius: 50%; }
