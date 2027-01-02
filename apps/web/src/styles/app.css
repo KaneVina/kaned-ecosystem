@@ -2974,6 +2974,10 @@ html.amb-page .tr-pop .tr-foot { background: #16171C; border-top-color: rgba(255
 .xt-rows > li:first-child { border-top: 0; padding-top: 0; }
 .xt-term { font-weight: 700; font-size: 14px; color: var(--ink); display: grid; align-content: start; gap: 1px; padding-top: 1px; }
 .xt-term small { font-size: 11px; font-weight: 600; color: var(--brand); }
+/* The oldest term, which the others are compared with: shown, not counted. */
+.xt-rows > .is-base .xt-term, .xt-rows > .is-base .xt-cell b, .xt-term small { color: var(--ink-3); }
+.xt-rows > :first-child .xt-term small { color: var(--brand); }
+.xt-rows > .is-base .xt-bar { opacity: .4; }
 .xt-cells { display: grid; gap: 7px; }
 .xt-cell { display: grid; grid-template-columns: 104px 1fr 40px 44px; align-items: center; gap: 10px; font-size: 13px; }
 .xt-label { color: var(--ink-3); white-space: nowrap; }

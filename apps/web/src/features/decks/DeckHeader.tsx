@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import type React from 'react';
 import { Link } from 'react-router-dom';
 import { CalendarClock, GraduationCap, History, Layers, Settings, CircleHelp } from 'lucide-react';
+import { OOS_HELP } from './oosHelp';
 import { OOS_COLUMNS, oosCellCode, oosQuestionsOf, outOfSourceByExam, type DeckDetailDto, type OosColumn, type OutOfSourceBoard } from '@kaned/shared';
 import { fmtInt, timeAgo } from '@/lib/format';
 import { cn } from '@/lib/cn';
@@ -83,7 +84,7 @@ const COL_LONG: Record<OosColumn, string> = { STD: 'đề thường', RE: 'đề
 /**
  * "Câu ngoài luồng" (FE only): the mean in a ring on the left, then a small table, one row per term (the three
  * newest, oldest first) and one column per sitting (standard, retake, block 5, block 5 retake). Each cell is a chip
- * filled to its rate. The card stretches to the height of the title block beside it.
+ * filled to its rate; the oldest term of the deck, which the others are compared with, is pale and not in the mean. The card stretches to the height of the title block beside it.
  */
 export function OutOfSourceDonuts({ deck }: { deck: DeckDetailDto }) {
   const board = useMemo(() => outOfSourceByExam(oosQuestionsOf(deck.content), 'FE'), [deck.content]);
@@ -93,22 +94,23 @@ export function OutOfSourceDonuts({ deck }: { deck: DeckDetailDto }) {
 /** The out-of-source panel from a computed board (the subject panel gets it from the server). */
 export function OutOfSourcePanel({ board }: { board: OutOfSourceBoard }) {
   const meanText = board.mean == null ? '—' : pct(board.mean);
+  const noMean = board.rows.length ? 'Mới có một kỳ thi nên chưa so được' : 'Chưa có đề FE nào được gắn nhãn';
   return (
     <section className="dk-oos" aria-labelledby="dk-oos-h">
       <header className="dk-oos-head">
         <h2 id="dk-oos-h" className="dk-oos-title">
           Câu trắc nghiệm ngoài luồng
         </h2>
-        <span className="dk-oos-help" tabIndex={0} role="note" aria-label="Phần trăm câu của mỗi đề FE chưa từng xuất hiện trong đề FE các kỳ trước." data-tip="Phần trăm câu của mỗi đề FE chưa từng xuất hiện trong đề các kỳ trước." data-tip-pos="below">
+        <span className="dk-oos-help" tabIndex={0} role="note" aria-label={OOS_HELP} data-tip={OOS_HELP} data-tip-pos="below">
           <CircleHelp className="ic ic-xs" aria-hidden />
         </span>
         <span className="dk-oos-kind">FE</span>
       </header>
       <div className="dk-oos-body">
-        <figure className="dk-donut is-fe dk-oos-mean" role="img" aria-label={board.mean == null ? 'Chưa có đề FE nào được gắn nhãn' : `Trung bình ${meanText} câu ngoài luồng`}>
+        <figure className="dk-donut is-fe dk-oos-mean" role="img" title={board.mean == null ? noMean : undefined} aria-label={board.mean == null ? noMean : `Trung bình ${meanText} câu ngoài luồng`}>
           <Ring value={board.mean}>
             <b>{meanText}</b>
-            <small>trung bình</small>
+            <small>{board.mean == null && board.rows.length ? 'chưa đủ kỳ' : 'trung bình'}</small>
           </Ring>
         </figure>
         {board.rows.length ? (
@@ -125,10 +127,21 @@ export function OutOfSourcePanel({ board }: { board: OutOfSourceBoard }) {
             </thead>
             <tbody>
               {board.rows.map((row) => (
-                <tr key={row.term}>
+                <tr key={row.term} className={row.base ? 'is-base' : undefined}>
                   <th scope="row">{row.term}</th>
                   {row.cells.map((c, i) => {
                     const col = OOS_COLUMNS[i];
+                    // The very first exam of the deck: nothing to compare it with.
+                    if (c && row.base && !row.cells.slice(0, i).some(Boolean)) {
+                      const tip = `${c.code}: ${c.total} câu, đề cũ nhất trong bộ nên dùng làm mốc để so`;
+                      return (
+                        <td key={col} title={tip}>
+                          <span className="dk-oos-chip is-mark" aria-label={tip}>
+                            mốc
+                          </span>
+                        </td>
+                      );
+                    }
                     if (!c) {
                       return (
                         <td key={col} className="is-empty" title={`${oosCellCode(row.term, col)}: không có ${COL_LONG[col]}`}>
@@ -138,7 +151,7 @@ export function OutOfSourcePanel({ board }: { board: OutOfSourceBoard }) {
                         </td>
                       );
                     }
-                    const tip = `${c.code}: ${c.out}/${c.total} câu mới (${pct(c.rate)})`;
+                    const tip = `${c.code}: ${c.out}/${c.total} câu mới (${pct(c.rate)})${row.base ? ', kỳ mốc nên không tính vào trung bình' : ''}`;
                     return (
                       <td key={col} title={tip}>
                         <span className="dk-oos-chip" style={{ ['--v' as string]: `${Math.round(c.rate * 100)}%` }} aria-label={tip}>

@@ -5,6 +5,7 @@ import { describeCompletion, evaluatePassCriteria, gradeBandFor, type Curriculum
 import { Skeleton } from '@/components/ui/Feedback';
 import { useSubject } from '@/features/catalog/queries';
 import { useDeckOutOfSource, useDecks } from '@/features/decks/api';
+import { OOS_HELP } from '@/features/decks/oosHelp';
 import { srsOn, summaryCounts } from '@/features/decks/model';
 import { LockRow, useLockGate } from '@/features/decks/lockGate';
 import type { DeckSummaryDto } from '@kaned/shared';
@@ -600,7 +601,7 @@ function Topics({ topics }: { topics: string[] }) {
 }
 
 /** What "câu ngoài luồng" means: the tooltip and the label of the info button beside it. */
-const OOS_HELP = 'Câu ngoài luồng: câu chưa từng xuất hiện trong đề FE các kỳ trước. Tỉ lệ càng cao, học thuộc đề cũ càng ít tác dụng.';
+const TREND_HELP = `${OOS_HELP} Tỉ lệ càng cao, học thuộc đề cũ càng ít tác dụng.`;
 
 /**
  * One deck under "Luyện đề môn này", with the same lock logic as the deck card on
@@ -678,8 +679,9 @@ const SITTING: Record<string, string> = { STD: 'Thi thường', RE: 'Thi lại',
 const pctOf = (r: number) => `${Math.round(r * 100)}%`;
 
 /**
- * Xu hướng đề: how much of each FE sitting was new (never in an earlier term's FE), newest term
- * first, only the sittings that exist; the mean and how the latest regular sitting moved.
+ * Xu hướng đề: how much of each FE sitting was new (never in an earlier FE), newest term first, only the
+ * sittings that exist; the mean and how the latest regular sitting moved. The oldest term is what the rest is
+ * compared with: it is marked, and counts in neither.
  */
 function DeckTrend({ deckId }: { deckId: string }) {
   const { data: board } = useDeckOutOfSource(deckId);
@@ -694,8 +696,8 @@ function DeckTrend({ deckId }: { deckId: string }) {
     setMaxH(third.offsetTop + third.offsetHeight - top);
   }, [board]);
   if (!board) return null;
-  const rows = [...board.rows].reverse().map((r) => ({ term: r.term, cells: r.cells.filter((c): c is NonNullable<typeof c> => Boolean(c)) })).filter((r) => r.cells.length);
-  const std = board.rows.map((r) => r.cells[0]).filter((c): c is NonNullable<typeof c> => Boolean(c));
+  const rows = [...board.rows].reverse().map((r) => ({ term: r.term, base: r.base, cells: r.cells.filter((c): c is NonNullable<typeof c> => Boolean(c)) })).filter((r) => r.cells.length);
+  const std = board.rows.filter((r) => !r.base).map((r) => r.cells[0]).filter((c): c is NonNullable<typeof c> => Boolean(c));
   const move = std.length >= 2 ? std[std.length - 1]!.rate - std[std.length - 2]!.rate : null;
   const level = board.mean == null ? null : board.mean >= 0.35 ? 'Nhiều câu mới' : board.mean >= 0.15 ? 'Có câu mới' : 'Ít câu mới';
   return (
@@ -707,7 +709,7 @@ function DeckTrend({ deckId }: { deckId: string }) {
         </h3>
       </div>
       {board.mean == null || !rows.length ? (
-        <p className="sd-empty">Bộ đề chưa gắn kỳ thi cho câu FE nên chưa tính được.</p>
+        <p className="sd-empty">{rows.length ? `Bộ đề mới có đề của kỳ ${rows[0]!.term}. Có thêm một kỳ nữa thì mới so được bao nhiêu câu là mới.` : 'Bộ đề chưa gắn kỳ thi cho câu FE nên chưa tính được.'}</p>
       ) : (
         <div className="xt-card">
           <div className="xt-head">
@@ -716,7 +718,7 @@ function DeckTrend({ deckId }: { deckId: string }) {
               <span className="xt-mean-t">
                 <span className="xt-nw">
                   câu ngoài luồng
-                  <button type="button" className="xt-info" data-tip={OOS_HELP} data-tip-pos="below" aria-label={OOS_HELP}>
+                  <button type="button" className="xt-info" data-tip={TREND_HELP} data-tip-pos="below" aria-label={TREND_HELP}>
                     <Info className="ic ic-xs" aria-hidden />
                   </button>
                 </span>{' '}
@@ -734,24 +736,27 @@ function DeckTrend({ deckId }: { deckId: string }) {
           </div>
           <ol ref={listRef} className={cn('xt-rows', maxH !== undefined && 'is-scroll')} style={maxH !== undefined ? { maxHeight: maxH } : undefined} tabIndex={maxH !== undefined ? 0 : undefined} aria-label="Tỉ lệ câu ngoài luồng theo kỳ">
             {rows.map((r, i) => (
-              <li key={r.term}>
+              <li key={r.term} className={r.base ? 'is-base' : undefined}>
                 <span className="xt-term">
                   {r.term}
-                  {i === 0 && <small>mới nhất</small>}
+                  {i === 0 ? <small>mới nhất</small> : r.base && <small>kỳ mốc</small>}
                 </span>
                 <div className="xt-cells">
-                  {r.cells.map((c) => (
-                    <div key={c.code} className="xt-cell" title={`${SITTING[c.column]} ${r.term}: ${c.out}/${c.total} câu chưa từng ra ở kỳ trước`}>
-                      <span className="xt-label">{SITTING[c.column]}</span>
-                      <span className="xt-bar" aria-hidden>
-                        <i style={{ width: `${Math.max(2, Math.round(c.rate * 100))}%` }} />
-                      </span>
-                      <b>{pctOf(c.rate)}</b>
-                      <small>
-                        {c.out}/{c.total}
-                      </small>
-                    </div>
-                  ))}
+                  {r.cells.map((c, k) => {
+                    // The very first exam of the deck: nothing to compare it with, so no percentage.
+                    const mark = r.base && k === 0;
+                    const tip = mark ? 'đề cũ nhất trong bộ nên dùng làm mốc để so' : `${c.out}/${c.total} câu chưa từng ra trước đó${r.base ? ' (kỳ mốc, không tính vào trung bình)' : ''}`;
+                    return (
+                      <div key={c.code} className="xt-cell" title={`${SITTING[c.column]} ${r.term}: ${tip}`}>
+                        <span className="xt-label">{SITTING[c.column]}</span>
+                        <span className="xt-bar" aria-hidden>
+                          {!mark && <i style={{ width: `${Math.max(2, Math.round(c.rate * 100))}%` }} />}
+                        </span>
+                        <b>{mark ? 'mốc' : pctOf(c.rate)}</b>
+                        <small>{mark ? c.total : `${c.out}/${c.total}`}</small>
+                      </div>
+                    );
+                  })}
                 </div>
               </li>
             ))}

@@ -28,6 +28,10 @@ a.dk-meta-subj:focus-visible { outline: none; box-shadow: var(--ring); }
 .dk-oos-title { margin: 0; font-size: 12.5px; font-weight: 700; letter-spacing: .01em; color: var(--ink-2); white-space: nowrap; }
 .dk-oos-help { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; color: var(--ink-4); cursor: help; }
 .dk-oos-help:focus-visible { outline: none; box-shadow: var(--ring); }
+/* The explanation is a few lines: it wraps inside the card, hanging from its heading. */
+.dk-oos-head { position: relative; z-index: 2; }
+.dk-oos-help[data-tip] { position: static; }
+.dk-oos-help[data-tip]:hover::after, .dk-oos-help[data-tip]:focus-visible::after { top: calc(100% + 6px); bottom: auto; left: 0; right: auto; transform: none; width: max-content; max-width: min(340px, 100%); white-space: normal; text-align: left; line-height: 1.45; padding: 8px 11px; border-radius: 8px; animation: none; }
 .dk-oos-kind { margin-left: auto; height: 20px; padding: 0 8px; display: inline-flex; align-items: center; border-radius: 999px; font-size: 10.5px; font-weight: 800; letter-spacing: .08em; color: var(--oos); background: color-mix(in srgb, var(--oos) 10%, transparent); }
 .dk-oos-body { flex: 1; display: flex; align-items: center; gap: 18px; min-height: 0; }
 .dk-oos-mean { margin: 0; flex: none; }
@@ -44,6 +48,11 @@ a.dk-meta-subj:focus-visible { outline: none; box-shadow: var(--ring); }
   background: color-mix(in srgb, var(--oos) 7%, var(--paper)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--oos) 16%, transparent); cursor: default; }
 .dk-oos-chip::before { content: ''; position: absolute; inset: 0 auto 0 0; z-index: -1; width: var(--v, 0%); background: linear-gradient(90deg, color-mix(in srgb, var(--oos) 22%, transparent), color-mix(in srgb, var(--oos) 34%, transparent)); transition: width .6s var(--ease-out); }
 .is-empty .dk-oos-chip { color: var(--ink-4); font-weight: 500; background: transparent; box-shadow: inset 0 0 0 1px var(--line); }
+/* The oldest term: shown, but pale, as it is not part of the mean. */
+.is-base > th { color: var(--ink-3); }
+.is-base .dk-oos-chip:not(.is-mark) { color: var(--ink-3); font-weight: 600; }
+.is-base .dk-oos-chip::before { opacity: .45; }
+.dk-oos-chip.is-mark { background: transparent; box-shadow: inset 0 0 0 1px var(--line); color: var(--ink-3); font-weight: 600; }
 .dk-oos-none { margin: 0; font-size: 12.5px; color: var(--ink-3); }
 html.amb-page .dk-oos, [data-theme='dark'] .dk-oos { border-color: rgba(255, 255, 255, .08); box-shadow: 0 14px 32px -22px rgba(0, 0, 0, .8); }
 html.amb-page .dk-oos-chip, [data-theme='dark'] .dk-oos-chip { background: color-mix(in srgb, var(--oos) 12%, var(--paper)); }

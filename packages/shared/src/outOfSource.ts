@@ -2,12 +2,14 @@ import { splitAskedTags, termRank } from './askedTags.js';
 import type { DeckContent, DeckQuestion } from './deck.js';
 
 /**
- * "Câu ngoài luồng": how many questions of a term's exams had never been asked in an earlier term.
+ * "Câu ngoài luồng": how many questions of an exam had never been asked before it.
  *
  * Terms run SP < SU < FA within a year, then by year. For exam type X (FE or PE) and term T:
  *   total = unique questions tagged with any of T's X exams (SU26_B5, SU26_B10, SU26_B10_RE all belong to SU26)
  *   out   = those of them tagged with no X exam of an earlier term
  *   rate  = out / total
+ * The board by sitting (outOfSourceByExam) also counts the earlier sittings of the same term as known, and leaves the
+ * oldest term of the deck out of the mean: nothing was asked before it, so its questions look new whatever they are.
  */
 
 export type ExamType = 'FE' | 'PE';
@@ -78,10 +80,20 @@ export interface ExamCell {
   rate: number;
 }
 
+export interface OosRow {
+  term: string;
+  /** The oldest term of the deck: what the others are compared with, so it is not in the mean. */
+  base: boolean;
+  cells: (ExamCell | null)[];
+}
+
+/** The mean looks at this many of the newest terms, however many rows are asked for. */
+export const OOS_MEAN_TERMS = 3;
+
 export interface OutOfSourceBoard {
   /** The newest terms with this exam type (up to n), OLDEST first; one cell per column, null when that sitting does not exist. */
-  rows: { term: string; cells: (ExamCell | null)[] }[];
-  /** Mean of the rates of the cells that exist; null when there are none. */
+  rows: OosRow[];
+  /** Mean of the rates of the OOS_MEAN_TERMS newest terms, without the base term; null when nothing can be compared. */
   mean: number | null;
 }
 
@@ -116,10 +128,15 @@ export function outOfSourceByExam(questions: OosQuestion[], type: ExamType = 'FE
     byId.set(q.id, e);
   }
   const termsWithCells = new Set<string>();
-  for (const e of byId.values()) for (const c of e.cells) termsWithCells.add(c.split('|')[0]);
-  const rowsTerms = [...termsWithCells].sort((a, b) => termRank(b) - termRank(a)).slice(0, n).reverse();
+  let oldest = Infinity;
+  for (const e of byId.values()) {
+    for (const c of e.cells) termsWithCells.add(c.split('|')[0]!);
+    for (const t of e.terms) oldest = Math.min(oldest, termRank(t));
+  }
+  const newest = [...termsWithCells].sort((a, b) => termRank(b) - termRank(a));
+  const averaged = new Set(newest.slice(0, OOS_MEAN_TERMS).filter((t) => termRank(t) > oldest));
   const rates: number[] = [];
-  const rows = rowsTerms.map((term) => {
+  const rows = newest.slice(0, n).reverse().map((term): OosRow => {
     const rank = termRank(term);
     const cells = OOS_COLUMNS.map((column): ExamCell | null => {
       const key = `${term}|${column}`;
@@ -132,10 +149,10 @@ export function outOfSourceByExam(questions: OosQuestion[], type: ExamType = 'FE
       }
       if (!total) return null;
       const rate = out / total;
-      rates.push(rate);
+      if (averaged.has(term)) rates.push(rate);
       return { term, column, code: oosCellCode(term, column), total, out, rate };
     });
-    return { term, cells };
+    return { term, base: rank === oldest, cells };
   });
   return { rows, mean: rates.length ? rates.reduce((s, r) => s + r, 0) / rates.length : null };
 }

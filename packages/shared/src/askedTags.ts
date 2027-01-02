@@ -27,10 +27,11 @@ const GROUP = /^\s*\[([^\]\[]*)\]/;
  */
 const ITEM = /^([A-Za-z]{2})\s?(\d{2})((?:\s*[_\- ]?\s*[A-Za-z0-9]+)*)$/;
 
-/** Time order of a term code such as "SU26"; 0 when it does not look like one. */
+/** Time order of a term code such as "SU26"; 0 when it does not look like one, or names no season ("ES20"). */
 export function termRank(term: string): number {
   const m = /^([A-Za-z]{2})(\d{2})$/.exec(term.trim());
-  return m ? Number(m[2]) * 10 + (SEASON[m[1].toUpperCase()] ?? 0) : 0;
+  const season = m && SEASON[m[1].toUpperCase()];
+  return season ? Number(m[2]) * 10 + season : 0;
 }
 
 /**

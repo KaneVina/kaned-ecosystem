@@ -98,6 +98,32 @@ test('outOfSourceByExam: columns, empty cells, earlier-term rule and mean', () =
   assert.equal(oosCellCode('SP26', 'B5_RE'), 'SP26B5_RE');
 });
 
+test('outOfSourceByExam: the oldest term of the deck is the base, not part of the mean', () => {
+  const mk = (id: string, text: string) => ({ id, text, options: ['a', 'b'], answers: [0], chapter: 1, tips: [], similar: [] });
+  const of = (...texts: string[]) => oosQuestionsOf({ chapters: [{ n: 1, name: 'A' }], tips: [], questions: texts.map((t, i) => mk(String(i), t)) } as DeckContent);
+  // SP26 has nothing before it: 100% and 0% there say nothing about new questions.
+  const two = outOfSourceByExam(of('[SP26_B10] q', '[SP26_B10][SU26_B10] q', '[SP26_B10_RE][SP26_B10] q', '[SU26_B10] q', '[SU26_B10] q', '[SU26_B10] q'), 'FE');
+  assert.deepEqual(two.rows.map((r) => [r.term, r.base]), [['SP26', true], ['SU26', false]]);
+  assert.equal(two.rows[0]!.cells[0]!.rate, 1);
+  assert.equal(two.mean, 3 / 4);
+  // One term only: nothing to compare, so no mean at all.
+  const one = outOfSourceByExam(of('[SU26_B10] q', '[SU26_B5] q'), 'FE');
+  assert.equal(one.rows[0]!.base, true);
+  assert.equal(one.mean, null);
+});
+
+test('outOfSourceByExam: the mean is the same whether three terms or all of them are shown', () => {
+  const mk = (id: string, text: string) => ({ id, text, options: ['a', 'b'], answers: [0], chapter: 1, tips: [], similar: [] });
+  const qs = oosQuestionsOf({ chapters: [{ n: 1, name: 'A' }], tips: [], questions: ['[SU25] q', '[FA25] q', '[SP26] q', '[SU26][SP26] q', '[FA26] q', '[FA26][FA25] q'].map((t, i) => mk(String(i), t)) } as DeckContent);
+  const [few, all] = [outOfSourceByExam(qs, 'FE'), outOfSourceByExam(qs, 'FE', 999)];
+  assert.equal(few.rows.length, 3);
+  assert.equal(all.rows.length, 5);
+  assert.equal(few.mean, all.mean);
+  // The base is the oldest of the deck, also when it is not among the rows shown.
+  assert.ok(few.rows.every((r) => !r.base));
+  assert.equal(all.rows[0]!.base, true);
+});
+
 test('outOfSourceByExam: sittings chain inside a term, and a new term counts every sitting of the earlier one', () => {
   const mk = (id: string, text: string) => ({ id, text, options: ['a', 'b'], answers: [0], chapter: 1, tips: [], similar: [] });
   const content: DeckContent = {
