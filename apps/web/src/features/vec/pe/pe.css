@@ -43,7 +43,7 @@
 .pe-drop > .ic { color: var(--brand); margin-bottom: 4px; }
 .pe-drop b { font-size: 14.5px; }
 .pe-drop small { font-size: 12.5px; color: var(--ink-3); }
-.pe-drop-fine { color: var(--ink-4) !important; }
+.pe-drop-fine { color: var(--ink-3) !important; }
 .pe-drop input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .pe-drop.is-full { opacity: .6; cursor: default; }
 
@@ -154,7 +154,7 @@
 .pe-note { display: grid; gap: 5px; margin-top: 12px; position: relative; }
 .pe-note > span { font-size: 13px; font-weight: 600; }
 .pe-note > span small { font-weight: 500; color: var(--ink-3); margin-left: 4px; }
-.pe-count { position: absolute; right: 10px; bottom: 7px; font-size: 11px; color: var(--ink-4); }
+.pe-count { position: absolute; right: 10px; bottom: 7px; font-size: 11px; color: var(--ink-3); }
 
 .pe-submit-row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
 .pe-phase { flex: 1; min-width: 220px; }
@@ -291,7 +291,7 @@
 .pe-grow-versions li { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto auto; gap: 8px; align-items: center; padding: 3px 6px; border-radius: 6px; font-size: 12.5px; }
 .pe-grow-versions li:nth-child(odd) { background: var(--paper-2); }
 .pe-grow-versions small { color: var(--ink-3); white-space: nowrap; }
-.pe-grow-sha { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; color: var(--ink-4); font-family: ui-monospace, Consolas, monospace; }
+.pe-grow-sha { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; color: var(--ink-3); font-family: ui-monospace, Consolas, monospace; }
 .pe-grow-none { margin: 6px 0 0; font-size: 13px; }
 .pe-grow-grade { display: grid; grid-template-columns: auto 1fr; gap: 8px 10px; align-items: center; }
 .pe-score { display: flex; align-items: baseline; gap: 4px; padding: 4px 10px; border: 1px solid var(--line-2); border-radius: var(--r-md); background: var(--paper); transition: border-color .15s, box-shadow .15s; }

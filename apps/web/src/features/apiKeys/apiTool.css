@@ -50,7 +50,7 @@
 .ak-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 0 12px; margin: 8px 0 0 27px; padding-top: 8px; border-top: 1px dashed var(--line-2); }
 .ak-check { font-size: 13.5px; }
 .ak-check .check-l { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; min-width: 0; }
-.ak-check code { font-size: 11px; color: var(--ink-4); }
+.ak-check code { font-size: 11px; color: var(--ink-3); }
 .ak-check.is-disabled { cursor: not-allowed; opacity: .65; }
 .ak-schools { display: flex; flex-wrap: wrap; gap: 6px; }
 .ak-chip { display: inline-flex; align-items: center; gap: 5px; height: 32px; padding: 0 12px; border-radius: 99px; border: 1px solid var(--line-2); background: var(--paper); font-size: 13px; font-weight: 600; color: var(--ink-2); transition: background .15s, border-color .15s, color .15s; }

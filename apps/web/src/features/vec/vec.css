@@ -197,7 +197,7 @@ p.vec-lockwhy { font-size: 15px; }
 .vec-opt.is-on .vec-letter { background: var(--brand-100); color: var(--brand-700); }
 .vec-otext { flex: 1; line-height: 1.55; }
 .vec-qfoot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: auto; padding-top: 28px; }
-.vec-keys { font-size: 12px; color: var(--ink-4); text-align: center; }
+.vec-keys { font-size: 12px; color: var(--ink-3); text-align: center; }
 .vec-tools { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-3); padding-top: 12px; border-top: 1px dashed var(--line-2); }
 .vec-tools button { min-width: 34px; height: 30px; border-radius: 8px; border: 1px solid var(--line-2); background: var(--paper); font-weight: 700; }
 .vec-tools button:disabled { opacity: .4; }

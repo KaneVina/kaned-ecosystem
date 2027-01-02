@@ -17,7 +17,7 @@
   --a-border-2: #D3D9E3;
   --a-ink: #121826;
   --a-ink-2: #3D4657;
-  --a-ink-3: #687184;
+  --a-ink-3: #646D80;
   --a-ink-4: #98A0AF;
   --a-accent: #2448D8;
   --a-accent-2: #1C3BBF;
@@ -959,7 +959,7 @@ p.pce-sub { margin: 0; }
 .ud-stat.is-ok .ud-stat-v { color: var(--green, #16a34a); }
 .ud-stat.is-warn .ud-stat-v { color: #b45309; }
 .ud-stat.is-bad .ud-stat-v { color: var(--red); }
-.ud-stat-s { font-size: 11.5px; color: var(--ink-4); display: inline-flex; align-items: center; gap: 3px; flex-wrap: wrap; }
+.ud-stat-s { font-size: 11.5px; color: var(--ink-3); display: inline-flex; align-items: center; gap: 3px; flex-wrap: wrap; }
 .ud-stat-bar { height: 4px; border-radius: 99px; background: var(--line); overflow: hidden; margin: 2px 0; }
 .ud-stat-bar i { display: block; height: 100%; background: var(--brand, #2547d0); border-radius: inherit; }
 .ud-resume { margin: -8px 0 0; font-size: 12.5px; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -988,7 +988,7 @@ p.pce-sub { margin: 0; }
 .ud-last { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; font-size: 12.5px; }
 .ud-last.ok { color: var(--green, #16a34a); }
 .ud-last.bad { color: var(--red); }
-.ud-last em { font-style: normal; color: var(--ink-4); }
+.ud-last em { font-style: normal; color: var(--ink-3); }
 .ud-due { color: #b45309; font-weight: 600; }
 .ud-banned { display: inline-flex; align-items: center; gap: 6px; margin: 6px 0 0; padding: 3px 10px; border-radius: 99px; background: color-mix(in srgb, var(--red) 10%, transparent); color: var(--red); font-size: 12.5px; font-weight: 600; }
 .ud-banned span { font-weight: 500; }
@@ -1000,7 +1000,7 @@ p.pce-sub { margin: 0; }
 .ud-kind input { margin-top: 3px; accent-color: var(--red); }
 .ud-kind span { display: grid; gap: 1px; }
 .ud-kind b { font-size: 13px; color: var(--ink); }
-.ud-kind small { font-size: 12px; color: var(--ink-4); }
+.ud-kind small { font-size: 12px; color: var(--ink-3); }
 .adm-banned { display: inline-flex; align-items: center; margin-left: 6px; padding: 0 7px; border-radius: 99px; background: color-mix(in srgb, var(--red) 10%, transparent); color: var(--red); font-size: 11px; font-weight: 700; vertical-align: 1px; }
 .act-clear { display: flex; gap: 8px; align-items: center; } .act-clear .select { width: auto; }
 .ud-profile { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px 20px; }
@@ -1028,9 +1028,9 @@ p.pce-sub { margin: 0; }
 .pp-field { display: grid; gap: 3px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--paper); min-width: 0; }
 .pp-study .pp-field { padding: 0; border: 0; background: none; grid-template-columns: 70px minmax(0, 1fr); align-items: baseline; }
 .pp-field.is-wide { grid-column: 1 / -1; }
-.pp-field dt { font-size: 11.5px; font-weight: 600; color: var(--ink-4); }
+.pp-field dt { font-size: 11.5px; font-weight: 600; color: var(--ink-3); }
 .pp-field dd { margin: 0; font-size: 14px; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
-.pp-field.is-empty dd { font-weight: 500; color: var(--ink-4); font-style: italic; }
+.pp-field.is-empty dd { font-weight: 500; color: var(--ink-3); font-style: italic; }
 .pp-email { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .pp-email > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pp-email em { font-style: normal; flex: none; padding: 1px 8px; border-radius: 99px; font-size: 11px; font-weight: 700; }
@@ -1056,7 +1056,7 @@ p.pce-sub { margin: 0; }
 .dka-card { padding: 12px 14px; border-radius: 12px; border: 1px solid var(--a-border); background: var(--paper, #fff); min-width: 0; }
 .dka-card h4 { margin: 0 0 8px; font-size: 13.5px; font-weight: 700; }
 .dka-empty { margin: 4px 0; font-size: 13px; color: var(--ink-3); }
-.dka-note { margin: 8px 0 0; font-size: 11.5px; color: var(--ink-4); }
+.dka-note { margin: 8px 0 0; font-size: 11.5px; color: var(--ink-3); }
 .dka-sets { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .dka-sets li { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; }
 .dka-vals { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; }
@@ -1067,7 +1067,7 @@ p.pce-sub { margin: 0; }
 .dka-bars i { height: 8px; border-radius: 99px; background: var(--brand); min-width: 4px; }
 .dka-bars b { font-variant-numeric: tabular-nums; font-size: 12.5px; }
 .dka-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
-.dka-table th { text-align: left; font-size: 11.5px; font-weight: 600; color: var(--ink-4); padding: 4px 6px; border-bottom: 1px solid var(--a-border); }
+.dka-table th { text-align: left; font-size: 11.5px; font-weight: 600; color: var(--ink-3); padding: 4px 6px; border-bottom: 1px solid var(--a-border); }
 .dka-table td { padding: 5px 6px; border-bottom: 1px solid var(--a-border); }
 .dka-table tr:last-child td { border-bottom: 0; }
 .dka-table .is-bad { color: var(--red, #dc2626); font-weight: 700; }
@@ -1086,7 +1086,7 @@ p.pce-sub { margin: 0; }
 .dka-feed .is-setting .dka-ic { background: #EEF2FF; color: #4338ca; }
 .dka-what { flex: 1; min-width: 0; line-height: 1.45; }
 .dka-what b { font-weight: 700; }
-.dka-feed time { flex: none; font-size: 12px; color: var(--ink-4); white-space: nowrap; }
+.dka-feed time { flex: none; font-size: 12px; color: var(--ink-3); white-space: nowrap; }
 .dka-pager { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; font-size: 12.5px; color: var(--ink-3); }
 @media (max-width: 720px) { .dka-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .dka-grid { grid-template-columns: 1fr; } }
 
@@ -1276,7 +1276,7 @@ p.pce-sub { margin: 0; }
 /* Lời nguyện (Miếu Qua Môn offerings) */
 .shr-table td { vertical-align: top; }
 .shr-table .shr-prayer { min-width: 240px; max-width: 520px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
-.shr-none { color: var(--ink-4); font-style: italic; }
+.shr-none { color: var(--ink-3); font-style: italic; }
 .shr-quote { display: block; margin: 0 0 10px; padding: 8px 12px; border-left: 3px solid var(--line-2); border-radius: 0 8px 8px 0; background: var(--sunk); color: var(--ink-2); font-style: italic; overflow-wrap: anywhere; quotes: none; }
 .shr-guest { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; font-size: 13px; font-weight: 700; color: #8a5a12; background: #fbf1d6; box-shadow: inset 0 0 0 1px color-mix(in srgb, #d9a23f 35%, transparent); }
 .shr-acc { color: var(--ink-3); text-decoration: none; }

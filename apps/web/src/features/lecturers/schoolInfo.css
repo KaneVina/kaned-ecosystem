@@ -157,7 +157,7 @@
 .si-res-t { display: grid; gap: 2px; min-width: 0; }
 .si-res-t b { font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .si-res-t small { font-size: 13px; color: var(--ink-2); }
-.si-res-t i { font-style: normal; font-size: 12px; color: var(--ink-4); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.si-res-t i { font-style: normal; font-size: 12px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 @media (max-width: 1100px) { .si-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 860px) { .si-hero { grid-template-columns: minmax(0, 1fr); } }

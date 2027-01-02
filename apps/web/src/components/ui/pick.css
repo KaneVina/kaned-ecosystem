@@ -11,7 +11,7 @@
 .dd-btn.is-set .dd-n { background: #fff; color: var(--brand); }
 .dd-list { position: absolute; top: calc(100% + 6px); left: 0; z-index: 50; min-width: 100%; width: max-content; max-width: min(460px, 92vw); max-height: 340px; overflow-y: auto; margin: 0; padding: 6px; list-style: none; border-radius: 12px; background: var(--paper); border: 1px solid var(--line); box-shadow: 0 20px 44px -14px rgba(16, 24, 40, .28); animation: dd-in .16s var(--ease-out, ease) both; overscroll-behavior: contain; }
 @keyframes dd-in { from { opacity: 0; transform: translateY(-4px); } }
-.dd-group { margin: 6px 10px 4px; font-size: 11.5px; font-weight: 700; color: var(--ink-4); }
+.dd-group { margin: 6px 10px 4px; font-size: 11.5px; font-weight: 700; color: var(--ink-3); }
 .dd-list li:first-child .dd-group { margin-top: 2px; }
 .dd-opt { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: 0; border-radius: 8px; background: none; font: inherit; font-size: 14px; color: var(--ink-2); text-align: left; cursor: pointer; }
 .dd-opt > span:first-child, .dd-opt > .dd-ic + span { flex: 1; min-width: 0; }

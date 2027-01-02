@@ -504,7 +504,7 @@ button.tg-time:hover { color: var(--brand); }
 .mt-person-sub .is-free { color: var(--brand-700); }
 .mt-person-sub .is-busy { color: var(--red-600); overflow: hidden; text-overflow: ellipsis; }
 .mt-people-list li.is-pending .mt-person-name { color: var(--ink-3); font-weight: 500; }
-.mt-person-time { margin-left: auto; padding-left: 6px; flex: none; font-size: 11px; font-weight: 500; color: var(--ink-4); white-space: nowrap; }
+.mt-person-time { margin-left: auto; padding-left: 6px; flex: none; font-size: 11px; font-weight: 500; color: var(--ink-3); white-space: nowrap; }
 .mt-person-x { width: 26px; height: 26px; margin-right: 4px; border: 0; border-radius: 8px; background: none; color: var(--ink-4); cursor: pointer; display: grid; place-items: center; opacity: 0; transition: opacity .15s; }
 .mt-people-list li:hover .mt-person-x, .mt-person-x:focus-visible { opacity: 1; }
 .mt-person-x:hover { background: var(--red-50); color: var(--red); }
