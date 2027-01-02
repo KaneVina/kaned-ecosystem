@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { cn } from '@/lib/cn';
+import { KMark } from '@/components/ui/KMark';
 import { Wordmark } from '@/components/ui/Wordmark';
 import { useBarTheme } from './barTheme';
 import { useFolded } from './useFolded';
@@ -35,7 +36,7 @@ export function PublicPill({ signedIn }: { signedIn: boolean }) {
           )}
         </div>
         <span className="pz-kic" aria-hidden>
-          <img src="/icons/icon-192.png" alt="" width={48} height={48} />
+          <KMark />
         </span>
         <Link className="pz-up pz-cta" to={signedIn ? '/app' : '/register'}>
           {signedIn ? (

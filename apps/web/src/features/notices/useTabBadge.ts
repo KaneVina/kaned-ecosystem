@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { K_BODY, K_LEG } from '@/components/ui/KMark';
 import { noticesQuery } from './NoticeBoard';
 import { urgencyOf } from './parts';
 
@@ -12,7 +13,7 @@ function badgeIcon(n: number) {
   const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'>
 <defs><mask id='m'><rect width='32' height='32' fill='#fff'/><circle cx='23' cy='9' r='11' fill='#000'/></mask></defs>
 <rect width='32' height='32' rx='8' fill='#2448D8' mask='url(#m)'/>
-<text x='12' y='24' font-family='Syne,Verdana,sans-serif' font-size='17' font-weight='800' fill='#fff' text-anchor='middle' mask='url(#m)'>K</text>
+<g mask='url(#m)'><g transform='translate(-2.2 2.6) scale(.5)'><path d='${K_LEG}' fill='#B4C5FF'/><path d='${K_BODY}' fill='#fff'/></g></g>
 <circle cx='23' cy='9' r='9' fill='#F04438'/>
 <text x='23' y='${size === 15 ? 13.4 : 12.6}' font-family='Verdana,sans-serif' font-size='${size === 15 ? 12 : 9.5}' font-weight='700' fill='#fff' text-anchor='middle'>${label}</text>
 </svg>`;

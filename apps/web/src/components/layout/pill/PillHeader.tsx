@@ -12,6 +12,7 @@ import { useTasksRange } from '@/features/timetable/tasks/api';
 import { toItems, useNow } from '@/features/timetable/model';
 import { Avatar } from '@/components/ui/Avatar';
 import { MenuButton, MenuLink, MenuSeparator } from '@/components/ui/Dropdown';
+import { KMark } from '@/components/ui/KMark';
 import { Wordmark } from '@/components/ui/Wordmark';
 import { NotificationList, useNotifications } from '../NotificationBell';
 import { SearchBox } from '../SearchPalette';
@@ -685,7 +686,7 @@ export function PillHeader({ panel, onPanel, onSignOut }: { panel: PillPanel | n
         )}
 
         <span className="pz-kic" aria-hidden>
-          <img src="/icons/icon-192.png" alt="" width={48} height={48} />
+          <KMark />
         </span>
         <Ring value={activity?.kind === 'up' && !panel ? activity.pct / 100 : (told?.ring ?? counting?.ring ?? 0)} done={done} badge={counting?.badge ?? ''} eyes={!activity && !told && !counting} />
       </div>

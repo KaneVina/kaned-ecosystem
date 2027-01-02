@@ -71,7 +71,7 @@ html.amb-page .ob-closing, [data-theme='dark'] .ob-closing { color: #eef1f7; }
 
 .ob-badge { display: inline-flex; align-items: center; gap: 10px; padding: 5px 14px 5px 5px; border-radius: 999px; background: rgba(36, 72, 216, .07); color: var(--brand-700); font-size: 13px; font-weight: 500; }
 html.amb-page .ob-badge, [data-theme='dark'] .ob-badge { background: rgba(143, 176, 255, .12); color: #b9ccff; }
-.ob-avatar { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: linear-gradient(135deg, var(--brand), #7c5cff); color: #fff; font-weight: 700; font-size: 14px; flex: none; }
+.ob-avatar { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: linear-gradient(135deg, var(--brand), #7c5cff); color: #fff; --k2: rgba(255, 255, 255, .66); flex: none; }
 
 .ob-email { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 3px 4px 3px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--paper); vertical-align: middle; }
 html.amb-page .ob-email, [data-theme='dark'] .ob-email { background: rgba(255, 255, 255, .06); border-color: rgba(255, 255, 255, .12); }

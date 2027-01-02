@@ -2145,7 +2145,7 @@ legend.label { padding: 0; margin-bottom: 8px; }
 .doc-rail { position: relative; z-index: 30; flex: none; width: var(--rail); display: flex; flex-direction: column; color: #fff; background: linear-gradient(180deg, var(--rc) 0, var(--rc) 200px, color-mix(in srgb, var(--rc) 74%, #fff) 100%); }
 .doc-rail-top { position: relative; width: calc(var(--rail) + var(--tab)); height: 150px; flex: none; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 12px var(--tab) 0 0; background: var(--rc); }
 .doc-rail-curve { position: absolute; left: calc(var(--rail) - 1px); top: 149px; width: calc(var(--tab) + 1px); height: 27px; fill: var(--rc); }
-.doc-rail-logo { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #fff; color: var(--rc); font-size: 13px; font-weight: 900; letter-spacing: -.04em; box-shadow: 0 2px 6px rgba(0, 0, 0, .18); }
+.doc-rail-logo { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #fff; color: var(--rc); box-shadow: 0 2px 6px rgba(0, 0, 0, .18); }
 .doc-rail-brand { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 19px; font-weight: 900; letter-spacing: .02em; text-transform: uppercase; line-height: 1; font-style: italic; text-shadow: 0 1px 0 rgba(0, 0, 0, .12); }
 .doc-rail-acts { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; margin-top: 26px; padding-bottom: 12px; }
 .doc-rail-btn { position: relative; flex: none; height: 38px; margin: 0 5px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 10px; background: none; color: #fff; font: inherit; cursor: pointer; text-decoration: none; transition: background .18s, color .18s; }

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProp
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowRight, BookOpen, CalendarDays, Check, CircleAlert, Copy, GraduationCap, Layers, Calculator, Mail, ShieldCheck, Vote, Contact, FileWarning } from 'lucide-react';
 import { CONSENT_VERSION, readProgress, readToEnd, safeNextPath, type CurrentUserDto } from '@kaned/shared';
+import { KMark } from '@/components/ui/KMark';
 import { Wordmark } from '@/components/ui/Wordmark';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
@@ -212,7 +213,7 @@ function Step1({ heading, onNext }: { heading: RefObject<HTMLHeadingElement>; on
       <div className="ob-scroll ob-s1">
         <span className="ob-badge ob-in" style={{ '--d': 0 } as CSSProperties}>
           <span className="ob-avatar" aria-hidden>
-            K
+            <KMark size={26} />
           </span>
           {UI.author}
         </span>

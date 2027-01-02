@@ -4,6 +4,7 @@ import { ArrowRight, Bookmark, BookmarkCheck, Building2, CalendarDays, Download,
 import { copyText } from '@/lib/share';
 import { useToast } from '@/providers/ToastProvider';
 import { DOCUMENT_TYPE_LABELS, detectLinkProvider, formatLanguages, linkProviderLabel, type DocumentSummaryDto } from '@kaned/shared';
+import { KMark } from '@/components/ui/KMark';
 import { Avatar } from '@/components/ui/Avatar';
 import { FileBadge } from '@/components/ui/FileBadge';
 import { InternalBadge } from './InternalBadge';
@@ -67,7 +68,7 @@ function DocRail({ doc, onToggleBookmark, onPreview }: CardProps) {
     <aside className="doc-rail" aria-label={`Thao tác với ${doc.title}`}>
       <div className="doc-rail-top">
         <span className="doc-rail-logo" aria-hidden>
-          K
+          <KMark size={22} />
         </span>
         <span className="doc-rail-brand">Kaned</span>
       </div>
