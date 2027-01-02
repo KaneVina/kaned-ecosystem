@@ -45,6 +45,17 @@ const HOVER_OUT = 320;
 const LINE_MAX = 222;
 const LINE_MAX_TOOL = 176;
 
+/** A quote is always one line, its author the next: only lines that fit the width they are given are picked. */
+let pen: CanvasRenderingContext2D | null = null;
+const fitsIn = (room: number) => {
+  pen ??= document.createElement('canvas').getContext('2d');
+  if (pen) pen.font = `500 14.5px ${getComputedStyle(document.body).fontFamily}`;
+  return (text: string) => !pen || pen.measureText(text).width <= room;
+};
+/** The widest the header gets, and what of it is not the quote: by itself, in the small menu, under the tools of the wide one. */
+const widest = () => Math.min(1200, window.innerWidth - 48);
+const ROOM = { say: () => widest() - 134, menu: () => Math.min(700, window.innerWidth - 32) - 140, drop: () => widest() - 440 };
+
 /** Something the header says by itself for a moment, then folds back. */
 type Say = { key: string; kind: 'quote'; text: string; by: string } | { key: string; kind: 'news'; title: string; body: string | null; to: string | null };
 
@@ -140,10 +151,11 @@ export function PillHeader({ panel, onPanel, onSignOut }: { panel: PillPanel | n
     const t = window.setTimeout(() => {
       if (quiet.current || document.hidden) return;
       session.set(QUOTE_SHOWN);
-      setSay({ key: 'quote', kind: 'quote', text, by: author });
+      const [line, by] = QUOTES[nextQuote(null, fitsIn(ROOM.say()))]!;
+      setSay({ key: 'quote', kind: 'quote', text: line, by });
     }, 2600);
     return () => window.clearTimeout(t);
-  }, [ready, next, text, author]);
+  }, [ready, next]);
 
   // A notification that comes in while you are here is said once.
   const known = useRef<Set<string> | null>(null);
@@ -183,7 +195,7 @@ export function PillHeader({ panel, onPanel, onSignOut }: { panel: PillPanel | n
   const open = (p: PillPanel, byPointer = false) => {
     window.clearTimeout(timer.current);
     if (!byPointer) opener.current = document.activeElement as HTMLElement | null;
-    if (p === 'menu') setQuote((q) => nextQuote(q));
+    if (p === 'menu') setQuote((q) => nextQuote(q, fitsIn(folded ? ROOM.menu() : ROOM.drop())));
     setDrop(p === 'menu' && !folded);
     setHovered(byPointer);
     onPanel(p);
@@ -239,7 +251,11 @@ export function PillHeader({ panel, onPanel, onSignOut }: { panel: PillPanel | n
   useLayoutEffect(() => {
     const el = pill.current?.querySelector<HTMLElement>('.pz-body:not(.is-leaving)');
     if (!body || !el) return;
-    const fit = () => pill.current?.style.setProperty('--ph', `${el.offsetHeight}px`);
+    const fit = () => {
+      pill.current?.style.setProperty('--ph', `${el.offsetHeight}px`);
+      // A quote also sets the width: as wide as its one line.
+      if (el.classList.contains('is-quote')) pill.current?.style.setProperty('--sw', `${el.offsetWidth}px`);
+    };
     fit();
     if (panel && panel !== 'search' && !hovered) el.focus({ preventScroll: true });
     const ro = new ResizeObserver(fit);
@@ -612,7 +628,7 @@ export function PillHeader({ panel, onPanel, onSignOut }: { panel: PillPanel | n
 
         {mode === 'say' && say && (
           <div
-            className="pz-body is-say"
+            className={cn('pz-body is-say', say.kind === 'quote' && 'is-quote')}
             key={say.key}
             role="status"
             onClick={(e) => (e.target as Element).closest('a[href]') && setSay(null)}

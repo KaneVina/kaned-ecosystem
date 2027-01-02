@@ -41,10 +41,9 @@ export const QUOTES: ReadonlyArray<readonly [text: string, author: string]> = [
   ['Nhà trường chỉ cho chúng ta chiếc chìa khóa tri thức, học trong cuộc sống là công việc cả đời.', 'Bill Gates'],
 ];
 
-/** A random index that differs from the last one shown. */
-export function nextQuote(prev: number | null): number {
-  if (QUOTES.length < 2) return 0;
-  let i = prev;
-  while (i === prev) i = Math.floor(Math.random() * QUOTES.length);
-  return i!;
+/** A random index that differs from the last one shown, among the lines that `fits` lets through (the shortest when none does). */
+export function nextQuote(prev: number | null, fits: (text: string) => boolean = () => true): number {
+  const can = QUOTES.flatMap(([text], i) => (i !== prev && fits(text) ? [i] : []));
+  if (can.length) return can[Math.floor(Math.random() * can.length)]!;
+  return QUOTES.reduce((best, [text], i) => (text.length < QUOTES[best]![0].length ? i : best), 0);
 }
