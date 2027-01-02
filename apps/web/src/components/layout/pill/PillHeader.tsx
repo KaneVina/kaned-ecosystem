@@ -59,6 +59,9 @@ const ROOM = { say: () => widest() - 134, menu: () => Math.min(700, window.inner
 /** Something the header says by itself for a moment, then folds back. */
 type Say = { key: string; kind: 'quote'; text: string; by: string } | { key: string; kind: 'news'; title: string; body: string | null; to: string | null };
 
+/** The pages behind the avatar: it is ringed while one of them is open, as a link of the row is lit. */
+const MINE = /^\/app\/(profile|settings|saved|offline)(\/|$)/;
+
 const QUOTE_SHOWN = 'kaned.quote.shown';
 const QUOTES_OFF = 'kaned.quotes.closed';
 const session = {
@@ -352,7 +355,7 @@ export function PillHeader({ panel, onPanel, onSignOut }: { panel: PillPanel | n
     </button>
   );
   const me = (
-    <button type="button" className="pz-av" aria-label="Tài khoản" onClick={() => open('me')}>
+    <button type="button" className={cn('pz-av', MINE.test(pathname) && 'active')} aria-label="Tài khoản" aria-current={MINE.test(pathname) ? 'page' : undefined} onClick={() => open('me')}>
       <Avatar name={user.name} src={user.avatarUrl} size="sm" />
     </button>
   );

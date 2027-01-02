@@ -245,7 +245,7 @@ export function DecksPage() {
   return (
     <>
       <PageHead
-        crumbs={[{ label: 'Tổng quan', to: '/app' }, { label: 'Luyện đề' }]}
+        crumbs={[{ label: 'Công cụ' }, { label: 'Luyện đề' }]}
         title={<TextScramble words={DECK_TITLES} />}
         description={`Bộ đề ôn thi theo môn: luyện trắc nghiệm, lật thẻ, thi thử có tính giờ.${
           away

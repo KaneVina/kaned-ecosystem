@@ -104,7 +104,7 @@ export function SchoolInfoPage() {
   return (
     <>
       <PageHead
-        crumbs={[{ label: 'Tổng quan', to: '/app' }, { label: 'Tra cứu thông tin học đường' }]}
+        crumbs={[{ label: 'Công cụ' }, { label: 'Tra cứu thông tin học đường' }]}
         title="Tra cứu thông tin học đường"
         description="Thông báo học vụ, giảng viên, cán bộ, phòng ban và tài nguyên của trường bạn."
         actions={

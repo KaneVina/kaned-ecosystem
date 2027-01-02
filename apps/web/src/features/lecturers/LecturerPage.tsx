@@ -12,7 +12,7 @@ export function LecturerPage() {
   const { data, isLoading, isError, refetch } = useLecturer(id);
   useEntityTitle(data?.fullName);
   const crumbs = [
-    { label: 'Tổng quan', to: '/app' },
+    { label: 'Công cụ' },
     { label: 'Tra cứu thông tin học đường', to: '/app/school-info' },
     { label: data?.kind === 'STAFF' ? 'Cán bộ' : 'Giảng viên', to: `/app/school-info?tab=${data?.kind === 'STAFF' ? 'staff' : 'lecturers'}` },
     { label: data?.fullName ?? 'Giảng viên' },

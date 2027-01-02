@@ -424,7 +424,7 @@ function DeckStudy({ deck, mode }: { deck: DeckDetailDto; mode: Mode }) {
     <DeckContext.Provider value={ctx}>
       {won && <CompletionCelebration created={won.created} items={won.items} onClose={() => setWon(null)} />}
       <PageHead
-        crumbs={[{ label: 'Tổng quan', to: '/app' }, { label: 'Luyện đề', to: '/app/flashcards' }, { label: subject.code }]}
+        crumbs={[{ label: 'Công cụ' }, { label: 'Luyện đề', to: '/app/flashcards' }, { label: subject.code }]}
         title={<DeckTitle title={deck.title} editTo={staff ? `/admin/decks?edit=${deck.id}` : null} />}
         description={
           <>

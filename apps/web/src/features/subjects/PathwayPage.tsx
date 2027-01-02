@@ -221,7 +221,7 @@ export function PathwayPage() {
   return (
     <div className="pwp">
       <PageHead
-        crumbs={[{ label: 'Tổng quan', to: '/app' }, { label: 'Môn học', to: '/app/subjects' }, { label: 'Lộ trình tốt nghiệp' }]}
+        crumbs={[{ label: 'Công cụ' }, { label: 'Lộ trình tốt nghiệp' }]}
         title="Lộ trình tốt nghiệp"
         description="Tư vấn lộ trình cần học gì và khi nào đạt mục tiêu"
       />

@@ -84,7 +84,7 @@ export function GpaPage() {
   if (!user?.majorId) {
     return (
       <>
-        <PageHead crumbs={[{ label: 'Tổng quan', to: '/app' }, { label: 'Tính GPA' }]} title="Tính GPA" />
+        <PageHead crumbs={[{ label: 'Công cụ' }, { label: 'Tính GPA' }]} title="Tính GPA" />
         <div className="container">
           <EmptyState
             title="Chọn ngành trong hồ sơ trước"
@@ -103,7 +103,7 @@ export function GpaPage() {
   return (
     <>
       <PageHead
-        crumbs={[{ label: 'Tổng quan', to: '/app' }, { label: 'Công cụ' }, { label: 'Tính GPA' }]}
+        crumbs={[{ label: 'Công cụ' }, { label: 'Tính GPA' }]}
         title="Tính GPA"
         description="Nhập điểm hệ 10 cho từng môn để quy đổi sang điểm chữ, hệ 4, tính GPA và xem điểm cần đạt cho mục tiêu."
         actions={
