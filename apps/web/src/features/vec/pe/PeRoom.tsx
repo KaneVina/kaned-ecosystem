@@ -392,7 +392,7 @@ function PeClient({ a, room, onChange }: { a: AttemptStateDto; room: PeRoomDto; 
                 </div>
                 <div className="vec-tablewrap">
                   <table className="vec-table pe-table">
-                    <thead><tr><th>#</th><th>PaperNo</th><th>Path</th><th>Size</th><th>Time</th><th /></tr></thead>
+                    <thead><tr><th>#</th><th>PaperNo</th><th>Path</th><th>Size</th><th>Time</th><th><span className="sr-only">Thao tác</span></th></tr></thead>
                     <tbody>
                       {history.map((h, i) => (
                         <tr key={h.id} className={cn(i === 0 && !latestOnly && 'is-latest')}>

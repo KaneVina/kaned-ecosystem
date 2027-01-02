@@ -224,7 +224,7 @@ function Monitor({ data, events, now, onDialog, onApprove }: { data: MonitorDto;
           ) : (
             <div className="vec-tablewrap">
               <table className="vec-table vec-table-mon">
-                <thead><tr><th>Thí sinh</th><th>Trạng thái</th><th>{s.kind === 'PE' ? 'Bài nộp' : 'Tiến độ'}</th><th>Còn lại</th><th>Rủi ro</th><th /></tr></thead>
+                <thead><tr><th>Thí sinh</th><th>Trạng thái</th><th>{s.kind === 'PE' ? 'Bài nộp' : 'Tiến độ'}</th><th>Còn lại</th><th>Rủi ro</th><th><span className="sr-only">Thao tác</span></th></tr></thead>
                 <tbody>
                   {list.map((r) => {
                     const risk = riskLevel(r.risk);

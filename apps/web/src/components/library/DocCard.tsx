@@ -64,7 +64,7 @@ function DocRail({ doc, onToggleBookmark, onPreview }: CardProps) {
   const share = useShareDoc();
   const on = Boolean(doc.isBookmarked);
   return (
-    <aside className="doc-rail" aria-label="Thao tác với tài liệu">
+    <aside className="doc-rail" aria-label={`Thao tác với ${doc.title}`}>
       <div className="doc-rail-top">
         <span className="doc-rail-logo" aria-hidden>
           K

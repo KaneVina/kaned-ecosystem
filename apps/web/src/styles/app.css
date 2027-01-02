@@ -849,7 +849,7 @@ a.dash-tool:hover .dash-tool-go { transform: translateX(4px); }
  * Uses `translate` (not `transform`) so it never fights hover lifts. */
 
 /* Numbers settle in place rather than popping. */
-.countup { font-variant-numeric: tabular-nums; }
+.countup { position: relative; font-variant-numeric: tabular-nums; }
 
 /* Progress bars fill from the left the first time they appear. */
 .progress > span { transform-origin: left center; animation: fillIn .9s var(--ease-out, cubic-bezier(.2,.8,.2,1)) both; }

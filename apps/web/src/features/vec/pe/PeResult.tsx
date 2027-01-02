@@ -27,7 +27,7 @@ export function PeResult({ a }: { a: AttemptStateDto }) {
               {!q.data.submissions.length ? <p className="vec-muted">Bạn không nộp bài nào trong phòng thi này.</p> : (
                 <div className="vec-tablewrap">
                   <table className="vec-table pe-table">
-                    <thead><tr><th>#</th><th>Path</th><th>Size</th><th>Time</th><th>SHA-256</th><th /></tr></thead>
+                    <thead><tr><th>#</th><th>Path</th><th>Size</th><th>Time</th><th>SHA-256</th><th><span className="sr-only">Thao tác</span></th></tr></thead>
                     <tbody>
                       {q.data.submissions.map((h, i) => (
                         <tr key={h.id} className={i === 0 ? 'is-latest' : undefined}>

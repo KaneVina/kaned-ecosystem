@@ -103,7 +103,7 @@ function FeResultPage() {
           <section className="vec-card">
             <h2>Các lượt làm bài</h2>
             <table className="vec-table">
-              <thead><tr><th>Lượt</th><th>Trạng thái</th><th>Điểm</th><th /></tr></thead>
+              <thead><tr><th>Lượt</th><th>Trạng thái</th><th>Điểm</th><th><span className="sr-only">Thao tác</span></th></tr></thead>
               <tbody>
                 {r.attempts.map((x) => (
                   <tr key={x.id} className={cn(x.id === r.attemptId && 'is-me')}>

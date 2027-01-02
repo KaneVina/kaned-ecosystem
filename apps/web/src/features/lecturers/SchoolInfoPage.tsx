@@ -167,7 +167,7 @@ export function SchoolInfoPage() {
         ) : (
           <>
             <Hero o={o} />
-            <div className="si-stats" role="list">
+            <div className="si-stats">
               <Stat icon={GraduationCap} tone="blue" label="Giảng viên" value={o.counts.lecturers} onClick={() => goTab('lecturers')} />
               <Stat icon={UserCog} tone="violet" label="Cán bộ" value={o.counts.staff} onClick={() => goTab('staff')} />
               <Stat icon={Building2} tone="teal" label="Phòng ban" value={o.counts.departments} onClick={() => goTab('departments')} />
@@ -218,11 +218,11 @@ function Stat({ icon: Icon, tone, label, value, onClick, to }: { icon: typeof Be
     </>
   );
   return to ? (
-    <Link role="listitem" to={to} className={cn('si-stat', `is-${tone}`)} aria-label={`${label}: ${value}`}>
+    <Link to={to} className={cn('si-stat', `is-${tone}`)} aria-label={`${label}: ${value}`}>
       {body}
     </Link>
   ) : (
-    <button role="listitem" type="button" className={cn('si-stat', `is-${tone}`)} onClick={onClick} aria-label={`${label}: ${value}`}>
+    <button type="button" className={cn('si-stat', `is-${tone}`)} onClick={onClick} aria-label={`${label}: ${value}`}>
       {body}
     </button>
   );

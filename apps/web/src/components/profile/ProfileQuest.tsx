@@ -50,7 +50,7 @@ export function ProfileQuest() {
         <p className="quest-desc">
           Mã số sinh viên cho Kaned biết khoá của bạn (ví dụ CE<b>18</b>1515 → K18, học tại trường SU29) để xếp lộ trình kịp hạn và gợi ý đúng môn.
         </p>
-        <div className="quest-bar" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+        <div className="quest-bar" role="progressbar" aria-label={`Hồ sơ đã điền ${done}/${steps.length} bước`} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
           <i style={{ width: `${pct}%` }} />
           <span>
             {done}/{steps.length}

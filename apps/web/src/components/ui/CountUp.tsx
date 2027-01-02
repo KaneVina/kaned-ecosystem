@@ -34,8 +34,9 @@ export function CountUp({ value, decimals = 0, durationMs = 900 }: { value: numb
   }, [value, durationMs]);
 
   return (
-    <span className="countup" aria-label={value.toFixed(decimals)}>
+    <span className="countup">
       <span aria-hidden>{shown.toFixed(decimals)}</span>
+      <span className="sr-only">{value.toFixed(decimals)}</span>
     </span>
   );
 }

@@ -591,7 +591,7 @@ function DeckFilter({
   }, [open]);
   return (
     <div className="dk-filter" ref={ref}>
-      <button type="button" className={cn('dk-filter-btn', (open || count > 0) && 'is-on')} aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen((v) => !v)}>
+      <button type="button" className={cn('dk-filter-btn', (open || count > 0) && 'is-on')} aria-label={count > 0 ? `Bộ lọc, đang dùng ${count}` : 'Bộ lọc'} aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen((v) => !v)}>
         <SlidersHorizontal className="ic ic-sm" />
         <span>Bộ lọc</span>
         {count > 0 && <b>{count}</b>}
