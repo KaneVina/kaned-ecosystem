@@ -12,6 +12,7 @@ import {
   type TaskGroupDto,
   type TaskStatus,
 } from '@kaned/shared';
+import { AskSure } from '@/components/ui/Ask';
 import { Modal } from '@/components/ui/Modal';
 import { Avatar } from '@/components/ui/Avatar';
 import { ErrorState } from '@/components/ui/Feedback';
@@ -480,6 +481,7 @@ function GroupCard({ g }: { g: TaskGroupDto }) {
   const remove = useRemoveMember();
   const del = useDeleteGroup();
   const [adding, setAdding] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const fail = (e: unknown) => toast.error('Chưa làm được', toApiError(e).message);
   const manage = canManageGroup(g.myRole);
   return (
@@ -499,7 +501,7 @@ function GroupCard({ g }: { g: TaskGroupDto }) {
             </button>
           )}
           {g.myRole === 'LEADER' ? (
-            <button type="button" className="btn btn-ghost btn-icon btn-sm" aria-label={`Xoá nhóm ${g.name}`} onClick={() => window.confirm(`Xoá nhóm "${g.name}" cùng mọi nhiệm vụ của nhóm?`) && del.mutate(g.id, { onError: fail })}>
+            <button type="button" className="btn btn-ghost btn-icon btn-sm" aria-label={`Xoá nhóm ${g.name}`} onClick={() => setDeleting(true)}>
               <Trash2 className="ic ic-sm" />
             </button>
           ) : (
@@ -510,6 +512,15 @@ function GroupCard({ g }: { g: TaskGroupDto }) {
           )}
         </div>
       </header>
+      <AskSure
+        open={deleting}
+        onClose={() => setDeleting(false)}
+        title="Xoá nhóm này?"
+        description={`“${g.name}” cùng mọi nhiệm vụ của nhóm sẽ bị xoá với tất cả thành viên và không khôi phục được.`}
+        action="Xoá nhóm"
+        busy={del.isPending}
+        onConfirm={() => del.mutate(g.id, { onSuccess: () => toast.success('Đã xoá nhóm', g.name), onError: fail, onSettled: () => setDeleting(false) })}
+      />
       {adding && <AddPerson groupId={g.id} existing={g.members.map((m) => m.id)} onDone={() => setAdding(false)} />}
       <ul className="tk-members">
         {g.members.map((m) => {

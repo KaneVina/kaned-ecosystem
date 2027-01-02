@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { CircleAlert, CircleCheck, Info, X } from 'lucide-react';
 import { cn } from '@/lib/cn';
@@ -50,6 +50,15 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     },
     [dismiss],
   );
+
+  // A library (the whiteboard's) may still call alert(): said in a toast, never in the browser's box.
+  useEffect(() => {
+    const own = window.alert;
+    window.alert = (m?: unknown) => void toast({ tone: 'info', title: String(m ?? '') });
+    return () => {
+      window.alert = own;
+    };
+  }, [toast]);
 
   const value = useMemo<ToastContextValue>(
     () => ({

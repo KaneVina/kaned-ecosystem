@@ -121,16 +121,19 @@ function Editor({ existing, locked }: { existing?: VoteDto; locked: boolean }) {
     }, 400);
     return () => clearTimeout(t);
   }, [d, dirty, key]);
-  // Closing the tab with unsaved changes asks first; the draft is kept on this device either way.
+  // Closing the tab does not ask: what is not written yet is written on the way out, and is there on coming back.
   useEffect(() => {
     if (!dirty) return;
-    const warn = (e: BeforeUnloadEvent) => {
-      e.preventDefault();
-      e.returnValue = '';
+    const keep = () => {
+      try {
+        if (!saved.current) localStorage.setItem(key, JSON.stringify(d));
+      } catch {
+        /* storage off */
+      }
     };
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, [dirty]);
+    window.addEventListener('pagehide', keep);
+    return () => window.removeEventListener('pagehide', keep);
+  }, [d, dirty, key]);
 
   const patch = (p: Partial<Draft>) => setD((x) => ({ ...x, ...p }));
   const setQ = (i: number, p: Partial<VoteQuestion>) => setD((x) => ({ ...x, questions: x.questions.map((q, k) => (k === i ? { ...q, ...p } : q)) }));

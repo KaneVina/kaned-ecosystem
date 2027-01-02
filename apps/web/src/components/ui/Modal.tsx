@@ -18,7 +18,7 @@ export interface ModalProps {
   children?: ReactNode;
 }
 
-/** .modal-wrap with backdrop, focus trap, Escape to close, and the enter/leave transition. */
+/** .modal-wrap with backdrop, focus trap, Escape to close, and the enter/leave transition. Opens on [data-autofocus] if there is one. */
 export function Modal({ open, onClose, title, description, size = 'md', footer, bare, className, children }: ModalProps) {
   const [mounted, setMounted] = useState(open);
   const [shown, setShown] = useState(false);
@@ -31,10 +31,7 @@ export function Modal({ open, onClose, title, description, size = 'md', footer, 
     if (open) {
       returnTo.current = document.activeElement as HTMLElement;
       setMounted(true);
-      const raf = requestAnimationFrame(() => {
-        setShown(true);
-        panel.current?.focus();
-      });
+      const raf = requestAnimationFrame(() => setShown(true));
       return () => cancelAnimationFrame(raf);
     }
     setShown(false);
@@ -45,9 +42,17 @@ export function Modal({ open, onClose, title, description, size = 'md', footer, 
     return () => clearTimeout(t);
   }, [open]);
 
+  // Once it is really there: on a busy page (the whiteboard) the frame above can come before the window does.
+  useEffect(() => {
+    if (open && shown) (panel.current?.querySelector<HTMLElement>('[data-autofocus]') ?? panel.current)?.focus();
+  }, [open, shown]);
+
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
+      // With a second window on top (a question about something in this one), the keys are for that one.
+      const stack = document.querySelectorAll('.modal-wrap:not(.closing)');
+      if (stack.length > 1 && !stack[stack.length - 1]!.contains(panel.current)) return;
       if (e.key === 'Escape') onClose();
       if (e.key !== 'Tab' || !panel.current) return;
       const focusables = panel.current.querySelectorAll<HTMLElement>(

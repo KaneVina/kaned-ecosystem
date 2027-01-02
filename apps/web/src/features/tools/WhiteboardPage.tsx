@@ -3,7 +3,7 @@ import { Download, FileJson, ImageDown, Pencil, Plus, Trash2 } from 'lucide-reac
 import { Excalidraw, MainMenu, exportToBlob, exportToSvg, languages, serializeAsJSON } from '@excalidraw/excalidraw';
 import type { ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types';
 import '@excalidraw/excalidraw/index.css';
-import { Modal } from '@/components/ui/Modal';
+import { AskSure, AskText } from '@/components/ui/Ask';
 import { useToast } from '@/providers/ToastProvider';
 import { saveBlob } from './DropZone';
 import './tools.css';
@@ -70,6 +70,7 @@ export function WhiteboardPage() {
   const [current, setCurrent] = useState(() => boards.sort((a, b) => b.updatedAt - a.updatedAt)[0]!.id);
   const [api, setApi] = useState<ExcalidrawImperativeAPI | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [renaming, setRenaming] = useState(false);
   const [saveError, setSaveError] = useState(false);
   const timer = useRef<number>();
   const pageRef = useRef<HTMLDivElement>(null);
@@ -130,11 +131,7 @@ export function WhiteboardPage() {
     saveBlob(new Blob([json], { type: 'application/json' }), `${boards.find((b) => b.id === current)?.name ?? 'bang'}.excalidraw`);
     logTool('whiteboard', 'export_file', { board: boards.find((b) => b.id === current)?.name ?? null, shapes: api.getSceneElements().length });
   };
-  const rename = () => {
-    const b = boards.find((x) => x.id === current);
-    const name = window.prompt('Tên bảng', b?.name)?.trim();
-    if (name) setBoards((bs) => bs.map((x) => (x.id === current ? { ...x, name: name.slice(0, 60) } : x)));
-  };
+  const boardName = boards.find((b) => b.id === current)?.name ?? '';
   const remove = () => {
     try {
       localStorage.removeItem(sceneKey(current));
@@ -164,7 +161,7 @@ export function WhiteboardPage() {
             </option>
           ))}
         </Picker>
-        <button type="button" className="icon-btn" aria-label="Đổi tên bảng" title="Đổi tên" onClick={rename}>
+        <button type="button" className="icon-btn" aria-label="Đổi tên bảng" title="Đổi tên" onClick={() => setRenaming(true)}>
           <Pencil className="ic ic-sm" />
         </button>
         <button
@@ -215,22 +212,23 @@ export function WhiteboardPage() {
           <BoardMenu />
         </Excalidraw>
       </div>
-      <Modal
+      <AskText
+        open={renaming}
+        onClose={() => setRenaming(false)}
+        title="Đổi tên bảng"
+        label="Tên bảng"
+        value={boardName}
+        placeholder="Ví dụ: Sơ đồ tuần 5"
+        onSubmit={(name) => setBoards((bs) => bs.map((x) => (x.id === current ? { ...x, name } : x)))}
+      />
+      <AskSure
         open={confirmDelete}
         onClose={() => setConfirmDelete(false)}
-        size="sm"
         title="Xoá bảng này?"
-        description={`“${boards.find((b) => b.id === current)?.name}” sẽ bị xoá khỏi trình duyệt và không khôi phục được.`}
-        footer={
-          <>
-            <button type="button" className="btn btn-secondary" onClick={() => setConfirmDelete(false)}>
-              Giữ lại
-            </button>
-            <button type="button" className="btn btn-danger" onClick={remove}>
-              Xoá bảng
-            </button>
-          </>
-        }
+        description={`“${boardName}” sẽ bị xoá khỏi trình duyệt và không khôi phục được.`}
+        keep="Giữ lại"
+        action="Xoá bảng"
+        onConfirm={remove}
       />
     </div>
   );
