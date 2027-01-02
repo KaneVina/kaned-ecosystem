@@ -1,3 +1,5 @@
+import { isSymbolFont, plainSigns, signAt } from '@/lib/symbolSigns';
+
 const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
 export const PAGE_MARK = '[[KANED-PAGE]]';
 export const PAGES_MARK = '[[KANED-PAGES]]';
@@ -115,8 +117,40 @@ function breakSections(parsed: unknown) {
   });
 }
 
+interface Numbering {
+  levelText?: string;
+  rStyle?: Record<string, string>;
+}
+interface SymbolNode {
+  type?: string;
+  font?: string;
+  char?: string;
+  children?: SymbolNode[];
+}
+/** Bullets and inserted signs written in Word's symbol fonts, as signs every machine can draw. */
+function plainBullets(parsed: unknown) {
+  const { numberingPart, documentPart, parts } = parsed as { numberingPart?: { domNumberings?: Numbering[] }; documentPart?: { body?: SymbolNode }; parts?: { rootElement?: SymbolNode }[] };
+  for (const n of numberingPart?.domNumberings ?? []) {
+    if (!n.levelText || n.levelText.includes('%')) continue;
+    const inSymbols = isSymbolFont(n.rStyle?.['font-family']);
+    const text = plainSigns(inSymbols ? n.levelText.replace(/[\x21-\xff]/g, (c) => String.fromCharCode(0xf000 + c.charCodeAt(0))) : n.levelText);
+    if (!inSymbols && text === n.levelText) continue;
+    n.levelText = text;
+    if (n.rStyle) delete n.rStyle['font-family'];
+  }
+  const walk = (n: SymbolNode | undefined) => {
+    if (!n) return;
+    const sign = n.type === 'symbol' && isSymbolFont(n.font) && n.char ? signAt(parseInt(n.char, 16)) : null;
+    if (sign) Object.assign(n, { char: sign.codePointAt(0)!.toString(16), font: '' });
+    n.children?.forEach(walk);
+  };
+  walk(documentPart?.body);
+  parts?.forEach((p) => walk(p.rootElement));
+}
+
 /** Puts right what docx-preview would get wrong; call it between parsing and rendering. */
 export function prepareDocx(parsed: { parts?: Part[] }) {
+  plainBullets(parsed);
   breakSections(parsed);
   fixPageFields(parsed);
 }
